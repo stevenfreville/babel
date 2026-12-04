@@ -1,12 +1,12 @@
 ; Engine configuration file.
-; Prototype visuel de Calamités : rendu Compatibilité, portrait, pas de gameplay.
+; Calamités : rendu Compatibilité, portrait. La démo visuelle (demo.tscn) sert aux tests de performance.
 
 config_version=5
 
 [application]
 
-config/name="Calamités, prototype visuel"
-run/main_scene="res://main.tscn"
+config/name="Calamités"
+run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

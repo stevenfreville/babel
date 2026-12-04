@@ -2,11 +2,14 @@ class_name Tower
 extends RefCounted
 ## La tour ronde : des tambours de plus en plus étroits, une rampe en spirale,
 ## des bandes de briques émaillées et un dernier étage en chantier.
+## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
 const H := 1.5            ## hauteur d'un étage
 const R0 := 4.6           ## rayon du premier étage
-const STEP := 0.21        ## retrait du rayon à chaque étage
-const TURNS := 3.5        ## tours de rampe de la base au sommet
+const R_END := 1.4        ## rayon vers lequel la tour s'affine, très haut
+const FALL := 10.0        ## nombre d'étages pour perdre l'essentiel de la largeur
+const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
+const TURNS_PER_FLOOR := 0.25   ## un quart de tour de rampe par étage
 const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
 const RAMP_W0 := 1.3      ## largeur de la rampe en bas
 const RAMP_W1 := 0.95     ## largeur en haut
@@ -24,11 +27,15 @@ func top_y() -> float:
 
 
 func radius_at(y: float) -> float:
-	return R0 - STEP * y / H
+	return R_END + (R0 - R_END) * exp(-y / H / FALL)
 
 
 func floor_radius(i: int) -> float:
-	return R0 - STEP * i
+	return radius_at(i * H)
+
+
+func turns() -> float:
+	return maxf(floors, 1) * TURNS_PER_FLOOR
 
 
 func ramp_y(s: float) -> float:
@@ -36,7 +43,7 @@ func ramp_y(s: float) -> float:
 
 
 func ramp_angle(s: float) -> float:
-	return A0 + s * TURNS * TAU
+	return A0 + s * turns() * TAU
 
 
 ## Point où marche un habitant sur la rampe : s de 0 (en bas) à 1 (en haut),
@@ -51,8 +58,40 @@ func ramp_point(s: float, lat := 0.5) -> Vector3:
 	return Vector3(cos(a) * r, y, sin(a) * r)
 
 
+## Toute la tour, chantier du sommet compris (démo).
 func build() -> ArrayMesh:
 	var st := Geo.begin()
+	_build_body(st)
+	_build_top(st, Geo.col("#e6c08e"))
+	return st.commit()
+
+
+## La tour sans le chantier du sommet : socle, étages finis, rampe et dalle du dessus.
+func build_body() -> ArrayMesh:
+	var st := Geo.begin()
+	_build_body(st)
+	var y := top_y()
+	Geo.cylinder(st, Vector3(0, y - 0.02, 0), radius_at(y) - 0.1, radius_at(y) - 0.1, 0.05, 24, Geo.col("#b88a5e"), true)
+	return st.commit()
+
+
+## Le mur de l'étage en chantier, sur toute sa hauteur, posé en 0 : on l'étire selon l'avancée.
+func build_site_wall() -> ArrayMesh:
+	var st := Geo.begin()
+	var r := radius_at(top_y()) - 0.1
+	var a_end := fposmod(ramp_angle(1.0), TAU)
+	Geo.arc_wall(st, Vector3.ZERO, r - 0.4, r, H, a_end + 0.55, a_end + TAU - 0.35, 22, Geo.col("#caa070"), Geo.col("#e6c08e"))
+	return st.commit()
+
+
+## Échafaudage et paratonnerre autour du chantier, posés en 0.
+func build_scaffold() -> ArrayMesh:
+	var st := Geo.begin()
+	_scaffold(st, 0.0, radius_at(top_y()) - 0.1)
+	return st.commit()
+
+
+func _build_body(st: SurfaceTool) -> void:
 	var wall := Geo.col("#d6a874")
 	var ledge := Geo.col("#e6c08e")
 	var lapis := Geo.col(Buildings.LAPIS)
@@ -108,13 +147,11 @@ func build() -> ArrayMesh:
 			Geo.box(st, c, Vector3(0.3, ah * H, 0.06), Geo.lamp("#5a3a28", rng.randf()), 0.0, PI * 0.5 - a)
 
 	_build_ramp(st, wall, ledge)
-	_build_top(st, ledge)
-	return st.commit()
 
 
 func _build_ramp(st: SurfaceTool, wall: Color, ledge: Color) -> void:
 	var torch := Geo.lamp("#ff9a3c", 0.02)
-	var n := int(TURNS * 56)
+	var n := maxi(int(turns() * 56), 8)
 	var thick := 0.32
 	var ph := 0.28
 	var pt := 0.12
@@ -156,7 +193,10 @@ func _build_top(st: SurfaceTool, ledge: Color) -> void:
 	var a_end := fposmod(ramp_angle(1.0), TAU)
 	Geo.arc_wall(st, Vector3(0, y, 0), r - 0.4, r, H * 0.7, a_end + 0.55, a_end + TAU - 0.35, 22, Geo.col("#caa070"), ledge)
 	Geo.cylinder(st, Vector3(0, y - 0.02, 0), r - 0.4, r - 0.4, 0.05, 20, Geo.col("#b88a5e"), true)
-	# Échafaudage.
+	_scaffold(st, y, r)
+
+
+func _scaffold(st: SurfaceTool, y: float, r: float) -> void:
 	var wood := Geo.col(Buildings.WOOD)
 	var poles := 10
 	var pr := r + 0.4

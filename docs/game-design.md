@@ -772,5 +772,6 @@ Choix du 4 décembre 2026.
 **L'écran verrouillé animé, sur Android seulement.** Le jeu sert aussi de fond d'écran animé : la tour et la cité y vivent, mises à jour en différé. Sur iPhone, aucune app ne peut changer le fond d'écran, donc le jeu y existe sans cette fonction.
 
 **Le prototype visuel, commencé le 4 décembre.** La tour, 300 habitants, le jour et la nuit, des particules, sur un Android milieu de gamme. Il doit tenir au moins 30 images par seconde sans faire chauffer le téléphone. Il valide le moteur avant le premier prototype de jeu (section 22).
-- Il est dans `prototype/` (Godot 4.7), avec le rendu Compatibilité : le seul qui permet le fond d'écran animé, et le plus léger sur les téléphones modestes. Le flou de maquette est fait maison, ce rendu n'en ayant pas.
+- Il est devenu le jeu, dans `game/` (Godot 4.7), avec le rendu Compatibilité : le seul qui permet le fond d'écran animé, et le plus léger sur les téléphones modestes. Le flou de maquette est fait maison, ce rendu n'en ayant pas.
 - On le teste sur plusieurs téléphones, du haut de gamme aux plus modestes. Un bouton « Mesurer » et des interrupteurs (ombres, flou, lueur, habitants, résolution) montrent ce que coûte chaque effet.
+- La démo visuelle reste dans `game/demo.tscn` pour les mesures de performance. Le jeu lui-même est `game/game.tscn` : la simulation dans `game/sim/` (sans affichage), l'écran dans `game/scripts/game/`.

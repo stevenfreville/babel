@@ -10,14 +10,35 @@ var fly_mat: StandardMaterial3D
 var all: Array[CPUParticles3D] = []
 
 
+var kiln_fx: Array[CPUParticles3D] = []
+var site_dust: CPUParticles3D
+
+
+## Démo : une cité figée.
 func setup(city: City, tower: Tower) -> void:
+	init_materials()
+	set_kilns(city.kilns)
+	add_brazier(city.brazier)
+	set_site(tower)
+	add_ambient(Vector3(0, 6, 0), Vector3(30, 6, 30))
+	add_fireflies(city.bank_points)
+
+
+func init_materials() -> void:
 	var soft := _soft_texture()
 	smoke_mat = _material(soft, false)
 	ember_mat = _material(soft, true)
 	dust_mat = _material(soft, true)
 	fly_mat = _material(soft, true)
 
-	for k in city.kilns:
+
+## Fumée et braises au-dessus de chaque four. Peut être rappelé quand les fours changent.
+func set_kilns(kilns: Array[Vector3]) -> void:
+	for p in kiln_fx:
+		all.erase(p)
+		p.queue_free()
+	kiln_fx.clear()
+	for k in kilns:
 		var top := k + Vector3(0, 1.75, 0)
 		var s := _emitter(smoke_mat, 14, 6.0, 1.0, top)
 		s.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -33,27 +54,37 @@ func setup(city: City, tower: Tower) -> void:
 		s.color_ramp = _ramp([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)], [0.0, 0.2, 1.0])
 		var e := _emitter(ember_mat, 8, 2.2, 0.09, top)
 		_ember(e)
+		kiln_fx.append(s)
+		kiln_fx.append(e)
 
-	var b := _emitter(ember_mat, 10, 2.0, 0.09, city.brazier)
+
+func add_brazier(pos: Vector3) -> void:
+	var b := _emitter(ember_mat, 10, 2.0, 0.09, pos)
 	_ember(b)
 
-	# Poussière de chantier au sommet de la tour.
-	var top_y := tower.top_y()
-	var d := _emitter(smoke_mat, 8, 2.5, 0.6, Vector3(0, top_y + 0.4, 0))
-	d.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	d.emission_sphere_radius = tower.radius_at(top_y) - 1.0
-	d.direction = Vector3.UP
-	d.spread = 60.0
-	d.initial_velocity_min = 0.2
-	d.initial_velocity_max = 0.5
-	d.gravity = Vector3(0.15, -0.05, 0)
-	d.scale_amount_curve = _curve(0.4, 1.0)
-	d.color_ramp = _ramp([Color(1, 0.92, 0.8, 0), Color(1, 0.92, 0.8, 0.35), Color(1, 0.92, 0.8, 0)], [0.0, 0.3, 1.0])
 
-	# Poussière dorée qui flotte dans la lumière du jour.
-	var m := _emitter(dust_mat, 70, 9.0, 0.14, Vector3(0, 6, 0))
+## Poussière de chantier au sommet de la tour. Peut être rappelé quand la tour grandit.
+func set_site(tower: Tower) -> void:
+	var top_y := tower.top_y()
+	if site_dust == null:
+		site_dust = _emitter(smoke_mat, 8, 2.5, 0.6, Vector3.ZERO)
+		site_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		site_dust.direction = Vector3.UP
+		site_dust.spread = 60.0
+		site_dust.initial_velocity_min = 0.2
+		site_dust.initial_velocity_max = 0.5
+		site_dust.gravity = Vector3(0.15, -0.05, 0)
+		site_dust.scale_amount_curve = _curve(0.4, 1.0)
+		site_dust.color_ramp = _ramp([Color(1, 0.92, 0.8, 0), Color(1, 0.92, 0.8, 0.35), Color(1, 0.92, 0.8, 0)], [0.0, 0.3, 1.0])
+	site_dust.position = Vector3(0, top_y + 0.4, 0)
+	site_dust.emission_sphere_radius = maxf(tower.radius_at(top_y) - 1.0, 0.4)
+
+
+## Poussière dorée qui flotte dans la lumière du jour.
+func add_ambient(center: Vector3, extents: Vector3) -> void:
+	var m := _emitter(dust_mat, 70, 9.0, 0.14, center)
 	m.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(30, 6, 30)
+	m.emission_box_extents = extents
 	m.direction = Vector3(1, 0.2, 0)
 	m.spread = 180.0
 	m.initial_velocity_min = 0.05
@@ -61,10 +92,12 @@ func setup(city: City, tower: Tower) -> void:
 	m.gravity = Vector3(0.04, 0.02, 0)
 	m.color_ramp = _ramp([Color(1, 0.9, 0.6, 0), Color(1, 0.9, 0.6, 0.5), Color(1, 0.9, 0.6, 0)], [0.0, 0.5, 1.0])
 
-	# Lucioles le long du fleuve, la nuit.
+
+## Lucioles le long du fleuve, la nuit.
+func add_fireflies(points: PackedVector3Array) -> void:
 	var f := _emitter(fly_mat, 60, 4.0, 0.13, Vector3.ZERO)
 	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-	f.emission_points = city.bank_points
+	f.emission_points = points
 	f.direction = Vector3(1, 0.3, 0)
 	f.spread = 180.0
 	f.initial_velocity_min = 0.1
@@ -74,6 +107,32 @@ func setup(city: City, tower: Tower) -> void:
 	f.damping_max = 0.1
 	var g := Color(1.6, 2.0, 0.6)
 	f.color_ramp = _ramp([Color(g, 0), Color(g, 1), Color(g, 0.2), Color(g, 1), Color(g, 0)], [0.0, 0.2, 0.45, 0.7, 1.0])
+
+
+## Nuage de poussière d'un séisme : une seule bouffée, puis le nœud disparaît.
+func burst_dust(pos: Vector3, radius: float) -> void:
+	var d := _emitter(smoke_mat, 60, 4.0, 2.2, pos + Vector3(0, 0.6, 0))
+	d.one_shot = true
+	d.preprocess = 0.0
+	d.explosiveness = 0.85
+	d.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	d.emission_sphere_radius = radius
+	d.direction = Vector3.UP
+	d.spread = 70.0
+	d.initial_velocity_min = 0.6
+	d.initial_velocity_max = 1.6
+	d.gravity = Vector3(0.2, -0.15, 0.05)
+	d.damping_min = 0.3
+	d.damping_max = 0.6
+	d.scale_amount_curve = _curve(0.5, 1.4)
+	d.color_ramp = _ramp([Color(0.85, 0.74, 0.6, 0), Color(0.85, 0.74, 0.6, 0.7), Color(0.85, 0.74, 0.6, 0)], [0.0, 0.15, 1.0])
+	d.emitting = true
+	get_tree().create_timer(5.0).timeout.connect(_drop.bind(d))
+
+
+func _drop(p: CPUParticles3D) -> void:
+	all.erase(p)
+	p.queue_free()
 
 
 ## Règle la visibilité des particules selon l'heure.
