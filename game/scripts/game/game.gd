@@ -220,7 +220,7 @@ func _zone() -> void:
 	zone_mat = StandardMaterial3D.new()
 	zone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	zone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	zone_mat.albedo_color = Color(0.9, 0.2, 0.12, 0.25)
+	zone_mat.albedo_color = Color(1.0, 0.42, 0.18, 0.25)
 	var r := Defs.QUAKE_RADIUS * Defs.CELL
 	var c := CylinderMesh.new()
 	c.top_radius = r
@@ -236,7 +236,7 @@ func _zone() -> void:
 	add_child(zone)
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(0.95, 0.25, 0.15)
+	ring_mat.albedo_color = Color(1.0, 0.5, 0.25)
 	var ring := TorusMesh.new()
 	ring.inner_radius = r - 0.35
 	ring.outer_radius = r

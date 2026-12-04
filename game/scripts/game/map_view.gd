@@ -410,7 +410,7 @@ func show_grid(type: String) -> void:
 			elif type != "parcelle":
 				var ok := _cell_ok(type, i, j) if Defs.B[type]["size"] > 1 else sim.map.check_place(type, i, j) == ""
 				if ok:
-					c = Color(0.55, 0.85, 0.4, 0.28)
+					c = Color(0.44, 0.89, 0.7, 0.3)
 			overlay_img.set_pixel(i, j, c)
 	overlay_tex.update(overlay_img)
 
@@ -428,7 +428,7 @@ func _cursor() -> void:
 	cursor_mat = StandardMaterial3D.new()
 	cursor_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cursor_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cursor_mat.albedo_color = Color(0.5, 0.9, 0.4, 0.45)
+	cursor_mat.albedo_color = Color(0.44, 0.89, 0.7, 0.5)
 	var box := BoxMesh.new()
 	box.size = Vector3(1, 0.12, 1)
 	cursor = MeshInstance3D.new()
@@ -439,12 +439,12 @@ func _cursor() -> void:
 	add_child(cursor)
 
 
-## Place le curseur sur l'emprise d'un bâtiment (ou d'une parcelle), vert ou rouge.
+## Place le curseur sur l'emprise d'un bâtiment (ou d'une parcelle), jade ou braise.
 func show_cursor(center: Vector3, size_cells: Vector2, ok: bool) -> void:
 	cursor.visible = true
 	cursor.position = center + Vector3(0, 0.1, 0)
 	cursor.scale = Vector3(size_cells.x * Defs.CELL - 0.15, 1, size_cells.y * Defs.CELL - 0.15)
-	cursor_mat.albedo_color = Color(0.5, 0.9, 0.4, 0.45) if ok else Color(0.95, 0.35, 0.3, 0.45)
+	cursor_mat.albedo_color = Color(0.44, 0.89, 0.7, 0.5) if ok else Color(1.0, 0.5, 0.28, 0.5)
 
 
 func set_shadows(on: bool) -> void:

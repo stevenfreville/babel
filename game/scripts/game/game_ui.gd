@@ -7,11 +7,25 @@ extends CanvasLayer
 const CREAM := Color("#f6eedf")
 const DIM := Color("#d9ccb6")
 const GOLD := Color("#f2c46b")
-const GOOD := Color("#a8dc84")
-const BAD := Color("#ff8f73")
-const GLASS := Color(0.08, 0.06, 0.05, 0.7)
+const GOOD := Color("#6fe3b4")        ## jade : ce qui monte
+const BAD := Color("#ff8048")         ## braise : ce qui baisse ou manque
+const INK := Color("#3a2210")         ## texte sur l'or
+const LINE := Color(0.95, 0.78, 0.48) ## filet doré des contours
+const GLASS := Color(0.09, 0.065, 0.045, 0.7)
 const ICONS := "res://ui/icons/%s.png"
-const NAV_H := 150.0     ## hauteur réservée en bas aux trois boutons
+const NAV_H := 184.0     ## hauteur réservée en bas aux trois boutons
+const SHORT := {"maison": "Maison", "ferme": "Ferme", "briqueterie": "Briques", "puits": "Bitume", "mine": "Cuivre",
+	"grenier": "Grenier", "entrepot": "Entrepôt", "loge": "Maçons", "parcelle": "Terrain"}
+
+
+## La croix des panneaux, dessinée (deux traits arrondis), pour qu'elle soit bien nette.
+class CloseGlyph extends Control:
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.2
+		var col := Color("#f6eedf")
+		draw_line(c - Vector2(r, r), c + Vector2(r, r), col, 4.5, true)
+		draw_line(c + Vector2(-r, r), c + Vector2(r, -r), col, 4.5, true)
 
 var game: Node
 var sim: Sim
@@ -19,6 +33,9 @@ var theme_ui := Theme.new()
 var font_bold: FontVariation
 var root: Control
 var _icons := {}
+var _edge_line: GradientTexture2D
+var _edge_glow: GradientTexture2D
+var _sel_style: StyleBoxTexture
 
 # Haut de l'écran
 var res_amount := {}
@@ -117,12 +134,8 @@ func _theme() -> void:
 	theme_ui.set_color("font_pressed_color", "Button", CREAM)
 	theme_ui.set_color("font_focus_color", "Button", CREAM)
 	theme_ui.set_color("font_disabled_color", "Button", Color(CREAM, 0.45))
-	# Bouton plein (dans les panneaux) : une pastille claire sur le verre.
-	theme_ui.set_stylebox("normal", "Button", _box(Color(1, 0.95, 0.85, 0.13), 22))
-	theme_ui.set_stylebox("hover", "Button", _box(Color(1, 0.95, 0.85, 0.18), 22))
-	theme_ui.set_stylebox("pressed", "Button", _box(Color(1, 0.9, 0.7, 0.3), 22))
-	theme_ui.set_stylebox("disabled", "Button", _box(Color(1, 0.95, 0.85, 0.05), 22))
-	theme_ui.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	# Bouton secondaire (dans les panneaux) : du verre sombre cerclé d'un filet doré.
+	_variation("Button", Color(0.1, 0.07, 0.05, 0.32), Color(LINE, 0.55), 22, 2)
 	# Bouton icône (sur la cité) : rien autour, un halo quand on appuie.
 	theme_ui.set_type_variation("IconButton", "Button")
 	var empty := StyleBoxEmpty.new()
@@ -131,13 +144,15 @@ func _theme() -> void:
 	theme_ui.set_stylebox("disabled", "IconButton", empty)
 	theme_ui.set_stylebox("pressed", "IconButton", _box(Color(1, 0.92, 0.75, 0.16), 40))
 	theme_ui.set_stylebox("focus", "IconButton", StyleBoxEmpty.new())
-	# Bouton doré (l'action principale d'un panneau).
-	theme_ui.set_type_variation("GoldButton", "Button")
-	theme_ui.set_stylebox("normal", "GoldButton", _box(Color(0.85, 0.62, 0.25, 0.85), 22))
-	theme_ui.set_stylebox("hover", "GoldButton", _box(Color(0.9, 0.67, 0.3, 0.9), 22))
-	theme_ui.set_stylebox("pressed", "GoldButton", _box(Color(0.98, 0.76, 0.38, 0.95), 22))
-	theme_ui.set_stylebox("disabled", "GoldButton", _box(Color(0.6, 0.5, 0.35, 0.25), 22))
-	theme_ui.set_stylebox("focus", "GoldButton", StyleBoxEmpty.new())
+	# Bouton doré (l'action principale d'un panneau) : un dégradé d'or, texte brun.
+	_gold_variation("GoldButton", 22)
+	_variation("Chip", Color(0.08, 0.06, 0.05, 0.36), Color(LINE, 0.22), 30, 1)
+	_variation("Tile", Color(0.1, 0.07, 0.05, 0.32), Color(LINE, 0.4), 20, 1)
+	_variation("ActionTile", Color(0.95, 0.72, 0.35, 0.22), Color(GOLD, 0.85), 20, 2)
+	_variation("DangerTile", Color(0.6, 0.2, 0.07, 0.5), Color(BAD, 0.8), 20, 2)
+	_variation("CloseButton", Color(0.1, 0.07, 0.05, 0.45), Color(GOLD, 0.8), 40, 2)
+	_sel_style = _gradient_style(Color("#f3cc78", 0.92), Color("#b8772b", 0.92), 20, Color("#ffe6a8"))
+	_edge_textures()
 	var bar_bg := _box(Color(1, 1, 1, 0.12), 8)
 	bar_bg.content_margin_top = 0
 	bar_bg.content_margin_bottom = 0
@@ -145,7 +160,104 @@ func _theme() -> void:
 	theme_ui.set_stylebox("fill", "ProgressBar", _box(GOLD, 8))
 
 
-func _box(bg: Color, radius := 22, border := Color(0, 0, 0, 0)) -> StyleBoxFlat:
+## Un style de bouton : fond et bord visibles, plus lumineux quand on appuie, pâle s'il est inactif.
+func _variation(name: String, bg: Color, border: Color, radius: int, width: int) -> void:
+	if name != "Button":
+		theme_ui.set_type_variation(name, "Button")
+	var normal := _box(bg, radius, border, width)
+	theme_ui.set_stylebox("normal", name, normal)
+	theme_ui.set_stylebox("hover", name, normal)
+	theme_ui.set_stylebox("pressed", name, _box(bg.lightened(0.25) + Color(0, 0, 0, 0.15), radius, Color(border, 1.0), width + 1))
+	theme_ui.set_stylebox("disabled", name, _box(Color(bg, bg.a * 0.4), radius, Color(border, border.a * 0.35), width))
+	theme_ui.set_stylebox("focus", name, StyleBoxEmpty.new())
+
+
+## Bouton doré : dégradé d'or chaud, liseré clair et reflet en haut. Pâli s'il est inactif.
+func _gold_variation(name: String, radius: int) -> void:
+	theme_ui.set_type_variation(name, "Button")
+	var normal := _gradient_style(Color("#f6d27e"), Color("#cf8c2f"), radius, Color("#ffe6a8"))
+	theme_ui.set_stylebox("normal", name, normal)
+	theme_ui.set_stylebox("hover", name, normal)
+	theme_ui.set_stylebox("pressed", name, _gradient_style(Color("#ffe9ad"), Color("#e4a64a"), radius, Color("#fff3d0")))
+	var off := _gradient_style(Color("#f6d27e"), Color("#cf8c2f"), radius, Color("#ffe6a8"))
+	off.modulate_color = Color(1, 1, 1, 0.35)
+	theme_ui.set_stylebox("disabled", name, off)
+	theme_ui.set_stylebox("focus", name, StyleBoxEmpty.new())
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		theme_ui.set_color(k, name, INK)
+	theme_ui.set_color("font_disabled_color", name, Color(CREAM, 0.55))
+	theme_ui.set_constant("outline_size", name, 0)
+	theme_ui.set_font("font", name, font_bold)
+
+
+## Une forme arrondie en dégradé vertical, avec un liseré et un reflet clair sous le bord du haut.
+## La texture est faite au lancement puis étirée en neuf morceaux (les coins restent ronds).
+func _gradient_style(top: Color, bottom: Color, radius: int, rim := Color(0, 0, 0, 0)) -> StyleBoxTexture:
+	var w := radius * 2 + 8
+	var h := 96
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var half := Vector2(w, h) * 0.5
+	var r := float(radius)
+	for y in h:
+		for x in w:
+			var p := Vector2(x + 0.5, y + 0.5) - half
+			var q := Vector2(absf(p.x), absf(p.y)) - (half - Vector2(r, r))
+			var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - r
+			var a := clampf(0.5 - d, 0.0, 1.0)
+			if a <= 0.0:
+				continue
+			var c := top.lerp(bottom, float(y) / float(h - 1))
+			var shine := clampf(1.0 - absf(float(y) - 4.0) / 3.5, 0.0, 1.0) * 0.45
+			c = c.lerp(Color(1, 0.97, 0.88, c.a), shine)
+			if rim.a > 0.0:
+				c = c.lerp(Color(rim, c.a), clampf(1.6 + d, 0.0, 1.0) * rim.a)
+			c.a *= a
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var s := StyleBoxTexture.new()
+	s.texture = ImageTexture.create_from_image(img)
+	s.texture_margin_left = r + 3
+	s.texture_margin_right = r + 3
+	s.texture_margin_top = r + 3
+	s.texture_margin_bottom = r + 3
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+
+## Le filet doré du haut des panneaux : une ligne qui brille au centre et un halo doux.
+func _edge_textures() -> void:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.22, 0.5, 0.78, 1.0])
+	g.colors = PackedColorArray([Color(GOLD, 0.0), Color(GOLD, 0.75), Color("#fff2cc"), Color(GOLD, 0.75), Color(GOLD, 0.0)])
+	_edge_line = GradientTexture2D.new()
+	_edge_line.gradient = g
+	_edge_line.width = 256
+	_edge_line.height = 1
+	var gg := Gradient.new()
+	gg.set_color(0, Color(GOLD, 0.42))
+	gg.set_color(1, Color(GOLD, 0.0))
+	_edge_glow = GradientTexture2D.new()
+	_edge_glow.gradient = gg
+	_edge_glow.fill = GradientTexture2D.FILL_RADIAL
+	_edge_glow.fill_from = Vector2(0.5, 0.5)
+	_edge_glow.fill_to = Vector2(1.0, 0.5)
+	_edge_glow.width = 128
+	_edge_glow.height = 128
+
+
+## Dessine le filet doré et son reflet sur le bord du haut d'un panneau (appelé à chaque dessin).
+func _draw_edge(c: Control, radius: float) -> void:
+	var w := c.size.x
+	c.draw_texture_rect(_edge_glow, Rect2(-w * 0.1, -80, w * 1.2, 160), false, Color(1, 1, 1, 0.3))
+	c.draw_texture_rect(_edge_glow, Rect2(w * 0.08, -22, w * 0.84, 44), false)
+	c.draw_texture_rect(_edge_line, Rect2(radius, -1, w - radius * 2.0, 2.5), false)
+
+
+func _box(bg: Color, radius := 22, border := Color(0, 0, 0, 0), width := 2) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.set_corner_radius_all(radius)
@@ -155,13 +267,13 @@ func _box(bg: Color, radius := 22, border := Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	s.content_margin_bottom = 8
 	s.anti_aliasing = true
 	if border.a > 0.0:
-		s.set_border_width_all(2)
+		s.set_border_width_all(width)
 		s.border_color = border
 	return s
 
 
 func _glass(tint := GLASS, radius := 28) -> StyleBoxFlat:
-	var s := _box(tint, radius, Color(1, 0.92, 0.78, 0.14))
+	var s := _box(tint, radius, Color(LINE, 0.3))
 	s.set_border_width_all(1)
 	s.content_margin_left = 20
 	s.content_margin_right = 20
@@ -169,6 +281,23 @@ func _glass(tint := GLASS, radius := 28) -> StyleBoxFlat:
 	s.content_margin_bottom = 16
 	s.shadow_color = Color(0, 0, 0, 0.25)
 	s.shadow_size = 14
+	return s
+
+
+## Fond des tiroirs et panneaux du bas : toute la largeur, coins arrondis en haut seulement.
+func _sheet_style() -> StyleBoxFlat:
+	var s := _glass(GLASS, 32)
+	s.corner_radius_bottom_left = 0
+	s.corner_radius_bottom_right = 0
+	s.border_width_bottom = 0
+	s.border_width_left = 0
+	s.border_width_right = 0
+	s.border_width_top = 2
+	s.border_color = Color(LINE, 0.55)
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 18
+	s.content_margin_bottom = 30
 	return s
 
 
@@ -299,11 +428,12 @@ func _hud() -> void:
 	v.offset_right = -10
 	v.offset_top = 14
 	root.add_child(v)
-	var row := _hbox(0)
+	v.add_theme_constant_override("separation", 6)
+	var row := _hbox(6)
 	v.add_child(row)
 	for r in Defs.RES:
 		var res: String = r
-		var b := _holder(func() -> void: _res_tip(res), "IconButton", Vector2(0, 70))
+		var b := _holder(func() -> void: _res_tip(res), "Chip", Vector2(0, 72))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var h := _hbox(6)
 		h.add_child(_icon(res, 50))
@@ -318,17 +448,17 @@ func _hud() -> void:
 		hud_items.append(b)
 		res_amount[res] = amount
 		res_rate[res] = rate
-	var row2 := _hbox(0)
+	var row2 := _hbox(6)
 	v.add_child(row2)
 	for k in [["population", "population", "people"], ["etage", "etage", "tower"], ["solidite", "solidite", "tower"],
 			["menace", "menace", "people"], ["vitesse", "temps", "speed"]]:
 		var key: String = k[0]
 		var action: String = k[2]
-		var b := _holder(func() -> void: _stat_tap(action), "IconButton", Vector2(0, 54))
+		var b := _holder(func() -> void: _stat_tap(action), "Chip", Vector2(0, 58))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var h := _hbox(4)
-		h.add_child(_icon(k[1], 40))
-		var l := _text("", 23, CREAM, true)
+		h.add_child(_icon(k[1], 38))
+		var l := _text("", 21, CREAM, true)
 		h.add_child(l)
 		_fill(b, h)
 		row2.add_child(b)
@@ -356,13 +486,16 @@ func _banner() -> void:
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	banner.offset_left = 12
 	banner.offset_right = -12
-	banner.offset_top = 156
-	banner.add_theme_stylebox_override("panel", _glass(Color(0.36, 0.09, 0.06, 0.78), 30))
+	banner.offset_top = 166
+	var bs := _glass(Color(0.32, 0.1, 0.04, 0.78), 30)
+	bs.border_color = Color(BAD, 0.65)
+	bs.set_border_width_all(2)
+	banner.add_theme_stylebox_override("panel", bs)
 	banner.visible = false
 	root.add_child(banner)
 	var h := _hbox(6)
 	banner.add_child(h)
-	var look := _holder(func() -> void: game.show_omen(), "IconButton", Vector2(0, 76))
+	var look := _holder(func() -> void: game.show_omen(), "Tile", Vector2(0, 86))
 	look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lh := _hbox(10)
 	lh.add_child(_icon("menace", 58))
@@ -374,19 +507,19 @@ func _banner() -> void:
 	lh.add_child(col)
 	_fill(look, lh)
 	h.add_child(look)
-	var e := _action("evacuer", "Évacuer", func() -> void: game.do_evacuate())
+	var e := _action("evacuer", "Évacuer", func() -> void: game.do_evacuate(), 52.0, "ActionTile")
 	evac_btn = e[0]
 	evac_label = e[1]
 	h.add_child(evac_btn)
-	var r := _action("renforcer", "Renforcer", func() -> void: game.do_reinforce())
+	var r := _action("renforcer", "Renforcer", func() -> void: game.do_reinforce(), 52.0, "ActionTile")
 	reinforce_btn = r[0]
 	reinforce_label = r[1]
 	h.add_child(reinforce_btn)
 
 
 ## Bouton avec une icône et un petit mot dessous.
-func _action(icon: String, label: String, cb: Callable, size := 56.0) -> Array:
-	var b := _holder(cb, "IconButton", Vector2(size + 46, size + 30))
+func _action(icon: String, label: String, cb: Callable, size := 56.0, variation := "IconButton") -> Array:
+	var b := _holder(cb, variation, Vector2(size + 50, size + 34))
 	var v := _vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var i := _icon(icon, size)
@@ -406,7 +539,7 @@ func _toasts() -> void:
 	toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	toasts.offset_left = -300
 	toasts.offset_right = 300
-	toasts.offset_top = 160
+	toasts.offset_top = 170
 	root.add_child(toasts)
 
 
@@ -414,12 +547,15 @@ func _toasts() -> void:
 func toast(text: String, kind := "info") -> void:
 	var p := PanelContainer.new()
 	var col := Color(0.08, 0.06, 0.05, 0.66)
+	var rim := Color(LINE, 0.4)
 	match kind:
 		"quake", "danger", "end":
-			col = Color(0.42, 0.1, 0.06, 0.8)
+			col = Color(0.34, 0.1, 0.04, 0.82)
+			rim = Color(BAD, 0.7)
 		"floor", "good":
-			col = Color(0.14, 0.28, 0.1, 0.75)
-	var s := _box(col, 24)
+			col = Color(0.04, 0.2, 0.15, 0.8)
+			rim = Color(GOOD, 0.6)
+	var s := _box(col, 24, rim, 1)
 	s.content_margin_left = 18
 	s.content_margin_right = 18
 	p.add_theme_stylebox_override("panel", s)
@@ -444,18 +580,35 @@ func toast(text: String, kind := "info") -> void:
 func _nav() -> void:
 	nav = _hbox(0)
 	nav.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	nav.offset_left = 30
-	nav.offset_right = -30
+	nav.offset_left = 16
+	nav.offset_right = -16
 	nav.offset_top = -NAV_H
-	nav.offset_bottom = -10
+	nav.offset_bottom = -14
 	nav.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(nav)
 	for k in [["batir", "Bâtir", "build"], ["peuple", "Peuple", "people"], ["tour", "Tour", "tower"]]:
 		var kind: String = k[2]
-		var a := _action(k[0], k[1], func() -> void: toggle_panel(kind), 92.0)
-		var b: Button = a[0]
-		(a[1] as Label).add_theme_font_size_override("font_size", 22)
+		# Tout le bloc (disque et nom) se touche ; le disque montre où appuyer.
+		var b := _holder(func() -> void: toggle_panel(kind), "IconButton", Vector2(0, NAV_H - 14))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := _vbox(4)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		var disc := PanelContainer.new()
+		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		disc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var ds := _box(Color(0.1, 0.07, 0.05, 0.6), 64, Color(GOLD, 0.7), 2)
+		ds.set_content_margin_all(14)
+		ds.shadow_color = Color(0, 0, 0, 0.3)
+		ds.shadow_size = 10
+		disc.add_theme_stylebox_override("panel", ds)
+		disc.add_child(_icon(k[0], 92))
+		v.add_child(disc)
+		var l := _text(k[1], 23, CREAM, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		_fill(b, v)
+		b.button_down.connect(func() -> void: disc.modulate = Color(1.35, 1.25, 1.1))
+		b.button_up.connect(func() -> void: disc.modulate = Color.WHITE)
 		nav.add_child(b)
 
 
@@ -464,11 +617,9 @@ func _nav() -> void:
 func _drawer() -> void:
 	drawer = PanelContainer.new()
 	drawer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	drawer.offset_left = 8
-	drawer.offset_right = -8
-	drawer.offset_bottom = -8
 	drawer.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	drawer.add_theme_stylebox_override("panel", _glass())
+	drawer.add_theme_stylebox_override("panel", _sheet_style())
+	drawer.draw.connect(_draw_edge.bind(drawer, 32.0))
 	drawer.visible = false
 	root.add_child(drawer)
 	var v := _vbox(8)
@@ -485,18 +636,21 @@ func _drawer() -> void:
 	head.add_child(_close(close_drawer))
 	var grid := GridContainer.new()
 	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
 	v.add_child(grid)
 	for t in Defs.BUILD_MENU + ["parcelle"]:
 		var type: String = t
-		var b := _holder(func() -> void: _pick(type), "IconButton", Vector2(126, 128))
+		var b := _holder(func() -> void: _pick(type), "Tile", Vector2(0, 166))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cv := _vbox(0)
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
-		var i := _icon(type, 86)
+		var i := _icon(type, 82)
 		i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(i)
+		var nm := _text(SHORT[type], 16, CREAM, true)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(nm)
 		if type == "parcelle":
 			parcel_box = cv
 			parcel_price = sim.parcel_price()
@@ -508,11 +662,14 @@ func _drawer() -> void:
 		cards[type] = b
 
 
+## Bouton rond de fermeture : un disque bien visible avec une croix dessinée.
 func _close(cb: Callable) -> Button:
-	var b := _button("×", cb, "IconButton", 56)
-	b.custom_minimum_size = Vector2(56, 56)
-	b.add_theme_font_size_override("font_size", 40)
+	var b := _holder(cb, "CloseButton", Vector2(68, 68))
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var g := CloseGlyph.new()
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(g)
 	return b
 
 
@@ -530,9 +687,11 @@ func drawer_text() -> void:
 	for t: String in cards:
 		var b: Button = cards[t]
 		if t == type:
-			b.add_theme_stylebox_override("normal", _box(Color(0.95, 0.75, 0.35, 0.28), 24, GOLD))
+			b.add_theme_stylebox_override("normal", _sel_style)
+			b.add_theme_stylebox_override("hover", _sel_style)
 		else:
 			b.remove_theme_stylebox_override("normal")
+			b.remove_theme_stylebox_override("hover")
 	if type == "":
 		drawer_title.text = "Bâtir"
 		drawer_info.text = "Choisis un bâtiment, puis touche la carte pour le poser."
@@ -565,11 +724,9 @@ func close_drawer() -> void:
 func _sheet() -> void:
 	sheet = PanelContainer.new()
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	sheet.offset_left = 8
-	sheet.offset_right = -8
-	sheet.offset_bottom = -8
 	sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	sheet.add_theme_stylebox_override("panel", _glass())
+	sheet.add_theme_stylebox_override("panel", _sheet_style())
+	sheet.draw.connect(_draw_edge.bind(sheet, 32.0))
 	sheet.visible = false
 	root.add_child(sheet)
 	var scroll := ScrollContainer.new()
@@ -614,8 +771,8 @@ func toggle_panel(kind: String) -> void:
 func _fit_sheet() -> void:
 	for pass_n in 2:
 		var max_h := root.get_rect().size.y * 0.66
-		var h := minf(sheet_box.get_combined_minimum_size().y + 36.0, max_h)
-		sheet.offset_top = -8.0 - h
+		var h := minf(sheet_box.get_combined_minimum_size().y + 50.0, max_h)
+		sheet.offset_top = -h
 		await get_tree().process_frame
 
 
@@ -675,7 +832,7 @@ func _fill_people() -> void:
 
 func _people_card(kind: String) -> void:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _box(Color(1, 0.95, 0.85, 0.07), 22))
+	card.add_theme_stylebox_override("panel", _box(Color(0.1, 0.07, 0.05, 0.3), 22, Color(LINE, 0.35), 1))
 	sheet_box.add_child(card)
 	var v := _vbox(8)
 	card.add_child(v)
@@ -690,8 +847,9 @@ func _people_card(kind: String) -> void:
 	var k := kind
 	for n in [["−1", -1], ["+1", 1], ["+5", 5]]:
 		var count: int = n[1]
-		var b := _button(n[0], func() -> void: _train(k, count), "", 56)
-		b.custom_minimum_size = Vector2(66, 56)
+		var b := _button(n[0], func() -> void: _train(k, count), "" if count < 0 else "GoldButton", 64)
+		b.custom_minimum_size = Vector2(78, 64)
+		b.add_theme_font_size_override("font_size", 24)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(b)
 	var up := _hbox(8)
@@ -701,7 +859,7 @@ func _people_card(kind: String) -> void:
 	cost_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	live["upcost_" + kind] = cost_box
 	up.add_child(cost_box)
-	var ub := _button("Améliorer", func() -> void: game.do_upgrade(k), "GoldButton", 52)
+	var ub := _button("Améliorer", func() -> void: game.do_upgrade(k), "GoldButton", 60)
 	ub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	live["upbtn_" + kind] = ub
 	up.add_child(ub)
@@ -748,21 +906,21 @@ func _fill_tower() -> void:
 	sheet_box.add_child(s)
 	sheet_box.add_child(_wrap(_text("Les séismes abîment la tour. À 0, elle chancelle : si une autre calamité la frappe avant qu'elle remonte à 15, elle s'effondre. Les maçons la réparent.", 17, DIM)))
 	var b := _hbox(8)
-	var pause := _button("", func() -> void: game.do_toggle_site(), "", 60)
+	var pause := _button("", func() -> void: game.do_toggle_site(), "", 66)
 	pause.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	live["pause"] = pause
 	b.add_child(pause)
-	var top := _button("Voir le sommet", func() -> void: game.focus_top(), "GoldButton", 60)
+	var top := _button("Voir le sommet", func() -> void: game.focus_top(), "GoldButton", 66)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_child(top)
 	sheet_box.add_child(b)
 	var o := _hbox(8)
 	if OS.get_name() == "Android":
-		var w := _button("Fond d'écran", func() -> void: game.set_wallpaper(), "", 48)
+		var w := _button("Fond d'écran", func() -> void: game.set_wallpaper(), "", 56)
 		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		w.add_theme_font_size_override("font_size", 18)
 		o.add_child(w)
-	var r := _button("Recommencer", _ask_restart, "", 48)
+	var r := _button("Recommencer", _ask_restart, "", 56)
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_theme_font_size_override("font_size", 18)
 	o.add_child(r)
@@ -791,7 +949,7 @@ func _bubble() -> void:
 	col.add_child(bubble_title)
 	col.add_child(bubble_text)
 	h.add_child(col)
-	var d := _action("demolir", "Démolir", _on_demolish, 44.0)
+	var d := _action("demolir", "Démolir", _on_demolish, 44.0, "DangerTile")
 	bubble_demolish = d[0]
 	bubble_demolish_label = d[1]
 	h.add_child(bubble_demolish)
@@ -880,6 +1038,7 @@ func _dialog() -> void:
 	dialog.offset_right = 310
 	dialog.visible = false
 	dialog.add_theme_stylebox_override("panel", _glass(Color(0.08, 0.06, 0.05, 0.9), 30))
+	dialog.draw.connect(_draw_edge.bind(dialog, 30.0))
 	root.add_child(dialog)
 	var v := _vbox(18)
 	dialog.add_child(v)
@@ -888,10 +1047,10 @@ func _dialog() -> void:
 	v.add_child(dialog_label)
 	var h := _hbox(10)
 	v.add_child(h)
-	dialog_cancel = _button("Annuler", func() -> void: dialog.visible = false, "", 64)
+	dialog_cancel = _button("Annuler", func() -> void: dialog.visible = false, "", 70)
 	dialog_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(dialog_cancel)
-	dialog_btn = _button("Continuer", _on_dialog, "GoldButton", 64)
+	dialog_btn = _button("Continuer", _on_dialog, "GoldButton", 70)
 	dialog_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(dialog_btn)
 
@@ -997,13 +1156,13 @@ func refresh() -> void:
 		reinforce_label.text = "Renforcé" if o["reinforce"] else "Renforcer %d" % roundi(sim.reinforce_cost())
 		evac_btn.modulate.a = 0.5 if evac_btn.disabled else 1.0
 		reinforce_btn.modulate.a = 0.5 if reinforce_btn.disabled else 1.0
-	toasts.offset_top = 160.0 + (banner.size.y + 10.0 if banner.visible else 0.0)
+	toasts.offset_top = 170.0 + (banner.size.y + 10.0 if banner.visible else 0.0)
 
 	if drawer.visible:
 		var price := sim.parcel_price()
 		if price != parcel_price:
 			parcel_price = price
-			parcel_box.get_child(1).free()
+			parcel_box.get_child(2).free()
 			var cr := _cost(price, 18)
 			cr.alignment = BoxContainer.ALIGNMENT_CENTER
 			parcel_box.add_child(cr)

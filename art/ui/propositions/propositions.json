@@ -1,0 +1,50 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "a-lapis-batir",
+      "refs": [
+        "base/batir.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nAncient Babylon glazed-brick interface, like the Ishtar Gate: panels in deep lapis blue glazed tiles (from #1d3f8f to #13285e) with a subtle glossy glaze and very faint brick joints, thin polished gold borders with tiny gold rosettes at the corners. Buttons are glossy glazed tiles with a slight bevel and a soft inner highlight: secondary buttons in lapis, primary buttons in gold glaze with dark blue text. The selected building tile has a bright gold frame. The top bar chips are small lapis pills with a thin gold rim. Text in warm ivory (#f6ecd6). Positive rates in turquoise glaze (#43c6b4) instead of plain green; negative rates and unaffordable costs in vermilion cinnabar (#ff6a3d) instead of plain red; full stocks in gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    },
+    {
+      "id": "a-lapis-peuple",
+      "refs": [
+        "base/peuple.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nAncient Babylon glazed-brick interface, like the Ishtar Gate: panels in deep lapis blue glazed tiles (from #1d3f8f to #13285e) with a subtle glossy glaze and very faint brick joints, thin polished gold borders with tiny gold rosettes at the corners. Buttons are glossy glazed tiles with a slight bevel and a soft inner highlight: secondary buttons in lapis, primary buttons in gold glaze with dark blue text. The selected building tile has a bright gold frame. The top bar chips are small lapis pills with a thin gold rim. Text in warm ivory (#f6ecd6). Positive rates in turquoise glaze (#43c6b4) instead of plain green; negative rates and unaffordable costs in vermilion cinnabar (#ff6a3d) instead of plain red; full stocks in gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    },
+    {
+      "id": "b-argile-batir",
+      "refs": [
+        "base/batir.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nWarm clay-tablet interface: panels look like smooth sun-baked clay in sand colour (#e8d3ae) with softly rounded raised edges and a slight embossed relief. Buttons look like small terracotta tiles (#c0663e) with a pressed bevel; primary buttons in rich terracotta, secondary in pale clay. The selected building tile is framed by a fine lapis blue line. The top bar chips are small cream clay pebbles. Text in dark brown ink (#3a2418) with an engraved look. Positive rates in palm-leaf olive green (#6f8f2a); negative rates and unaffordable costs in deep oxblood terracotta (#a8321f); full stocks in ochre gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    },
+    {
+      "id": "b-argile-peuple",
+      "refs": [
+        "base/peuple.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nWarm clay-tablet interface: panels look like smooth sun-baked clay in sand colour (#e8d3ae) with softly rounded raised edges and a slight embossed relief. Buttons look like small terracotta tiles (#c0663e) with a pressed bevel; primary buttons in rich terracotta, secondary in pale clay. The selected building tile is framed by a fine lapis blue line. The top bar chips are small cream clay pebbles. Text in dark brown ink (#3a2418) with an engraved look. Positive rates in palm-leaf olive green (#6f8f2a); negative rates and unaffordable costs in deep oxblood terracotta (#a8321f); full stocks in ochre gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    },
+    {
+      "id": "c-nuit-doree-batir",
+      "refs": [
+        "base/batir.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nRefined premium smoked-glass interface: panels in very dark warm glass (#140e0a, 80 % opacity) that softly blurs the city behind, a hairline gold border with a faint golden glow along the top edge. Secondary buttons are dark glass with a subtle vertical gradient and a thin golden outline; primary buttons are filled with a warm gold gradient (#f3c770 to #c8862e) with dark brown text. The selected building tile glows amber. Elegant, like a high-end mobile game. Positive rates in soft jade (#7fe0b0) instead of plain green; negative rates and unaffordable costs in ember orange (#ff8a4c) instead of plain red; full stocks in gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    },
+    {
+      "id": "c-nuit-doree-peuple",
+      "refs": [
+        "base/peuple.png"
+      ],
+      "prompt": "Edit this image, a screenshot of a mobile game in portrait. Keep the 3D city, the tower, the camera and the composition exactly the same. Keep the same interface layout, the same icons at the same places, and exactly the same French words and numbers. Redesign only the look of the interface (the top resource bar, the bottom panel, its tiles and its buttons, the round close button) in this style:\nRefined premium smoked-glass interface: panels in very dark warm glass (#140e0a, 80 % opacity) that softly blurs the city behind, a hairline gold border with a faint golden glow along the top edge. Secondary buttons are dark glass with a subtle vertical gradient and a thin golden outline; primary buttons are filled with a warm gold gradient (#f3c770 to #c8862e) with dark brown text. The selected building tile glows amber. Elegant, like a high-end mobile game. Positive rates in soft jade (#7fe0b0) instead of plain green; negative rates and unaffordable costs in ember orange (#ff8a4c) instead of plain red; full stocks in gold.\nThe interface must stay clean, readable and easy to tap, with clearly visible button shapes. No extra text, no watermark."
+    }
+  ]
+}
