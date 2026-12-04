@@ -1,6 +1,6 @@
 # Calamités : document de conception
 
-Version 0.10, 3 décembre 2026. C'est un brouillon de travail : tout est discutable, et les chiffres sont des valeurs de départ qu'on équilibrera en jouant.
+Version 0.11, 4 décembre 2026. C'est un brouillon de travail : tout est discutable, et les chiffres sont des valeurs de départ qu'on équilibrera en jouant.
 
 **Déjà validé**
 
@@ -27,6 +27,7 @@ Version 0.10, 3 décembre 2026. C'est un brouillon de travail : tout est discuta
 - Pas de confusion des langues ni de jauge de Discorde
 - Base de la tour fixe (l'élargissement est mis de côté, section 25)
 - Les civilisations jouables viendront plus tard (section 23)
+- Une 3D stylisée vue de dessus, produite sans graphiste avec l'aide de l'IA, et un écran verrouillé animé sur Android (section 26)
 
 ## 1. Le pitch
 
@@ -746,3 +747,23 @@ Les sources de Hit, sur l'Euphrate, étaient célèbres pour leur bitume dans l'
 - **Une durée d'étage qui grossit moins vite que son coût** (v0.4). En simulation, les matériaux devenaient le seul frein et le nombre de bâtisseurs ne comptait plus.
 - **Une tour de la semaine**, la même carte pour tous en même temps. Une semaine dure à peu près une partie : un joueur en pleine partie le lundi devrait abandonner sa tour ou rater la semaine. Remplacée par les lieux (section 24).
 - **Une formation des prêtres plus longue qu'un présage (3 h), et la maîtrise pour les bâtisseurs et les prêtres.** Remplacées par les niveaux du chantier et du temple (section 9). La force fixée au début du présage et l'intervalle tiré au hasard gardent le pari de l'anticipation.
+
+## 26. Direction artistique et technique
+
+Choix du 4 décembre 2026.
+
+**Le rendu : une 3D stylisée vue de dessus.** Ce qui rend le jeu beau, c'est surtout la lumière, les ombres, les particules et le passage du jour à la nuit. En 3D, le moteur s'en charge pour tous les éléments, et tout reste cohérent, même une pièce ajoutée plus tard. La 3D permet aussi la caméra qui tourne lentement autour de la tour (mode contemplation, section 5).
+
+**Produire les visuels sans graphiste**
+
+- Les maisons en brique crue sont des blocs simples, et le code construit la tour étage par étage.
+- On complète avec des kits 3D babyloniens payants (autour de 20 $) et des modèles générés par IA (Tripo, Hunyuan3D), retouchés si besoin.
+- Gemini produit les textures (briques émaillées, rosaces, bannières) et toute la 2D : interface, icônes, cartes de bonus, reliques, illustrations.
+- Avant de produire quoi que ce soit, une bible visuelle de 10 à 15 images générées fixe la palette et l'ambiance.
+- Piste de style : les briques émaillées de Babylone (bleu lapis, or, terre cuite). Sobres dans la cité, riches sur la tour, le temple et l'interface, pour que le feu, la foudre et la maladie restent lisibles.
+
+**Le moteur : Godot 4, à confirmer par le prototype visuel.** Gratuit, natif sur Android et iOS. Unity reste la solution de repli si les performances ne suivent pas.
+
+**L'écran verrouillé animé, sur Android seulement.** Le jeu sert aussi de fond d'écran animé : la tour et la cité y vivent, mises à jour en différé. Sur iPhone, aucune app ne peut changer le fond d'écran, donc le jeu y existe sans cette fonction.
+
+**Le prototype visuel, le moment venu.** La tour, 300 habitants, le jour et la nuit, des particules, sur un Android milieu de gamme. Il doit tenir au moins 30 images par seconde sans faire chauffer le téléphone. Il valide le moteur avant le premier prototype de jeu (section 22).
