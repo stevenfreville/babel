@@ -1,0 +1,73 @@
+{
+  "outDir": "04-minimal",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "heros-jour",
+      "refs": [
+        "03-bible/heros-jour.jpg"
+      ],
+      "prompt": "Edit this image into a more minimalist version of the same scene. Keep the same composition, camera, city layout, round tower with its spiral ramp, colours and golden hour lighting.\nSimplify everything: fewer and larger shapes, clean smooth flat-coloured surfaces, no small clutter. Houses become clean rounded-edge blocks with only a door and one window, no mats, no jars, no beam ends. Palm trees become simple stylized shapes. Inhabitants become tiny simple figures. The plaza is a plain light surface. The tower keeps its silhouette but with cleaner, simpler bands: plain lapis blue bands with a few gold rosettes, and the golden lion frieze kept as the single rich detail.\nKeep what makes it premium: soft long shadows, tilt-shift blur on the foreground and background, light haze toward the horizon, soft bloom and floating golden dust particles.\nNo text, no UI."
+    },
+    {
+      "id": "heros-nuit",
+      "refs": [
+        "04-minimal/heros-jour.jpg",
+        "03-bible/heros-nuit.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same minimalist scene into night. Keep exactly the same composition, simple shapes and style. Use the second image only as a reference for the night lighting mood.\nNight: starry deep blue sky, moonlight on the river, cool blue shadows. Warm lights: glowing arched openings on the tower, small torches along the spiral ramp, one warm window per house, the temple brazier, the kilns glowing orange. Soft bloom halos around every light, drifting embers and fireflies.\nNo text, no UI."
+    },
+    {
+      "id": "maison",
+      "aspect": "16:9",
+      "refs": [
+        "04-minimal/heros-jour.jpg"
+      ],
+      "prompt": "Use the reference image only for the minimalist rendering style and colours. Do not copy its composition.\nGame asset sheet on a plain light warm-grey background, no text, no labels. A minimalist low-poly Mesopotamian mud-brick house made of very few simple shapes (a rounded-edge block, a thin parapet, a door, one window), shown in the same three-quarter view in four versions side by side: the basic house, a two-storey version (two stacked blocks and an outside stair), the damaged house (one crack and a broken corner with a few fallen bricks), and the improved house (whitewashed with a lapis blue door and a thin copper lightning rod).\nFlat colours, clean edges, soft studio lighting, soft contact shadow under each house."
+    },
+    {
+      "id": "habitants",
+      "aspect": "16:9",
+      "refs": [
+        "04-minimal/heros-jour.jpg"
+      ],
+      "prompt": "Use the reference image only for the minimalist rendering style and colours. Do not copy its composition.\nCharacter sheet on a plain light warm-grey background, no text, no labels. Minimalist low-poly inhabitants designed to be seen very small from above in a city-builder: each one is a rounded cone or capsule body in a coloured robe, a simple sphere head with a head cloth or hair shape, no facial features or only two dot eyes, and at most one simple accessory shape.\nIn a row, three-quarter view: a worker carrying a basket of bricks, a builder with a mallet, a priest in white with a lapis sash and a tall hat, a farmer with a sickle, a woman with a jar on her head, a child.\nFlat colours, soft studio lighting, soft contact shadows."
+    },
+    {
+      "id": "heros-v2-jour",
+      "refs": [
+        "04-minimal/maison.jpg",
+        "04-minimal/habitants.jpg",
+        "03-bible/heros-jour.jpg"
+      ],
+      "prompt": "Redraw the scene of the third image (same camera, same layout: round tower with its spiral ramp in the center on a plaza, river and fields behind, temple on the left, kilns and domed granary on the right, houses in the foreground) in the minimalist style of the first two images.\nEvery house must look like the houses of the first image: smooth soft rounded blocks with a thin parapet, one door and one window, nothing else on them. Inhabitants look like the tiny figures of the second image. Palm trees are simple stylized shapes. Plain clean ground and plaza.\nThe tower keeps its round drums and wide spiral ramp, with plain lapis blue bands, a few gold rosettes and the golden lion frieze as its single rich detail. Its unfinished top keeps a simple wooden scaffold, a treadwheel crane and a thin copper lightning rod.\nGolden hour light, soft long shadows, tilt-shift blur on the foreground and background, light haze toward the horizon, soft bloom, floating golden dust particles. Vertical phone composition. No text, no UI."
+    },
+    {
+      "id": "heros-v2-nuit",
+      "refs": [
+        "04-minimal/heros-v2-jour.jpg",
+        "03-bible/heros-nuit.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same minimalist scene into night. Keep exactly the same composition, simple shapes and style. Use the second image only as a reference for the night lighting mood.\nNight: starry deep blue sky, moonlight on the river, cool blue shadows. Warm lights: glowing arched openings on the tower, small torches along the spiral ramp, one warm window per house, the temple brazier, the kilns glowing orange. Soft bloom halos around every light, drifting embers and fireflies.\nNo text, no UI."
+    },
+    {
+      "id": "heros-v3-jour",
+      "refs": [
+        "04-minimal/maison.jpg",
+        "04-minimal/habitants.jpg",
+        "03-bible/tour-etapes.jpg"
+      ],
+      "prompt": "The first image shows the houses, the second the inhabitants, the third the round tower (use its 14-level version). Use them for the design and the minimalist style of the scene, which they do not show.\nKey art for a contemplative mobile city-builder game, vertical phone composition, no text, no UI. A minimalist ancient Mesopotamian city on a flat plain beside a wide calm river. In the center, on a plain light square plaza, rises the round tower with its wide spiral ramp, plain lapis blue bands, a few gold rosettes and one golden lion frieze; its unfinished top has a simple wooden scaffold, a treadwheel crane and a thin copper lightning rod. Around it, well spaced along clean straight streets: about thirty houses exactly like the basic and two-storey houses of the first image (smooth rounded blocks, one door, one window, nothing else), a small stepped temple with a brazier on the left, three beehive kilns with thin smoke and a domed granary on the right, a few simple stylized palm trees, green fields and the river in the background. A few tiny inhabitants like the second image walk in the streets and carry bricks up the ramp.\nCamera: high three-quarter top-down view with an isometric feel, the whole tower visible, the city filling the lower half.\nLook: very clean and minimalist, few large shapes, flat matte colours, lots of calm empty space. Golden hour light, soft long shadows, tilt-shift blur on the foreground and background, light haze toward the horizon, soft bloom, floating golden dust particles."
+    },
+    {
+      "id": "heros-v3-nuit",
+      "refs": [
+        "04-minimal/heros-v3-jour.jpg",
+        "03-bible/heros-nuit.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same minimalist scene into night. Keep exactly the same composition, simple shapes and style. Use the second image only as a reference for the night lighting mood.\nNight: starry deep blue sky, moonlight on the river, cool blue shadows. Warm lights: glowing arched openings on the tower, small torches along the spiral ramp, one warm window per house, the temple brazier, the kilns glowing orange. Soft bloom halos around every light, drifting embers and fireflies.\nNo text, no UI."
+    }
+  ]
+}

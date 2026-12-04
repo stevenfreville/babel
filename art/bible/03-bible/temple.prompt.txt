@@ -1,0 +1,7 @@
+Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.
+Game asset model sheet on a plain light warm-grey background, no text, no labels.
+A small Mesopotamian stepped temple shown at its three upgrade levels, side by side, same three-quarter view:
+Level 1: a modest two-step mud-brick shrine with a front stair and a small brazier on top.
+Level 2: a three-step temple with a sanctuary on top, a burning brazier, incense smoke, a band of lapis glazed bricks.
+Level 3: a grand four-step temple with gold-trimmed lapis glazed bands, rosettes, two palm trees, banners, a large glowing brazier.
+Low-poly flat-shaded style, soft studio lighting, a soft contact shadow under each building.

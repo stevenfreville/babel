@@ -1,0 +1,5 @@
+Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.
+Character sheet on a plain light warm-grey background, no text, no labels. Stylized low-poly inhabitants of the ancient Mesopotamian city: simple chunky shapes, short proportions, very simple faces, clear silhouettes that stay readable at a very small size, earthy clothes with touches of lapis blue.
+Top row, full body, three-quarter view: a worker carrying a basket of bricks on the shoulder, a builder with a wooden mallet and a head cloth, a priest in a long white robe with a lapis sash and a tall hat holding a smoking censer, a farmer with a sickle, a woman carrying a water jar on her head, a small child.
+Bottom row: the builder seen from the front, the side and the back, as a turnaround for 3D modeling.
+Soft studio lighting, soft contact shadows.

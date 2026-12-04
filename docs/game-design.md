@@ -754,13 +754,17 @@ Choix du 4 décembre 2026.
 
 **Le rendu : une 3D stylisée vue de dessus.** Ce qui rend le jeu beau, c'est surtout la lumière, les ombres, les particules et le passage du jour à la nuit. En 3D, le moteur s'en charge pour tous les éléments, et tout reste cohérent, même une pièce ajoutée plus tard. La 3D permet aussi la caméra qui tourne lentement autour de la tour (mode contemplation, section 5).
 
+**La tour est ronde, avec une rampe en spirale** : la silhouette de Babel que tout le monde reconnaît, sur l'icône comme sur l'écran verrouillé. Chaque étage est un tambour un peu plus étroit que celui du dessous.
+
 **Produire les visuels sans graphiste**
 
-- Les maisons en brique crue sont des blocs simples, et le code construit la tour étage par étage.
-- On complète avec des kits 3D babyloniens payants (autour de 20 $) et des modèles générés par IA (Tripo, Hunyuan3D), retouchés si besoin.
+- Les bâtiments (maisons, temple, fours, grenier, tour) sont construits avec des formes simples directement dans le moteur, en suivant les planches de la bible. Une maison, c'est une dizaine de blocs et environ 200 triangles. Ses variantes (à étage, abîmée, améliorée) sont de simples réglages, et le code construit la tour étage par étage.
+- L'IA 3D (Hunyuan3D, Tripo) et les kits payants (autour de 20 $) servent seulement pour ce qui est organique ou compliqué : habitants, palmiers, jarres, grue, lions de la frise. Testé le 4 décembre sur la maison : la forme est bonne, mais le modèle sort à 300 000 triangles et sans couleurs, donc inutilisable tel quel pour un bâtiment (`art/tests/maison-3d/`).
 - Gemini produit les textures (briques émaillées, rosaces, bannières) et toute la 2D : interface, icônes, cartes de bonus, reliques, illustrations.
 - Avant de produire quoi que ce soit, une bible visuelle de 10 à 15 images générées fixe la palette et l'ambiance.
-- Piste de style : les briques émaillées de Babylone (bleu lapis, or, terre cuite). Sobres dans la cité, riches sur la tour, le temple et l'interface, pour que le feu, la foudre et la maladie restent lisibles.
+- Le style (choisi le 4 décembre) : du low-poly minimaliste aux formes nettes, avec peu de détails, facile à afficher sur un téléphone, où la lumière et les ombres se lisent bien. La tour reste l'élément le plus riche. On y ajoute l'atmosphère d'un rendu peint : flou de profondeur façon maquette, brume vers l'horizon, halos autour des lumières, particules (poussière, braises, lucioles).
+- Les briques émaillées de Babylone (bleu lapis, or, terre cuite) : sobres dans la cité, riches sur la tour, le temple et l'interface, pour que le feu, la foudre et la maladie restent lisibles.
+- Les images de la bible sont dans `art/bible/`, générées par `tools/gemini-image.mjs`. Les références du style minimaliste sont `04-minimal/heros-v3-jour.jpg`, `heros-v3-nuit.jpg`, `maison.jpg` et `habitants.jpg`. Les autres dossiers gardent les étapes de recherche.
 
 **Le moteur : Godot 4, à confirmer par le prototype visuel.** Gratuit, natif sur Android et iOS. Unity reste la solution de repli si les performances ne suivent pas.
 

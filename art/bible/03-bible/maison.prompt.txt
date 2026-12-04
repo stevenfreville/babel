@@ -1,0 +1,5 @@
+Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.
+Game asset model sheet on a plain light warm-grey background, no text, no labels.
+Top row: one small Mesopotamian mud-brick house from the city, shown three times: front three-quarter view, back three-quarter view, straight top-down view. Flat roof with a low parapet, a wooden door, two small windows, wooden beam ends sticking out of the wall, a straw mat and clay jars on the roof, a small reed awning.
+Bottom row, same three-quarter view: a two-storey version of the house, the house damaged (cracked walls, part of the parapet fallen, bricks on the ground), and the improved house (whitewashed walls, lapis blue door, a small copper lightning rod).
+Low-poly flat-shaded style, soft studio lighting, a soft contact shadow under each house.

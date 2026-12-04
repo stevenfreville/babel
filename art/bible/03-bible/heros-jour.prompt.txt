@@ -1,0 +1,5 @@
+Edit this image. Keep the same composition, camera, city layout and low-poly flat-shaded rendering style. Changes:
+1. The top of the tower must be round like the rest of the tower: replace the square block at the top by an unfinished circular drum (a partial round wall of bricks, open on one side) with wooden scaffolding around it, the wooden treadwheel crane lifting bricks, and a thin copper lightning rod mast.
+2. Make the glazed brick bands of the tower richer: deep lapis blue glazed bricks with gold rosettes, and one band with a frieze of golden lions like the Ishtar Gate.
+3. Strengthen the cinematic atmosphere: stronger tilt-shift blur on the foreground houses at the bottom and on the far background, light atmospheric haze toward the horizon, more floating golden dust particles in the sunlight, soft bloom.
+No text, no UI.

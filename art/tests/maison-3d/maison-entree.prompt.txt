@@ -1,0 +1,2 @@
+Take the small one-storey mud-brick house shown at the top left of the reference image and show it alone, exactly the same design, colours and low-poly style: flat roof with a low parapet, wooden door, two small windows, wooden beam ends, reed awning over the door, straw mat and clay jars on the roof.
+Front three-quarter view from slightly above, the whole house centered and fully visible with some margin around it, on a pure white background. Even soft lighting, no cast shadow on the ground, no other object, no text.

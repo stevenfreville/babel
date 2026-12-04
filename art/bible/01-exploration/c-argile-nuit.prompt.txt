@@ -1,0 +1,7 @@
+Key art for a contemplative mobile city-builder game, vertical phone screen composition, no text, no UI.
+Scene: an ancient Mesopotamian city on a flat plain beside a wide river, at night. In the center rises the Tower of Babel under construction: a massive stepped tower with about fourteen visible levels, slightly tapering, an external spiral ramp lit by small torches, small arched openings glowing warm, and bands of glazed bricks in lapis blue, gold, ivory and terracotta. The top level is unfinished, with wooden scaffolding and a treadwheel crane.
+Around the tower: small flat-roofed mud-brick houses with warm lit windows, a small stepped temple with a glowing brazier and incense smoke, brick kilns glowing orange, palm groves, moonlight reflecting on the river, almost empty streets with a few torch-bearers.
+Camera: high three-quarter top-down view with an isometric feel, the whole tower visible, the city filling the lower half, starry deep blue sky in the upper part.
+Mood: calm, magical, premium: warm points of light against cool blue shadows, glowing embers and fireflies drifting in the air.
+
+Visual style: soft clay-like 3D, rounded bevelled edges, matte materials, slightly chunky proportions like handmade figurines, soft lighting with gentle shadows, warm sand tones with bold glazed accents in lapis blue and gold. Looks like a polished, cozy real-time game render.

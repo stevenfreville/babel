@@ -1,0 +1,3 @@
+Edit the first image: turn the same scene into night. Keep exactly the same composition, camera, city layout, tower and low-poly style. Use the second image only as a reference for the night lighting mood.
+Night: starry deep blue sky, moonlight reflecting on the river, cool blue shadows. Warm lights: the arched openings of the tower glow, small torches along the spiral ramp, warm lit windows in the houses, the temple brazier burning, the kilns glowing orange. Soft bloom halos around every light, drifting embers and fireflies, a few torch-bearers in the streets.
+No text, no UI.

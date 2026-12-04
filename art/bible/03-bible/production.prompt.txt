@@ -1,0 +1,4 @@
+Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.
+Game asset sheet on a plain light warm-grey background, no text, no labels. Seven production buildings of an ancient Mesopotamian city, each on its own small square of ground, arranged in a neat grid, all in the same three-quarter top-down view:
+a brickworks (beehive brick kiln with smoke, rows of drying mud bricks, wooden moulds), a bitumen well (a dark glossy pool with a wooden derrick and clay jars of black bitumen), a copper mine (entrance in a rocky mound with wooden supports and a small cart of green-blue ore), a farm (wheat field and date palms with an irrigation canal and a small shed), a fishery (a reed hut on stilts by the water with a reed boat and nets), a domed granary, a storehouse (open courtyard with stacked jars and sacks under reed awnings).
+Low-poly flat-shaded style, soft studio lighting, soft contact shadows.

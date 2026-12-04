@@ -1,0 +1,4 @@
+Use the reference image for the colours and rendering style. Do not copy its composition.
+Colour and material board for the game, on a plain warm off-white background, no text, no labels.
+Top part: a neat grid of small low-poly cubes, each showing one material: sun-dried mud brick, baked terracotta brick, deep lapis blue glazed brick, gold glazed brick with a rosette, ivory glazed brick, palm wood, woven reed, bitumen black, copper, sand ground, paved plaza stone, river water, palm leaf green, wheat field green.
+Bottom part: one row of flat colour circles for the lighting moods: golden hour, deep night blue, torch and fire orange, storm grey-green, sickly disease yellow-green, magical gold glow.

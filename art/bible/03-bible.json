@@ -1,0 +1,87 @@
+{
+  "outDir": "03-bible",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "heros-jour",
+      "refs": ["02-style/ronde-jour.jpg"],
+      "prompt": "Edit this image. Keep the same composition, camera, city layout and low-poly flat-shaded rendering style. Changes:\n1. The top of the tower must be round like the rest of the tower: replace the square block at the top by an unfinished circular drum (a partial round wall of bricks, open on one side) with wooden scaffolding around it, the wooden treadwheel crane lifting bricks, and a thin copper lightning rod mast.\n2. Make the glazed brick bands of the tower richer: deep lapis blue glazed bricks with gold rosettes, and one band with a frieze of golden lions like the Ishtar Gate.\n3. Strengthen the cinematic atmosphere: stronger tilt-shift blur on the foreground houses at the bottom and on the far background, light atmospheric haze toward the horizon, more floating golden dust particles in the sunlight, soft bloom.\nNo text, no UI."
+    },
+    {
+      "id": "heros-nuit",
+      "refs": ["03-bible/heros-jour.jpg", "02-style/carree-nuit.jpg"],
+      "prompt": "Edit the first image: turn the same scene into night. Keep exactly the same composition, camera, city layout, tower and low-poly style. Use the second image only as a reference for the night lighting mood.\nNight: starry deep blue sky, moonlight reflecting on the river, cool blue shadows. Warm lights: the arched openings of the tower glow, small torches along the spiral ramp, warm lit windows in the houses, the temple brazier burning, the kilns glowing orange. Soft bloom halos around every light, drifting embers and fireflies, a few torch-bearers in the streets.\nNo text, no UI."
+    },
+    {
+      "id": "heros-orage",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Edit this image: the same city during a violent storm, a calamity in the game. Keep the same composition, camera, city layout, tower and low-poly style.\nDark heavy storm clouds low in the sky, cold desaturated light with a grey-green tint, slanted rain streaks, wind bending the palm trees, the river dark and choppy. A bright lightning bolt strikes the copper lightning rod at the top of the tower, with a white flash and sparks. One house near the tower is on fire: orange flames, thick black smoke, glowing embers flying in the wind, inhabitants running with water jars to put it out. Warm firelight contrasts with the cold storm. Dramatic but still readable and beautiful.\nNo text, no UI."
+    },
+    {
+      "id": "maison",
+      "aspect": "16:9",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.\nGame asset model sheet on a plain light warm-grey background, no text, no labels.\nTop row: one small Mesopotamian mud-brick house from the city, shown three times: front three-quarter view, back three-quarter view, straight top-down view. Flat roof with a low parapet, a wooden door, two small windows, wooden beam ends sticking out of the wall, a straw mat and clay jars on the roof, a small reed awning.\nBottom row, same three-quarter view: a two-storey version of the house, the house damaged (cracked walls, part of the parapet fallen, bricks on the ground), and the improved house (whitewashed walls, lapis blue door, a small copper lightning rod).\nLow-poly flat-shaded style, soft studio lighting, a soft contact shadow under each house."
+    },
+    {
+      "id": "temple",
+      "aspect": "16:9",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.\nGame asset model sheet on a plain light warm-grey background, no text, no labels.\nA small Mesopotamian stepped temple shown at its three upgrade levels, side by side, same three-quarter view:\nLevel 1: a modest two-step mud-brick shrine with a front stair and a small brazier on top.\nLevel 2: a three-step temple with a sanctuary on top, a burning brazier, incense smoke, a band of lapis glazed bricks.\nLevel 3: a grand four-step temple with gold-trimmed lapis glazed bands, rosettes, two palm trees, banners, a large glowing brazier.\nLow-poly flat-shaded style, soft studio lighting, a soft contact shadow under each building."
+    },
+    {
+      "id": "production",
+      "aspect": "4:3",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.\nGame asset sheet on a plain light warm-grey background, no text, no labels. Seven production buildings of an ancient Mesopotamian city, each on its own small square of ground, arranged in a neat grid, all in the same three-quarter top-down view:\na brickworks (beehive brick kiln with smoke, rows of drying mud bricks, wooden moulds), a bitumen well (a dark glossy pool with a wooden derrick and clay jars of black bitumen), a copper mine (entrance in a rocky mound with wooden supports and a small cart of green-blue ore), a farm (wheat field and date palms with an irrigation canal and a small shed), a fishery (a reed hut on stilts by the water with a reed boat and nets), a domed granary, a storehouse (open courtyard with stacked jars and sacks under reed awnings).\nLow-poly flat-shaded style, soft studio lighting, soft contact shadows."
+    },
+    {
+      "id": "habitants",
+      "aspect": "16:9",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the rendering style, colours and level of detail. Do not copy its composition.\nCharacter sheet on a plain light warm-grey background, no text, no labels. Stylized low-poly inhabitants of the ancient Mesopotamian city: simple chunky shapes, short proportions, very simple faces, clear silhouettes that stay readable at a very small size, earthy clothes with touches of lapis blue.\nTop row, full body, three-quarter view: a worker carrying a basket of bricks on the shoulder, a builder with a wooden mallet and a head cloth, a priest in a long white robe with a lapis sash and a tall hat holding a smoking censer, a farmer with a sickle, a woman carrying a water jar on her head, a small child.\nBottom row: the builder seen from the front, the side and the back, as a turnaround for 3D modeling.\nSoft studio lighting, soft contact shadows."
+    },
+    {
+      "id": "tour-detail",
+      "aspect": "3:4",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "A closer view of the round Tower of Babel from the reference image, seen from a lower and closer angle, same low-poly flat-shaded style. Show two or three round levels with the wide spiral ramp, tiny workers carrying baskets of bricks up the ramp, a band of deep lapis glazed bricks with golden lions and rosettes, arched openings, a small shrine niche, a few torches, a wooden scaffold and a pulley.\nGolden hour light, long soft shadows, tilt-shift blur on the edges, floating dust particles, soft bloom.\nNo text, no UI."
+    },
+    {
+      "id": "tour-etapes",
+      "aspect": "16:9",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image for the rendering style and the design of the round tower with its spiral ramp.\nOn a plain light warm-grey background, no text, no labels: five versions of the same round tower side by side, showing how it grows during the game, each standing on a small round plaza: 2 levels, 5 levels, 9 levels, 14 levels, and 20 levels very tall and slender reaching small clouds. Each one has wooden scaffolding and a treadwheel crane on its unfinished top. The higher it gets, the richer its glazed lapis and gold bands.\nLow-poly flat-shaded style, soft studio lighting, soft contact shadows."
+    },
+    {
+      "id": "palette",
+      "aspect": "1:1",
+      "size": "1K",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image for the colours and rendering style. Do not copy its composition.\nColour and material board for the game, on a plain warm off-white background, no text, no labels.\nTop part: a neat grid of small low-poly cubes, each showing one material: sun-dried mud brick, baked terracotta brick, deep lapis blue glazed brick, gold glazed brick with a rosette, ivory glazed brick, palm wood, woven reed, bitumen black, copper, sand ground, paved plaza stone, river water, palm leaf green, wheat field green.\nBottom part: one row of flat colour circles for the lighting moods: golden hour, deep night blue, torch and fire orange, storm grey-green, sickly disease yellow-green, magical gold glow."
+    },
+    {
+      "id": "icones-ressources",
+      "aspect": "1:1",
+      "size": "1K",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the colours and the low-poly style.\nA set of eight game UI icons in a neat 4x2 grid on a plain deep lapis blue background, no text, no numbers. Each icon is a small stylized low-poly 3D object with a soft gold rim light, centered, readable at a very small size, all in exactly the same style and lighting: food (a sheaf of wheat with a bunch of dates), bricks (a small stack of mud bricks), bitumen (a clay jar filled with glossy black bitumen), copper (a copper ingot), population (three small inhabitants), tower floor (one round level of the tower), solidity (a shield made of bricks), threat (an ominous eye inside a dark cloud)."
+    },
+    {
+      "id": "icones-calamites",
+      "aspect": "1:1",
+      "size": "1K",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the colours and the low-poly style.\nFour calamity emblems for a mobile game in a 2x2 grid on a plain dark background, no text. Each is a round medallion framed by a ring of glazed bricks with a gold rim, same style for all four, with a soft glow of its own colour:\ndisease: a sickly yellow-green miasma cloud drifting over small houses;\nrain of fire: flaming meteors falling from a red sky;\nearthquake: the ground splitting with a deep crack and falling bricks;\nstorm: a lightning bolt striking from a dark cloud onto the tip of a tower."
+    },
+    {
+      "id": "relique",
+      "aspect": "2:3",
+      "size": "1K",
+      "refs": ["03-bible/heros-jour.jpg"],
+      "prompt": "Use the reference image only for the colours and the general style.\nA relic card illustration for the game, rare rarity shown by a blue glow, no text. The relic is the Architect's Seal: an ancient Mesopotamian cylinder seal made of deep blue lapis lazuli with gold caps, floating above a clay tablet on which it has rolled an imprint of the round tower with its spiral ramp. Dark background with a soft blue magical glow and floating gold dust particles. The card frame is a border of lapis and gold glazed bricks with small rosettes in the corners. Polished stylized 3D, low-poly with painterly lighting."
+    }
+  ]
+}

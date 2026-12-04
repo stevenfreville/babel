@@ -1,0 +1,6 @@
+Use the reference image only for the colours and the low-poly style.
+Four calamity emblems for a mobile game in a 2x2 grid on a plain dark background, no text. Each is a round medallion framed by a ring of glazed bricks with a gold rim, same style for all four, with a soft glow of its own colour:
+disease: a sickly yellow-green miasma cloud drifting over small houses;
+rain of fire: flaming meteors falling from a red sky;
+earthquake: the ground splitting with a deep crack and falling bricks;
+storm: a lightning bolt striking from a dark cloud onto the tip of a tower.
