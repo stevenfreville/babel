@@ -15,6 +15,10 @@ var tilt: ColorRect
 var shadows: Shadows
 var clouds: Clouds
 var life: Life
+## Plugin de fond d'écran animé. Chargé par son chemin : sur Android, le nom LiveWallpaper
+## désigne aussi le plugin Java, et LiveWallpaper.new() renverrait rien.
+const WallpaperScript := preload("res://addons/Android/LiveWallpaper/LiveWallpaper.gd")
+var wallpaper: WallpaperScript
 
 
 func _ready() -> void:
@@ -77,6 +81,11 @@ func _ready() -> void:
 	hud.main = self
 	add_child(hud)
 	hud.option_changed.connect(_on_option)
+
+	wallpaper = WallpaperScript.new()
+	add_child(wallpaper)
+	if OS.get_name() == "Android" and wallpaper.is_live_wallpaper():
+		_wallpaper_mode()
 
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
@@ -148,6 +157,26 @@ func _on_option(key: String, value: Variant) -> void:
 			cycle.speed = value
 		"mesure":
 			_measure(15.0)
+		"fond":
+			wallpaper.start_live_wallpaper_service()
+
+
+## En fond d'écran : pas d'interface, 30 images par seconde, la caméra tourne toute seule.
+## Le doigt sert à changer de page sur l'écran d'accueil : il ne fait pas tourner la tour.
+func _wallpaper_mode() -> void:
+	hud.visible = false
+	hud.set_process(false)
+	Engine.max_fps = 30
+	rig.idle_delay = 0.0
+	rig.set_process_unhandled_input(false)
+	wallpaper.visibility_changed.connect(_on_wallpaper_shown)
+
+
+## Fond d'écran caché (appli ouverte, écran éteint) : plus de rendu, presque plus de calcul.
+## Le plugin met déjà la scène en pause.
+func _on_wallpaper_shown(shown: bool) -> void:
+	RenderingServer.render_loop_enabled = shown
+	Engine.max_fps = 30 if shown else 2
 
 
 ## Mesure sans plafond d'images par seconde : affiche la moyenne de chaque seconde, puis quitte.

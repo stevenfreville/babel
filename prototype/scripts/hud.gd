@@ -6,7 +6,7 @@ signal option_changed(key: String, value: Variant)
 
 var main: Node
 var label: Label
-var opts := {"ombres": true, "flou": true, "lueur": true, "gens": true, "res": 1.0, "cadence": 60, "temps": 1.0, "mesure": false}
+var opts := {"ombres": true, "flou": true, "lueur": true, "gens": true, "res": 1.0, "cadence": 60, "temps": 1.0, "mesure": false, "fond": false}
 var result := ""   ## dernier résultat du bouton Mesurer
 var _buttons := {}
 var _acc := 0.0
@@ -31,7 +31,7 @@ func _ready() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	box.offset_left = 12
 	box.offset_right = -12
-	box.offset_top = -170
+	box.offset_top = -240
 	box.offset_bottom = -24
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
@@ -39,6 +39,9 @@ func _ready() -> void:
 	var row2 := HBoxContainer.new()
 	box.add_child(row1)
 	box.add_child(row2)
+	var row3 := HBoxContainer.new()
+	box.add_child(row3)
+	_add_button(row3, "fond")
 	for key in ["ombres", "flou", "lueur", "gens"]:
 		_add_button(row1, key)
 	for key in ["res", "cadence", "temps", "mesure"]:
@@ -70,6 +73,10 @@ func _on_press(key: String) -> void:
 			if v:
 				return
 			v = true
+		"fond":
+			option_changed.emit(key, true)
+			return
+		_:
 			v = not v
 	opts[key] = v
 	_refresh(key)
@@ -89,6 +96,8 @@ func _refresh(key: String) -> void:
 			text = "Pause" if v == 0.0 else "Temps ×%d" % int(v)
 		"mesure":
 			text = "Mesure…" if v else "Mesurer"
+		"fond":
+			text = "Mettre en fond d'écran"
 		_:
 			text = names[key] + (" ✓" if v else " ✗")
 	(_buttons[key] as Button).text = text

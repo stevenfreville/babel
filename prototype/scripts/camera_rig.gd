@@ -14,6 +14,7 @@ var yaw := 0.3
 var pitch := deg_to_rad(42.0)
 var dist := 56.0
 var auto_turn := true
+var idle_delay := 8.0   ## secondes sans contact avant que la caméra tourne seule
 var cam: Camera3D
 
 var _touches := {}
@@ -32,7 +33,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_idle += delta
-	if auto_turn and _idle > 8.0:
+	if auto_turn and _idle > idle_delay:
 		yaw += delta * 0.025
 	apply()
 
