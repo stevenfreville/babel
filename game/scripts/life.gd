@@ -250,6 +250,11 @@ func _bird(i: int, delta: float) -> void:
 		flat = Vector3(p.x, 0, p.z)
 	fwd = flat.normalized() + Vector3(0, clampf(fwd.y, -0.6, 0.6), 0)
 	var basis := Basis.looking_at(fwd.normalized(), Vector3.UP) * Basis(Vector3.BACK, roll)
+	# Un oiseau qui frôle la caméra deviendrait une grosse tache noire : il s'efface.
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var near := smoothstep(18.0, 32.0, cam.global_position.distance_to(p))
+		basis = basis.scaled(Vector3(near, near, near))
 	birds_mm.set_instance_transform(i, Transform3D(basis, p))
 	birds_mm.set_instance_custom_data(i, Color(ph, perched, 0, 0))
 

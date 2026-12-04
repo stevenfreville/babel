@@ -262,11 +262,7 @@ func _update_zone() -> void:
 func start_build(type: String) -> void:
 	build_type = type
 	view.show_grid(type)
-	if type == "parcelle":
-		ui.show_build_strip("Touchez une parcelle sombre pour l'ouvrir (%s)." % GameUI.cost_text(sim.parcel_price()))
-	else:
-		var d: Dictionary = Defs.B[type]
-		ui.show_build_strip("%s (%s). Touchez la carte pour poser. %s." % [d["name"], GameUI.cost_text(d["cost"]), d["info"]])
+	ui.drawer_text()
 
 
 func cancel_build() -> void:
@@ -274,10 +270,12 @@ func cancel_build() -> void:
 		return
 	build_type = ""
 	view.show_grid("")
-	ui.hide_build_strip()
+	ui.drawer_text()
 
 
 func _on_tap(pos: Vector2) -> void:
+	if ui.dismiss():
+		return
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
@@ -288,7 +286,6 @@ func _on_tap(pos: Vector2) -> void:
 			ui.toast(err)
 		else:
 			view.show_grid("parcelle")
-			ui.show_build_strip("Touchez une parcelle sombre pour l'ouvrir (%s)." % GameUI.cost_text(sim.parcel_price()))
 		return
 	if build_type != "":
 		var size: int = Defs.B[build_type]["size"]
@@ -391,7 +388,7 @@ func cycle_speed() -> void:
 
 func _game_over() -> void:
 	_ended = true
-	cancel_build()
+	ui.close_drawer()
 	ui.close_panel()
 	ui.show_dialog("La tour s'est effondrée.\n\nVotre peuple a bâti %d étages en %s, puis s'est dispersé sur la terre.\n\nUne nouvelle cité vous attend ailleurs." % [sim.floors, GameUI.duration(sim.t)],
 		"Nouvelle partie", new_game)
@@ -452,7 +449,7 @@ func _shots() -> void:
 	# Pose quelques bâtiments près du centre (premières cases libres valables).
 	for type in ["maison", "maison", "maison", "maison", "ferme", "briqueterie", "puits", "entrepot", "loge"]:
 		_place_near(type)
-	cancel_build()
+	ui.close_drawer()
 	sim.res[Defs.BRICKS] = 600.0
 	sim.res[Defs.BITUMEN] = 300.0
 	sim.res[Defs.COPPER] = 60.0
@@ -468,13 +465,20 @@ func _shots() -> void:
 	# Un vrai toucher au centre de l'écran, en mode construction de maison.
 	var before := sim.buildings.size()
 	ui.close_panel()
+	ui.open_drawer()
 	start_build("maison")
 	var vp := get_viewport().get_visible_rect().size
 	for spot in [Vector2(0.2, 0.45), Vector2(0.85, 0.42), Vector2(0.55, 0.3)]:
 		_on_tap(vp * spot)
 	print("toucher : ", sim.buildings.size() - before, " maison(s) posée(s)")
-	cancel_build()
-	ui.close_panel()
+	await _shot("06b-pose-maison")
+	ui.close_drawer()
+	for b: Dictionary in sim.buildings:
+		if b["type"] == "briqueterie":
+			ui.show_info(b)
+			break
+	await _shot("06c-bulle")
+	ui.dismiss()
 	sim.advance(3.0 * 3600.0)
 	cam.dist = 30.0
 	await _shot("07-trois-heures")
