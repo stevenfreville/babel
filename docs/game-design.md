@@ -763,6 +763,7 @@ Choix du 4 décembre 2026.
 - Gemini produit les textures (briques émaillées, rosaces, bannières) et toute la 2D : interface, icônes, cartes de bonus, reliques, illustrations.
 - Avant de produire quoi que ce soit, une bible visuelle de 10 à 15 images générées fixe la palette et l'ambiance.
 - Le style (choisi le 4 décembre) : du low-poly minimaliste aux formes nettes, avec peu de détails, facile à afficher sur un téléphone, où la lumière et les ombres se lisent bien. La tour reste l'élément le plus riche. On y ajoute l'atmosphère d'un rendu peint : flou de profondeur façon maquette, brume vers l'horizon, halos autour des lumières, particules (poussière, braises, lucioles).
+- Approximatif plutôt que précis : l'œil complète le reste. Les ombres sont des formes douces qui ressemblent à peu près à l'objet, pas des ombres calculées au pixel près. Les formes sont arrondies et simplifiées. C'est plus joli, plus minimaliste et bien plus léger pour le téléphone.
 - Les briques émaillées de Babylone (bleu lapis, or, terre cuite) : sobres dans la cité, riches sur la tour, le temple et l'interface, pour que le feu, la foudre et la maladie restent lisibles.
 - Les images de la bible sont dans `art/bible/`, générées par `tools/gemini-image.mjs`. Les références du style minimaliste sont `04-minimal/heros-v3-jour.jpg`, `heros-v3-nuit.jpg`, `maison.jpg` et `habitants.jpg`. Les autres dossiers gardent les étapes de recherche.
 
@@ -770,4 +771,6 @@ Choix du 4 décembre 2026.
 
 **L'écran verrouillé animé, sur Android seulement.** Le jeu sert aussi de fond d'écran animé : la tour et la cité y vivent, mises à jour en différé. Sur iPhone, aucune app ne peut changer le fond d'écran, donc le jeu y existe sans cette fonction.
 
-**Le prototype visuel, le moment venu.** La tour, 300 habitants, le jour et la nuit, des particules, sur un Android milieu de gamme. Il doit tenir au moins 30 images par seconde sans faire chauffer le téléphone. Il valide le moteur avant le premier prototype de jeu (section 22).
+**Le prototype visuel, commencé le 4 décembre.** La tour, 300 habitants, le jour et la nuit, des particules, sur un Android milieu de gamme. Il doit tenir au moins 30 images par seconde sans faire chauffer le téléphone. Il valide le moteur avant le premier prototype de jeu (section 22).
+- Il est dans `prototype/` (Godot 4.7), avec le rendu Compatibilité : le seul qui permet le fond d'écran animé, et le plus léger sur les téléphones modestes. Le flou de maquette est fait maison, ce rendu n'en ayant pas.
+- On le teste sur plusieurs téléphones, du haut de gamme aux plus modestes. Un bouton « Mesurer » et des interrupteurs (ombres, flou, lueur, habitants, résolution) montrent ce que coûte chaque effet.

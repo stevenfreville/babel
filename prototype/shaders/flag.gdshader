@@ -1,0 +1,22 @@
+// Fanions : ondulent dans le vent, d'autant plus loin du mât (UV.x de 0 au mât à 1 au bout).
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
+
+uniform vec3 wave_axis = vec3(-0.287, 0.0, 0.958);
+varying vec3 v_albedo;
+
+vec3 to_linear(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+
+void vertex() {
+	float u = UV.x;
+	float ph = VERTEX.x * 1.3 + VERTEX.z * 0.7;
+	VERTEX += wave_axis * sin(TIME * 5.0 - u * 6.0 + ph) * u * 0.22;
+	VERTEX.y += sin(TIME * 3.0 - u * 4.0 + ph) * u * 0.06;
+	v_albedo = to_linear(COLOR.rgb);
+}
+
+void fragment() {
+	ALBEDO = v_albedo;
+}

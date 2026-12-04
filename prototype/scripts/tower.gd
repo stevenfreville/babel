@@ -1,0 +1,179 @@
+class_name Tower
+extends RefCounted
+## La tour ronde : des tambours de plus en plus étroits, une rampe en spirale,
+## des bandes de briques émaillées et un dernier étage en chantier.
+
+const H := 1.5            ## hauteur d'un étage
+const R0 := 4.6           ## rayon du premier étage
+const STEP := 0.21        ## retrait du rayon à chaque étage
+const TURNS := 3.5        ## tours de rampe de la base au sommet
+const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
+const RAMP_W0 := 1.3      ## largeur de la rampe en bas
+const RAMP_W1 := 0.95     ## largeur en haut
+const BASE_Y := 0.2       ## hauteur du socle, où commence la rampe
+
+var floors := 14
+
+
+func _init(n_floors := 14) -> void:
+	floors = n_floors
+
+
+func top_y() -> float:
+	return floors * H
+
+
+func radius_at(y: float) -> float:
+	return R0 - STEP * y / H
+
+
+func floor_radius(i: int) -> float:
+	return R0 - STEP * i
+
+
+func ramp_y(s: float) -> float:
+	return lerpf(BASE_Y, top_y(), s)
+
+
+func ramp_angle(s: float) -> float:
+	return A0 + s * TURNS * TAU
+
+
+## Point où marche un habitant sur la rampe : s de 0 (en bas) à 1 (en haut),
+## lat de 0 (contre le mur) à 1 (contre le parapet).
+func ramp_point(s: float, lat := 0.5) -> Vector3:
+	var y := ramp_y(s)
+	var a := ramp_angle(s)
+	var w := lerpf(RAMP_W0, RAMP_W1, s)
+	var inner := radius_at(y) + STEP + 0.14
+	var outer := radius_at(y) + w - 0.26
+	var r := lerpf(inner, outer, lat)
+	return Vector3(cos(a) * r, y, sin(a) * r)
+
+
+func build() -> ArrayMesh:
+	var st := Geo.begin()
+	var wall := Geo.col("#d6a874")
+	var ledge := Geo.col("#e6c08e")
+	var lapis := Geo.col(Buildings.LAPIS)
+	var gold := Geo.col(Buildings.GOLD)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+
+	# Socle.
+	Geo.cylinder(st, Vector3(0, -0.1, 0), R0 + 1.6, R0 + 1.5, BASE_Y + 0.1, 32, Geo.col(Buildings.STONE))
+
+	for i in floors:
+		var r := floor_radius(i)
+		var y0 := i * H
+		var seg := 30
+		var band := i % 3 == 1
+		var lions := i == 4 or i == 10
+		if band or lions:
+			# Bas du tambour en brique, haut en briques émaillées bordées d'or.
+			var split := y0 + H * (0.55 if lions else 0.72)
+			Geo.cylinder(st, Vector3(0, y0, 0), r, r, split - y0, seg, wall, false)
+			Geo.cylinder(st, Vector3(0, split, 0), r + 0.02, r + 0.02, y0 + H - split, seg, lapis, true, false, ledge)
+			Geo.cylinder(st, Vector3(0, split - 0.03, 0), r + 0.05, r + 0.05, 0.06, seg, gold, true)
+			Geo.cylinder(st, Vector3(0, y0 + H - 0.05, 0), r + 0.05, r + 0.05, 0.06, seg, gold, true)
+			var n := int(TAU * r / (1.5 if lions else 0.9))
+			for k in n:
+				var a := TAU * (k + 0.5) / n
+				var rot := PI * 0.5 - a
+				var c := Vector3(cos(a) * (r + 0.03), 0, sin(a) * (r + 0.03))
+				if lions:
+					var ym := split + (y0 + H - split) * 0.5
+					var fwd := Vector3(-sin(a), 0, cos(a))
+					Geo.box(st, c + Vector3(0, ym, 0), Vector3(0.5, 0.2, 0.05), gold, 0.0, rot)
+					Geo.box(st, c + fwd * 0.3 + Vector3(0, ym + 0.12, 0), Vector3(0.16, 0.18, 0.06), gold, 0.0, rot)
+					Geo.box(st, c - fwd * 0.18 + Vector3(0, ym - 0.17, 0), Vector3(0.07, 0.16, 0.05), gold, 0.0, rot)
+					Geo.box(st, c + fwd * 0.18 + Vector3(0, ym - 0.17, 0), Vector3(0.07, 0.16, 0.05), gold, 0.0, rot)
+				else:
+					Geo.box(st, c + Vector3(0, split + (y0 + H - split) * 0.5, 0), Vector3(0.14, 0.14, 0.05), gold, 0.0, rot)
+		else:
+			Geo.cylinder(st, Vector3(0, y0, 0), r, r, H, seg, wall, true, false, ledge)
+		# Arcades sur la partie en brique.
+		var n_arch := int(TAU * r / 1.05)
+		var ay := 0.3
+		var ah := 0.5
+		if lions:
+			ay = 0.1
+			ah = 0.35
+		elif band:
+			ay = 0.15
+			ah = 0.45
+		for k in n_arch:
+			var a := TAU * (k + 0.25 * (i % 2)) / n_arch
+			var c := Vector3(cos(a) * (r + 0.01), y0 + (ay + ah * 0.5) * H, sin(a) * (r + 0.01))
+			Geo.box(st, c, Vector3(0.3, ah * H, 0.06), Geo.lamp("#5a3a28", rng.randf()), 0.0, PI * 0.5 - a)
+
+	_build_ramp(st, wall, ledge)
+	_build_top(st, ledge)
+	return st.commit()
+
+
+func _build_ramp(st: SurfaceTool, wall: Color, ledge: Color) -> void:
+	var torch := Geo.lamp("#ff9a3c", 0.02)
+	var n := int(TURNS * 56)
+	var thick := 0.32
+	var ph := 0.28
+	var pt := 0.12
+	var prev := {}
+	for k in n + 1:
+		var s := float(k) / n
+		var y := ramp_y(s)
+		var a := ramp_angle(s)
+		var d := Vector3(cos(a), 0, sin(a))
+		var w := lerpf(RAMP_W0, RAMP_W1, s)
+		var ri := radius_at(y) - 0.08
+		var ro := radius_at(y) + w
+		var cur := {
+			"ri": d * ri + Vector3(0, y, 0),
+			"ro": d * ro + Vector3(0, y, 0),
+			"rob": d * ro + Vector3(0, y - thick, 0),
+			"rib": d * ri + Vector3(0, y - thick, 0),
+			"pt_o": d * ro + Vector3(0, y + ph, 0),
+			"pt_i": d * (ro - pt) + Vector3(0, y + ph, 0),
+			"pb_i": d * (ro - pt) + Vector3(0, y, 0),
+			"d": d,
+		}
+		if k > 0:
+			var md: Vector3 = (prev["d"] + cur["d"]).normalized()
+			Geo.quad(st, prev["ri"], cur["ri"], cur["pb_i"], prev["pb_i"], ledge, Vector3.UP)
+			Geo.quad(st, prev["rob"], cur["rob"], cur["pt_o"], prev["pt_o"], wall, md)
+			Geo.quad(st, prev["pt_i"], cur["pt_i"], cur["pt_o"], prev["pt_o"], ledge, Vector3.UP)
+			Geo.quad(st, prev["pb_i"], cur["pb_i"], cur["pt_i"], prev["pt_i"], wall, -md)
+			Geo.quad(st, prev["rib"], cur["rib"], cur["rob"], prev["rob"], wall, Vector3.DOWN)
+			if k % 9 == 0 and k < n:
+				Geo.box(st, cur["pt_o"] - cur["d"] * 0.06 + Vector3(0, 0.12, 0), Vector3(0.1, 0.2, 0.1), torch)
+		prev = cur
+
+
+func _build_top(st: SurfaceTool, ledge: Color) -> void:
+	var y := top_y()
+	var r := radius_at(y) - 0.1
+	# Étage en chantier : un mur en arc, ouvert là où arrive la rampe.
+	var a_end := fposmod(ramp_angle(1.0), TAU)
+	Geo.arc_wall(st, Vector3(0, y, 0), r - 0.4, r, H * 0.7, a_end + 0.55, a_end + TAU - 0.35, 22, Geo.col("#caa070"), ledge)
+	Geo.cylinder(st, Vector3(0, y - 0.02, 0), r - 0.4, r - 0.4, 0.05, 20, Geo.col("#b88a5e"), true)
+	# Échafaudage.
+	var wood := Geo.col(Buildings.WOOD)
+	var poles := 10
+	var pr := r + 0.4
+	var pts: Array[Vector3] = []
+	for k in poles:
+		var a := TAU * k / poles
+		var p := Vector3(cos(a) * pr, y, sin(a) * pr)
+		pts.append(p)
+		Geo.box(st, p + Vector3(0, 1.1, 0), Vector3(0.07, 2.2, 0.07), wood)
+	for h in [0.75, 1.55, 2.15]:
+		for k in poles:
+			var p1: Vector3 = pts[k]
+			var p2: Vector3 = pts[(k + 1) % poles]
+			var m := (p1 + p2) * 0.5 + Vector3(0, h, 0)
+			var dd := p2 - p1
+			Geo.box(st, m, Vector3(dd.length() + 0.08, 0.06, 0.06), wood, 0.0, atan2(-dd.z, dd.x))
+	# Paratonnerre en cuivre.
+	var rod := Vector3(cos(0.9) * (r - 0.2), y, sin(0.9) * (r - 0.2))
+	Geo.cylinder(st, rod, 0.05, 0.03, 3.2, 6, Geo.col(Buildings.COPPER))
+	Geo.cylinder(st, rod + Vector3(0, 3.2, 0), 0.03, 0.0, 0.3, 6, Geo.col(Buildings.COPPER))

@@ -1,0 +1,69 @@
+class_name DayCycle
+extends Node
+## Journée accélérée : soleil, lune, couleur du ciel, brume et lumières de la ville.
+
+var cycle := 180.0    ## durée d'une journée, en secondes
+var t := 0.62         ## heure : 0 minuit, 0,25 lever, 0,5 midi, 0,75 coucher
+var speed := 1.0
+var night := 0.0      ## 0 en plein jour, 1 en pleine nuit
+var day := 1.0
+var sun: DirectionalLight3D
+var env: Environment
+
+var _sky := Gradient.new()
+var _light := Gradient.new()
+var _amb := Gradient.new()
+
+
+func _init() -> void:
+	_sky.offsets = PackedFloat32Array([0.0, 0.2, 0.25, 0.32, 0.5, 0.68, 0.75, 0.8, 0.86, 1.0])
+	_sky.colors = PackedColorArray([
+		Color("#1a2240"), Color("#26294a"), Color("#c98a78"), Color("#ecd3b2"), Color("#eedcbd"),
+		Color("#f0cfa0"), Color("#d99a7a"), Color("#4a3a62"), Color("#1f2646"), Color("#1a2240")])
+	_light.offsets = PackedFloat32Array([0.0, 0.22, 0.26, 0.32, 0.4, 0.6, 0.68, 0.74, 0.78, 1.0])
+	_light.colors = PackedColorArray([
+		Color("#a8b8ff"), Color("#a8b8ff"), Color("#ff9a5a"), Color("#ffd2a0"), Color("#fff1dc"),
+		Color("#fff1dc"), Color("#ffcf96"), Color("#ff8a4c"), Color("#a8b8ff"), Color("#a8b8ff")])
+	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
+	_amb.colors = PackedColorArray([
+		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#b4c0dc"), Color("#b4c0dc"),
+		Color("#8a80b4"), Color("#5a5590"), Color("#3d4f8a")])
+
+
+func _process(delta: float) -> void:
+	t = fposmod(t + delta * speed / cycle, 1.0)
+	apply()
+
+
+func apply() -> void:
+	var h := -cos(t * TAU)    # hauteur du soleil : -1 à minuit, 1 à midi
+	night = 1.0 - smoothstep(-0.3, 0.12, h)
+	day = smoothstep(-0.1, 0.3, h)
+	var sun_e := smoothstep(-0.04, 0.12, h)
+	var moon_e := smoothstep(0.02, 0.25, -h)
+	var az := t * TAU + 0.6
+	var el := asin(clampf(h, -1.0, 1.0)) * 0.62 + 0.08
+	if h < 0.0:
+		az += PI
+		el = asin(clampf(-h, -1.0, 1.0)) * 0.55 + 0.2
+	sun.rotation = Vector3(-el, az, 0.0)
+	# Ombres douces : direction au sol, longueur par mètre de hauteur, opacité.
+	var ld := Basis.from_euler(sun.rotation) * Vector3.FORWARD
+	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
+	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
+	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * 0.9 + moon_e * 0.35)
+	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
+	sun.light_energy = sun_e * 1.0 + moon_e * 0.35
+	sun.light_color = _light.sample(t)
+	var sky := _sky.sample(t)
+	env.background_color = sky
+	env.fog_light_color = sky
+	env.ambient_light_color = _amb.sample(t)
+	env.ambient_light_energy = lerpf(0.55, 0.6, day)
+	env.glow_intensity = lerpf(0.12, 0.9, night)
+	RenderingServer.global_shader_parameter_set("night", night)
+
+
+func clock() -> String:
+	var hours := t * 24.0
+	return "%02d:%02d" % [int(hours), int(fposmod(hours, 1.0) * 60.0)]
