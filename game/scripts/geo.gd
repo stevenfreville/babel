@@ -86,6 +86,89 @@ static func box(st: SurfaceTool, center: Vector3, size: Vector3, color: Color, b
 		_face(st, [p[0], p[1], p[2]], top if k.y > 0 else color, center)
 
 
+## Pavé aux arêtes arrondies et à l'ombrage doux, comme de l'argile (maisons de la bible).
+## seg : facettes par moitié d'arrondi (1 ou 2). puff : faces qui semblent bombées, par la lumière seulement.
+## Pas de face du dessous, on ne la voit jamais.
+static func round_box(st: SurfaceTool, center: Vector3, size: Vector3, color: Color, radius: float, top_color = null, seg := 1, puff := 0.3) -> void:
+	var h := size * 0.5
+	var r := clampf(radius, 0.005, minf(h.x, minf(h.y, h.z)))
+	var inner := h - Vector3.ONE * r
+	var top: Color = color if top_color == null else top_color
+	# Abscisses sur chaque axe : arrondi, partie plate, arrondi. tan() répartit les facettes à angles égaux.
+	var axes := []
+	for a in 3:
+		var side := PackedFloat32Array()
+		for j in seg + 1:
+			side.append(inner[a] + r * tan(PI * 0.25 * j / seg))
+		var list := PackedFloat32Array()
+		for j in range(seg, -1, -1):
+			list.append(-side[j])
+		list.append_array(side)
+		axes.append(list)
+	for a in 3:
+		for s in [-1, 1]:
+			if a == 1 and s < 0:
+				continue
+			var u := (a + 1) % 3
+			var v := (a + 2) % 3
+			var su: PackedFloat32Array = axes[u]
+			var sv: PackedFloat32Array = axes[v]
+			var grid := []
+			for i in su.size():
+				var row := []
+				for j in sv.size():
+					var q := Vector3.ZERO
+					q[a] = s * h[a]
+					q[u] = su[i]
+					q[v] = sv[j]
+					var c := q.clamp(-inner, inner)
+					var n := (q - c).normalized()
+					var p := c + n * r
+					var bulge := Vector3(p.x / h.x, p.y / h.y, p.z / h.z)
+					row.append([center + p, (n + bulge * puff).normalized(), top if n.y > 0.6 else color])
+				grid.append(row)
+			for i in su.size() - 1:
+				for j in sv.size() - 1:
+					_smooth_tri(st, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], center)
+					_smooth_tri(st, grid[i][j], grid[i + 1][j + 1], grid[i][j + 1], center)
+
+
+## Triangle aux normales par sommet ([position, normale, couleur]).
+static func _smooth_tri(st: SurfaceTool, a: Array, b: Array, c: Array, center: Vector3) -> void:
+	var n: Vector3 = (b[0] - a[0]).cross(c[0] - a[0])
+	if n.length_squared() < 1e-12:
+		return
+	var out: Vector3 = (a[0] + b[0] + c[0]) / 3.0 - center
+	if n.dot(out) > 0.0:
+		var t := b
+		b = c
+		c = t
+	for vtx in [a, b, c]:
+		st.set_color(vtx[2])
+		st.set_normal(vtx[1])
+		st.add_vertex(vtx[0])
+
+
+## Rebord bas d'un toit en terrasse : un cadre posé en base, sans dessous.
+static func frame(st: SurfaceTool, base: Vector3, w: float, d: float, t: float, h: float, color: Color) -> void:
+	var ox := w * 0.5
+	var oz := d * 0.5
+	var ix := ox - t
+	var iz := oz - t
+	var up := Vector3(0, h, 0)
+	var outer := [Vector3(-ox, 0, -oz), Vector3(ox, 0, -oz), Vector3(ox, 0, oz), Vector3(-ox, 0, oz)]
+	var inn := [Vector3(-ix, 0, -iz), Vector3(ix, 0, -iz), Vector3(ix, 0, iz), Vector3(-ix, 0, iz)]
+	for k in 4:
+		var o0: Vector3 = base + outer[k]
+		var o1: Vector3 = base + outer[(k + 1) % 4]
+		var i0: Vector3 = base + inn[k]
+		var i1: Vector3 = base + inn[(k + 1) % 4]
+		var mid := ((o0 + o1) * 0.5 - base) * Vector3(1, 0, 1)
+		quad(st, o0, o1, o1 + up, o0 + up, color, mid)
+		quad(st, i0, i1, i1 + up, i0 + up, color, -mid)
+		quad(st, o0 + up, o1 + up, i1 + up, i0 + up, color, Vector3.UP)
+
+
 static func _face(st: SurfaceTool, pts: Array, color: Color, center: Vector3) -> void:
 	var c := Vector3.ZERO
 	for p in pts:

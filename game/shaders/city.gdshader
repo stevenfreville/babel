@@ -2,7 +2,7 @@
 // Alpha sous 0,5 : surface qui s'allume la nuit. L'alpha donne l'ordre d'allumage,
 // décalé pour chaque maison par INSTANCE_CUSTOM.x (0 hors MultiMesh).
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode specular_disabled;
 
 global uniform float night;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.64, 0.3);
@@ -24,4 +24,11 @@ void vertex() {
 void fragment() {
 	ALBEDO = v_albedo;
 	EMISSION = lamp_color * lamp_energy * v_lamp;
+}
+
+// Lumière enveloppante (demi-Lambert) : les faces à l'ombre gardent un modelé doux
+// au lieu de tomber dans le brun foncé, comme sur les planches de la bible.
+void light() {
+	float d = dot(NORMAL, LIGHT) * 0.5 + 0.5;
+	DIFFUSE_LIGHT += d * d * ATTENUATION * LIGHT_COLOR / PI;
 }

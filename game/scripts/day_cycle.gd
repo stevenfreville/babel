@@ -26,7 +26,7 @@ func _init() -> void:
 		Color("#fff1dc"), Color("#ffcf96"), Color("#ff8a4c"), Color("#a8b8ff"), Color("#a8b8ff")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
-		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#b4c0dc"), Color("#b4c0dc"),
+		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#d8d2d6"), Color("#d8d2d6"),
 		Color("#8a80b4"), Color("#5a5590"), Color("#3d4f8a")])
 
 
@@ -53,13 +53,14 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
 	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * 0.9 + moon_e * 0.35)
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
-	sun.light_energy = sun_e * 1.0 + moon_e * 0.35
+	sun.light_energy = sun_e * 0.7 + moon_e * 0.35
 	sun.light_color = _light.sample(t)
 	var sky := _sky.sample(t)
 	env.background_color = sky
 	env.fog_light_color = sky
 	env.ambient_light_color = _amb.sample(t)
-	env.ambient_light_energy = lerpf(0.55, 0.6, day)
+	# Ombres claires le jour : l'ambiance porte une bonne part de la lumière.
+	env.ambient_light_energy = lerpf(0.55, 1.05, day)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 

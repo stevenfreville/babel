@@ -1,6 +1,6 @@
 // Habitants : la robe (alpha 1) prend la couleur propre à chaque habitant (INSTANCE_CUSTOM).
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode specular_disabled;
 
 varying vec3 v_albedo;
 
@@ -15,4 +15,11 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = v_albedo;
+}
+
+// Lumière enveloppante (demi-Lambert) : les faces à l'ombre gardent un modelé doux
+// au lieu de tomber dans le brun foncé, comme sur les planches de la bible.
+void light() {
+	float d = dot(NORMAL, LIGHT) * 0.5 + 0.5;
+	DIFFUSE_LIGHT += d * d * ATTENUATION * LIGHT_COLOR / PI;
 }

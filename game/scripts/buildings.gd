@@ -6,6 +6,7 @@ const WALL := "#d2a06c"
 const ROOF := "#e2b582"
 const DOOR := "#6e4529"
 const WINDOW := "#3a2a22"
+const OPENING := "#3b281d"   ## porte ouverte : un trou sombre dans le mur
 const WHITE := "#ece5d6"
 const LAPIS := "#2a62b5"
 const GOLD := "#e3b54d"
@@ -17,45 +18,97 @@ const TRUNK := "#8a6a45"
 const LEAF := "#5f8f3a"
 
 
-static func _parapet(st: SurfaceTool, y: float, w: float, d: float, color: Color) -> void:
-	var t := 0.1
-	var h := 0.14
-	Geo.box(st, Vector3(0, y + h * 0.5, d * 0.5 - t * 0.5), Vector3(w, h, t), color, 0.05)
-	Geo.box(st, Vector3(0, y + h * 0.5, -d * 0.5 + t * 0.5), Vector3(w, h, t), color, 0.05)
-	Geo.box(st, Vector3(w * 0.5 - t * 0.5, y + h * 0.5, 0), Vector3(t, h, d - 2 * t), color, 0.05)
-	Geo.box(st, Vector3(-w * 0.5 + t * 0.5, y + h * 0.5, 0), Vector3(t, h, d - 2 * t), color, 0.05)
+## Bloc de terre crue posé au sol, arrondi comme de l'argile (planche 04-minimal/maison.jpg).
+## base : centre du bas. Posé au sol, l'arrondi du bas s'enfonce : le mur tombe droit dans la terre.
+static func _block(st: SurfaceTool, base: Vector3, size: Vector3, wall: Color, top: Color, radius := 0.14) -> void:
+	var sink := radius if base.y < 0.01 else 0.0
+	Geo.round_box(st, base + Vector3(0, (size.y - sink) * 0.5, 0), Vector3(size.x, size.y + sink, size.z), wall, radius, top)
 
 
-## Maison simple : un bloc, une porte, deux fenêtres.
+## Toit en terrasse : une dalle qui déborde un peu du mur, et son rebord bas.
+static func _roof(st: SurfaceTool, base: Vector3, w: float, d: float, wall: Color, top: Color) -> void:
+	var lip := 0.05
+	var slab := 0.14
+	var sw := w + lip * 2.0
+	var sd := d + lip * 2.0
+	Geo.round_box(st, base + Vector3(0, slab * 0.5 - 0.02, 0), Vector3(sw, slab + 0.04, sd), wall, 0.06, top)
+	# Le rebord part de l'arrondi de la dalle, un peu en retrait du bord.
+	Geo.frame(st, base + Vector3(0, slab - 0.03, 0), sw - 0.06, sd - 0.06, 0.09, 0.09, top)
+
+
+## Ouverture sombre (porte, fenêtre) collée sur une face. normal : direction de la face.
+static func _opening(st: SurfaceTool, at: Vector3, normal: Vector3, w: float, h: float, color: Color) -> void:
+	var size := Vector3(w, h, 0.03) if absf(normal.z) > 0.5 else Vector3(0.03, h, w)
+	Geo.box(st, at + normal * 0.01, size, color)
+
+
+## Maison simple : un bloc arrondi, un toit en terrasse, une porte et deux fenêtres.
+## Blanchie à la chaux : porte en lapis et paratonnerre en cuivre.
 static func house(white := false) -> ArrayMesh:
 	var st := Geo.begin()
 	var wall := Geo.col(WHITE if white else WALL)
-	var roof := Geo.col("#f2ede2" if white else ROOF)
-	Geo.box(st, Vector3(0, 0.6, 0), Vector3(1.7, 1.2, 1.5), wall, 0.22, 0.0, roof)
-	_parapet(st, 1.2, 1.7, 1.5, roof)
-	Geo.box(st, Vector3(-0.35, 0.38, 0.76), Vector3(0.36, 0.72, 0.06), Geo.col(LAPIS if white else DOOR))
-	Geo.box(st, Vector3(0.42, 0.74, 0.76), Vector3(0.26, 0.26, 0.05), Geo.lamp(WINDOW))
-	Geo.box(st, Vector3(0.86, 0.74, 0.1), Vector3(0.05, 0.26, 0.26), Geo.lamp(WINDOW))
+	var top := Geo.col("#f4efe6" if white else ROOF)
+	var w := 1.7
+	var d := 1.5
+	var h := 1.05
+	_block(st, Vector3.ZERO, Vector3(w, h, d), wall, wall)
+	_roof(st, Vector3(0, h, 0), w, d, wall, top)
+	var front := Vector3(0, 0, d * 0.5)
+	_opening(st, front + Vector3(-0.42, 0.34, 0), Vector3.BACK, 0.3, 0.68, Geo.col(LAPIS if white else OPENING))
+	_opening(st, front + Vector3(0.12, 0.56, 0), Vector3.BACK, 0.18, 0.2, Geo.lamp(WINDOW))
+	_opening(st, Vector3(w * 0.5, 0.6, 0.12), Vector3.RIGHT, 0.18, 0.2, Geo.lamp(WINDOW))
 	if white:
-		Geo.cylinder(st, Vector3(0.7, 1.2, -0.6), 0.025, 0.015, 1.1, 5, Geo.col(COPPER))
+		Geo.cylinder(st, Vector3(0.66, h + 0.12, -0.56), 0.025, 0.015, 1.0, 5, Geo.col(COPPER))
 	return st.commit()
 
 
-## Maison à étage : deux blocs et un escalier extérieur.
+## Maison à étage : un grand bloc avec son escalier creusé dans la façade, un plus petit dessus.
 static func house_tall() -> ArrayMesh:
 	var st := Geo.begin()
 	var wall := Geo.col(WALL)
-	var roof := Geo.col(ROOF)
-	Geo.box(st, Vector3(0, 0.5, 0), Vector3(1.9, 1.0, 1.7), wall, 0.22, 0.0, roof)
-	Geo.box(st, Vector3(-0.25, 1.45, -0.2), Vector3(1.3, 0.9, 1.2), wall, 0.18, 0.0, roof)
-	_parapet_offset(st, Vector3(-0.25, 1.9, -0.2), 1.3, 1.2, roof)
-	Geo.box(st, Vector3(-0.45, 0.36, 0.86), Vector3(0.34, 0.68, 0.06), Geo.col(DOOR))
-	Geo.box(st, Vector3(-0.2, 1.5, 0.41), Vector3(0.24, 0.24, 0.05), Geo.lamp(WINDOW))
-	Geo.box(st, Vector3(0.96, 0.6, -0.2), Vector3(0.05, 0.24, 0.24), Geo.lamp(WINDOW))
-	for k in 4:
-		var hk := 0.25 * (k + 1)
-		Geo.box(st, Vector3(0.25 + k * 0.17, hk * 0.5, 0.97), Vector3(0.17, hk, 0.24), wall)
+	var top := Geo.col(ROOF)
+	var w := 1.9
+	var d := 1.7
+	var h := 0.95
+	var stair := 0.38      ## profondeur de la bande de l'escalier, devant
+	var back_d := d - stair
+	# Bloc du bas, en retrait, et pilier plein à droite de l'escalier. Ils se chevauchent pour
+	# que leurs arrondis ne creusent pas de rigole sur le toit.
+	# (Le pilier et les marches restent un poil sous le bloc pour éviter les faces confondues.)
+	_block(st, Vector3(0, 0, -stair * 0.5), Vector3(w, h, back_d), wall, wall)
+	var pillar := 0.34
+	_block(st, Vector3(w * 0.5 - pillar * 0.5 - 0.005, 0, d * 0.5 - (stair + 0.3) * 0.5), Vector3(pillar, h - 0.006, stair + 0.3), wall, wall, 0.07)
+	_stairs(st, w * 0.5 - pillar, -w * 0.5, d * 0.5 - stair - 0.05, d * 0.5, h - 0.006, 6, wall, top)
+	# Étage, aligné à droite et en retrait de la façade. Enfoncé dans le bloc du bas pour que
+	# son arrondi ne fasse qu'un petit creux.
+	var uw := 1.3
+	var ud := 1.1
+	var uh := 0.8
+	var uc := Vector3(w * 0.5 - uw * 0.5 - 0.06, h - 0.07, -0.12)
+	_block(st, uc, Vector3(uw, uh + 0.07, ud), wall, wall, 0.12)
+	uc.y = h
+	_roof(st, uc + Vector3(0, uh, 0), uw, ud, wall, top)
+	var ufront := uc + Vector3(0, 0, ud * 0.5)
+	_opening(st, ufront + Vector3(-0.32, 0.34, 0), Vector3.BACK, 0.28, 0.62, Geo.col(OPENING))
+	_opening(st, ufront + Vector3(0.2, 0.46, 0), Vector3.BACK, 0.17, 0.18, Geo.lamp(WINDOW))
+	_opening(st, Vector3(w * 0.5, 0.52, -0.35), Vector3.RIGHT, 0.17, 0.18, Geo.lamp(WINDOW, 0.4))
 	return st.commit()
+
+
+## Escalier plein vu de face : marches de x0 (en bas) à x1 (en haut), de z0 (dans le mur) à z1.
+## Une seule face avant en dents de scie, sans joints entre les marches.
+static func _stairs(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, h: float, steps: int, wall: Color, top: Color) -> void:
+	var run := (x1 - x0) / steps
+	var dir := Vector3(-signf(run), 0, 0)   ## les contremarches regardent vers le bas de l'escalier
+	for k in steps:
+		var xa := x0 + run * k
+		var xb := xa + run
+		var y0 := h * k / steps
+		var y1 := h * (k + 1) / steps
+		Geo.quad(st, Vector3(xa, y1, z0), Vector3(xb, y1, z0), Vector3(xb, y1, z1), Vector3(xa, y1, z1), top, Vector3.UP)
+		Geo.quad(st, Vector3(xa, y0, z0), Vector3(xa, y1, z0), Vector3(xa, y1, z1), Vector3(xa, y0, z1), wall, dir)
+		Geo.quad(st, Vector3(xa, 0, z1), Vector3(xb, 0, z1), Vector3(xb, y1, z1), Vector3(xa, y1, z1), wall, Vector3.BACK)
+	Geo.quad(st, Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3(x1, 0, z1), wall, -dir)
 
 
 static func _parapet_offset(st: SurfaceTool, c: Vector3, w: float, d: float, color: Color) -> void:
