@@ -14,6 +14,9 @@ const LINE := Color(0.95, 0.78, 0.48) ## filet doré des contours
 const GLASS := Color(0.09, 0.065, 0.045, 0.7)
 const ICONS := "res://ui/icons/%s.png"
 const NAV_H := 184.0     ## hauteur réservée en bas aux trois boutons
+## Couleur et icône de chaque voie, pour les cartes d'étage.
+const VOIE_COLORS := {"batisseur": Color("#f2c46b"), "artisan": Color("#ff9a5c"), "pretre": Color("#9fc4ff"), "macon": Color("#6fe3b4")}
+const VOIE_ICONS := {"batisseur": "batisseur", "artisan": "briqueterie", "pretre": "pretre", "macon": "loge"}
 const SHORT := {"maison": "Maison", "ferme": "Ferme", "briqueterie": "Briques", "puits": "Bitume", "mine": "Cuivre",
 	"grenier": "Grenier", "entrepot": "Entrepôt", "loge": "Maçons", "parcelle": "Terrain"}
 
@@ -54,6 +57,8 @@ var reinforce_label: Label
 
 var toasts: VBoxContainer
 var nav: HBoxContainer
+var bonus_btn: Button        ## « Bonus d'étage » : des cartes attendent d'être choisies
+var bonus_label: Label
 
 # Construire
 var drawer: PanelContainer
@@ -77,7 +82,10 @@ var bubble_title: Label
 var bubble_text: Label
 var bubble_demolish: Button
 var bubble_demolish_label: Label
+var bubble_rebuild: Button
+var bubble_rebuild_label: Label
 var bubble_id := -1
+var bubble_ruin := {}        ## ruine montrée par la bulle, sinon {}
 var _confirm_demolish := false
 
 # Fenêtre centrale
@@ -86,6 +94,7 @@ var dialog_label: Label
 var dialog_btn: Button
 var dialog_cancel: Button
 var _dialog_cb := Callable()
+var _alt_cb := Callable()
 
 var _refresh := 0.0
 var _seen_events := 0
@@ -106,6 +115,7 @@ func setup(p_game: Node, p_sim: Sim) -> void:
 	_banner()
 	_toasts()
 	_nav()
+	_bonus_button()
 	_drawer()
 	_sheet()
 	_bubble()
@@ -467,9 +477,23 @@ func _hud() -> void:
 
 
 func _res_tip(r: String) -> void:
-	var rate: float = sim.rates.get(r, 0.0)
+	var rate := _per(sim.rates.get(r, 0.0))
 	var name: String = Defs.RES_NAMES.get(r, r)
-	toast("%s : %d sur %d en réserve, %s%s par heure" % [name, floori(sim.res[r]), roundi(sim.cap[r]), "+" if rate >= 0.0 else "", _n(rate)])
+	toast("%s : %d sur %d en réserve, %s%s par %s" % [name, floori(sim.res[r]), roundi(sim.cap[r]), "+" if rate >= 0.0 else "", _n(rate), "minute" if sim.is_fast() else "heure"])
+
+
+## Un débit par heure de jeu, ramené à la minute réelle en partie rapide.
+func _per(rate_per_hour: float) -> float:
+	return rate_per_hour * sim.tempo / 60.0 if sim.is_fast() else rate_per_hour
+
+
+func _per_unit() -> String:
+	return "/min" if sim.is_fast() else "/h"
+
+
+## Une durée de jeu, dite en temps réel (plus courte en partie rapide).
+func _dur(game_seconds: float) -> String:
+	return duration(game_seconds / sim.tempo)
 
 
 func _stat_tap(action: String) -> void:
@@ -610,6 +634,25 @@ func _nav() -> void:
 		b.button_down.connect(func() -> void: disc.modulate = Color(1.35, 1.25, 1.1))
 		b.button_up.connect(func() -> void: disc.modulate = Color.WHITE)
 		nav.add_child(b)
+
+
+# --- Bonus d'étage : un bouton doré au-dessus du bas de l'écran ----------------------------------
+
+func _bonus_button() -> void:
+	bonus_btn = _holder(func() -> void: toggle_panel("cards"), "GoldButton", Vector2(0, 76))
+	bonus_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bonus_btn.offset_left = -230
+	bonus_btn.offset_right = 230
+	bonus_btn.offset_top = -NAV_H - 92
+	bonus_btn.offset_bottom = -NAV_H - 16
+	var h := _hbox(10)
+	h.add_child(_icon("etage", 50))
+	bonus_label = _text("", 24, INK, true)
+	bonus_label.add_theme_constant_override("outline_size", 0)
+	h.add_child(bonus_label)
+	_fill(bonus_btn, h)
+	bonus_btn.visible = false
+	root.add_child(bonus_btn)
 
 
 # --- Construire : un tiroir d'icônes en bas ------------------------------------------------------
@@ -759,6 +802,11 @@ func toggle_panel(kind: String) -> void:
 			_fill_people()
 		"tower":
 			_fill_tower()
+		"cards":
+			if sim.offers.is_empty():
+				sheet_kind = ""
+				return
+			_fill_cards()
 	sheet.visible = true
 	nav.visible = false
 	refresh()
@@ -781,6 +829,11 @@ func close_panel() -> void:
 		sheet.visible = false
 		sheet_kind = ""
 		nav.visible = not drawer.visible
+
+
+## Vrai si une fenêtre ou le choix d'un bonus est ouvert (la partie rapide s'arrête alors).
+func is_modal() -> bool:
+	return dialog.visible or (sheet.visible and sheet_kind == "cards")
 
 
 ## Si un panneau ou une bulle est ouvert, le referme et renvoie vrai (le toucher s'arrête là).
@@ -881,6 +934,63 @@ func _bar(key: String, max_value: float) -> ProgressBar:
 	return bar
 
 
+func _fill_cards() -> void:
+	_head("Bonus d'étage", "etage")
+	var waiting := sim.offers.size()
+	var sub := "Un étage de plus ! Choisis une carte."
+	if waiting > 1:
+		sub += " Encore %d choix après celui-ci." % (waiting - 1)
+	sheet_box.add_child(_wrap(_text(sub, 19, DIM)))
+	var offer: Array = sim.offers[0]
+	for k in offer.size():
+		sheet_box.add_child(_card_button(offer[k], k))
+	sheet_box.add_child(_wrap(_text("Chaque carte compte pour sa voie. 5, 12 puis 20 cartes d'une même voie débloquent ses effets puissants.", 16, DIM)))
+
+
+func _card_button(id: String, k: int) -> Button:
+	var card: Dictionary = Defs.CARDS[id]
+	var voie: String = card["voie"]
+	var col: Color = VOIE_COLORS[voie]
+	var b := _holder(func() -> void: _pick_card(k), "Tile", Vector2(0, 150))
+	b.add_theme_stylebox_override("normal", _box(Color(0.1, 0.07, 0.05, 0.4), 20, Color(col, 0.8), 2))
+	b.add_theme_stylebox_override("hover", _box(Color(0.1, 0.07, 0.05, 0.4), 20, Color(col, 0.8), 2))
+	b.add_theme_stylebox_override("pressed", _box(Color(col, 0.3), 20, col, 3))
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 14)
+	var h := _hbox(14)
+	h.add_child(_icon(VOIE_ICONS[voie], 76))
+	var v := _vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(_text("Voie du %s" % Defs.VOIE_NAMES[voie], 16, col, true))
+	v.add_child(_text(card["name"], 26, CREAM, true))
+	v.add_child(_wrap(_text(card["text"], 18, CREAM)))
+	var step := sim.next_step(voie)
+	var have: int = sim.voie_cards.get(voie, 0)
+	if step < 3:
+		var need: int = Defs.PALIERS[step]
+		var line := "%d/%d : %s" % [have + 1, need, Defs.VOIE_STEPS[voie][step]]
+		if have + 1 >= need:
+			line = "Palier atteint ! " + Defs.VOIE_STEPS[voie][step]
+		v.add_child(_wrap(_text(line, 15, GOLD if have + 1 >= need else DIM)))
+	h.add_child(v)
+	m.add_child(h)
+	b.add_child(m)
+	return b
+
+
+func _pick_card(k: int) -> void:
+	game.do_choose(k)
+	if sim.offers.is_empty():
+		close_panel()
+	else:
+		sheet_kind = ""
+		toggle_panel("cards")
+
+
 func _fill_tower() -> void:
 	_head("La tour", "tour")
 	var h := _hbox(10)
@@ -901,10 +1011,18 @@ func _fill_tower() -> void:
 	var scol := _vbox(4)
 	scol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scol.add_child(_live_text("solid", 22, CREAM, true))
-	scol.add_child(_bar("solid_bar", Defs.SOLIDITY))
+	scol.add_child(_bar("solid_bar", sim.solid_max()))
 	s.add_child(scol)
 	sheet_box.add_child(s)
-	sheet_box.add_child(_wrap(_text("Les séismes abîment la tour. À 0, elle chancelle : si une autre calamité la frappe avant qu'elle remonte à 15, elle s'effondre. Les maçons la réparent.", 17, DIM)))
+	sheet_box.add_child(_wrap(_text("Les séismes abîment la tour. À 0, elle chancelle : si une autre calamité la frappe avant qu'elle remonte à 15, elle s'effondre. Les maçons la réparent, deux fois plus vite quand elle chancelle.", 17, DIM)))
+	sheet_box.add_child(_live_text("voies_title", 20, CREAM, true))
+	for voie: String in Defs.VOIES:
+		var vh := _hbox(10)
+		vh.add_child(_icon(VOIE_ICONS[voie], 40))
+		var vl := _live_text("voie_" + voie, 17, DIM)
+		vh.add_child(vl)
+		sheet_box.add_child(vh)
+	sheet_box.add_child(_live_text("record", 18, GOLD))
 	var b := _hbox(8)
 	var pause := _button("", func() -> void: game.do_toggle_site(), "", 66)
 	pause.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -953,10 +1071,15 @@ func _bubble() -> void:
 	bubble_demolish = d[0]
 	bubble_demolish_label = d[1]
 	h.add_child(bubble_demolish)
+	var r := _action("batir", "Rebâtir", _on_rebuild, 44.0, "ActionTile")
+	bubble_rebuild = r[0]
+	bubble_rebuild_label = r[1]
+	h.add_child(bubble_rebuild)
 
 
 func show_info(b: Dictionary) -> void:
 	close_panel()
+	bubble_ruin = {}
 	bubble_id = b["id"]
 	_confirm_demolish = false
 	bubble_icon.texture = tex(b["type"])
@@ -965,9 +1088,28 @@ func show_info(b: Dictionary) -> void:
 	_place_bubble()
 
 
+## La bulle d'une ruine : ce qui se dressait là, et Rebâtir.
+func show_ruin(r: Dictionary) -> void:
+	close_panel()
+	bubble_id = -1
+	bubble_ruin = r
+	bubble_icon.texture = tex(r["type"])
+	bubble.visible = true
+	_bubble_text()
+	_place_bubble()
+
+
+func _on_rebuild() -> void:
+	var r := bubble_ruin
+	_hide_bubble()
+	if not r.is_empty():
+		game.do_rebuild(r)
+
+
 func _hide_bubble() -> void:
 	bubble.visible = false
 	bubble_id = -1
+	bubble_ruin = {}
 
 
 func _bubble_building() -> Dictionary:
@@ -978,6 +1120,18 @@ func _bubble_building() -> Dictionary:
 
 
 func _bubble_text() -> void:
+	if not bubble_ruin.is_empty():
+		if not sim.ruins.has(bubble_ruin):
+			_hide_bubble()
+			return
+		var rd: Dictionary = Defs.B[bubble_ruin["type"]]
+		bubble_title.text = "Ruines : " + rd["name"]
+		bubble_text.text = "Le séisme n'en a laissé que des ruines.\nRebâtir coûte %s." % cost_text(rd["cost"])
+		bubble_demolish.visible = false
+		bubble_rebuild.visible = true
+		bubble_rebuild.modulate.a = 1.0 if sim.can_pay(rd["cost"]) else 0.5
+		return
+	bubble_rebuild.visible = false
 	var b := _bubble_building()
 	if b.is_empty():
 		_hide_bubble()
@@ -986,11 +1140,11 @@ func _bubble_text() -> void:
 	bubble_title.text = d["name"]
 	var lines: Array[String] = []
 	if not Sim.ready(b):
-		lines.append("En construction : %s" % duration(b["ready_at"] - sim.t))
+		lines.append("En construction : %s" % _dur(b["ready_at"] - sim.t))
 	if d.has("makes"):
 		var bonus: bool = d.has("bonus") and sim.map.footprint_has(b["i"], b["j"], d["size"], d["bonus"])
 		lines.append("%s ouvriers sur %d" % [_n(b["workers"]), d["jobs"]])
-		lines.append("+%s %s par heure%s" % [_n(d["rate"] * b["workers"] * (1.5 if bonus else 1.0)), d["makes"], ", bonus +50 %" if bonus else ""])
+		lines.append("+%s %s par %s%s" % [_n(_per(d["rate"] * b["workers"] * (1.5 if bonus else 1.0) * sim.production_bonus())), d["makes"], "minute" if sim.is_fast() else "heure", ", bonus +50 %" if bonus else ""])
 	elif d.has("jobs"):
 		lines.append("%s maçons sur %d" % [_n(b["workers"]), d["jobs"]])
 	elif b["type"] == "temple":
@@ -1002,7 +1156,7 @@ func _bubble_text() -> void:
 
 
 func _place_bubble() -> void:
-	var b := _bubble_building()
+	var b := bubble_ruin if not bubble_ruin.is_empty() else _bubble_building()
 	if b.is_empty():
 		_hide_bubble()
 		return
@@ -1047,7 +1201,7 @@ func _dialog() -> void:
 	v.add_child(dialog_label)
 	var h := _hbox(10)
 	v.add_child(h)
-	dialog_cancel = _button("Annuler", func() -> void: dialog.visible = false, "", 70)
+	dialog_cancel = _button("Annuler", _on_alt, "", 70)
 	dialog_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(dialog_cancel)
 	dialog_btn = _button("Continuer", _on_dialog, "GoldButton", 70)
@@ -1055,12 +1209,15 @@ func _dialog() -> void:
 	h.add_child(dialog_btn)
 
 
-## Une fenêtre au centre. Si `cb` est donné, le bouton l'appelle.
-func show_dialog(text: String, button := "Continuer", cb := Callable(), cancel := false) -> void:
+## Une fenêtre au centre. Si `cb` est donné, le bouton l'appelle. Avec `cancel`, un second
+## bouton apparaît : « Annuler », ou `alt` qui appelle `alt_cb`.
+func show_dialog(text: String, button := "Continuer", cb := Callable(), cancel := false, alt := "Annuler", alt_cb := Callable()) -> void:
 	dialog_label.text = text
 	dialog_btn.text = button
 	dialog_cancel.visible = cancel
+	dialog_cancel.text = alt
 	_dialog_cb = cb
+	_alt_cb = alt_cb
 	dialog.visible = true
 	_center_dialog.call_deferred()
 
@@ -1077,11 +1234,57 @@ func _on_dialog() -> void:
 		_dialog_cb.call()
 
 
+func _on_alt() -> void:
+	dialog.visible = false
+	if _alt_cb.is_valid():
+		_alt_cb.call()
+
+
+## La carte de résultat d'un séisme : ce qui est perdu, où en est la tour, et ce qui aurait aidé.
+## Elle reste jusqu'au toucher.
+func show_report(r: Dictionary) -> void:
+	close_panel()
+	_hide_bubble()
+	var lines: Array[String] = []
+	if r.get("averted", false):
+		lines.append("Les prières ont détourné le séisme.")
+		lines.append("\nLa terre se calme : rien n'est perdu.")
+		show_dialog("\n".join(lines))
+		return
+	lines.append("Séisme de force ×%s" % Sim._num(r["force"]))
+	if r.get("repelled", false):
+		lines.append("Repoussé ! La cité a bien tenu.")
+	lines.append("")
+	var lost: int = r["lost"]
+	var dead: int = r["dead"]
+	lines.append("• %s" % ("%d bâtiment%s à terre, en ruines" % [lost, "" if lost == 1 else "s"] if lost > 0 else "Aucun bâtiment détruit"))
+	lines.append("• %s" % ("%d mort%s" % [dead, "" if dead == 1 else "s"] if dead > 0 else "Aucun mort"))
+	lines.append("• La tour perd %s points : solidité %d sur %d" % [Sim._num(r["hit"]), ceili(r.get("solidity", sim.solidity)), roundi(sim.solid_max())])
+	if r.get("held", false):
+		lines.append("\nLa tour a vacillé, mais les maçons l'ont sauvée. Ça ne marchera qu'une fois.")
+	elif r.get("wavering", false):
+		lines.append("\nLa tour chancelle ! Le chantier s'arrête. Il faut la réparer au-dessus de 15 avant le prochain séisme, ou elle s'effondre.")
+	var tips: Array[String] = []
+	if not r["reinforced"]:
+		tips.append("Renforcer pendant le présage retire 25 % des dégâts.")
+	if not r["evacuated"] and dead > 0:
+		tips.append("Évacuer la zone met ses habitants à l'abri.")
+	if r["masons"] <= 0.0:
+		tips.append("Une loge des maçons répare la tour entre deux séismes.")
+	if r["force"] >= 2.0:
+		tips.append("Des prêtres font baisser la Menace, donc la force des séismes.")
+	if lost > 0:
+		tips.append("Touche une ruine pour la rebâtir.")
+	if not tips.is_empty():
+		lines.append("\n" + " ".join(tips.slice(0, 2)))
+	show_dialog("\n".join(lines))
+
+
 ## Vrai si ce point de l'écran est sur l'interface (la carte doit l'ignorer).
 func blocks(pos: Vector2) -> bool:
 	if dialog.visible:
 		return true
-	var all: Array[Control] = [banner, nav, drawer, sheet, bubble]
+	var all: Array[Control] = [banner, nav, drawer, sheet, bubble, bonus_btn]
 	all.append_array(hud_items)
 	for c: Control in all:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
@@ -1135,12 +1338,12 @@ func refresh() -> void:
 		res_amount[r].text = str(floori(amount))
 		res_amount[r].add_theme_color_override("font_color", GOLD if full else CREAM)
 		var rate: float = sim.rates.get(r, 0.0)
-		res_rate[r].text = "plein" if full and rate >= 0.0 else "%s%s/h" % ["+" if rate >= 0.0 else "", _n(rate)]
+		res_rate[r].text = "plein" if full and rate >= 0.0 else "%s%s%s" % ["+" if rate >= 0.0 else "", _n(_per(rate)), _per_unit()]
 		res_rate[r].add_theme_color_override("font_color", GOLD if full else (GOOD if rate > 0.05 else (BAD if rate < -0.05 else DIM)))
 	stat["population"].text = "%d/%d" % [sim.pop, sim.housing]
 	stat["etage"].text = "%d · %d %%" % [sim.floors, floori(sim.progress * 100.0)]
-	stat["solidite"].text = str(ceili(sim.solidity))
-	stat["solidite"].add_theme_color_override("font_color", BAD if sim.solidity < 10.0 or sim.wavering else (GOLD if sim.solidity < 20.0 else CREAM))
+	stat["solidite"].text = "%d/%d" % [ceili(sim.solidity), roundi(sim.solid_max())]
+	stat["solidite"].add_theme_color_override("font_color", BAD if sim.solidity < 10.0 or sim.wavering else (GOLD if sim.solidity < sim.solid_max() * 0.6 else CREAM))
 	stat["menace"].text = str(roundi(sim.menace))
 	stat["menace"].add_theme_color_override("font_color", CREAM.lerp(BAD, clampf(sim.menace / 80.0, 0.0, 1.0)))
 	stat["vitesse"].text = "×%d" % game.speed
@@ -1148,8 +1351,8 @@ func refresh() -> void:
 	banner.visible = not sim.omen.is_empty() and not sim.collapsed
 	if banner.visible:
 		var o := sim.omen
-		banner_title.text = "Séisme dans %s" % duration(o["at"] - sim.t)
-		banner_sub.text = "Force ×%s · touche pour voir la zone" % Sim._num(o["force"])
+		banner_title.text = "Séisme dans %s" % _dur(o["at"] - sim.t)
+		banner_sub.text = "Force ×%s%s · touche pour voir la zone" % [Sim._num(sim.omen_force()), " (bénie)" if sim.blessings > 0 else ""]
 		evac_btn.disabled = o["evacuate"]
 		evac_label.text = "Évacué" if o["evacuate"] else "Évacuer"
 		reinforce_btn.disabled = o["reinforce"] or not sim.can_pay({Defs.BRICKS: sim.reinforce_cost()})
@@ -1157,6 +1360,11 @@ func refresh() -> void:
 		evac_btn.modulate.a = 0.5 if evac_btn.disabled else 1.0
 		reinforce_btn.modulate.a = 0.5 if reinforce_btn.disabled else 1.0
 	toasts.offset_top = 170.0 + (banner.size.y + 10.0 if banner.visible else 0.0)
+
+	var n_offers := sim.offers.size()
+	bonus_btn.visible = n_offers > 0 and not drawer.visible and not sheet.visible and not dialog.visible and not sim.collapsed
+	if bonus_btn.visible:
+		bonus_label.text = "Choisis ton bonus" if n_offers == 1 else "Choisis tes bonus (%d)" % n_offers
 
 	if drawer.visible:
 		var price := sim.parcel_price()
@@ -1186,7 +1394,8 @@ func refresh() -> void:
 		_seen_events = 0
 	for k in range(maxi(_seen_events, n - 2), n):
 		var e: Dictionary = sim.events[k]
-		if e["kind"] != "omen":
+		# Le présage a son bandeau, le séisme sa carte de résultat.
+		if e["kind"] != "omen" and e["kind"] != "quake":
 			toast(e["text"], e["kind"])
 	_seen_events = n
 
@@ -1216,7 +1425,7 @@ func _refresh_sheet() -> void:
 			if ch.get_meta("floor", 0) != sim.floors:
 				while ch.get_child_count() > 1:
 					ch.get_child(1).free()
-				ch.add_child(_cost(Defs.floor_cost(sim.floors + 1), 20))
+				ch.add_child(_cost(sim.floor_cost_now(), 20))
 				ch.set_meta("floor", sim.floors)
 			var site := ""
 			if sim.wavering:
@@ -1231,8 +1440,26 @@ func _refresh_sheet() -> void:
 					site += ", dont %d attendent des matériaux" % roundi(sim.waiting)
 				site += "."
 			live["site"].text = site
-			live["solid"].text = "Solidité %d sur %d · %s maçons" % [ceili(sim.solidity), roundi(Defs.SOLIDITY), _n(sim.masons)]
+			var rep_text := ""
+			if sim.masons > 0.0 and sim.solidity < sim.solid_max():
+				rep_text = ", +%s%s" % [_n(_per(sim.repair_rate())), _per_unit()]
+			live["solid"].text = "Solidité %d sur %d · %s maçons%s" % [ceili(sim.solidity), roundi(sim.solid_max()), _n(sim.masons), rep_text]
+			(live["solid_bar"] as ProgressBar).max_value = sim.solid_max()
 			(live["solid_bar"] as ProgressBar).value = sim.solidity
+			live["voies_title"].text = "Les voies"
+			for voie: String in Defs.VOIES:
+				var have: int = sim.voie_cards.get(voie, 0)
+				var step := sim.next_step(voie)
+				var line := "%s : %d carte%s" % [Defs.VOIE_NAMES[voie], have, "" if have == 1 else "s"]
+				if step < 3:
+					line += " · à %d : %s" % [Defs.PALIERS[step], Defs.VOIE_STEPS[voie][step]]
+				else:
+					line += " · tous les paliers"
+				(live["voie_" + voie] as Label).text = line
+				(live["voie_" + voie] as Label).add_theme_color_override("font_color", VOIE_COLORS[voie] if have > 0 else DIM)
+			var rec: int = game.record()
+			var mode := "rapide" if sim.is_fast() else "longue"
+			live["record"].text = "Record en partie %s : étage %d" % [mode, rec] if rec > 0 else "Pas encore de record en partie %s." % mode
 			(live["pause"] as Button).text = "Reprendre le chantier" if sim.site_paused else "Suspendre le chantier"
 
 
@@ -1251,9 +1478,9 @@ func _refresh_card(kind: String) -> void:
 		for t: Dictionary in sim.training:
 			if t["kind"] == kind:
 				left = maxf(left, t["left"])
-		line += " · %d en formation (%s)" % [tr, duration(left)]
+		line += " · %d en formation (%s)" % [tr, _dur(left)]
 	else:
-		line += " · formation %s" % duration(Defs.LEVELS[lv - 1]["time"])
+		line += " · formation %s" % _dur(Defs.LEVELS[lv - 1]["time"])
 	live[kind].text = line
 	var cost := sim.upgrade_cost(kind)
 	var box: HBoxContainer = live["upcost_" + kind]
@@ -1266,6 +1493,8 @@ func _refresh_card(kind: String) -> void:
 		return
 	var who: String = Defs.LEVELS[lv]["builders"] if kind == "builder" else Defs.LEVELS[lv]["priests"]
 	live["up_" + kind].text = "%s niv. %d → %d : forme des %s" % [place, lv, lv + 1, who.to_lower()]
+	if sim.too_big(cost):
+		live["up_" + kind].text += ". Il faut plus de stockage : bâtis un entrepôt"
 	if box.get_child_count() == 0 or box.get_meta("lv", 0) != lv:
 		for c in box.get_children():
 			c.free()

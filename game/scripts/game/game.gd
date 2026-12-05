@@ -4,6 +4,7 @@ extends Node3D
 ## En fond d'écran Android, la même cité tourne sans interface, en lecture seule.
 
 const SAVE := "user://partie.json"
+const RECORDS := "user://records.json"
 const MAX_ABSENCE := 7.0 * 86400.0
 const SPEEDS := [1, 10, 100]
 
@@ -27,7 +28,10 @@ var build_type := ""
 var wallpaper_mode := false
 var _save_timer := 0.0
 var _quake_seen := -1.0
+var _report_seen := -1.0
 var _ended := false
+var _choosing := false       ## nouvelle partie : le temps attend le choix du rythme
+var _records := {}           ## record de chaque rythme : {"rapide": étage, "longue": étage}
 var shots_dir := ""         ## « -- --shots=<dossier> » : partie de test, captures, puis on quitte
 var clock_override := -1.0
 const WallpaperScript := preload("res://addons/Android/LiveWallpaper/LiveWallpaper.gd")
@@ -113,7 +117,9 @@ func _ready() -> void:
 	if shots_dir != "":
 		_shots()
 		return
-	if away > 60.0:
+	if _choosing:
+		_ask_mode()
+	elif away > 60.0:
 		_absence_summary(away)
 	if sim.collapsed:
 		_game_over()
@@ -125,34 +131,99 @@ var _events_before := 0
 
 
 ## Charge la partie (et rattrape le temps passé), ou en commence une. Renvoie la durée de l'absence.
+## En partie rapide, le temps s'arrête quand on quitte : rien à rattraper.
 func _load_or_new() -> float:
 	if shots_dir != "":
-		sim.new_game(12345)
+		sim.new_game(12345, Defs.TEMPO_FAST)
 		_events_before = sim.events.size()
 		return 0.0
-	if FileAccess.file_exists(SAVE):
-		var text := FileAccess.get_file_as_string(SAVE)
-		var data: Variant = JSON.parse_string(text)
-		if data is Dictionary and int(data.get("v", 0)) == 1:
-			sim.from_dict(data)
-			_events_before = sim.events.size()
-			var away := clampf(Time.get_unix_time_from_system() - float(data.get("saved_unix", 0.0)), 0.0, MAX_ABSENCE)
-			sim.advance(away)
-			return away
-	sim.new_game(randi())
+	var data := _read_save()
+	if not data.is_empty():
+		sim.from_dict(data)
+		_events_before = sim.events.size()
+		_report_seen = sim.report.get("t", -1.0)
+		if sim.is_fast():
+			return 0.0
+		var away := clampf(Time.get_unix_time_from_system() - float(data.get("saved_unix", 0.0)), 0.0, MAX_ABSENCE)
+		sim.advance(away)
+		_report_seen = sim.report.get("t", -1.0)
+		return away
+	sim.new_game(randi(), Defs.TEMPO_FAST)
+	_choosing = true
 	_events_before = sim.events.size()
 	return 0.0
 
 
+## La sauvegarde, ou sa copie de secours si elle est abîmée. {} s'il n'y a rien de lisible.
+static func _read_save() -> Dictionary:
+	for path in [SAVE, SAVE + ".bak"]:
+		if FileAccess.file_exists(path):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if data is Dictionary and int(data.get("v", 0)) == 1:
+				return data
+	return {}
+
+
+## Écrit d'abord un fichier à part, puis le met en place : une coupure pendant l'écriture
+## ne peut pas abîmer la partie. L'ancienne sauvegarde reste en copie de secours.
 func save() -> void:
-	if wallpaper_mode or shots_dir != "":
+	if wallpaper_mode or shots_dir != "" or _choosing:
 		return
 	var d := sim.to_dict()
 	d["saved_unix"] = Time.get_unix_time_from_system()
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(d))
-		f.close()
+	var tmp := SAVE + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if not f:
+		return
+	f.store_string(JSON.stringify(d))
+	f.close()
+	var abs_save := ProjectSettings.globalize_path(SAVE)
+	if FileAccess.file_exists(SAVE):
+		DirAccess.remove_absolute(abs_save + ".bak")
+		DirAccess.rename_absolute(abs_save, abs_save + ".bak")
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), abs_save)
+
+
+# --- Rythme et record ---------------------------------------------------------------------------
+
+func _ask_mode() -> void:
+	ui.show_dialog("Une nouvelle cité.\n\nPartie rapide : une journée de la cité passe en un quart d'heure, et le temps s'arrête quand tu quittes.\n\nPartie longue : la cité vit en temps réel, même appli fermée, pendant plusieurs jours.",
+		"Partie rapide", choose_mode.bind(true), true, "Partie longue", choose_mode.bind(false))
+
+
+func choose_mode(fast: bool) -> void:
+	sim.set_tempo(Defs.TEMPO_FAST if fast else 1.0)
+	_choosing = false
+	save()
+	ui.refresh()
+
+
+func _mode_key() -> String:
+	return "rapide" if sim.is_fast() else "longue"
+
+
+func record() -> int:
+	if _records.is_empty() and FileAccess.file_exists(RECORDS):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(RECORDS))
+		if d is Dictionary:
+			_records = d
+	return int(_records.get(_mode_key(), 0))
+
+
+## Garde l'étage atteint s'il bat le record de ce rythme. Renvoie l'ancien record.
+func _keep_record() -> int:
+	var before := record()
+	if sim.floors > before:
+		_records[_mode_key()] = sim.floors
+		var f := FileAccess.open(RECORDS, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(_records))
+	return before
+
+
+## En partie rapide, le temps s'arrête pendant qu'on lit une carte ou qu'on choisit un bonus.
+func paused() -> bool:
+	return _choosing or (sim.is_fast() and ui != null and ui.is_modal())
 
 
 func _absence_summary(away: float) -> void:
@@ -177,8 +248,8 @@ func _notification(what: int) -> void:
 # --- Chaque image -------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if not sim.collapsed:
-		sim.advance(delta * speed)
+	if not sim.collapsed and not paused():
+		sim.advance(delta * speed * sim.tempo)
 	view.update(delta)
 	_sync_clock()
 	fx.update(cycle.night, cycle.day)
@@ -192,7 +263,11 @@ func _process(delta: float) -> void:
 		fx.burst_dust(c, Defs.QUAKE_RADIUS * Defs.CELL * 0.6)
 		cam.shake(1.4)
 	if sim.collapsed and not _ended and not wallpaper_mode:
+		_report_seen = sim.report.get("t", -1.0)
 		_game_over()
+	elif ui and not sim.report.is_empty() and sim.report["t"] != _report_seen:
+		_report_seen = sim.report["t"]
+		ui.show_report(sim.report)
 	_save_timer -= delta
 	if _save_timer <= 0.0:
 		_save_timer = 20.0
@@ -306,6 +381,10 @@ func _on_tap(pos: Vector2) -> void:
 	var b := sim.building_at(cell.x, cell.y)
 	if not b.is_empty():
 		ui.show_info(b)
+		return
+	var r := sim.ruin_at(cell.x, cell.y)
+	if not r.is_empty():
+		ui.show_ruin(r)
 
 
 ## À la souris (ordinateur), le curseur suit le pointeur pendant la construction.
@@ -366,6 +445,18 @@ func do_demolish(id: int) -> void:
 	sim.demolish(id)
 
 
+func do_rebuild(ruin: Dictionary) -> void:
+	var err := sim.rebuild(ruin)
+	if err != "":
+		ui.toast(err)
+	ui.refresh()
+
+
+func do_choose(k: int) -> void:
+	sim.choose(k)
+	ui.refresh()
+
+
 ## Centre la vue sur la zone du présage.
 func show_omen() -> void:
 	if sim.omen.is_empty():
@@ -390,7 +481,11 @@ func _game_over() -> void:
 	_ended = true
 	ui.close_drawer()
 	ui.close_panel()
-	ui.show_dialog("La tour s'est effondrée.\n\nVotre peuple a bâti %d étages en %s, puis s'est dispersé sur la terre.\n\nUne nouvelle cité vous attend ailleurs." % [sim.floors, GameUI.duration(sim.t)],
+	var before := _keep_record()
+	var rec := "Nouveau record ! L'ancien était l'étage %d." % before if sim.floors > before else "Ton record reste l'étage %d." % before
+	if before == 0:
+		rec = "C'est ton premier record."
+	ui.show_dialog("La tour s'est effondrée.\n\nTon peuple a bâti %d étages en %s, puis s'est dispersé sur la terre.\n\n%s\n\nUne nouvelle cité t'attend ailleurs." % [sim.floors, GameUI.duration(sim.t / sim.tempo), rec],
 		"Nouvelle partie", new_game)
 
 
@@ -400,7 +495,8 @@ func set_wallpaper() -> void:
 
 
 func new_game() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	for path in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	get_tree().reload_current_scene()
 
 
@@ -418,11 +514,12 @@ func _wallpaper_setup() -> void:
 func _on_wallpaper_shown(shown: bool) -> void:
 	RenderingServer.render_loop_enabled = shown
 	Engine.max_fps = 30 if shown else 2
-	if shown and FileAccess.file_exists(SAVE):
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-		if data is Dictionary and int(data.get("v", 0)) == 1:
+	if shown:
+		var data := _read_save()
+		if not data.is_empty():
 			sim.from_dict(data)
-			sim.advance(clampf(Time.get_unix_time_from_system() - float(data.get("saved_unix", 0.0)), 0.0, MAX_ABSENCE))
+			if not sim.is_fast():
+				sim.advance(clampf(Time.get_unix_time_from_system() - float(data.get("saved_unix", 0.0)), 0.0, MAX_ABSENCE))
 
 
 # --- Captures de test -------------------------------------------------------------------------------
@@ -441,6 +538,9 @@ func _shot(name: String) -> void:
 ## Joue une partie accélérée et prend des captures à chaque étape.
 func _shots() -> void:
 	clock_override = 0.42
+	_ask_mode()
+	await _shot("00-choix")
+	ui.dialog.visible = false
 	await _shot("01-debut")
 	ui.toggle_panel("build")
 	await _shot("02-menu-construire")
@@ -462,6 +562,7 @@ func _shots() -> void:
 	await _shot("05-peuple")
 	ui.toggle_panel("tower")
 	await _shot("06-tour")
+
 	# Un vrai toucher au centre de l'écran, en mode construction de maison.
 	var before := sim.buildings.size()
 	ui.close_panel()
@@ -482,6 +583,13 @@ func _shots() -> void:
 	sim.advance(3.0 * 3600.0)
 	cam.dist = 30.0
 	await _shot("07-trois-heures")
+	ui.toggle_panel("cards")
+	await _shot("07b-cartes")
+	while not sim.offers.is_empty():
+		sim.choose(0)
+	ui.toggle_panel("tower")
+	await _shot("07c-tour-voies")
+	ui.close_panel()
 	cam.focus_top()
 	await _shot("08-sommet")
 	cam.dist = 50.0
@@ -496,6 +604,19 @@ func _shots() -> void:
 	clock_override = 0.42
 	sim.advance(Defs.OMEN)
 	await _shot("11-seisme")
+	ui.dialog.visible = false
+	if not sim.ruins.is_empty():
+		var r: Dictionary = sim.ruins[0]
+		for c: Dictionary in sim.ruins:
+			if Vector2(c["i"] - Defs.CENTER, c["j"] - Defs.CENTER).length() > Vector2(r["i"] - Defs.CENTER, r["j"] - Defs.CENTER).length():
+				r = c
+		cam.target = WorldMap.cell_center(r["i"], r["j"]) + Vector3(0, 1.5, 0)
+		cam._lift_goal = 0.0
+		cam.dist = 22.0
+		cam.yaw = atan2(float(r["i"] - Defs.CENTER), float(r["j"] - Defs.CENTER))
+		await _wait(120)
+		ui.show_ruin(r)
+	await _shot("12-ruines")
 	print("Étage ", sim.floors, " progrès ", sim.progress, " solidité ", sim.solidity, " pop ", sim.pop, " menace ", sim.menace)
 	for e in sim.events.slice(-12):
 		print("  ", e["text"])

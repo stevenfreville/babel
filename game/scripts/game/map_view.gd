@@ -22,6 +22,7 @@ var overlay_tex: ImageTexture
 var cursor: MeshInstance3D
 var cursor_mat: StandardMaterial3D
 var shadow_root: Node3D
+var ruins_mi: MeshInstance3D
 
 var shown_version := -1
 var shown_floors := -1
@@ -56,6 +57,7 @@ func setup(p_sim: Sim, city_mat: ShaderMaterial, p_water: ShaderMaterial) -> voi
 	scaffold = _add(null, false)
 	shadow_root = Node3D.new()
 	add_child(shadow_root)
+	ruins_mi = _add(null, false)
 	_overlay()
 	_cursor()
 	update(0.0)
@@ -325,6 +327,31 @@ func _buildings() -> void:
 			var ready_at: float = pending[key][n]
 			if ready_at > 0.0:
 				growing.append([mmi.multimesh, n, xf[n], ready_at])
+	_ruins()
+
+
+## Les bâtiments tombés laissent des ruines : un sol de poussière, des blocs épars, un pan de mur.
+func _ruins() -> void:
+	if sim.ruins.is_empty():
+		ruins_mi.mesh = null
+		return
+	var st := Geo.begin()
+	var bricks := [Geo.col("#c98d5e"), Geo.col("#a8724b"), Geo.col("#e2cdaa"), Geo.col("#b98a63")]
+	for r: Dictionary in sim.ruins:
+		var size: int = Defs.B[r["type"]]["size"]
+		var c := WorldMap.footprint_center(r["i"], r["j"], size)
+		var w := size * Defs.CELL
+		var rng := RandomNumberGenerator.new()
+		rng.seed = r["i"] * 92821 + r["j"] * 31 + size
+		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, w * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.3)
+		for k in 5 + size * 3:
+			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * w)
+			var sz := Vector3(rng.randf_range(0.25, 0.55), rng.randf_range(0.12, 0.3), rng.randf_range(0.2, 0.45))
+			Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.06, rng.randf() * TAU)
+		var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
+		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * w)
+		Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
+	ruins_mi.mesh = st.commit()
 
 
 func _tower() -> void:

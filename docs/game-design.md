@@ -1,6 +1,6 @@
 # Calamités : document de conception
 
-Version 0.11, 4 décembre 2026. C'est un brouillon de travail : tout est discutable, et les chiffres sont des valeurs de départ qu'on équilibrera en jouant.
+Version 0.12, 4 décembre 2026. C'est un brouillon de travail : tout est discutable, et les chiffres sont des valeurs de départ qu'on équilibrera en jouant.
 
 **Déjà validé**
 
@@ -28,6 +28,7 @@ Version 0.11, 4 décembre 2026. C'est un brouillon de travail : tout est discuta
 - Base de la tour fixe (l'élargissement est mis de côté, section 25)
 - Les civilisations jouables viendront plus tard (section 23)
 - Une 3D stylisée vue de dessus, produite sans graphiste avec l'aide de l'IA, et un écran verrouillé animé sur Android (section 26)
+- Deux rythmes, choisis à chaque nouvelle partie : la partie rapide (une journée de la cité en 16 minutes, le temps s'arrête quand on quitte) et la partie longue, en temps réel. La partie rapide sert d'abord à vérifier que le jeu est amusant (section 4)
 
 ## 1. Le pitch
 
@@ -77,7 +78,27 @@ Puis sa première vraie partie commence, en temps réel, avec le choix de sa voc
 - Le jeu tourne en temps réel, même appli fermée. À la réouverture, on simule le temps écoulé.
 - Ordres de grandeur : une maison se construit en 1 minute. Un étage de la tour prend 10 minutes au début et plusieurs heures vers l'étage 50.
 - **L'économie se calcule en débits** (briques par minute, malades par maison, étages par heure), pas habitant par habitant. Recalculer plusieurs jours d'absence prend donc un instant, même sur téléphone.
-- Un mode « temps accéléré » (x10, x100) sert au développement et aux tests. Dans le jeu final, il ne sert qu'au prologue (section 3).
+- Un mode « temps accéléré » (x10, x100) sert au développement et aux tests.
+
+### Partie rapide et partie longue
+
+Au début de chaque partie, le joueur choisit son rythme. Les règles sont les mêmes, seul le temps change.
+
+- **Partie rapide** : tout va 90 fois plus vite, une journée de la cité passe en 16 minutes. Le temps s'arrête quand on quitte l'appli, et aussi pendant qu'on lit une carte de résultat ou qu'on choisit un bonus. Une partie dure de 25 à 50 minutes.
+- **Partie longue** : le temps réel, même appli fermée, sur plusieurs jours.
+
+Pourquoi : après le premier jeu jouable, on ne sentait pas si le jeu était amusant. Si la boucle est amusante en 30 minutes, on l'étire ensuite sur plusieurs jours. Si elle ne l'est pas, le format long ne la rendra pas amusante. La partie rapide prépare aussi le prologue.
+
+Ce que dit la simulation (v0.12, `tools/audit-sim.gd`, joueur automatique présent à chaque présage, 12 cartes) :
+
+| Façon de jouer (bâtisseurs / prêtres, voie) | Étage 20 | Premier séisme | Chute | Étage final |
+|---|---|---|---|---|
+| Pressé (25 % / 5 %, Bâtisseur) | 8 min | 6 min | 28 min | 32 |
+| Artisan (15 % / 10 %, Artisan) | 9 min | 6 min | 39 min | 40 |
+| Équilibré (15 % / 10 %, Maçon) | 10 min | 6 min | 47 min | 36 |
+| Prudent (8 % / 20 %, Prêtre) | 14 min | 6 min | 47 min | 37 |
+
+À surveiller : sans Héritage, seul l'étage final compte, et jouer prudent donne le meilleur record. Monter vite ne paiera qu'avec l'Héritage par partie (section 19).
 
 ## 5. La vie de la cité
 
@@ -121,6 +142,7 @@ Les gisements sont rares et placés au hasard, donc chaque carte pose un problè
 
 ## 7. Les habitants
 
+- Au départ : 20 habitants, 5 maisons, 2 fermes, 2 briqueteries et un puits de bitume, près de la tour. Une cité de 10 habitants mettait des heures à démarrer.
 - Une maison loge 5 habitants.
 - La population gagne 1 habitant toutes les 5 minutes tant qu'il reste de la place et que la nourriture est en excédent.
 - Chaque habitant mange en continu. Si la nourriture tombe à zéro, c'est la famine : des habitants partent chaque heure.
@@ -132,9 +154,10 @@ Les gisements sont rares et placés au hasard, donc chaque carte pose un problè
 | **Bâtisseurs** | Formés au chantier de la tour | Ils montent les étages |
 | **Prêtres** | Formés au temple | Ils font baisser la Menace |
 
+- Les ouvriers prennent les postes un par un, la nourriture d'abord : chaque bâtiment a un nombre entier d'ouvriers, et poser un nouvel atelier ne vide pas les fermes en silence.
 - **Former** est le choix principal du jeu (section 11). La formation prend de 10 min à 3 h, selon le niveau du chantier ou du temple (section 9). Pendant sa formation, l'habitant ne travaille pas.
 - Former des prêtres pendant un présage n'adoucit pas la calamité annoncée : sa force est fixée au début du présage (section 11). Il faut les avoir formés avant.
-- On peut renvoyer un bâtisseur ou un prêtre parmi les ouvriers à tout moment, mais sa formation est perdue.
+- On peut renvoyer un bâtisseur ou un prêtre parmi les ouvriers à tout moment, mais sa formation est perdue. Renvoyer annule d'abord la dernière formation lancée, pour réparer un « +5 » par erreur.
 - Les ouvriers sans emploi sont des **manœuvres**. Dans les calculs, ils accélèrent un peu les chantiers. À l'écran, ce sont eux les porteurs qui font vivre la cité.
 - Pas de micro-gestion habitant par habitant.
 
@@ -197,7 +220,7 @@ Au départ, on forme vite des bâtisseurs et des prêtres peu efficaces. En amé
 - L'efficacité, c'est la vitesse d'un bâtisseur sur le chantier, ou ce que compte un prêtre dans la ferveur.
 - **Un niveau de plus, c'est le même effet avec moins de monde.** L'élan compte les bâtisseurs, pas leur niveau : un maître bâtisseur fait le travail de 3 apprentis, pour 3 fois moins d'élan. Un grand prêtre compte comme 3 novices. Les habitants libérés retournent produire. Le plafond de 60 bâtisseurs sur le chantier compte lui aussi les têtes, pas les niveaux.
 - **Nombreux ou précieux.** Perdre un novice coûte 10 min de formation, perdre un grand prêtre en coûte 3 h. Beaucoup de novices encaissent mieux les pertes, peu de grands prêtres libèrent du monde pour produire. Protéger le quartier du temple compte d'autant plus.
-- Améliorer coûte des briques et du cuivre. Valeurs de départ : niveau 2, 300 briques et 30 cuivre ; niveau 3, 1 500 briques et 150 cuivre.
+- Améliorer coûte des briques et du cuivre. Valeurs de départ : niveau 2, 250 briques et 25 cuivre ; niveau 3, 1 000 briques et 100 cuivre (il faut des entrepôts, et le jeu le dit).
 - Les habitants déjà formés gardent leur niveau quand on améliore le bâtiment (question 13 de la section 21).
 - Le prêtre de niveau 2 vaut celui des versions précédentes, mais il se forme en 1 h au lieu de 3 h. Ce délai de 3 h empêchait de former des prêtres en réaction à un présage. Ce rôle passe à la force fixée au début du présage et à l'intervalle tiré au hasard (section 11).
 
@@ -205,9 +228,11 @@ Au départ, on forme vite des bâtisseurs et des prêtres peu efficaces. En amé
 
 - Un étage coûte des briques et du bitume, puis il faut du temps pour le bâtir.
 - Les matériaux sont consommés au fil de la construction, pas payés d'avance. Le stockage ne bloque donc jamais un étage, même très cher (l'étage 50 coûte 14 450 briques).
+- **Le chantier laisse une réserve** : il ne prend que les briques au-delà du quart du stockage. Sans elle, le chantier vidait le stock, on ne pouvait plus bâtir ni renforcer, et un joueur qui formait des bâtisseurs restait bloqué.
 - Valeurs de départ :
   - coût de l'étage n : 50 briques x 1,12^n et 20 bitume x 1,12^n
   - durée : 10 min x 1,12^n avec 10 bâtisseurs de niveau 2
+  - **les premiers étages vont vite** : coût et durée multipliés par 0,2 + 0,8 x (n − 1) / 14, soit le quart à l'étage 2, puis le prix normal dès l'étage 15. Sans ça, le premier étage prenait 3 h
   - production : un ouvrier fait environ 20 briques ou 20 bitume par heure
 - La vitesse est proportionnelle au nombre de bâtisseurs et à leur efficacité (section 9), jusqu'à 60 bâtisseurs sur le chantier. Deux fois plus de bâtisseurs, deux fois plus vite.
 - **Le coût et la durée grossissent au même rythme** (x1,12 par étage). Chaque bâtisseur de niveau 2 consomme donc un débit constant de matériaux, environ 40 par heure, soit le travail de 2 ouvriers. C'est ce qui garde le nombre de bâtisseurs au cœur du jeu (voir la simulation, section 11).
@@ -232,11 +257,15 @@ C'est le cœur des choix du joueur : il choisit entre la vitesse de progression 
 | Part | D'où elle vient | Valeur de départ |
 |---|---|---|
 | Hauteur | L'étage atteint | +1 par étage |
-| Élan | Les bâtisseurs | +1 par % de la population formée en bâtisseurs |
-| Ferveur | Les prêtres | −1 par % de la population formée en prêtres, chacun comptant selon son niveau (section 9), 25 au maximum |
-| Usure | Le temps écoulé depuis le début de la partie | 10 x jours x (1 + jours / 5) : 12 le 1er jour, 48 le 3e, 100 le 5e, 300 le 10e |
+| Élan | Les bâtisseurs | +1 par % de la population formée en bâtisseurs, comptée sur au moins 50 habitants |
+| Ferveur | Les prêtres | −1 par % de la population formée en prêtres, chacun comptant selon son niveau (section 9), comptée sur au moins 50 habitants, 25 au maximum |
+| Usure | Le temps écoulé depuis le début de la partie | 10 x jours x (1 + jours) : 20 le 1er jour, 60 le 2e, 120 le 3e |
 
 Exemple affiché : « Menace 57 = hauteur 30 + élan 15 − ferveur 8 + usure 20 ».
+
+**Pourquoi « au moins 50 habitants ».** Sans ce plancher, 6 bâtisseurs dans un hameau de 10 habitants donnaient 60 d'élan, et un seul séisme abattait la moitié de la tour.
+
+**L'usure accélère plus fort depuis la v0.12.** Avec 10 x jours x (1 + jours / 5), un bon joueur tenait 4 à 5 jours dès sa première partie, sans aucun bonus permanent. À revoir quand l'Héritage existera.
 
 **Pourquoi l'usure.** Plus la tour reste debout, plus elle défie le ciel. Sans elle, les bonus permanents allongent les parties sans fin : en simulation, elles duraient 16 jours au bout de 3 mois de jeu. Elle **accélère** avec le temps : avec une usure fixe de +10 par jour, un joueur qui avait beaucoup investi dans la survie (voie du Maçon) tenait encore 18 à 25 jours. Avec l'usure accélérée, les parties restent sous 10 jours, et les bonus permanents servent surtout à monter plus haut (section 19).
 
@@ -248,9 +277,9 @@ Exemple affiché : « Menace 57 = hauteur 30 + élan 15 − ferveur 8 + usure 20
 
 **Ce que fait la Menace**
 
-- Fréquence : intervalle = 8 h / (1 + Menace / 80), jamais moins de 3 h. Soit 3 calamités par jour à Menace 0, 5 à Menace 50, 6 à Menace 80.
+- Fréquence : intervalle = 8 h / (1 + Menace / 80), jamais moins de 2 h. Soit 3 calamités par jour à Menace 0, 5 à Menace 50, 6 à Menace 80. Avec un plancher à 3 h, la pression cessait de monter en fin de partie et la tour ne tombait plus.
 - L'intervalle est tiré au hasard, à ± 30 % autour de cette valeur. Sinon, on saurait quand vient le prochain présage : un joueur présent changerait ses bâtisseurs en novices juste avant, puis les renverrait.
-- Force : multipliée par (1 + Menace / 20), soit x3,5 à Menace 50.
+- Force : 0,3 + Menace / 20, soit x0,8 à Menace 10 et x2,8 à Menace 50. Avec l'ancienne formule (1 + Menace / 20), même une cité prudente perdait un tiers de sa tour à chaque séisme, et le choix entre bâtisseurs et prêtres ne changeait presque rien.
 - Les 2 premières heures de chaque partie sont calmes.
 
 ### Ce que dit la simulation
@@ -382,7 +411,7 @@ Chaque décoration et chaque ensemble appartient à une voie (section 18) : bann
 - Si le joueur est là, il peut :
   - **Mobiliser** : des habitants rejoignent le métier qui protège. La production baisse jusqu'au passage de la calamité.
   - **Évacuer** la zone : les habitants sont à l'abri, les bâtiments non.
-  - **Renforcer** : dépenser des ressources pour un bonus de défense temporaire.
+  - **Renforcer** : 30 briques x la force, pour 25 % de dégâts en moins (40 % avant la v0.12, plus que la cible ci-dessous).
 - S'il n'est pas là, les défenses agissent seules. À partir du niveau 2 des veilleurs, la mobilisation se fait automatiquement.
 - Dans la version appli, une notification avec un bouton permet de réagir sans ouvrir le jeu : « Orage dans 1 h, fort. [Mobiliser] ».
 - **Être là aide, mais la préparation compte plus.** Un joueur absent mais bien préparé doit s'en sortir à peu près aussi bien qu'un joueur présent mal préparé. Cible d'équilibrage : réagir en direct améliore le résultat de 25 % au plus.
@@ -418,7 +447,8 @@ La tension vient de là : monter vite donne une tour haute mais fragile. Consoli
 | Maladie | Aucun | |
 
 - Les dégâts sont multipliés par la force de la calamité (section 11), puis plafonnés à 25 points par coup (section 16).
-- Réparation : 0,06 point par heure et par maçon. Avec 5 % de la population en maçons (12 maçons pour 250 habitants), la tour regagne environ 18 points par jour.
+- Réparation : 0,4 point par heure et par maçon, **2 points par heure au plus** (la place manque sur les échafaudages). Quand la tour chancelle, les maçons travaillent deux fois plus vite : on a une vraie chance de la sauver avant le séisme suivant.
+- Avant la v0.12 : 0,06 point par heure et par maçon. Une loge rendait 1 point entre deux séismes, et aucune tour n'était jamais sauvée. Sans plafond, à l'inverse, une grande cité réparait tout entre deux séismes et la tour ne tombait plus.
 
 ### Ce que dit la simulation
 
@@ -482,12 +512,12 @@ Pour que plusieurs stratégies existent vraiment, chaque bonus d'étage, chaque 
 | Carte | Voie | Effet |
 |---|---|---|
 | Bras solides | Bâtisseur | Bâtisseurs +1 % de vitesse |
-| Recrues | Bâtisseur | 3 bâtisseurs formés tout de suite, au niveau du chantier |
-| Mortier frais | Bâtisseur | L'étage suivant coûte 30 % de moins |
+| Recrues | Bâtisseur | 3 ouvriers deviennent bâtisseurs tout de suite, au niveau du chantier |
+| Mortier frais | Bâtisseur | L'étage en chantier coûte 30 % de moins |
 | Fours chauds | Artisan | Production +1 % |
-| Greniers pleins | Artisan | +300 nourriture |
-| Don des artisans | Artisan | Une décoration offerte, au choix |
-| Vocations | Prêtre | 2 prêtres formés tout de suite, au niveau du temple |
+| Greniers pleins | Artisan | La nourriture remplit les greniers |
+| Livraison | Artisan | Briques et bitume remplissent les entrepôts (remplace Don des artisans tant qu'il n'y a pas de décorations) |
+| Vocations | Prêtre | 2 ouvriers deviennent prêtres tout de suite, au niveau du temple |
 | Bénédiction | Prêtre | La prochaine calamité est 20 % moins forte |
 | Humilité | Prêtre | Menace −1, dans la limite de la ferveur max |
 | Maçonnerie | Maçon | Solidité de la tour +5 points |
@@ -636,6 +666,9 @@ Ancienne version (v0.8), pour mémoire : 7 bonus sans branches. Répartir ses ac
 - **Peuple** : former des bâtisseurs ou des prêtres et améliorer le chantier ou le temple, avec la Menace et sa décomposition juste à côté, et les bâtisseurs qui attendent des matériaux. En dessous, les priorités par métier pour affiner.
 - **Étage terminé** : 3 cartes de bonus. Pendant une absence, elles s'empilent et se choisissent au retour.
 - **Présage** : un bandeau avec le compte à rebours et les 3 actions.
+- **Résultat d'une calamité** : une carte qui reste jusqu'au toucher, avec ce qui est perdu, la solidité de la tour et un ou deux conseils (« Renforcer pendant le présage retire 25 % des dégâts »).
+- **Ruines** : un bâtiment détruit laisse des ruines au sol. Les toucher propose de le rebâtir au même endroit. Bâtir par-dessus les déblaie.
+- **Record** : l'étage le plus haut, gardé pour chaque rythme, affiché à la chute et dans le panneau Tour.
 - **Palier** : 3 cartes de reliques aux couleurs de leur rareté.
 - **Dispersion** : récap de la partie, Héritage gagné, puis l'écran des améliorations.
 

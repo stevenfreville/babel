@@ -8,11 +8,13 @@ const STEP := 60.0   ## pas de calcul maximal, en secondes de jeu
 
 var map := WorldMap.new()
 var rng := RandomNumberGenerator.new()
+var tempo := 1.0             ## 1 : partie longue, en temps réel. Defs.TEMPO_FAST : partie rapide
 var t := 0.0                 ## secondes de jeu depuis le début de la partie
 var start_unix := 0.0        ## heure réelle du début de la partie (pour le jour et la nuit)
 var res := {}
 var cap := {}
 var buildings: Array = []    ## {id, type, i, j, ready_at, workers, evac}
+var ruins: Array = []        ## bâtiments tombés : {type, i, j}
 var next_id := 1
 var version := 0             ## change à chaque bâtiment posé, détruit ou terminé
 
@@ -33,14 +35,25 @@ var collapsed := false
 var omen := {}               ## présage en cours : {at, force, i, j, evacuate, reinforce}
 var next_calamity := 0.0
 var last_quake := {}         ## dernier séisme, pour la mise en scène : {t, i, j, force}
+var report := {}             ## bilan du dernier séisme, pour la carte de résultat
 var events: Array = []       ## journal des événements : {t, text, kind}
 var unlocked_parcels := 0
+
+# Bonus d'étage et voies
+var offers: Array = []       ## choix en attente : chacun est une liste de 3 cartes
+var voie_cards := {}         ## voie -> nombre de cartes choisies
+var picks := {}              ## carte -> nombre de fois choisie
+var humility := 0            ## Humilité : ferveur en plus
+var blessings := 0           ## Bénédiction : calamités à venir adoucies
+var mortar := 0              ## Mortier frais : étages à venir moins chers
+var extra_solid := 0.0       ## Pierre de taille : solidité max en plus
+var held_once := false       ## palier 3 du Maçon déjà utilisé
 
 var _growth := 0.0
 var _famine := 0.0
 
 # Valeurs calculées à chaque pas, pour l'interface et la mise en scène.
-var rates := {}              ## variation de chaque ressource, par heure
+var rates := {}              ## variation de chaque ressource, par heure de jeu
 var workers := 0             ## habitants non formés (ouvriers)
 var jobs := 0                ## postes de travail ouverts
 var employed := 0.0
@@ -56,25 +69,45 @@ var menace_parts := {}       ## hauteur, élan, ferveur, usure
 
 # --- Nouvelle partie -------------------------------------------------------------------
 
-func new_game(p_seed: int) -> void:
+func new_game(p_seed: int, p_tempo := 1.0) -> void:
 	rng.seed = p_seed
 	map.generate(p_seed)
-	start_unix = Time.get_unix_time_from_system()
-	res = {Defs.FOOD: 80.0, Defs.BRICKS: 150.0, Defs.BITUMEN: 40.0, Defs.COPPER: 0.0}
-	pop = 10
-	# Le temple et quelques bâtiments de départ, prêts tout de suite.
+	set_tempo(p_tempo)
+	res = Defs.START_RES.duplicate()
+	pop = Defs.START_POP
+	for v in Defs.VOIES:
+		voie_cards[v] = 0
+	# Le temple et un petit village de départ, prêts tout de suite.
 	_place_start("temple", Vector2i(Defs.CENTER - 6, Defs.CENTER - 3))
-	for c in [Vector2i(Defs.CENTER - 3, Defs.CENTER + 3), Vector2i(Defs.CENTER - 2, Defs.CENTER + 4), Vector2i(Defs.CENTER + 3, Defs.CENTER - 3)]:
+	for c in [Vector2i(Defs.CENTER - 3, Defs.CENTER + 3), Vector2i(Defs.CENTER - 2, Defs.CENTER + 4), Vector2i(Defs.CENTER + 3, Defs.CENTER - 3),
+			Vector2i(Defs.CENTER + 4, Defs.CENTER - 3), Vector2i(Defs.CENTER - 4, Defs.CENTER + 3)]:
 		_place_start("maison", c)
 	_place_start("ferme", Vector2i(Defs.CENTER + 3, Defs.CENTER + 1))
+	_place_start("ferme", Vector2i(Defs.CENTER + 3, Defs.CENTER + 3))
 	_place_start("briqueterie", Vector2i(Defs.CENTER - 4, Defs.CENTER + 1))
+	_place_nearest("briqueterie", Defs.T.CLAY)
+	_place_nearest("puits", Defs.T.BITUMEN)
 	next_calamity = maxf(Defs.CALM + Defs.OMEN, Defs.interval(0.0) * rng.randf_range(0.7, 1.3))
-	_note("La cité s'installe dans la plaine. Formez des bâtisseurs pour lancer la tour.", "info")
+	_note("La cité s'installe dans la plaine. Forme des bâtisseurs pour lancer la tour.", "info")
 	_substep(0.0)
 
 
+## Le rythme se choisit au début de la partie. En partie rapide, la journée commence à 7 h.
+func set_tempo(p_tempo: float) -> void:
+	tempo = p_tempo
+	var now := Time.get_unix_time_from_system()
+	start_unix = now
+	if tempo > 1.0:
+		var bias: float = float(Time.get_time_zone_from_system().get("bias", 0)) * 60.0
+		var local := now + bias
+		start_unix = local - fposmod(local, 86400.0) + 7.0 * 3600.0 - bias
+
+
+func is_fast() -> bool:
+	return tempo > 1.0
+
+
 func _place_start(type: String, c: Vector2i) -> void:
-	var size: int = Defs.B[type]["size"]
 	# Cherche la place libre la plus proche si la case prévue est prise (gisement, fleuve).
 	for r in 6:
 		for dj in range(-r, r + 1):
@@ -84,6 +117,24 @@ func _place_start(type: String, c: Vector2i) -> void:
 				if map.check_place(type, c.x + di, c.y + dj) == "":
 					_add_building(type, c.x + di, c.y + dj, t)
 					return
+
+
+## Pose un bâtiment de départ au plus près de la tour, sur le terrain voulu si possible.
+func _place_nearest(type: String, want: int) -> void:
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for j in Defs.N:
+		for i in Defs.N:
+			if map.check_place(type, i, j) != "":
+				continue
+			var d := Vector2(i - Defs.CENTER, j - Defs.CENTER).length()
+			if not map.footprint_has(i, j, Defs.B[type]["size"], want):
+				d += 100.0
+			if d < best_d:
+				best_d = d
+				best = Vector2i(i, j)
+	if best.x >= 0:
+		_add_building(type, best.x, best.y, t)
 
 
 func _add_building(type: String, i: int, j: int, ready_at: float) -> Dictionary:
@@ -168,29 +219,52 @@ func _compute_people() -> void:
 	cap = Defs.BASE_STOCK.duplicate()
 	housing = 0
 	jobs = 0
+	var open: Array = []
 	for b: Dictionary in buildings:
 		var d: Dictionary = Defs.B[b["type"]]
+		b["workers"] = 0.0
 		if not ready(b):
 			continue
 		housing += d.get("home", 0)
 		for r: String in d.get("stock", {}):
 			cap[r] += d["stock"][r]
-		if not b["evac"]:
-			jobs += d.get("jobs", 0)
-	# Les ouvriers se répartissent d'eux-mêmes entre les postes ouverts.
-	var fill := minf(1.0, float(workers) / maxf(jobs, 1))
-	employed = 0.0
+		if not b["evac"] and d.get("jobs", 0) > 0:
+			jobs += d["jobs"]
+			open.append(b)
+	# Les ouvriers prennent les postes un par un, la nourriture d'abord : chaque tour donne
+	# un ouvrier de plus à chaque bâtiment qui en manque.
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ia := Defs.JOB_ORDER.find(a["type"])
+		var ib := Defs.JOB_ORDER.find(b["type"])
+		return ia < ib if ia != ib else a["id"] < b["id"])
+	var left := workers
+	var placed := true
+	while left > 0 and placed:
+		placed = false
+		for b: Dictionary in open:
+			if left <= 0:
+				break
+			if b["workers"] < Defs.B[b["type"]]["jobs"]:
+				b["workers"] += 1.0
+				left -= 1
+				placed = true
+	employed = float(workers - left)
 	masons = 0.0
-	for b: Dictionary in buildings:
-		var n: int = Defs.B[b["type"]].get("jobs", 0)
-		b["workers"] = n * fill if ready(b) and not b["evac"] else 0.0
-		employed += b["workers"]
+	for b: Dictionary in open:
 		if b["type"] == "loge":
 			masons += b["workers"]
-	idle = maxf(workers - employed, 0.0)
+	idle = float(left)
+
+
+func production_bonus() -> float:
+	var k: float = 1.0 + 0.01 * picks.get("fours", 0)
+	if has_step("artisan", 0):
+		k *= 1.15
+	return k
 
 
 func _produce(dt: float, made: Dictionary) -> void:
+	var k := production_bonus()
 	for b: Dictionary in buildings:
 		var d: Dictionary = Defs.B[b["type"]]
 		if not d.has("makes") or b["workers"] <= 0.0:
@@ -198,7 +272,7 @@ func _produce(dt: float, made: Dictionary) -> void:
 		var bonus := 1.0
 		if d.has("bonus") and map.footprint_has(b["i"], b["j"], d["size"], d["bonus"]):
 			bonus = 1.5
-		var amount: float = d["rate"] * b["workers"] * bonus * dt / 3600.0
+		var amount: float = d["rate"] * b["workers"] * bonus * k * dt / 3600.0
 		res[d["makes"]] += amount
 		made[d["makes"]] += amount
 
@@ -228,15 +302,38 @@ func _grow(dt: float) -> void:
 		_growth = 0.0
 
 
-## Bâtisseurs au travail : les meilleurs d'abord, 60 au plus. Renvoie [têtes, efficacité totale].
+func site_cap() -> int:
+	return 90 if has_step("batisseur", 0) else Defs.SITE_CAP
+
+
+## Bâtisseurs au travail : les meilleurs d'abord, dans la limite du chantier. Renvoie [têtes, efficacité totale].
 func _site_crew() -> Array:
 	var heads := 0
 	var eff := 0.0
+	var room := site_cap()
 	for lv in [2, 1, 0]:
-		var n: int = mini(builders[lv], Defs.SITE_CAP - heads)
+		var n: int = mini(builders[lv], room - heads)
 		heads += n
 		eff += n * Defs.LEVELS[lv]["eff"]
 	return [heads, eff]
+
+
+## Matériaux par unité de travail, après les bonus (Artisan, Mortier frais).
+func material_factor() -> float:
+	var k := 1.0
+	if has_step("artisan", 1):
+		k *= 0.8
+	if mortar > 0:
+		k *= 0.7
+	return k
+
+
+func floor_cost_now() -> Dictionary:
+	var c := Defs.floor_cost(floors + 1)
+	var k := material_factor()
+	for r: String in c:
+		c[r] *= k
+	return c
 
 
 func _build_tower(dt: float, used: Dictionary) -> void:
@@ -246,14 +343,18 @@ func _build_tower(dt: float, used: Dictionary) -> void:
 	site_flow = 0.0
 	if site_paused or wavering or crew[0] == 0:
 		return
-	var work: float = crew[1] * dt / 60.0
-	var per_brick := Defs.FLOOR_BRICKS / Defs.FLOOR_WORK
-	var per_bit := Defs.FLOOR_BITUMEN / Defs.FLOOR_WORK
-	var need_b := work * per_brick
-	var need_t := work * per_bit
+	var speed: float = 1.0 + 0.01 * picks.get("bras", 0)
+	if has_step("batisseur", 2):
+		speed *= 1.2
+	var work: float = crew[1] * speed * dt / 60.0
+	var k := material_factor()
+	var need_b := work * k * Defs.FLOOR_BRICKS / Defs.FLOOR_WORK
+	var need_t := work * k * Defs.FLOOR_BITUMEN / Defs.FLOOR_WORK
+	# Le chantier laisse une réserve de briques pour bâtir et renforcer.
+	var bricks := maxf(res[Defs.BRICKS] - Defs.SITE_RESERVE * cap[Defs.BRICKS], 0.0)
 	var frac := 1.0
 	if need_b > 0.0:
-		frac = minf(frac, res[Defs.BRICKS] / need_b)
+		frac = minf(frac, bricks / need_b)
 	if need_t > 0.0:
 		frac = minf(frac, res[Defs.BITUMEN] / need_t)
 	frac = clampf(frac, 0.0, 1.0)
@@ -268,35 +369,146 @@ func _build_tower(dt: float, used: Dictionary) -> void:
 		progress -= 1.0
 		floors += 1
 		version += 1
-		_note("Étage %d terminé !" % floors, "floor")
+		if mortar > 0:
+			mortar -= 1
+		offers.append(_draw_offer())
+		_note("Étage %d terminé ! Un bonus t'attend" % floors, "floor")
+
+
+func solid_max() -> float:
+	return Defs.SOLIDITY + extra_solid
+
+
+func repair_rate() -> float:
+	var k := minf(Defs.REPAIR * masons, Defs.REPAIR_MAX)
+	if has_step("artisan", 2):
+		k *= 1.3
+	if has_step("macon", 1):
+		k *= 1.2
+	if wavering:
+		k *= Defs.URGENT
+	return k
 
 
 func _repair(dt: float, used: Dictionary) -> void:
-	if masons <= 0.0 or solidity >= Defs.SOLIDITY:
+	if masons <= 0.0 or solidity >= solid_max():
 		return
-	var pts := minf(Defs.REPAIR * masons * dt / 3600.0, Defs.SOLIDITY - solidity)
+	var pts := minf(repair_rate() * dt / 3600.0, solid_max() - solidity)
 	var bricks := pts * Defs.REPAIR_BRICKS
 	if bricks > res[Defs.BRICKS]:
 		pts = res[Defs.BRICKS] / Defs.REPAIR_BRICKS
 		bricks = res[Defs.BRICKS]
 	res[Defs.BRICKS] -= bricks
 	used[Defs.BRICKS] += bricks
-	solidity += pts
+	_add_solidity(pts)
+
+
+func _add_solidity(pts: float) -> void:
+	solidity = minf(solidity + pts, solid_max())
 	if wavering and solidity >= Defs.SAVED_AT:
 		wavering = false
 		_note("La tour est sauvée : le chantier reprend", "good")
 
 
+func fervor_max() -> float:
+	var m := Defs.FERVOR_MAX
+	if has_step("pretre", 0):
+		m += 10.0
+	if has_step("pretre", 2):
+		m += 10.0
+	return m
+
+
 func _compute_menace() -> void:
-	var p := maxf(pop, 1)
+	var p := maxf(pop, Defs.MENACE_POP)
 	var elan := 100.0 * trained_count(builders) / p
+	if has_step("batisseur", 1):
+		elan *= 0.5
 	var faith := 0.0
 	for lv in 3:
 		faith += priests[lv] * Defs.LEVELS[lv]["eff"]
-	var ferveur := minf(25.0, 100.0 * faith / p)
+	if has_step("pretre", 2):
+		faith *= 1.5
+	var ferveur := minf(fervor_max(), 100.0 * faith / p + humility)
 	var wear := Defs.wear(t)
 	menace_parts = {"hauteur": float(floors), "élan": elan, "ferveur": ferveur, "usure": wear}
 	menace = floors + elan - ferveur + wear
+
+
+# --- Bonus d'étage et voies ------------------------------------------------------------------
+
+func has_step(voie: String, step: int) -> bool:
+	return voie_cards.get(voie, 0) >= Defs.PALIERS[step]
+
+
+## Prochain palier d'une voie (0, 1 ou 2), ou 3 si tous sont atteints.
+func next_step(voie: String) -> int:
+	for s in 3:
+		if not has_step(voie, s):
+			return s
+	return 3
+
+
+## Trois cartes de trois voies différentes, tirées au hasard.
+func _draw_offer() -> Array:
+	var voies: Array = Defs.VOIES.duplicate()
+	for k in range(voies.size() - 1, 0, -1):
+		var m := rng.randi_range(0, k)
+		var tmp = voies[k]
+		voies[k] = voies[m]
+		voies[m] = tmp
+	var out: Array = []
+	for v: String in voies.slice(0, 3):
+		var ids: Array = []
+		for id: String in Defs.CARDS:
+			if Defs.CARDS[id]["voie"] == v:
+				ids.append(id)
+		out.append(ids[rng.randi() % ids.size()])
+	return out
+
+
+## Choisit la carte k de la première offre en attente.
+func choose(k: int) -> void:
+	if offers.is_empty():
+		return
+	var offer: Array = offers.pop_front()
+	var id: String = offer[clampi(k, 0, offer.size() - 1)]
+	var card: Dictionary = Defs.CARDS[id]
+	var voie: String = card["voie"]
+	picks[id] = picks.get(id, 0) + 1
+	var before := next_step(voie)
+	voie_cards[voie] = voie_cards.get(voie, 0) + 1
+	_apply_card(id)
+	if next_step(voie) > before:
+		_note("Voie du %s, palier %d : %s" % [Defs.VOIE_NAMES[voie], before + 1, Defs.VOIE_STEPS[voie][before]], "good")
+	_compute_people()
+	_compute_menace()
+
+
+func _apply_card(id: String) -> void:
+	match id:
+		"recrues":
+			_compute_people()
+			builders[site_level - 1] += mini(3, workers)
+		"vocations":
+			_compute_people()
+			priests[temple_level - 1] += mini(2, workers)
+		"mortier":
+			mortar += 1
+		"greniers":
+			res[Defs.FOOD] = cap[Defs.FOOD]
+		"livraison":
+			res[Defs.BRICKS] = cap[Defs.BRICKS]
+			res[Defs.BITUMEN] = cap[Defs.BITUMEN]
+		"benediction":
+			blessings += 1
+		"humilite":
+			humility += 1
+		"maconnerie":
+			_add_solidity(5.0)
+		"pierre":
+			extra_solid += 1.0
+			_add_solidity(1.0)
 
 
 # --- Calamités ---------------------------------------------------------------------------
@@ -316,6 +528,13 @@ func _start_omen() -> void:
 	var target := _quake_target()
 	omen = {"at": next_calamity, "force": Defs.force(menace), "i": target.x, "j": target.y, "evacuate": false, "reinforce": false}
 	_note("Présage : la terre gronde. Un séisme frappera dans une heure (force ×%s)" % _num(omen["force"]), "omen")
+
+
+## La force que le séisme aura vraiment, Bénédiction comprise.
+func omen_force() -> float:
+	if omen.is_empty():
+		return 0.0
+	return omen["force"] * (0.8 if blessings > 0 else 1.0)
 
 
 ## 7 fois sur 10, le séisme vise ce qui l'attire (puits et mines) ; sinon un endroit au hasard.
@@ -347,10 +566,23 @@ func _dist_to(b: Dictionary, ci: int, cj: int) -> float:
 
 
 func _quake() -> void:
-	var f: float = omen["force"]
+	var f := omen_force()
+	var blessed := blessings > 0
+	if blessed:
+		blessings -= 1
 	var cut := Defs.REINFORCE_CUT if omen["reinforce"] else 0.0
 	var ci: int = omen["i"]
 	var cj: int = omen["j"]
+	report = {"t": t, "force": f, "lost": 0, "dead": 0, "hit": 0.0, "reinforced": omen["reinforce"], "evacuated": omen["evacuate"],
+		"blessed": blessed, "averted": false, "masons": masons, "priests": trained_count(priests)}
+	for b: Dictionary in buildings:
+		b["evac"] = false
+	# Voie du Prêtre, palier 2 : une calamité sur 4 est détournée.
+	if has_step("pretre", 1) and rng.randf() < 0.25:
+		report["averted"] = true
+		report["solidity"] = solidity
+		_note("Les prières détournent le séisme : la terre se calme", "good")
+		return
 	last_quake = {"t": t, "i": ci, "j": cj, "force": f}
 	var homes := assign_homes()
 	var deaths := {"builder": 0, "priest": 0, "worker": 0}
@@ -366,12 +598,13 @@ func _quake() -> void:
 		if rng.randf() >= p:
 			continue
 		lost += 1
-		if b["type"] == "maison" and not b["evac"] and homes.has(b["id"]):
+		if b["type"] == "maison" and not omen["evacuate"] and homes.has(b["id"]):
 			var h: Dictionary = homes[b["id"]]
 			for kind: String in h:
 				for n in h[kind]:
 					if rng.randf() < 0.5:
 						deaths[kind] += 1
+		ruins.append({"type": b["type"], "i": b["i"], "j": b["j"]})
 		_remove_building(k)
 	# Filet de sécurité : jamais plus de 15 % des habitants.
 	var dead: int = deaths["builder"] + deaths["priest"] + deaths["worker"]
@@ -383,19 +616,34 @@ func _quake() -> void:
 				dead -= 1
 	_kill(deaths)
 	var td := Vector2(ci - Defs.CENTER, cj - Defs.CENTER).length()
-	var hit := minf(Defs.QUAKE_TOWER * f * clampf(1.0 - td / 15.0, 0.2, 1.0) * (1.0 - cut), Defs.MAX_HIT)
-	for b: Dictionary in buildings:
-		b["evac"] = false
+	var max_hit := 20.0 if has_step("macon", 0) else Defs.MAX_HIT
+	var hit := minf(Defs.QUAKE_TOWER * f * clampf(1.0 - td / 15.0, 0.2, 1.0) * (1.0 - cut), max_hit)
+	report["lost"] = lost
+	report["dead"] = dead
+	report["hit"] = hit
+	report["repelled"] = dead < pop * Defs.REPELLED_DEATHS and hit < Defs.REPELLED_HIT
 	var text := "Séisme (force ×%s) : " % _num(f)
 	var parts: Array[String] = []
 	parts.append("%d bâtiment%s détruit%s" % [lost, "" if lost == 1 else "s", "" if lost == 1 else "s"] if lost > 0 else "aucun bâtiment détruit")
 	parts.append("%d mort%s" % [dead, "" if dead == 1 else "s"] if dead > 0 else "aucun mort")
 	parts.append("tour −%s" % _num(hit))
 	text += ", ".join(parts)
-	if dead < pop * 0.05 and hit < 5.0:
+	if report["repelled"]:
 		text += ". Repoussé !"
 	if wavering:
+		# Voie du Maçon, palier 3 : une fois par partie, la tour refuse de tomber.
+		if has_step("macon", 2) and not held_once:
+			held_once = true
+			wavering = false
+			solidity = solid_max()
+			report["held"] = true
+			report["solidity"] = solidity
+			_note(text, "quake")
+			_note("La tour vacille mais tient bon : les maçons l'ont rendue à sa pleine solidité", "good")
+			return
 		collapsed = true
+		report["collapsed"] = true
+		report["solidity"] = 0.0
 		_note(text, "quake")
 		_note("La tour s'effondre à l'étage %d. Le peuple se disperse." % floors, "end")
 		return
@@ -404,7 +652,9 @@ func _quake() -> void:
 	if solidity <= 0.0:
 		solidity = 0.0
 		wavering = true
+		report["wavering"] = true
 		_note("La tour chancelle ! Le chantier s'arrête. Réparez-la au-dessus de 15 avant la prochaine calamité", "danger")
+	report["solidity"] = solidity
 
 
 func _remove_building(k: int) -> void:
@@ -416,6 +666,7 @@ func _remove_building(k: int) -> void:
 
 
 ## Retire des habitants selon leur métier : {builder, priest, worker}.
+## Un bâtisseur ou un prêtre encore en formation peut aussi mourir.
 func _kill(deaths: Dictionary) -> void:
 	for kind: String in ["builder", "priest"]:
 		var arr: Array = builders if kind == "builder" else priests
@@ -424,18 +675,31 @@ func _kill(deaths: Dictionary) -> void:
 			for lv in 3:
 				for c in arr[lv]:
 					choices.append(lv)
-			if choices.is_empty():
-				break
-			arr[choices[rng.randi() % choices.size()]] -= 1
-			pop -= 1
+			if not choices.is_empty():
+				arr[choices[rng.randi() % choices.size()]] -= 1
+				pop -= 1
+			elif _drop_trainee(kind):
+				pop -= 1
 	pop -= mini(deaths["worker"], workers)
 	pop = maxi(pop, 0)
+
+
+func _drop_trainee(kind: String) -> bool:
+	for k in range(training.size() - 1, -1, -1):
+		if training[k]["kind"] == kind:
+			training.remove_at(k)
+			return true
+	return false
 
 
 func _lose_people(n: int, fmt: String) -> void:
 	var from_workers := mini(n, workers)
 	pop -= from_workers
 	var rest := n - from_workers
+	while rest > 0 and not training.is_empty():
+		training.pop_back()
+		pop -= 1
+		rest -= 1
 	while rest > 0 and trained_count(builders) + trained_count(priests) > 0:
 		var arr: Array = builders if trained_count(builders) >= trained_count(priests) else priests
 		for lv in 3:
@@ -444,6 +708,7 @@ func _lose_people(n: int, fmt: String) -> void:
 				break
 		pop -= 1
 		rest -= 1
+	pop = maxi(pop, 0)
 	_note(fmt % [n, "" if n == 1 else "s"], "danger")
 
 
@@ -495,6 +760,14 @@ func can_pay(cost: Dictionary) -> bool:
 	return true
 
 
+## Vrai si le stockage est trop petit pour ce prix, même plein.
+func too_big(cost: Dictionary) -> bool:
+	for r: String in cost:
+		if cap.get(r, 0.0) < cost[r] - 0.001:
+			return true
+	return false
+
+
 func _pay(cost: Dictionary) -> void:
 	for r: String in cost:
 		res[r] -= cost[r]
@@ -509,9 +782,35 @@ func place(type: String, i: int, j: int) -> String:
 	if not can_pay(cost):
 		return "Pas assez de ressources"
 	_pay(cost)
+	_clear_ruins(i, j, Defs.B[type]["size"])
 	_add_building(type, i, j, t + Defs.BUILD_TIME)
 	_compute_people()
 	return ""
+
+
+## Les ruines sous un nouveau bâtiment sont déblayées.
+func _clear_ruins(i: int, j: int, size: int) -> void:
+	var area := Rect2i(i, j, size, size)
+	for k in range(ruins.size() - 1, -1, -1):
+		var r: Dictionary = ruins[k]
+		var rs: int = Defs.B[r["type"]]["size"]
+		if area.intersects(Rect2i(r["i"], r["j"], rs, rs)):
+			ruins.remove_at(k)
+			version += 1
+
+
+## La ruine qui couvre cette case, ou {}.
+func ruin_at(i: int, j: int) -> Dictionary:
+	for r: Dictionary in ruins:
+		var rs: int = Defs.B[r["type"]]["size"]
+		if Rect2i(r["i"], r["j"], rs, rs).has_point(Vector2i(i, j)):
+			return r
+	return {}
+
+
+## Rebâtit le bâtiment tombé à cet endroit. Renvoie "" si c'est fait, sinon la raison.
+func rebuild(ruin: Dictionary) -> String:
+	return place(ruin["type"], ruin["i"], ruin["j"])
 
 
 func demolish(id: int) -> void:
@@ -565,22 +864,21 @@ func train(kind: String, n: int) -> int:
 	return k
 
 
-## Renvoie un bâtisseur ou un prêtre parmi les ouvriers (le moins formé d'abord ; sa formation est perdue).
+## Renvoie un bâtisseur ou un prêtre parmi les ouvriers : d'abord une formation en cours
+## (la dernière lancée), sinon le moins formé. Ce qu'il avait appris est perdu.
 func dismiss(kind: String) -> bool:
-	var arr: Array = builders if kind == "builder" else priests
-	for lv in 3:
-		if arr[lv] > 0:
-			arr[lv] -= 1
-			_compute_people()
-			_compute_menace()
-			return true
-	for k in range(training.size() - 1, -1, -1):
-		if training[k]["kind"] == kind:
-			training.remove_at(k)
-			_compute_people()
-			_compute_menace()
-			return true
-	return false
+	var done := _drop_trainee(kind)
+	if not done:
+		var arr: Array = builders if kind == "builder" else priests
+		for lv in 3:
+			if arr[lv] > 0:
+				arr[lv] -= 1
+				done = true
+				break
+	if done:
+		_compute_people()
+		_compute_menace()
+	return done
 
 
 func upgrade_cost(kind: String) -> Dictionary:
@@ -592,6 +890,8 @@ func upgrade(kind: String) -> String:
 	var cost := upgrade_cost(kind)
 	if cost.is_empty():
 		return "Niveau maximal"
+	if too_big(cost):
+		return "Il faut plus de stockage : bâtis un entrepôt"
 	if not can_pay(cost):
 		return "Pas assez de ressources"
 	_pay(cost)
@@ -616,7 +916,7 @@ func evacuate() -> void:
 
 
 func reinforce_cost() -> float:
-	return Defs.REINFORCE_BRICKS * omen.get("force", 1.0)
+	return roundf(Defs.REINFORCE_BRICKS * omen_force())
 
 
 func reinforce() -> String:
@@ -645,14 +945,16 @@ static func _num(x: float) -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"v": 1, "map": map.to_dict(), "rng": [str(rng.seed), str(rng.state)], "t": t, "start_unix": start_unix,
-		"res": res, "buildings": buildings, "next_id": next_id, "pop": pop,
+		"v": 1, "map": map.to_dict(), "rng": [str(rng.seed), str(rng.state)], "tempo": tempo, "t": t, "start_unix": start_unix,
+		"res": res, "buildings": buildings, "ruins": ruins, "next_id": next_id, "pop": pop,
 		"builders": builders, "priests": priests, "training": training,
 		"site_level": site_level, "temple_level": temple_level,
 		"floors": floors, "progress": progress, "site_paused": site_paused,
 		"solidity": solidity, "wavering": wavering, "collapsed": collapsed,
 		"omen": omen, "next_calamity": next_calamity, "events": events, "unlocked_parcels": unlocked_parcels,
 		"growth": _growth, "famine": _famine,
+		"offers": offers, "voie_cards": voie_cards, "picks": picks, "humility": humility, "blessings": blessings,
+		"mortar": mortar, "extra_solid": extra_solid, "held_once": held_once,
 	}
 
 
@@ -660,6 +962,7 @@ func from_dict(d: Dictionary) -> void:
 	map.from_dict(d["map"])
 	rng.seed = String(d["rng"][0]).to_int()
 	rng.state = String(d["rng"][1]).to_int()
+	tempo = float(d.get("tempo", 1.0))
 	t = d["t"]
 	start_unix = d["start_unix"]
 	res = {}
@@ -671,6 +974,9 @@ func from_dict(d: Dictionary) -> void:
 			"ready_at": float(b["ready_at"]), "workers": 0.0, "evac": bool(b.get("evac", false))}
 		buildings.append(c)
 		map.occupy(c["i"], c["j"], Defs.B[c["type"]]["size"], c["id"])
+	ruins = []
+	for r: Dictionary in d.get("ruins", []):
+		ruins.append({"type": r["type"], "i": int(r["i"]), "j": int(r["j"])})
 	next_id = int(d["next_id"])
 	pop = int(d["pop"])
 	builders = [int(d["builders"][0]), int(d["builders"][1]), int(d["builders"][2])]
@@ -696,5 +1002,20 @@ func from_dict(d: Dictionary) -> void:
 	unlocked_parcels = int(d["unlocked_parcels"])
 	_growth = float(d.get("growth", 0.0))
 	_famine = float(d.get("famine", 0.0))
+	offers = []
+	for o: Array in d.get("offers", []):
+		offers.append(o.duplicate())
+	voie_cards = {}
+	for v in Defs.VOIES:
+		voie_cards[v] = int((d.get("voie_cards", {}) as Dictionary).get(v, 0))
+	picks = {}
+	var pk: Dictionary = d.get("picks", {})
+	for id: String in pk:
+		picks[id] = int(pk[id])
+	humility = int(d.get("humility", 0))
+	blessings = int(d.get("blessings", 0))
+	mortar = int(d.get("mortar", 0))
+	extra_solid = float(d.get("extra_solid", 0.0))
+	held_once = bool(d.get("held_once", false))
 	version += 1
 	_substep(0.0)
