@@ -32,6 +32,7 @@ const MODELS := {
 	"house_tall": [["maison-etage", "maison_etage"]],
 	"kiln": [["four", "four"]],
 	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
+	"palm": [["palmier", "palmier"]],
 }
 
 var shown_version := -1

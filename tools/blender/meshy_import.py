@@ -9,6 +9,9 @@ luit (shaders/clay.gdshader). Sortie : game/models/<nom>.glb, un seul objet nomm
 Lancer :
   blender -b --factory-startup -P tools/blender/meshy_import.py -- --name maison [--fit 1.8] [--rot 0]
       [--tris 4000] [--tex 1024] [--samples 64] [--clay "#d6a476"] [--tint 1] [--step 0.08] [--sink 0.06]
+      [--keep 1.2] [--leaf "#a3b464"]
+Le palmier : --name palmier --fit 2.7 --step 0 --keep 1.2 --clay "#a07452" --leaf "#a3b464"
+(tronc et feuillage recolorés chacun vers sa teinte).
 """
 import math
 import os
@@ -32,6 +35,9 @@ CLAY = arg("--clay", "#d6a476")  # teinte visée pour la couleur principale : l'
 TINT = arg("--tint", 1.0)        # 0 = couleurs Meshy, 1 = couleur principale ramenée à CLAY
 STEP = arg("--step", 0.08)       # taille des cases pour remplir le vide intérieur ; 0 = pas de lampes (ruine, scierie)
 SINK = arg("--sink", 0.06)       # enfoncé dans le sol, pour les terrains pas tout à fait plats
+KEEP = arg("--keep", 0.0)        # > 0 : les texels peu rouges (rouge / vert sous ce seuil, le feuillage)
+                                 # gardent leur couleur, seul le reste (le tronc) est ramené à CLAY
+LEAF = arg("--leaf", "")         # avec --keep : teinte visée pour la partie gardée (le feuillage), vide = telle quelle
 
 SRC = os.path.join(mdl.ROOT, "art", "ia-3d", "meshy", NAME + ".glb")
 
@@ -103,11 +109,36 @@ def recolor(ob):
     tex = next(n for n in src_mat.node_tree.nodes if n.type == "TEX_IMAGE")
     img = tex.image
     px = pixels(img).reshape(-1, 3)
-    px = px[px.sum(1) > 30 / 255]
+    if KEEP > 0:
+        # Seule la partie rouge est recolorée, directement dans la texture ; le passage est doux (entre
+        # KEEP et KEEP + 0,2) pour ne pas laisser de liseré à la jonction.
+        full = pixels(img)
+        rg = full[:, :, 0] / np.maximum(full[:, :, 1], 1e-3)
+        mask = np.clip((rg - KEEP) / 0.2, 0.0, 1.0)[:, :, None]
+        bright = px.sum(1) > 30 / 255
+        kept = px[(rg.reshape(-1) < KEEP) & bright]
+        px = px[(rg.reshape(-1) > KEEP + 0.2) & bright]
+    else:
+        px = px[px.sum(1) > 30 / 255]
     clay = np.array(mdl.lin(CLAY)[:3])
     gain = (clay / clay.mean() / main_chroma(to_linear(px))) ** TINT
     gain = gain / gain.mean()
     print(NAME, "gain couleur", np.round(gain, 3))
+    if KEEP > 0:
+        # Le gain vaut en linéaire ; la texture est en sRGB, d'où l'exposant 1 / 2,2 (assez juste ici).
+        other = np.ones(3)
+        if LEAF:
+            leaf = np.array(mdl.lin(LEAF)[:3])
+            other = leaf / leaf.mean() / main_chroma(to_linear(kept))
+            other = other / other.mean()
+            print(NAME, "gain feuillage", np.round(other, 3))
+        g = gain ** (1 / 2.2)
+        out = full * (other ** (1 / 2.2) * (1.0 - mask) + g * mask)
+        w, h = img.size
+        rgba = np.concatenate([np.clip(out, 0, 1), np.ones((h, w, 1), np.float32)], 2).astype(np.float32)
+        img = bpy.data.images.new(NAME + "_recolore", w, h, alpha=False)
+        img.pixels.foreach_set(rgba.reshape(-1))
+        gain = np.ones(3)
 
     m = bpy.data.materials.new("cuisson")
     m.use_nodes = True
