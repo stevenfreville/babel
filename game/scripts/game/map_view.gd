@@ -156,8 +156,8 @@ func _terrain_color(i: int, j: int) -> Color:
 ## Sur l'île : une herbe tendre, de la terre battue autour de la tour (le bord du ruisseau : _creek_tint).
 func _island_color(i: int, j: int) -> Color:
 	var p := WorldMap.cell_center(i, j)
-	var c := Color("#b3b273")
-	c = c.lerp(Color("#d9c29c"), (1.0 - smoothstep(6.5, 10.0, Vector2(p.x, p.z).length())) * 0.6)
+	var c := Color("#c9c982")
+	c = c.lerp(Color("#e2cfa6"), (1.0 - smoothstep(6.5, 10.0, Vector2(p.x, p.z).length())) * 0.55)
 	var wave := sin(p.x * 0.11 + 1.3) * sin(p.z * 0.13 - 0.7) * 0.5 + 0.5
 	return c.darkened(wave * 0.05)
 
@@ -166,8 +166,8 @@ func _island_color(i: int, j: int) -> Color:
 func _creek_tint(c: Color, p: Vector3) -> Color:
 	var off := absf(sim.map.river_offset(p))
 	var h := WorldMap.CREEK_HALF
-	c = c.lerp(Color("#97ab5e"), (1.0 - smoothstep(h + 0.6, h + 3.5, off)) * 0.8)
-	return c.lerp(Color("#7d8f4e"), 1.0 - smoothstep(h + 0.05, h + 0.6, off))
+	c = c.lerp(Color("#a9bf68"), (1.0 - smoothstep(h + 0.6, h + 3.5, off)) * 0.8)
+	return c.lerp(Color("#8a9d55"), 1.0 - smoothstep(h + 0.05, h + 0.6, off))
 
 
 ## Sol : un sommet par coin de case, couleur moyenne des cases voisines (des bords doux).
