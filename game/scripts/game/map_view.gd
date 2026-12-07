@@ -156,7 +156,7 @@ func _terrain_color(i: int, j: int) -> Color:
 ## Sur l'île : une herbe tendre, de la terre battue autour de la tour (le bord du ruisseau : _creek_tint).
 func _island_color(i: int, j: int) -> Color:
 	var p := WorldMap.cell_center(i, j)
-	var c := Color("#c9c982")
+	var c := Color("#c4c493")
 	c = c.lerp(Color("#e2cfa6"), (1.0 - smoothstep(6.5, 10.0, Vector2(p.x, p.z).length())) * 0.55)
 	var wave := sin(p.x * 0.11 + 1.3) * sin(p.z * 0.13 - 0.7) * 0.5 + 0.5
 	return c.darkened(wave * 0.05)

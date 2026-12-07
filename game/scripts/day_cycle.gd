@@ -50,6 +50,10 @@ func apply() -> void:
 	var moon_e := smoothstep(0.02, 0.25, -h)
 	var az := t * TAU + 0.6
 	var el := asin(clampf(h, -1.0, 1.0)) * 0.62 + 0.08
+	if sky_mat:
+		# Île : un soleil toujours assez haut (30° au lever), comme la lumière douce de la maquette.
+		# Le sol reste clair et les ombres courtes : la tour n'assombrit plus la moitié de l'île le matin.
+		el = asin(clampf(h, -1.0, 1.0)) * 0.5 + 0.55
 	if h < 0.0:
 		az += PI
 		el = asin(clampf(-h, -1.0, 1.0)) * 0.55 + 0.2
@@ -75,7 +79,7 @@ func apply() -> void:
 	env.ambient_light_color = _amb.sample(t)
 	# Ombres claires le jour : l'ambiance porte une bonne part de la lumière.
 	# Île : rendu sans courbe de tons, une ambiance plus faible le jour pour ne pas brûler l'argile claire.
-	env.ambient_light_energy = lerpf(0.85, 0.62, day) if sky_mat else lerpf(0.55, 1.05, day)
+	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 
