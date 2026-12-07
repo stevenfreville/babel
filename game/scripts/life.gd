@@ -188,6 +188,20 @@ func _birds() -> void:
 ## Places des oiseaux posés : sur la plus haute traverse de l'échafaudage du sommet, deux par travée.
 func _perches(tower: Tower) -> void:
 	perches.clear()
+	if Models.mesh("tower", "chantier") != null:
+		# Chantier modélisé (tools/blender/models.py, scaffold) : les oiseaux se posent sur le haut
+		# de l'échafaudage et sur le rebord du dernier étage.
+		var top := tower.top_y()
+		var c := Vector3(-0.45, top + 2.1, -0.35)
+		for k in 4:
+			var x := (k - 1.5) * 0.4
+			perches.append(c + Vector3(x, 0, -0.6))
+			perches.append(c + Vector3(x, 0, 0.6))
+		var rim := tower.radius_at(top) - 0.12
+		for k in 8:
+			var a := TAU * (k + 0.5) / 8.0
+			perches.append(Vector3(cos(a) * rim, top + 0.02, sin(a) * rim))
+		return
 	var y := tower.top_y() + 2.22
 	var r := tower.radius_at(tower.top_y()) + 0.3
 	for k in 10:
@@ -339,15 +353,18 @@ func _river(pts: PackedVector3Array, bank: float, lane: float, reach: float, cit
 func set_tower(tower: Tower) -> void:
 	if tower_flags:
 		tower_flags.queue_free()
-	var st := _flag_tool()
 	var y := tower.top_y()
-	var r := tower.radius_at(y) + 0.3
-	var cols := ["#2a62b5", "#e3b54d", "#b9633d", "#2a62b5", "#e3b54d"]
-	var poles := [0, 2, 5, 7, 9]
-	for n in poles.size():
-		var a := TAU * float(poles[n]) / 10.0
-		_flag(st, Vector3(cos(a) * r, y + 2.2, sin(a) * r), 1.0, 1.5, 0.5, cols[n])
-	tower_flags = _flag_node(st)
+	tower_flags = null
+	# Les drapeaux vont sur l'ancien échafaudage en anneau ; le chantier modélisé n'en a pas (planche).
+	if Models.mesh("tower", "chantier") == null:
+		var st := _flag_tool()
+		var r := tower.radius_at(y) + 0.3
+		var cols := ["#2a62b5", "#e3b54d", "#b9633d", "#2a62b5", "#e3b54d"]
+		var poles := [0, 2, 5, 7, 9]
+		for n in poles.size():
+			var a := TAU * float(poles[n]) / 10.0
+			_flag(st, Vector3(cos(a) * r, y + 2.2, sin(a) * r), 1.0, 1.5, 0.5, cols[n])
+		tower_flags = _flag_node(st)
 	bird_lift = maxf(0.0, y * 0.8 - 19.0)
 	_perches(tower)
 

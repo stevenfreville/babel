@@ -18,6 +18,7 @@ var walkers: Walkers
 var fx: Fx
 var life: Life
 var clouds: Clouds
+var sea: CloudSea            ## mer de nuages sous l'île (Island.ON)
 var cam: GameCamera
 var cycle: DayCycle
 var ui: GameUI
@@ -33,6 +34,7 @@ var _ended := false
 var _choosing := false       ## nouvelle partie : le temps attend le choix du rythme
 var _records := {}           ## record de chaque rythme : {"rapide": étage, "longue": étage}
 var shots_dir := ""         ## « -- --shots=<dossier> » : partie de test, captures, puis on quitte
+var look_mode := false      ## « -- --look=<dossier> » : captures de la direction artistique (LookShots)
 var clock_override := -1.0
 const WallpaperScript := preload("res://addons/Android/LiveWallpaper/LiveWallpaper.gd")
 var wallpaper: WallpaperScript
@@ -42,10 +44,15 @@ func _ready() -> void:
 	Engine.max_fps = 60
 	wallpaper = WallpaperScript.new()
 	add_child(wallpaper)
-	wallpaper_mode = OS.get_name() == "Android" and wallpaper.is_live_wallpaper()
+	# Sans le plugin Java (jeu intégré dans une appli Expo), get_plugin() renverrait null.
+	wallpaper_mode = OS.get_name() == "Android" and Engine.has_singleton("LiveWallpaper") \
+			and wallpaper.is_live_wallpaper()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shots_dir = arg.trim_prefix("--shots=")
+		if arg.begins_with("--look="):
+			shots_dir = arg.trim_prefix("--look=")
+			look_mode = true
 
 	var away := _load_or_new()
 	var parts := Look.environment(self)
@@ -66,10 +73,14 @@ func _ready() -> void:
 	clouds = Clouds.new()
 	add_child(clouds)
 	clouds.build()
+	if view.island:
+		sea = CloudSea.new()
+		add_child(sea)
+		sea.build(view.island.radius, view.island.center)
 
 	life = Life.new()
 	add_child(life)
-	life.build_all(sim.map.river_line(), 3.6, 1.0, 45.0, view.tower, view.temple_pos, city_mat)
+	life.build_all(_river_points(), 3.6, 1.0, 45.0, view.tower, view.temple_pos, city_mat)
 
 	walkers = Walkers.new()
 	add_child(walkers)
@@ -95,17 +106,38 @@ func _ready() -> void:
 	cam.bounds = Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)
 	cam.tower_top = view.tower.top_y()
 	cam.tapped.connect(_on_tap)
+	if view.island:
+		# Plus loin et plus bas, avec un peu plus d'angle : l'île entière et le ciel au-dessus.
+		# Vue d'accueil comme sur la maquette : l'île entière en bas, le ciel au-dessus.
+		cam.dist_max = 68.0
+		cam.pitch_near = 34.0
+		cam.pitch_far = 9.0
+		cam.raise_far = 17.0
+		cam.fov_near = 45.0
+		cam.fov_far = 72.0
+		cam.cam.far = 900.0
+		cam.home = view.island.center
+		cam.target = view.island.center
+		cam.yaw = 0.62
+		cam.dist = 64.0
+		clouds.visible = false   # les nuages du ciel flottaient au-dessus de la cité : la mer de nuages les remplace
 	cam.hovered.connect(_on_hover)
 
 	cycle = DayCycle.new()
 	cycle.sun = sun
 	cycle.env = env
+	cycle.sky_mat = parts[2]
+	cycle.sea = sea
 	cycle.speed = 0.0
 	add_child(cycle)
 	_sync_clock()
 	cycle.apply()
 
 	tilt = Look.tilt_shift(self)
+	if view.island:
+		(tilt.material as ShaderMaterial).set_shader_parameter("focus", 0.62)
+		(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
+		(tilt.material as ShaderMaterial).set_shader_parameter("top", 0.3)
 
 	if wallpaper_mode:
 		_wallpaper_setup()
@@ -114,6 +146,9 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(self, sim)
 	cam.blocker = ui.blocks
+	if look_mode:
+		LookShots.run(self, shots_dir)
+		return
 	if shots_dir != "":
 		_shots()
 		return
@@ -123,6 +158,18 @@ func _ready() -> void:
 		_absence_summary(away)
 	if sim.collapsed:
 		_game_over()
+
+
+## Ligne du fleuve pour les barques et les lanternes : seulement sur l'île, s'il y en a une.
+func _river_points() -> PackedVector3Array:
+	var pts := sim.map.river_line()
+	if not view.island:
+		return pts
+	var kept := PackedVector3Array()
+	for p in pts:
+		if view.island.inside(p, 2.0):
+			kept.append(p)
+	return kept
 
 
 # --- Sauvegarde et absence -------------------------------------------------------------------
@@ -637,3 +684,25 @@ func _place_near(type: String) -> void:
 		var err := sim.place(type, best.x, best.y)
 		if err != "":
 			print("place ", type, " : ", err)
+
+
+# --- Pont avec l'appli Expo (test technique Scroll Kingdom) -----------------------------------------
+## L'appli React Native appelle ces fonctions depuis TypeScript, sur le fil de Godot.
+
+## Ce que l'appli affiche par-dessus la cité, relu chaque seconde (en JSON : plus simple à passer).
+func rn_state() -> String:
+	return JSON.stringify({"fps": Engine.get_frames_per_second(), "floors": sim.floors,
+			"pop": sim.pop, "ruins": sim.ruins.size()})
+
+
+## Un séisme tout de suite, comme si le scroll venait d'attirer une calamité.
+func rn_quake() -> void:
+	if sim.omen.is_empty():
+		sim._start_omen()
+	sim._quake()
+	sim.omen = {}
+
+
+## Chaque toucher sur la cité est renvoyé à l'appli (callback venu de TypeScript).
+func rn_on_tap(callback: Callable) -> void:
+	cam.tapped.connect(func(pos: Vector2) -> void: callback.call(pos.x, pos.y))

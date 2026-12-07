@@ -9,10 +9,13 @@ var night := 0.0      ## 0 en plein jour, 1 en pleine nuit
 var day := 1.0
 var sun: DirectionalLight3D
 var env: Environment
+var sky_mat: ShaderMaterial   ## ciel en dégradé (île dans les nuages), sinon null
+var sea: CloudSea
 
 var _sky := Gradient.new()
 var _light := Gradient.new()
 var _amb := Gradient.new()
+var _pastel := Gradient.new()   ## horizon du ciel de l'île : pêche à l'aube, crème le jour, rose le soir
 
 
 func _init() -> void:
@@ -24,6 +27,10 @@ func _init() -> void:
 	_light.colors = PackedColorArray([
 		Color("#a8b8ff"), Color("#a8b8ff"), Color("#ff9a5a"), Color("#ffd2a0"), Color("#fff1dc"),
 		Color("#fff1dc"), Color("#ffcf96"), Color("#ff8a4c"), Color("#a8b8ff"), Color("#a8b8ff")])
+	_pastel.offsets = PackedFloat32Array([0.0, 0.2, 0.26, 0.33, 0.5, 0.67, 0.74, 0.8, 1.0])
+	_pastel.colors = PackedColorArray([
+		Color("#33427a"), Color("#4a4a82"), Color("#f2b8a2"), Color("#f8d3bf"), Color("#f5e2d2"),
+		Color("#f8d0b4"), Color("#efa08c"), Color("#5d5288"), Color("#33427a")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
 		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#d8d2d6"), Color("#d8d2d6"),
@@ -53,14 +60,22 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
 	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * 0.9 + moon_e * 0.35)
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
-	sun.light_energy = sun_e * 0.7 + moon_e * 0.35
+	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * 0.35
 	sun.light_color = _light.sample(t)
 	var sky := _sky.sample(t)
+	if sky_mat:
+		# Ciel pastel de l'île : la brume et le lointain de la mer de nuages prennent la couleur de l'horizon.
+		sky = _pastel.sample(t)
+		sky_mat.set_shader_parameter("horizon", sky)
+		sky_mat.set_shader_parameter("below", sky)
+	if sea:
+		sea.set_far_color(sky)
 	env.background_color = sky
 	env.fog_light_color = sky
 	env.ambient_light_color = _amb.sample(t)
 	# Ombres claires le jour : l'ambiance porte une bonne part de la lumière.
-	env.ambient_light_energy = lerpf(0.55, 1.05, day)
+	# Île : rendu sans courbe de tons, une ambiance plus faible le jour pour ne pas brûler l'argile claire.
+	env.ambient_light_energy = lerpf(0.85, 0.62, day) if sky_mat else lerpf(0.55, 1.05, day)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 

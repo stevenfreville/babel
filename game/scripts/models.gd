@@ -1,0 +1,70 @@
+class_name Models
+extends RefCounted
+## Modèles faits dans Blender (tools/blender/models.py), rangés dans game/models/ en glb.
+## Chaque objet arrive avec sa texture cuite (couleur et ombres douces) ; on lui donne clay.gdshader.
+## Un modèle absent : on garde la forme faite en code.
+
+const ON := true
+
+static var _cache := {}
+static var _shader: Shader
+
+
+## Le maillage de l'objet `node` du fichier models/`file`.glb, matières prêtes, ou null.
+static func mesh(file: String, node: String) -> ArrayMesh:
+	var key := file + ":" + node
+	if _cache.has(key):
+		return _cache[key]
+	var out: ArrayMesh = null
+	var path := "res://models/%s.glb" % file
+	if ON and ResourceLoader.exists(path):
+		var root: Node = (load(path) as PackedScene).instantiate()
+		var mi := root.find_child(node, true, false) as MeshInstance3D
+		if mi:
+			out = (mi.mesh as ArrayMesh).duplicate()
+			for s in out.get_surface_count():
+				out.surface_set_material(s, _clay(mi.get_active_material(s)))
+			out.set_meta("model", true)
+		root.free()
+	_cache[key] = out
+	return out
+
+
+static func is_model(m: Mesh) -> bool:
+	return m != null and m.has_meta("model")
+
+
+## La tour entière en un maillage : les étages, chacun avec sa texture. null s'il manque un étage.
+static func tower_body(floors: int) -> ArrayMesh:
+	if mesh("tower", "etage_0") == null:
+		return null
+	var out := ArrayMesh.new()
+	for i in floors:
+		var f := mesh("tower", "etage_%d" % i)
+		if f == null:
+			return null
+		_append(out, f, i * Tower.H)
+	out.set_meta("model", true)
+	return out
+
+
+static func _append(out: ArrayMesh, m: ArrayMesh, dy: float) -> void:
+	for s in m.get_surface_count():
+		var arrays := m.surface_get_arrays(s)
+		if dy != 0.0:
+			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for k in v.size():
+				v[k].y += dy
+			arrays[Mesh.ARRAY_VERTEX] = v
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+
+
+static func _clay(src: Material) -> ShaderMaterial:
+	if _shader == null:
+		_shader = load("res://shaders/clay.gdshader")
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	if src is BaseMaterial3D:
+		m.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
+	return m

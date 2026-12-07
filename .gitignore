@@ -10,3 +10,9 @@ yarn-error.log*
 
 .vscode/*
 __pycache__/
+
+# Clés d'API (Meshy, etc.)
+.env
+
+# Textures cuites intermédiaires (déjà dans game/models)
+tools/blender/bakes/

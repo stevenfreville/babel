@@ -4,14 +4,17 @@ extends RefCounted
 ## des bandes de briques émaillées et un dernier étage en chantier.
 ## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
-const H := 1.5            ## hauteur d'un étage
+## Proportions de la planche art/styles/c-ile-nuages-planche.jpg : des tambours hauts, qui s'affinent vite.
+## Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
+## Comme sur les maquettes semaine, mois, an : un cône large en bas qui devient vite une colonne fine.
+const H := 2.0            ## hauteur d'un étage
 const R0 := 4.6           ## rayon du premier étage
-const R_END := 1.4        ## rayon vers lequel la tour s'affine, très haut
-const FALL := 10.0        ## nombre d'étages pour perdre l'essentiel de la largeur
+const R_END := 1.7        ## rayon vers lequel la tour s'affine, très haut
+const FALL := 3.5         ## nombre d'étages pour perdre l'essentiel de la largeur
 const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
 const TURNS_PER_FLOOR := 0.25   ## un quart de tour de rampe par étage
 const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
-const RAMP_W0 := 1.3      ## largeur de la rampe en bas
+const RAMP_W0 := 0.95     ## largeur de la rampe en bas
 const RAMP_W1 := 0.95     ## largeur en haut
 const BASE_Y := 0.2       ## hauteur du socle, où commence la rampe
 
@@ -28,6 +31,11 @@ func top_y() -> float:
 
 func radius_at(y: float) -> float:
 	return R_END + (R0 - R_END) * exp(-y / H / FALL)
+
+
+## Largeur de la rampe : large en bas, fine en haut (comme les modèles Blender).
+func ramp_width(y: float) -> float:
+	return 0.27 * radius_at(y)
 
 
 func floor_radius(i: int) -> float:
@@ -51,9 +59,9 @@ func ramp_angle(s: float) -> float:
 func ramp_point(s: float, lat := 0.5) -> Vector3:
 	var y := ramp_y(s)
 	var a := ramp_angle(s)
-	var w := lerpf(RAMP_W0, RAMP_W1, s)
-	var inner := radius_at(y) + STEP + 0.14
-	var outer := radius_at(y) + w - 0.26
+	var w := ramp_width(y)
+	var inner := radius_at(y) + 0.2
+	var outer := radius_at(y) + w - 0.15
 	var r := lerpf(inner, outer, lat)
 	return Vector3(cos(a) * r, y, sin(a) * r)
 

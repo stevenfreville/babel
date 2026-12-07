@@ -7,6 +7,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float focus = 0.45;
 uniform float band = 0.18;
 uniform float strength = 1.0;
+uniform float top = 1.0;      // force du flou au-dessus de la bande nette
 uniform float vignette = 0.28;
 uniform float saturation = 1.05;
 
@@ -14,7 +15,7 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 	float d = max(abs(uv.y - focus) - band, 0.0) / max(0.5 - band, 0.01);
 	float amt = clamp(d, 0.0, 1.0);
-	amt = amt * amt * strength;
+	amt = amt * amt * strength * (uv.y < focus ? top : 1.0);
 	vec3 col;
 	if (amt < 0.02) {
 		col = textureLod(screen_tex, uv, 0.0).rgb;

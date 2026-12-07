@@ -8,7 +8,13 @@ signal tapped(screen_pos: Vector2)
 signal hovered(screen_pos: Vector2)
 
 const DIST_MIN := 10.0
-const DIST_MAX := 90.0
+var dist_max := 90.0
+var pitch_near := 28.0   ## inclinaison de près, en degrés
+var pitch_far := 52.0    ## inclinaison de loin
+var raise_far := 0.0     ## de loin, on vise plus haut que la cible : l'île descend, le ciel apparaît
+var fov_near := 40.0
+var fov_far := 40.0      ## de loin, un champ plus large : l'île en entier, un peu de perspective
+var home := Vector3.INF  ## île : le centre de l'île, visé de loin (vue d'accueil et fond d'écran)
 const TAP_MOVE := 14.0     ## au-delà, en pixels, l'appui devient un glissé
 const TAP_TIME := 0.5
 
@@ -47,18 +53,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if contemplate:
 		yaw += delta * 0.025
-		target = Vector3(0, tower_top * 0.45 + 2.0, 0)
-		dist = 52.0 + tower_top * 0.4
+		if home != Vector3.INF:
+			target = home
+			dist = dist_max - 4.0
+		else:
+			target = Vector3(0, tower_top * 0.45 + 2.0, 0)
+			dist = 52.0 + tower_top * 0.4
 	_lift = lerpf(_lift, _lift_goal, 1.0 - exp(-delta * 3.0))
 	_shake = maxf(_shake - delta * 0.6, 0.0)
 	apply()
 
 
 func apply() -> void:
-	var k := clampf((dist - DIST_MIN) / (DIST_MAX - DIST_MIN), 0.0, 1.0)
-	pitch = deg_to_rad(lerpf(28.0, 52.0, k))
+	var k := clampf((dist - DIST_MIN) / (dist_max - DIST_MIN), 0.0, 1.0)
+	pitch = deg_to_rad(lerpf(pitch_near, pitch_far, k))
+	cam.fov = lerpf(fov_near, fov_far, k)
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	var look := target + Vector3(0, _lift, 0)
+	var look := target + Vector3(0, _lift + raise_far * k, 0)
 	cam.position = look + dir * dist
 	cam.look_at(look, Vector3.UP)
 	if _shake > 0.0:
@@ -138,7 +149,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			var d := a.distance_to(b)
 			var ang := (b - a).angle()
 			if _pinch > 0.0 and d > 1.0:
-				dist = clampf(dist * _pinch / d, DIST_MIN, DIST_MAX)
+				dist = clampf(dist * _pinch / d, DIST_MIN, dist_max)
 				yaw -= wrapf(ang - _twist, -PI, PI)
 			_pinch = d
 			_twist = ang
@@ -147,7 +158,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			dist = maxf(DIST_MIN, dist * 0.9)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			dist = minf(DIST_MAX, dist * 1.1)
+			dist = minf(dist_max, dist * 1.1)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_ignore = blocker.is_valid() and blocker.call(mb.position)

@@ -23,6 +23,16 @@ var cursor: MeshInstance3D
 var cursor_mat: StandardMaterial3D
 var shadow_root: Node3D
 var ruins_mi: MeshInstance3D
+var ruin_models: MultiMeshInstance3D
+
+## Modèle 3D de chaque forme : [fichier dans game/models, nœud], du préféré au plus simple.
+const MODELS := {
+	"house": [["maison", "maison"], ["house", "maison"]],
+	"house_white": [["maison", "maison"], ["house", "maison"]],
+	"house_tall": [["maison-etage", "maison_etage"]],
+	"kiln": [["four", "four"]],
+	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
+}
 
 var shown_version := -1
 var shown_floors := -1
@@ -33,6 +43,10 @@ var kilns: Array[Vector3] = []
 var temple_pos := Vector3.ZERO
 var bank_points := PackedVector3Array()
 var meshes := {}
+var island: Island            ## l'île qui porte la cité (Island.ON), sinon null
+var skirt: MeshInstance3D
+var falls: MeshInstance3D
+var _cols := {}
 
 
 func setup(p_sim: Sim, city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
@@ -45,12 +59,26 @@ func setup(p_sim: Sim, city_mat: ShaderMaterial, p_water: ShaderMaterial) -> voi
 		"mine": Buildings.copper_mine(), "granary": Buildings.granary(), "warehouse": Buildings.warehouse(),
 		"lodge": Buildings.masons_lodge(), "temple": Buildings.temple(), "palm": Buildings.palm(),
 	}
+	# Modèles 3D quand ils existent : ceux de Meshy d'après la planche (tools/blender/meshy_import.py),
+	# sinon la maison faite dans Blender (tools/blender/models.py), sinon les formes en code.
+	for key: String in MODELS:
+		for src: Array in MODELS[key]:
+			var m := Models.mesh(src[0], src[1])
+			if m:
+				meshes[key] = m
+				break
+	if Island.ON:
+		island = Island.new(sim)
 	_water()
 	_terrain_decor()
 	_scenery()
 	var st := Geo.begin()
 	var half := (Defs.TOWER_HALF + 0.5) * Defs.CELL - 0.1
-	Geo.box(st, Vector3(0, 0.02, 0), Vector3(half * 2.0, 0.08, half * 2.0), Geo.col("#e2cdaa"), 0.3)
+	if island:
+		# Sur l'île : une place ronde en terre battue claire autour de la tour.
+		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#cdb58e"), true)
+	else:
+		Geo.box(st, Vector3(0, 0.02, 0), Vector3(half * 2.0, 0.08, half * 2.0), Geo.col("#e2cdaa"), 0.3)
 	_add(st.commit(), false)
 	tower_body = _add(null, true)
 	site_wall = _add(null, false)
@@ -100,6 +128,8 @@ func update(_delta: float) -> void:
 # --- Sol, fleuve et décor ---------------------------------------------------------------
 
 func _terrain_color(i: int, j: int) -> Color:
+	if island:
+		return _island_color(i, j)
 	var c := Color("#d6b591")
 	var p := WorldMap.cell_center(i, j)
 	var off := absf(sim.map.river_offset(p))
@@ -122,10 +152,25 @@ func _terrain_color(i: int, j: int) -> Color:
 	return c.darkened(wave * 0.04)
 
 
+## Sur l'île : une herbe tendre, plus verte au bord de l'eau, de la terre battue autour de la tour.
+func _island_color(i: int, j: int) -> Color:
+	var p := WorldMap.cell_center(i, j)
+	var off := absf(sim.map.river_offset(p))
+	var c := Color("#b3b273")
+	c = c.lerp(Color("#97ab5e"), (1.0 - smoothstep(4.0, 9.0, off)) * 0.8)
+	c = c.lerp(Color("#7d8f4e"), 1.0 - smoothstep(2.8, 4.0, off))
+	c = c.lerp(Color("#d9c29c"), (1.0 - smoothstep(9.0, 13.0, Vector2(p.x, p.z).length())) * 0.65)
+	var wave := sin(p.x * 0.11 + 1.3) * sin(p.z * 0.13 - 0.7) * 0.5 + 0.5
+	return c.darkened(wave * 0.05)
+
+
 ## Sol : un sommet par coin de case, couleur moyenne des cases voisines (des bords doux).
 func _ground() -> void:
 	if ground:
 		ground.queue_free()
+	if island:
+		_island_ground()
+		return
 	var n := Defs.N + EXTRA * 2
 	var cols := {}
 	for j in range(-EXTRA - 1, Defs.N + EXTRA + 1):
@@ -158,6 +203,45 @@ func _ground() -> void:
 	ground = _add(st.commit(), false)
 
 
+## L'île : le dessus (couleurs du sol lissées), les couches de terre dessous et les cascades.
+func _island_ground() -> void:
+	island.radius = island.compute_radius()
+	_cols.clear()
+	ground = _add(island.top_mesh(_color_at), false)
+	if skirt:
+		skirt.queue_free()
+		falls.queue_free()
+	skirt = _add(island.skirt_mesh(), false)
+	falls = _add(island.fall_mesh(), false)
+	var fall_mat := ShaderMaterial.new()
+	fall_mat.shader = load("res://shaders/waterfall.gdshader")
+	falls.material_override = fall_mat
+
+
+## Couleur du sol en un point : moyenne pondérée des quatre cases voisines.
+func _color_at(p: Vector3) -> Color:
+	var u := p.x / Defs.CELL + Defs.CENTER
+	var v := p.z / Defs.CELL + Defs.CENTER
+	var i := floori(u)
+	var j := floori(v)
+	var fu := u - i
+	var fv := v - j
+	var c00 := _cell_col(i, j)
+	var c10 := _cell_col(i + 1, j)
+	var c01 := _cell_col(i, j + 1)
+	var c11 := _cell_col(i + 1, j + 1)
+	var c := c00.lerp(c10, fu).lerp(c01.lerp(c11, fu), fv)
+	c.a = 1.0
+	return c
+
+
+func _cell_col(i: int, j: int) -> Color:
+	var k := Vector2i(i, j)
+	if not _cols.has(k):
+		_cols[k] = _terrain_color(i, j)
+	return _cols[k]
+
+
 func _water() -> void:
 	var st := Geo.begin()
 	var w := 3.4
@@ -168,17 +252,27 @@ func _water() -> void:
 		var z := sim.map.river_z(x)
 		var l := Vector3(x, -0.12, z - w)
 		var r := Vector3(x, -0.12, z + w)
-		if x > -140.0:
+		var keep := x > -140.0
+		if island and keep:
+			var mid := (prev_l + prev_r + l + r) * 0.25
+			keep = island.inside(mid, -2.0)
+		if keep and island:
+			# L'eau s'arrête net au bord de l'île, là où la cascade commence.
+			Geo.quad(st, island.clamp_in(prev_l, 0.15), island.clamp_in(l, 0.15), island.clamp_in(r, 0.15),
+					island.clamp_in(prev_r, 0.15), Color.WHITE, Vector3.UP)
+		elif keep:
 			Geo.quad(st, prev_l, l, r, prev_r, Color.WHITE, Vector3.UP)
 		prev_l = l
 		prev_r = r
-		x += 3.0
+		x += 1.0 if island else 3.0
 	var mi := _add(st.commit(), false)
 	mi.material_override = water_mat
 
 
 ## Rocaille et gisements de bitume se voient aussi en relief : quelques pierres, des flaques noires.
 func _terrain_decor() -> void:
+	if island:
+		return   # sur l'île, pas de rocaille ni de bitume : bois et briques seulement
 	var st := Geo.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sim.map.seed_value + 3
@@ -202,10 +296,15 @@ func _scenery() -> void:
 	var lo := WorldMap.cell_center(0, 0) - Vector3(Defs.CELL, 0, Defs.CELL)
 	var hi := WorldMap.cell_center(Defs.N - 1, Defs.N - 1) + Vector3(Defs.CELL, 0, Defs.CELL)
 	var outside := func(p: Vector3) -> bool:
+		if island:
+			if not island.inside(p, 2.0):
+				return false
+			var c := WorldMap.world_to_cell(p)
+			return not WorldMap.inside(c.x, c.y) or not sim.map.is_open(c.x, c.y)
 		return p.x < lo.x or p.z < lo.z or p.x > hi.x or p.z > hi.z
 	var st := Geo.begin()
 	var greens := ["#9db65f", "#b5c26a", "#d3c07a", "#8cab57", "#a9b863"]
-	var x0 := -112.0
+	var x0 := -112.0 if not island else 112.0   # sur l'île, pas de grands champs : des palmiers
 	while x0 < 112.0:
 		var slope := sim.map.river_z(x0 + 0.5) - sim.map.river_z(x0 - 0.5)
 		for side in [-1.0, 1.0]:
@@ -256,7 +355,7 @@ func _multi(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance3D:
 		mm.set_instance_custom_data(n, Color(fposmod(n * 0.618, 1.0), 0, 0, 0))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = mat
+	mmi.material_override = null if Models.is_model(mesh) else mat
 	add_child(mmi)
 	return mmi
 
@@ -295,6 +394,10 @@ func building_xform(b: Dictionary) -> Transform3D:
 		s = 0.94 + ((b["id"] * 31) % 10) * 0.012
 	elif b["type"] == "briqueterie" or b["type"] == "puits" or b["type"] == "loge":
 		rot = ((b["id"] * 3) % 4) * PI * 0.5
+	elif b["type"] == "ferme" and Models.is_model(meshes.get("farm")):
+		# La scierie fait une case de large : on la grandit pour remplir les 2 x 2 cases de la ferme.
+		rot = ((b["id"] * 3) % 4) * PI * 0.5
+		s = 1.6
 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s, s)), pos)
 
 
@@ -332,9 +435,16 @@ func _buildings() -> void:
 
 ## Les bâtiments tombés laissent des ruines : un sol de poussière, des blocs épars, un pan de mur.
 func _ruins() -> void:
+	if ruin_models:
+		ruin_models.queue_free()
+		ruin_models = null
 	if sim.ruins.is_empty():
 		ruins_mi.mesh = null
 		return
+	# Une maison tombée devient la ruine modélisée (planche), les plus grands bâtiments des blocs épars.
+	var model := Models.mesh("ruine", "ruine")
+	var xforms: Array[Transform3D] = []
+	var drawn := 0
 	var st := Geo.begin()
 	var bricks := [Geo.col("#c98d5e"), Geo.col("#a8724b"), Geo.col("#e2cdaa"), Geo.col("#b98a63")]
 	for r: Dictionary in sim.ruins:
@@ -343,6 +453,10 @@ func _ruins() -> void:
 		var w := size * Defs.CELL
 		var rng := RandomNumberGenerator.new()
 		rng.seed = r["i"] * 92821 + r["j"] * 31 + size
+		if model and size == 1:
+			xforms.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5), c))
+			continue
+		drawn += 1
 		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, w * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.3)
 		for k in 5 + size * 3:
 			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * w)
@@ -351,15 +465,21 @@ func _ruins() -> void:
 		var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
 		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * w)
 		Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
-	ruins_mi.mesh = st.commit()
+	ruins_mi.mesh = st.commit() if drawn > 0 else null
+	if not xforms.is_empty():
+		ruin_models = _multi(model, xforms)
 
 
 func _tower() -> void:
 	tower = Tower.new(sim.floors)
-	tower_body.mesh = tower.build_body()
+	var model := Models.tower_body(sim.floors)
+	tower_body.mesh = model if model else tower.build_body()
+	tower_body.material_override = null if model else mat
 	site_wall.mesh = tower.build_site_wall()
 	site_wall.position = Vector3(0, tower.top_y(), 0)
-	scaffold.mesh = tower.build_scaffold()
+	var chantier := Models.mesh("tower", "chantier") if model else null
+	scaffold.mesh = chantier if chantier else tower.build_scaffold()
+	scaffold.material_override = null if chantier else mat
 	scaffold.position = Vector3(0, tower.top_y(), 0)
 
 
@@ -380,7 +500,10 @@ func _shadows() -> void:
 			"house_tall":
 				squares.append(Shadows.entry(p, Vector2(2.1, 1.95), rot, 2.0, 0.9, 0.8))
 			"farm":
-				squares.append(Shadows.entry(p + Vector3(1.5, 0, -1.6), Vector2(1.5, 1.3), 0.0, 0.9, 0.9, 0.7))
+				if Models.is_model(meshes.get("farm")):
+					squares.append(Shadows.entry(p, Vector2(3.3, 3.3), rot, 1.4, 0.9, 0.6))
+				else:
+					squares.append(Shadows.entry(p + Vector3(1.5, 0, -1.6), Vector2(1.5, 1.3), 0.0, 0.9, 0.9, 0.7))
 			"kiln":
 				rounds.append(Shadows.entry(p, Vector2(2.3, 2.3), 0.0, 1.7, 0.35, 0.75))
 			"well":

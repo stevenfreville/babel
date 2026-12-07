@@ -2,12 +2,24 @@ class_name Look
 ## Lumière et ambiance communes au jeu et à la démo : environnement, soleil, flou de maquette.
 
 
-## Crée l'environnement et le soleil sous `parent`. Renvoie [Environment, DirectionalLight3D].
+## Crée l'environnement et le soleil sous `parent`. Renvoie [Environment, DirectionalLight3D, matériau du ciel ou null].
 static func environment(parent: Node) -> Array:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
+	var sky_mat: ShaderMaterial = null
+	if Island.ON:
+		sky_mat = ShaderMaterial.new()
+		sky_mat.shader = load("res://shaders/sky.gdshader")
+		var sky := Sky.new()
+		sky.sky_material = sky_mat
+		sky.radiance_size = Sky.RADIANCE_SIZE_32
+		env.sky = sky
+		env.background_mode = Environment.BG_SKY
+		# Le ciel garde ses couleurs : la brume ne touche que la cité et la mer de nuages.
+		env.fog_sky_affect = 0.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	# Sur l'île, pas de courbe de tons : elle ternissait le ciel pastel.
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if Island.ON else Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.1
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -18,7 +30,7 @@ static func environment(parent: Node) -> Array:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0012
-	env.fog_sky_affect = 1.0
+	env.fog_sky_affect = 0.0 if Island.ON else 1.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0
 	var we := WorldEnvironment.new()
@@ -29,7 +41,7 @@ static func environment(parent: Node) -> Array:
 	# Pas d'ombres calculées : les ombres douces sont dessinées par Shadows.
 	sun.shadow_enabled = false
 	parent.add_child(sun)
-	return [env, sun]
+	return [env, sun, sky_mat]
 
 
 ## Flou de maquette en plein écran, sous l'interface.
