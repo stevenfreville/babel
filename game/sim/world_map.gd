@@ -10,23 +10,33 @@ var terrain := PackedByteArray()   ## un Defs.T par case
 var occ := PackedInt32Array()      ## id du bâtiment sur la case, -1 si libre, TOWER_ID pour la tour
 var parcels := {}                  ## Vector2i -> true pour chaque parcelle ouverte
 
-# Fleuve : z = Z0 + A sin(F x + PH) + S x, en mètres. Il passe devant la cité, côté z positif.
-var r_z0 := 21.0
-var r_a := 2.0
-var r_f := 0.06
+# Ruisseau : une ligne qui serpente un peu, de l'arrière de l'île jusqu'au bord avant, où il tombe
+# en cascade. Dans la vue d'accueil, il longe la tour sur sa droite (comme sur la maquette « île »).
+const CREEK_HALF := 1.3    ## demi-largeur de l'eau, en mètres
+const BUILD_R0 := 11.5     ## rayon de la zone constructible au départ (4 parcelles), en mètres
+const HOME_YAW := 0.62     ## angle de la caméra d'accueil (GameCamera.yaw), qui oriente le ruisseau
+var r_p0 := Vector2.ZERO   ## un point de la ligne médiane
+var r_dir := Vector2.DOWN  ## sa direction, vers l'avant de la vue d'accueil
+var r_n := Vector2.RIGHT   ## sa normale (côté tour : écart positif)
+var r_a := 0.7             ## les méandres : amplitude, fréquence, phase
+var r_f := 0.14
 var r_ph := 0.0
-var r_s := 0.0
 
 
 func generate(p_seed: int) -> void:
 	seed_value = p_seed
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed
-	r_z0 = rng.randf_range(20.0, 23.0)
-	r_a = rng.randf_range(1.5, 3.0)
-	r_f = rng.randf_range(0.05, 0.08)
+	# Vers le spectateur, en biais vers la gauche ; à 8 m environ de l'axe de la tour, sur sa droite.
+	var toward := Vector2(sin(HOME_YAW), cos(HOME_YAW))
+	var right := Vector2(cos(HOME_YAW), -sin(HOME_YAW))
+	r_dir = (toward - right * rng.randf_range(0.3, 0.5)).normalized()
+	r_n = Vector2(-r_dir.y, r_dir.x)
+	r_p0 = right * rng.randf_range(8.8, 9.4)
+	r_a = rng.randf_range(0.5, 0.9)
+	r_f = rng.randf_range(0.12, 0.17)
 	r_ph = rng.randf() * TAU
-	r_s = rng.randf_range(-0.12, 0.12)
+	rng.randf()
 
 	terrain.resize(Defs.N * Defs.N)
 	terrain.fill(Defs.T.PLAIN)
@@ -34,7 +44,7 @@ func generate(p_seed: int) -> void:
 	occ.fill(-1)
 	for j in Defs.N:
 		for i in Defs.N:
-			if absf(river_offset(cell_center(i, j))) < Defs.CELL * 1.15:
+			if absf(river_offset(cell_center(i, j))) < CREEK_HALF + 0.4:
 				terrain[idx(i, j)] = Defs.T.RIVER
 	for j in range(Defs.CENTER - Defs.TOWER_HALF, Defs.CENTER + Defs.TOWER_HALF + 1):
 		for i in range(Defs.CENTER - Defs.TOWER_HALF, Defs.CENTER + Defs.TOWER_HALF + 1):
@@ -135,33 +145,54 @@ static func parcel_rect(p: Vector2i) -> Rect2i:
 
 # --- Fleuve ----------------------------------------------------------------------------
 
-func river_z(x: float) -> float:
-	return r_z0 + r_a * sin(x * r_f + r_ph) + r_s * x
-
-
-## Écart en z entre un point et le milieu du fleuve.
+## Écart entre un point et la ligne médiane du ruisseau, en mètres (positif du côté de la tour).
 func river_offset(p: Vector3) -> float:
-	return p.z - river_z(p.x)
+	var q := Vector2(p.x, p.z) - r_p0
+	return q.dot(r_n) - r_a * sin(q.dot(r_dir) * r_f + r_ph)
+
+
+## Point de la ligne médiane à l'abscisse `s` (en mètres le long du ruisseau, 0 près de la tour).
+func river_point(s: float) -> Vector3:
+	var c := r_p0 + r_dir * s + r_n * (r_a * sin(s * r_f + r_ph))
+	return Vector3(c.x, 0, c.y)
+
+
+## Normale du ruisseau à l'abscisse `s` (à plat, vers le côté de la tour).
+func river_normal(s: float) -> Vector3:
+	var t := r_dir + r_n * (r_a * r_f * cos(s * r_f + r_ph))
+	var n := Vector2(-t.y, t.x).normalized()
+	return Vector3(n.x, 0, n.y)
+
+
+## Creux du lit du ruisseau sous le sol, en un point.
+func river_bed(p: Vector3) -> float:
+	return -0.45 * (1.0 - smoothstep(CREEK_HALF * 0.5, CREEK_HALF + 0.4, absf(river_offset(p))))
 
 
 func is_bank_cell(i: int, j: int) -> bool:
-	return terrain[idx(i, j)] != Defs.T.RIVER and absf(river_offset(cell_center(i, j))) < Defs.CELL * 3.6
+	return terrain[idx(i, j)] != Defs.T.RIVER and absf(river_offset(cell_center(i, j))) < CREEK_HALF + Defs.CELL * 1.6
 
 
-## Ligne médiane du fleuve, bien au-delà de la carte, pour l'eau, les barques et les lanternes.
-func river_line(half_len := 140.0, step := 2.0) -> PackedVector3Array:
+## Ligne médiane du ruisseau, au-delà de l'île, pour l'eau, les barques et les lanternes.
+func river_line(half_len := 60.0, step := 1.0) -> PackedVector3Array:
 	var pts := PackedVector3Array()
-	var x := -half_len
-	while x <= half_len:
-		pts.append(Vector3(x, 0, river_z(x)))
-		x += step
+	var s := -half_len
+	while s <= half_len:
+		pts.append(river_point(s))
+		s += step
 	return pts
 
 
 # --- Construction ------------------------------------------------------------------------
 
+## On construit dans un disque autour de la tour, sur les parcelles ouvertes. Le disque grandit
+## avec le nombre de parcelles : l'île qui porte la cité grandit avec lui (Island).
 func is_open(i: int, j: int) -> bool:
-	return parcels.has(parcel_of(i, j))
+	return parcels.has(parcel_of(i, j)) and cell_center(i, j).length() <= build_radius()
+
+
+func build_radius() -> float:
+	return BUILD_R0 * sqrt(maxf(parcels.size(), 4.0) / 4.0)
 
 
 func cell_type(i: int, j: int) -> int:

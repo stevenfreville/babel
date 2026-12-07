@@ -76,7 +76,7 @@ func setup(p_sim: Sim, city_mat: ShaderMaterial, p_water: ShaderMaterial) -> voi
 	var half := (Defs.TOWER_HALF + 0.5) * Defs.CELL - 0.1
 	if island:
 		# Sur l'île : une place ronde en terre battue claire autour de la tour.
-		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#cdb58e"), true)
+		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#e6d8bd"), true)
 	else:
 		Geo.box(st, Vector3(0, 0.02, 0), Vector3(half * 2.0, 0.08, half * 2.0), Geo.col("#e2cdaa"), 0.3)
 	_add(st.commit(), false)
@@ -133,8 +133,9 @@ func _terrain_color(i: int, j: int) -> Color:
 	var c := Color("#d6b591")
 	var p := WorldMap.cell_center(i, j)
 	var off := absf(sim.map.river_offset(p))
-	c = c.lerp(Color("#93a85c"), (1.0 - smoothstep(4.0, 9.5, off)) * 0.85)
-	c = c.lerp(Color("#6f7d4a"), 1.0 - smoothstep(2.8, 4.0, off))
+	var h := WorldMap.CREEK_HALF
+	c = c.lerp(Color("#93a85c"), (1.0 - smoothstep(h + 1.0, h + 5.0, off)) * 0.85)
+	c = c.lerp(Color("#6f7d4a"), 1.0 - smoothstep(h + 0.2, h + 1.0, off))
 	if WorldMap.inside(i, j):
 		match sim.map.cell_type(i, j):
 			Defs.T.CLAY:
@@ -152,16 +153,21 @@ func _terrain_color(i: int, j: int) -> Color:
 	return c.darkened(wave * 0.04)
 
 
-## Sur l'île : une herbe tendre, plus verte au bord de l'eau, de la terre battue autour de la tour.
+## Sur l'île : une herbe tendre, de la terre battue autour de la tour (le bord du ruisseau : _creek_tint).
 func _island_color(i: int, j: int) -> Color:
 	var p := WorldMap.cell_center(i, j)
-	var off := absf(sim.map.river_offset(p))
 	var c := Color("#b3b273")
-	c = c.lerp(Color("#97ab5e"), (1.0 - smoothstep(4.0, 9.0, off)) * 0.8)
-	c = c.lerp(Color("#7d8f4e"), 1.0 - smoothstep(2.8, 4.0, off))
-	c = c.lerp(Color("#d9c29c"), (1.0 - smoothstep(9.0, 13.0, Vector2(p.x, p.z).length())) * 0.65)
+	c = c.lerp(Color("#d9c29c"), (1.0 - smoothstep(6.5, 10.0, Vector2(p.x, p.z).length())) * 0.6)
 	var wave := sin(p.x * 0.11 + 1.3) * sin(p.z * 0.13 - 0.7) * 0.5 + 0.5
 	return c.darkened(wave * 0.05)
+
+
+## Herbe plus verte le long du ruisseau, calculée au point près (le ruisseau est plus fin qu'une case).
+func _creek_tint(c: Color, p: Vector3) -> Color:
+	var off := absf(sim.map.river_offset(p))
+	var h := WorldMap.CREEK_HALF
+	c = c.lerp(Color("#97ab5e"), (1.0 - smoothstep(h + 0.6, h + 3.5, off)) * 0.8)
+	return c.lerp(Color("#7d8f4e"), 1.0 - smoothstep(h + 0.05, h + 0.6, off))
 
 
 ## Sol : un sommet par coin de case, couleur moyenne des cases voisines (des bords doux).
@@ -184,7 +190,7 @@ func _ground() -> void:
 			var j := vj - EXTRA
 			# Coin bas-gauche de la case (i, j).
 			var p := WorldMap.cell_center(i, j) - Vector3(Defs.CELL * 0.5, 0, Defs.CELL * 0.5)
-			p.y = -0.8 * (1.0 - smoothstep(2.0, 3.4, absf(sim.map.river_offset(p))))
+			p.y = sim.map.river_bed(p)
 			var c: Color = (cols[Vector2i(i, j)] + cols[Vector2i(i - 1, j)] + cols[Vector2i(i, j - 1)] + cols[Vector2i(i - 1, j - 1)]) * 0.25
 			c.a = 1.0
 			st.set_color(c)
@@ -231,6 +237,8 @@ func _color_at(p: Vector3) -> Color:
 	var c01 := _cell_col(i, j + 1)
 	var c11 := _cell_col(i + 1, j + 1)
 	var c := c00.lerp(c10, fu).lerp(c01.lerp(c11, fu), fv)
+	if island:
+		c = _creek_tint(c, p)
 	c.a = 1.0
 	return c
 
@@ -244,15 +252,17 @@ func _cell_col(i: int, j: int) -> Color:
 
 func _water() -> void:
 	var st := Geo.begin()
-	var w := 3.4
+	var w := WorldMap.CREEK_HALF
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
-	var x := -140.0
-	while x <= 140.0:
-		var z := sim.map.river_z(x)
-		var l := Vector3(x, -0.12, z - w)
-		var r := Vector3(x, -0.12, z + w)
-		var keep := x > -140.0
+	var down := Vector3(0, -0.12, 0)
+	var s := -60.0
+	while s <= 60.0:
+		var c := sim.map.river_point(s)
+		var n := sim.map.river_normal(s)
+		var l := c - n * w + down
+		var r := c + n * w + down
+		var keep := s > -60.0
 		if island and keep:
 			var mid := (prev_l + prev_r + l + r) * 0.25
 			keep = island.inside(mid, -2.0)
@@ -264,7 +274,7 @@ func _water() -> void:
 			Geo.quad(st, prev_l, l, r, prev_r, Color.WHITE, Vector3.UP)
 		prev_l = l
 		prev_r = r
-		x += 1.0 if island else 3.0
+		s += 0.5 if island else 1.5
 	var mi := _add(st.commit(), false)
 	mi.material_override = water_mat
 
@@ -289,7 +299,8 @@ func _terrain_decor() -> void:
 	_add(st.commit(), false)
 
 
-## Hors de la carte : des champs le long du fleuve et des palmiers sur les rives.
+## Hors de la zone constructible : des champs le long du ruisseau (sol plat), des palmiers sur les rives
+## et, sur l'île, tout autour du bord.
 func _scenery() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sim.map.seed_value + 7
@@ -304,33 +315,53 @@ func _scenery() -> void:
 		return p.x < lo.x or p.z < lo.z or p.x > hi.x or p.z > hi.z
 	var st := Geo.begin()
 	var greens := ["#9db65f", "#b5c26a", "#d3c07a", "#8cab57", "#a9b863"]
-	var x0 := -112.0 if not island else 112.0   # sur l'île, pas de grands champs : des palmiers
-	while x0 < 112.0:
-		var slope := sim.map.river_z(x0 + 0.5) - sim.map.river_z(x0 - 0.5)
+	var s0 := -112.0 if not island else 112.0   # sur l'île, pas de grands champs : des palmiers
+	while s0 < 112.0:
+		var n := sim.map.river_normal(s0)
 		for side in [-1.0, 1.0]:
 			for row in 4:
 				if rng.randf() < 0.22:
 					continue
-				var p := Vector3(x0 + rng.randf_range(-0.4, 0.4), 0, sim.map.river_z(x0) + side * (5.5 + row * 4.3))
+				var p: Vector3 = sim.map.river_point(s0 + rng.randf_range(-0.4, 0.4)) + n * side * (3.4 + row * 4.3)
 				if not outside.call(p):
 					continue
 				var h := 0.05 + rng.randf() * 0.03
-				Geo.box(st, p + Vector3(0, h * 0.5 - 0.02, 0), Vector3(6.2, h, 3.6), Geo.col(greens[rng.randi() % greens.size()]), 0.0, -atan(slope))
-		x0 += 7.0
+				Geo.box(st, p + Vector3(0, h * 0.5 - 0.02, 0), Vector3(6.2, h, 3.6), Geo.col(greens[rng.randi() % greens.size()]), 0.0, atan2(n.x, n.z))
+		s0 += 7.0
 	_add(st.commit(), false)
 	var xf: Array[Transform3D] = []
 	var x := -95.0
 	while x < 95.0:
+		var n := sim.map.river_normal(x)
 		for side in [-1.0, 1.0]:
 			if rng.randf() < 0.6:
-				var p := Vector3(x + rng.randf_range(-1, 1), 0, sim.map.river_z(x) + side * rng.randf_range(3.8, 7.0))
-				if outside.call(p):
-					var s := rng.randf_range(0.8, 1.25)
+				var p: Vector3 = sim.map.river_point(x + rng.randf_range(-1, 1)) + n * side * rng.randf_range(WorldMap.CREEK_HALF + 1.0, WorldMap.CREEK_HALF + 4.0)
+				if outside.call(p) and (not island or xf.size() < 3):
+					var s := rng.randf_range(0.8, 1.25) * (0.8 if island else 1.0)
 					xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
 				if absf(x) < 50.0:
 					for k in 2:
 						bank_points.append(p + Vector3(rng.randf_range(-2, 2), rng.randf_range(0.3, 1.8), rng.randf_range(-2, 2)))
 		x += rng.randf_range(1.8, 3.4)
+	if island:
+		# Des palmiers au bord de l'île, hors des cases constructibles et loin de l'eau.
+		for k in 60:
+			var a := rng.randf() * TAU
+			var p := island.center + Vector3(cos(a), 0, sin(a)) * (island.edge(a) - rng.randf_range(0.9, 1.7))
+			var c := WorldMap.world_to_cell(p)
+			if WorldMap.inside(c.x, c.y) and sim.map.is_open(c.x, c.y):
+				continue
+			if absf(sim.map.river_offset(p)) < WorldMap.CREEK_HALF + 1.2:
+				continue
+			var crowded := false
+			for o: Transform3D in xf:
+				crowded = crowded or o.origin.distance_to(p) < 4.5
+			if crowded:
+				continue
+			var s := rng.randf_range(0.65, 0.9)
+			xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
+			if xf.size() >= 9:
+				break
 	var palms := _multi(meshes["palm"], xf)
 	palms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var entries := []

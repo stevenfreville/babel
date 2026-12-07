@@ -6,7 +6,7 @@ extends Node3D
 
 const FLOCKS: Array[int] = [5, 4, 6, 3]   ## nombre d'oiseaux de chaque volée
 const PERCH_TIME := 6.0        ## secondes pour rentrer se poser, ou pour repartir
-const BOATS := 5
+var boats := 5   ## barques sur le fleuve (aucune sur le ruisseau de l'île)
 const WIND := Vector3(0.958, 0, 0.287)   ## même vent que la fumée des fours
 
 var t := 0.0
@@ -60,8 +60,9 @@ func build(city: City, tower: Tower, city_mat: ShaderMaterial) -> void:
 ## river_pts : ligne médiane ; bank : distance du quai au milieu du fleuve ;
 ## lane : écart des barques au milieu ; reach : les lanternes restent dans ce carré autour du centre.
 func build_all(river_pts: PackedVector3Array, bank: float, lane: float, reach: float, tower: Tower,
-		temple_pos: Vector3, city_mat: ShaderMaterial) -> void:
+		temple_pos: Vector3, city_mat: ShaderMaterial, boat_count := 5) -> void:
 	rng.seed = 21
+	boats = boat_count
 	_birds()
 	_river(river_pts, bank, lane, reach, city_mat)
 	flag_mat = _shader("res://shaders/flag.gdshader")
@@ -88,7 +89,7 @@ func _process(delta: float) -> void:
 	if river.size() < 2:
 		return
 	var total := river_len[river_len.size() - 1]
-	for i in BOATS:
+	for i in boats:
 		boat_s[i] = fposmod(boat_s[i] + boat_v[i] * delta, total)
 		var c := _river_at(boat_s[i])
 		var tangent: Vector3 = c[1]
@@ -327,8 +328,8 @@ func _river(pts: PackedVector3Array, bank: float, lane: float, reach: float, cit
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
-	boats_mm = _multi(_boat_mesh(), city_mat, BOATS).multimesh
-	for i in BOATS:
+	boats_mm = _multi(_boat_mesh(), city_mat, boats).multimesh
+	for i in boats:
 		boat_s.append(rng.randf() * total)
 		boat_v.append(rng.randf_range(0.5, 0.9) * (1.0 if i % 2 == 0 else -1.0))
 		boat_lane.append(-lane if i % 2 == 0 else lane)
@@ -338,12 +339,12 @@ func _river(pts: PackedVector3Array, bank: float, lane: float, reach: float, cit
 	fixed_streaks = spots.size()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
-	streaks_mm = _multi(plane, _shader("res://shaders/streak.gdshader"), fixed_streaks + BOATS).multimesh
+	streaks_mm = _multi(plane, _shader("res://shaders/streak.gdshader"), fixed_streaks + boats).multimesh
 	for i in fixed_streaks:
 		var p := spots[i]
 		streaks_mm.set_instance_transform(i, Transform3D(Basis(), Vector3(p.x, -0.1, p.z)))
 		streaks_mm.set_instance_custom_data(i, Color(rng.randf_range(4.0, 6.0), 0.55, rng.randf_range(0.7, 1.0), 0))
-	for i in BOATS:
+	for i in boats:
 		streaks_mm.set_instance_custom_data(fixed_streaks + i, Color(3.0, 0.4, 0.8, 0))
 
 
@@ -370,6 +371,8 @@ func set_tower(tower: Tower) -> void:
 
 
 func _temple_flags(temple_pos: Vector3) -> void:
+	if temple_pos == Vector3.ZERO:
+		return   # pas de temple (captures de la v1)
 	var st := _flag_tool()
 	var rot := Basis(Vector3.UP, PI * 0.5)
 	for lx in [-1.05, 1.05]:

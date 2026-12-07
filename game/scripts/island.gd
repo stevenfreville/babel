@@ -1,15 +1,14 @@
 class_name Island
 extends RefCounted
 ## La cité flotte sur une île de terre au-dessus d'une mer de nuages (direction artistique « île dans
-## les nuages »). L'île est ronde et un peu irrégulière ; elle couvre la zone ouverte à la construction,
-## avec une marge pour la rive et les palmiers, et grandit quand de nouvelles parcelles s'ouvrent.
+## les nuages »). L'île est ronde et un peu irrégulière, centrée sur la tour ; elle couvre le
+## disque où l'on construit (WorldMap.build_radius), avec une marge pour les palmiers, et grandit avec lui.
 ## Dessous, des couches de terre et de roche, puis une pointe qui se perd dans les nuages.
 
 const ON := true            ## false : retour au sol plat qui s'étend à perte de vue
-const MARGIN := 6.0         ## marge autour de la zone ouverte, en mètres
+const MARGIN := 2.6         ## marge au-delà des cases constructibles, en mètres
 const SEG := 120            ## découpage du tour de l'île
 const RINGS := 40           ## anneaux du dessus de l'île
-const RIVER_W := 3.4        ## demi-largeur du fleuve (comme MapView._water)
 
 ## Couches sous l'île : [hauteur du bas de la couche, rétrécissement, couleur].
 const LAYERS := [
@@ -24,7 +23,7 @@ const LAYERS := [
 ]
 
 var radius := 25.0
-var center := Vector3.ZERO   ## un peu décalé vers le fleuve, pour garder une rive de l'autre côté
+var center := Vector3.ZERO   ## le pied de la tour
 var sim: Sim
 
 
@@ -33,23 +32,10 @@ func _init(p_sim: Sim) -> void:
 	radius = compute_radius()
 
 
-## L'île couvre la zone ouverte (les coins carrés de la zone peuvent dépasser : on ne construit
-## que sur l'île) et le fleuve avec une rive au-delà. Calcule le centre et renvoie le rayon.
+## L'île couvre le disque constructible, plus une demi-case et la marge. Renvoie le rayon.
 func compute_radius() -> float:
-	var lo := INF
-	var hi := -INF
-	var side := 0.0
-	for j in Defs.N:
-		for i in Defs.N:
-			if sim.map.is_open(i, j):
-				var c := WorldMap.cell_center(i, j)
-				lo = minf(lo, c.z - Defs.CELL * 0.5)
-				hi = maxf(hi, c.z + Defs.CELL * 0.5)
-				side = maxf(side, absf(c.x) + Defs.CELL * 0.5)
-	lo -= MARGIN * 0.4
-	hi = maxf(hi, sim.map.river_z(0.0) + RIVER_W + MARGIN * 0.75)
-	center = Vector3(0, 0, (lo + hi) * 0.5)
-	return maxf((hi - lo) * 0.5, side + MARGIN * 0.4)
+	center = Vector3.ZERO
+	return sim.map.build_radius() + Defs.CELL * 0.5 + MARGIN
 
 
 ## Rayon du bord dans la direction `a` : un cercle un peu bosselé, toujours le même pour une carte.
@@ -73,9 +59,9 @@ func clamp_in(p: Vector3, inset := 0.0) -> Vector3:
 	return Vector3(center.x + v.x, p.y, center.z + v.y)
 
 
-## Creux du lit du fleuve, comme sur le sol d'origine.
+## Creux du lit du ruisseau.
 func ground_y(p: Vector3) -> float:
-	return -0.8 * (1.0 - smoothstep(2.0, 3.4, absf(sim.map.river_offset(p))))
+	return sim.map.river_bed(p)
 
 
 ## Dessus de l'île : des anneaux autour du centre, couleurs du sol lissées entre les cases.
@@ -187,7 +173,7 @@ func fall_mesh() -> ArrayMesh:
 	for f: Array in falls():
 		var p: Vector3 = f[0]
 		var out: Vector3 = f[1]
-		var side := Vector3(-out.z, 0, out.x) * RIVER_W * 0.9
+		var side := Vector3(-out.z, 0, out.x) * WorldMap.CREEK_HALF
 		var steps := 8
 		for s in steps:
 			var t0 := float(s) / steps

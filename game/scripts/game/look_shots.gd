@@ -1,17 +1,25 @@
 class_name LookShots
 ## Captures pour la direction artistique : une cité comme sur la maquette « semaine 1 »
-## (tour de 7 étages, une dizaine de maisons, briqueteries), de jour puis de nuit, sans interface.
+## (tour de 7 étages, une quinzaine de maisons, deux briqueteries, une scierie), de jour puis de nuit,
+## sans interface. Seuls les bâtiments de la v1 restent : le village de départ de l'ancien jeu est retiré.
 ## Lancer : Godot --path game -- --look=<dossier>
+
+## Avant que la vue se construise : retire le village de l'ancien jeu et pose celui de la maquette.
+static func prepare(game: Node) -> void:
+	var sim: Sim = game.sim
+	sim.res[Defs.BRICKS] = 2000.0
+	sim.res[Defs.FOOD] = 2000.0
+	sim.res[Defs.BITUMEN] = 500.0
+	for k in range(sim.buildings.size() - 1, -1, -1):
+		sim._remove_building(k)
+	for type in ["ferme", "briqueterie", "maison", "maison", "maison", "maison", "maison", "maison", "maison",
+			"maison", "maison", "maison", "briqueterie", "maison", "maison", "maison", "maison"]:
+		game._place_near(type)
+
 
 static func run(game: Node, dir: String) -> void:
 	var sim: Sim = game.sim
 	game.ui.visible = false
-	sim.res[Defs.BRICKS] = 2000.0
-	sim.res[Defs.FOOD] = 2000.0
-	sim.res[Defs.BITUMEN] = 500.0
-	for type in ["maison", "maison", "maison", "maison", "maison", "maison", "maison", "maison", "maison",
-			"maison", "briqueterie", "briqueterie", "ferme"]:
-		game._place_near(type)
 	# Une maison tombée, pour voir la ruine.
 	for k in range(sim.buildings.size() - 1, -1, -1):
 		var fallen: Dictionary = sim.buildings[k]
@@ -24,7 +32,7 @@ static func run(game: Node, dir: String) -> void:
 	game.cam.tower_top = game.view.tower.top_y()
 	game.cam.target = game.view.island.center if game.view.island else Vector3.ZERO
 	game.cam.yaw = 0.62
-	game.cam.dist = 64.0
+	game.cam.dist = game.home_dist()
 	await shoot(game, dir, "jour", 0.34)
 	await shoot(game, dir, "nuit", 0.93)
 	# De près et sans flou, pour juger les modèles à côté de la planche.

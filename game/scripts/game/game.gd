@@ -55,6 +55,8 @@ func _ready() -> void:
 			look_mode = true
 
 	var away := _load_or_new()
+	if look_mode:
+		LookShots.prepare(self)
 	var parts := Look.environment(self)
 	env = parts[0]
 	sun = parts[1]
@@ -80,7 +82,11 @@ func _ready() -> void:
 
 	life = Life.new()
 	add_child(life)
-	life.build_all(_river_points(), 3.6, 1.0, 45.0, view.tower, view.temple_pos, city_mat)
+	if view.island:
+		# Le ruisseau de l'île : des lanternes sur ses rives, pas de barques.
+		life.build_all(_river_points(), WorldMap.CREEK_HALF + 0.5, 0.6, 45.0, view.tower, view.temple_pos, city_mat, 0)
+	else:
+		life.build_all(_river_points(), 3.6, 1.0, 45.0, view.tower, view.temple_pos, city_mat)
 
 	walkers = Walkers.new()
 	add_child(walkers)
@@ -90,7 +96,8 @@ func _ready() -> void:
 	add_child(fx)
 	fx.init_materials()
 	fx.set_kilns(view.kilns)
-	fx.add_brazier(view.temple_pos + Vector3(0.7, 2.75, 0.3))
+	if view.temple_pos != Vector3.ZERO:
+		fx.add_brazier(view.temple_pos + Vector3(0.7, 2.75, 0.3))
 	fx.set_site(view.tower)
 	fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
 	fx.add_fireflies(view.bank_points)
@@ -109,17 +116,17 @@ func _ready() -> void:
 	if view.island:
 		# Plus loin et plus bas, avec un peu plus d'angle : l'île entière et le ciel au-dessus.
 		# Vue d'accueil comme sur la maquette : l'île entière en bas, le ciel au-dessus.
-		cam.dist_max = 68.0
+		cam.dist_max = home_dist() + 4.0
 		cam.pitch_near = 34.0
 		cam.pitch_far = 9.0
-		cam.raise_far = 17.0
+		cam.raise_far = home_dist() * 0.26
 		cam.fov_near = 45.0
 		cam.fov_far = 72.0
 		cam.cam.far = 900.0
 		cam.home = view.island.center
 		cam.target = view.island.center
-		cam.yaw = 0.62
-		cam.dist = 64.0
+		cam.yaw = WorldMap.HOME_YAW
+		cam.dist = home_dist()
 		clouds.visible = false   # les nuages du ciel flottaient au-dessus de la cité : la mer de nuages les remplace
 	cam.hovered.connect(_on_hover)
 
@@ -158,6 +165,11 @@ func _ready() -> void:
 		_absence_summary(away)
 	if sim.collapsed:
 		_game_over()
+
+
+## Distance de la vue d'accueil sur l'île : l'île entière, la tour et le ciel au-dessus.
+func home_dist() -> float:
+	return view.island.radius * 3.0
 
 
 ## Ligne du fleuve pour les barques et les lanternes : seulement sur l'île, s'il y en a une.
