@@ -2,13 +2,13 @@
 
 Le modèle est remis à l'échelle du jeu et posé au sol, allégé, recoloré pour retrouver la teinte de la
 planche (Meshy tire vers le rose), puis cuit comme ceux de models.py : ombres douces dans les creux, dessus
-plus clair, pied des murs terreux. Les creux ouverts vers le dehors (fenêtres, portes, bouche du four)
-gardent une marque dans la couleur de sommet : le jeu les allume la nuit. Sortie : game/models/<nom>.glb,
-un seul objet nommé <nom> (tirets changés en _).
+plus clair, pied des murs terreux. Le vide intérieur (les maisons de Meshy sont creuses) est rempli de
+blocs sombres marqués comme lampes dans la couleur de sommet : la nuit, le jeu les allume et chaque fenêtre
+luit (shaders/clay.gdshader). Sortie : game/models/<nom>.glb, un seul objet nommé <nom> (tirets changés en _).
 
 Lancer :
   blender -b --factory-startup -P tools/blender/meshy_import.py -- --name maison [--fit 1.8] [--rot 0]
-      [--tris 4000] [--tex 1024] [--samples 64] [--clay "#d6a476"] [--tint 1] [--reach 0.35] [--sink 0.06]
+      [--tris 4000] [--tex 1024] [--samples 64] [--clay "#d6a476"] [--tint 1] [--step 0.08] [--sink 0.06]
 """
 import math
 import os
@@ -30,7 +30,7 @@ ROT = arg("--rot", 0.0)          # rotation autour de la verticale, en degrés
 TRIS = arg("--tris", 4000)       # triangles visés, pour le téléphone
 CLAY = arg("--clay", "#d6a476")  # teinte visée pour la couleur principale : l'argile de la tour (models.py)
 TINT = arg("--tint", 1.0)        # 0 = couleurs Meshy, 1 = couleur principale ramenée à CLAY
-REACH = arg("--reach", 0.35)     # taille d'un creux qui s'allume la nuit (fenêtre, porte), en mètres
+STEP = arg("--step", 0.08)       # taille des cases pour remplir le vide intérieur ; 0 = pas de lampes (ruine, scierie)
 SINK = arg("--sink", 0.06)       # enfoncé dans le sol, pour les terrains pas tout à fait plats
 
 SRC = os.path.join(mdl.ROOT, "art", "ia-3d", "meshy", NAME + ".glb")
@@ -126,44 +126,236 @@ def recolor(ob):
     return img
 
 
-def lamps(ob):
-    """Les creux qui s'ouvrent vers l'extérieur (fenêtres, portes, bouche du four) s'allument la nuit.
-    Une face y est quand, juste devant elle, on touche un bord du creux dans au moins trois des quatre
-    directions le long de la face (gauche, droite, haut, bas ; le sol compte). Sur un mur plat, rien autour."""
-    me = ob.data
+def cavity(ob):
+    """Le vide à l'intérieur du modèle (les maisons de Meshy sont creuses, leurs fenêtres traversent le mur),
+    rempli de blocs. De jour ils sont sombres, comme le fond des fenêtres de la planche ; la nuit ils
+    s'allument, et chaque fenêtre ou bouche de four montre une vitre lumineuse au contour net, découpé par
+    le mur. Un point est dans le vide quand il voit l'extérieur de la matière dans presque toutes les
+    directions (12 sur 14) et jamais l'intérieur. Rend l'objet des blocs, ou None."""
     tree = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
-    co = np.array([v.co[:] for v in me.vertices])
-    mid = Vector(((co[:, 0].min() + co[:, 0].max()) / 2, (co[:, 1].min() + co[:, 1].max()) / 2, 0))
-    up = Vector((0, 0, 1))
-    alphas = []
-    for p in me.polygons:
-        n = p.normal
-        c = p.center
-        lit = False
-        flat = Vector((n.x, n.y, 0))
-        # Faces verticales tournées vers le dehors seulement (pas l'intérieur du muret du toit).
-        if abs(n.z) < 0.5 and flat.dot(Vector((c.x, c.y, 0)) - mid) > 0:
-            o = c + n * 0.03
-            side = n.cross(up).normalized()
-            vert = side.cross(n).normalized()
-            hits = 0
-            for d in (side, -side, vert, -vert):
-                hit = tree.ray_cast(o, d, REACH)[0] is not None
-                hits += hit or (d.z < -0.5 and o.z + d.z * REACH < 0.0)
-            lit = hits >= 3
-        alphas.append(mdl.LAMPS["window"] if lit else 1.0)
-    print(NAME, "faces lampes", sum(a < 1.0 for a in alphas))
-    mdl.mark_lamps(ob, alphas)
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    lo, hi = co.min(0), co.max(0)
+    dirs = [Vector(d).normalized() for d in
+            [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+            + [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]]
+    n = np.maximum(((hi - lo) / STEP).astype(int), 1)
+    inside = np.zeros(n, dtype=bool)
+    for i in range(n[0]):
+        for j in range(n[1]):
+            for k in range(n[2]):
+                o = Vector(lo + (np.array([i, j, k]) + 0.5) * STEP)
+                front = 0
+                for d in dirs:
+                    hit, nrm, _, _ = tree.ray_cast(o, d, 4.0)
+                    if hit is None:
+                        continue
+                    if nrm.dot(d) > 0:  # dans la matière
+                        front = -99
+                        break
+                    front += 1
+                inside[i, j, k] = front >= 12
+    # Une case de retrait : là où le mur est mince (joints des briques, muret du toit), les blocs
+    # perceraient la surface ; les petites poches disparaissent.
+    core = inside.copy()
+    core[0, :, :] = core[-1, :, :] = core[:, 0, :] = core[:, -1, :] = core[:, :, 0] = core[:, :, -1] = False
+    for ax in range(3):
+        for sh in (1, -1):
+            core &= np.roll(inside, sh, axis=ax)
+    inside = core
+    count = int(inside.sum())
+    print(NAME, "vide intérieur", count, "cases de", STEP, "m")
+    if count < 4:
+        return None
+    # Une face de bloc partout où une case vide touche une case pleine.
+    bm = bmesh.new()
+    verts = {}
+
+    def vert(p):
+        key = tuple(p)
+        if key not in verts:
+            verts[key] = bm.verts.new(Vector(lo + np.array(p) * STEP))
+        return verts[key]
+
+    quads = {
+        (1, 0, 0): [(1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)],
+        (-1, 0, 0): [(0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 1, 0)],
+        (0, 1, 0): [(0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)],
+        (0, -1, 0): [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)],
+        (0, 0, 1): [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)],
+        (0, 0, -1): [(0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 0, 0)],
+    }
+    for i, j, k in zip(*np.nonzero(inside)):
+        for d, corners in quads.items():
+            a, b, c = i + d[0], j + d[1], k + d[2]
+            if 0 <= a < n[0] and 0 <= b < n[1] and 0 <= c < n[2] and inside[a, b, c]:
+                continue
+            bm.faces.new([vert((i + x, j + y, k + z)) for x, y, z in corners])
+    # Les faces d'un même plan fusionnent : quelques grands rectangles au lieu de centaines de carrés.
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("vide")
+    bm.to_mesh(me)
+    bm.free()
+    void = bpy.data.objects.new("vide", me)
+    bpy.context.scene.collection.objects.link(void)
+    print(NAME, "vide : triangles", len(me.polygons))
+    return void
+
+
+def panes(ob):
+    """Le fond des fenêtres qui ne traversent pas le mur : une vitre rectangulaire posée juste devant le fond
+    du creux. Chaque côté du modèle est sondé par une grille de rayons horizontaux ; un creux est une tache
+    nettement plus profonde que le mur autour (entre 3,5 et 30 cm), entourée de mur, qui ne touche pas le sol
+    (les portes gardent leur bois). Rend l'objet des vitres, ou None."""
+    tree = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    lo, hi = co.min(0), co.max(0)
+    cell = 0.02
+    win = 10  # demi-fenêtre de la médiane locale, en cases (20 cm)
+    quads = []
+    for axis, sign in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        out = Vector((0, 0, 0))
+        out[axis] = sign
+        u_axis = 1 - axis
+        us = np.arange(lo[u_axis] + cell / 2, hi[u_axis], cell)
+        zs = np.arange(max(lo[2], 0.0) + cell / 2, hi[2], cell)
+        face = (hi if sign > 0 else lo)[axis] + 0.5 * sign
+        depth = np.full((len(zs), len(us)), np.inf)
+        for r, z in enumerate(zs):
+            for c, u in enumerate(us):
+                o = Vector((0, 0, z))
+                o[axis] = face
+                o[u_axis] = u
+                hit = tree.ray_cast(o, -out, 3.0)
+                if hit[0] is not None:
+                    depth[r, c] = hit[3]
+        finite = np.isfinite(depth)
+        pad = np.pad(np.where(finite, depth, np.nan), win, mode="edge")
+        view = np.lib.stride_tricks.sliding_window_view(pad, (2 * win + 1, 2 * win + 1))
+        with np.errstate(all="ignore"):
+            base = np.nanmedian(view.reshape(len(zs), len(us), -1), axis=2)
+        recess = depth - base
+        wall = float(np.median(depth[finite])) if finite.any() else 0.0
+        hole = finite & (recess > 0.035) & (recess < 0.3)
+        seen = np.zeros_like(hole)
+        for r0, c0 in zip(*np.nonzero(hole)):
+            if seen[r0, c0]:
+                continue
+            stack, cells = [(r0, c0)], []
+            seen[r0, c0] = True
+            while stack:
+                r, c = stack.pop()
+                cells.append((r, c))
+                for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    a, b = r + dr, c + dc
+                    if 0 <= a < len(zs) and 0 <= b < len(us) and hole[a, b] and not seen[a, b]:
+                        seen[a, b] = True
+                        stack.append((a, b))
+            rr = np.array([x[0] for x in cells])
+            cc = np.array([x[1] for x in cells])
+            w = (cc.max() - cc.min() + 1) * cell
+            h = (rr.max() - rr.min() + 1) * cell
+            if len(cells) < 12 or not (0.08 <= w <= 0.8 and 0.08 <= h <= 0.8) or max(w, h) > 3.5 * min(w, h):
+                continue
+            if zs[rr.min()] < 0.15:  # touche le sol : une porte
+                continue
+            # Entourée de mur des quatre côtés, à trois cases du bord.
+            around = [(rr.min() - 3, (cc.min() + cc.max()) // 2), (rr.max() + 3, (cc.min() + cc.max()) // 2),
+                      ((rr.min() + rr.max()) // 2, cc.min() - 3), ((rr.min() + rr.max()) // 2, cc.max() + 3)]
+            ok = [0 <= a < len(zs) and 0 <= b < len(us) and finite[a, b] and abs(recess[a, b]) < 0.05
+                  and abs(depth[a, b] - wall) < 0.035 for a, b in around]
+            if "--debug" in mdl.ARGS:
+                print(NAME, "creux", axis, sign, "z", round(zs[rr.min()], 2), "taille", round(w, 2), round(h, 2),
+                      "mur autour", ok, [round(float(recess[a, b]), 3) if 0 <= a < len(zs) and 0 <= b < len(us) else None
+                                         for a, b in around])
+            # Le mur autour doit être la façade elle-même, pas le fond d'un creux plus grand (une porte).
+            ok.append(abs(float(np.median(base[rr, cc])) - wall) < 0.025)
+            if not all(ok):
+                continue
+            # La vitre à 4 cm derrière la façade, pas au fond : vu d'en haut, le haut d'une fenêtre profonde
+            # cache son fond. Jamais derrière le fond (bosselé), sinon elle se voit par morceaux.
+            inner = [(r, c) for r, c in cells
+                     if all((r + dr, c + dc) in set(cells) for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+            pick = inner if len(inner) >= 4 else cells
+            back = min(float(np.median(base[rr, cc])) + 0.04,
+                       float(np.percentile([depth[r, c] for r, c in pick], 10)) - 0.004)
+            u0, u1 = us[cc.min()] - cell, us[cc.max()] + cell
+            z0, z1 = zs[rr.min()] - cell, zs[rr.max()] + cell
+            corners = []
+            for u, z in ((u0, z0), (u1, z0), (u1, z1), (u0, z1)):
+                q = Vector((0, 0, z))
+                q[axis] = face - sign * back
+                q[u_axis] = u
+                corners.append(q)
+            quads.append((corners, out))
+    print(NAME, "vitres", len(quads))
+    if not quads:
+        return None
+    bm = bmesh.new()
+    for corners, out in quads:
+        f = bm.faces.new([bm.verts.new(q) for q in corners])
+        f.normal_update()
+        if f.normal.dot(out) < 0:
+            f.normal_flip()
+    me = bpy.data.meshes.new("vitres")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("vitres", me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def add_glow(ob, parts, color="#2e1d12"):
+    """Joint les blocs du vide et les vitres au modèle, avec leur propre matière : un brun très sombre de
+    jour, une lampe la nuit (couleur de sommet). Le modèle doit déjà avoir sa matière finale."""
+    glow = mdl.join(parts, "lueur") if len(parts) > 1 else parts[0]
+    me = glow.data
+    uv = me.uv_layers.new(name=ob.data.uv_layers.active.name)
+    for loop in uv.data:
+        loop.uv = (0.5, 0.5)
+    img = bpy.data.images.new("vide", 4, 4, alpha=False)
+    img.pixels.foreach_set(np.tile(np.array(mdl.lin(color), dtype=np.float32), 16))
+    os.makedirs(mdl.BAKE_DIR, exist_ok=True)
+    path = os.path.join(mdl.BAKE_DIR, "vide.png")
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    m = bpy.data.materials.new("M_vide")
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    tex.interpolation = "Closest"
+    m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    me.materials.clear()
+    me.materials.append(m)
+    mdl.mark_lamps(glow, [mdl.LAMPS["window"]] * len(me.polygons))
+    ob = mdl.join([ob, glow], ob.name)
+    col = ob.data.color_attributes["Col"]
+    ob.data.color_attributes.active_color = col
+    ob.data.color_attributes.render_color_index = ob.data.color_attributes.find("Col")
+    return ob
 
 
 def main():
     ob = import_model()
+    glow = []
+    if STEP > 0:
+        glow.append(cavity(ob))  # sur le modèle complet et fermé (l'allègement ouvre le dessous)
     lighten(ob)
-    img = recolor(ob)
+    if STEP > 0:
+        glow.append(panes(ob))   # sur le modèle allégé, celui qu'on voit : la vitre reste devant le fond
+    glow = [o for o in glow if o is not None]
+    recolor(ob)
     path = mdl.bake_image(ob, mdl.TEX)
-    lamps(ob)
+    mdl.mark_lamps(ob, [1.0] * len(ob.data.polygons))
     mdl.final_material(ob, path)
+    if glow:
+        ob = add_glow(ob, glow)
+    print(NAME, "faces lampes", sum(1 for p in ob.data.polygons if ob.data.materials[p.material_index].name == "M_vide"))
     mdl.export([ob], NAME)
 
 
-main()
+if __name__ == "__main__":
+    main()
