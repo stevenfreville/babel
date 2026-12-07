@@ -2,6 +2,8 @@
 
 Version 0.12, 4 décembre 2026. C'est un brouillon de travail : tout est discutable, et les chiffres sont des valeurs de départ qu'on équilibrera en jouant.
 
+> **Le concept a changé le 5 décembre 2026.** Babel devient un jeu pour réduire son temps d'écran : voir `concept-temps-ecran.md`. Ce document reste la référence pour la direction artistique et technique (section 26) et pour les idées reprises par le nouveau concept.
+
 **Déjà validé**
 
 - La tour de Babel, avec l'étage max comme score
