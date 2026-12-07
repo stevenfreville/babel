@@ -4,18 +4,19 @@ extends RefCounted
 ## des bandes de briques émaillées et un dernier étage en chantier.
 ## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
-## Proportions de la planche art/styles/c-ile-nuages-planche.jpg : des tambours hauts, qui s'affinent vite.
-## Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
-## Comme sur les maquettes semaine, mois, an : un cône large en bas qui devient vite une colonne fine.
+## Proportions de la planche art/styles/c-ile-nuages-planche.jpg : un vrai cône sur les sept premiers
+## étages (le septième fait 40 % du premier), puis une colonne qui ne s'affine plus, comme sur les
+## maquettes mois et an. Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
 const H := 2.0            ## hauteur d'un étage
-const R0 := 4.6           ## rayon du premier étage
-const R_END := 1.7        ## rayon vers lequel la tour s'affine, très haut
-const FALL := 3.5         ## nombre d'étages pour perdre l'essentiel de la largeur
+const R0 := 5.0           ## rayon du premier étage
+const R_END := 1.65       ## rayon de la colonne, au-dessus du cône
+const SLOPE := 0.53       ## rayon perdu à chaque étage, sur le cône
+const SOFT := 0.8         ## en étages : la douceur du passage du cône à la colonne
 const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
-const TURNS_PER_FLOOR := 0.25   ## un quart de tour de rampe par étage
+const TURNS_PER_FLOOR := 1.0 / 3.0   ## un tiers de tour de rampe par étage
 const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
-const RAMP_W0 := 0.95     ## largeur de la rampe en bas
-const RAMP_W1 := 0.95     ## largeur en haut
+const RAMP_W0 := 1.15     ## largeur de la rampe en bas (tour faite en code)
+const RAMP_W1 := 1.02     ## largeur en haut
 const BASE_Y := 0.2       ## hauteur du socle, où commence la rampe
 
 var floors := 14
@@ -29,13 +30,15 @@ func top_y() -> float:
 	return floors * H
 
 
+## Un cône (SLOPE de rayon en moins par étage) qui se pose en douceur sur la colonne de rayon R_END.
 func radius_at(y: float) -> float:
-	return R_END + (R0 - R_END) * exp(-y / H / FALL)
+	var n := (R0 - R_END) / SLOPE
+	return R_END + SLOPE * SOFT * log(1.0 + exp((n - y / H) / SOFT))
 
 
-## Largeur de la rampe : large en bas, fine en haut (comme les modèles Blender).
+## Largeur de la rampe : presque la même en haut qu'en bas (comme les modèles Blender).
 func ramp_width(y: float) -> float:
-	return 0.27 * radius_at(y)
+	return 0.95 + 0.04 * radius_at(y)
 
 
 func floor_radius(i: int) -> float:
@@ -60,7 +63,8 @@ func ramp_point(s: float, lat := 0.5) -> Vector3:
 	var y := ramp_y(s)
 	var a := ramp_angle(s)
 	var w := ramp_width(y)
-	var inner := radius_at(y) + 0.2
+	# Le mur côté intérieur est le tambour de l'étage, plus large que le cône à cette hauteur.
+	var inner := floor_radius(clampi(int(y / H), 0, maxi(floors - 1, 0))) + 0.2
 	var outer := radius_at(y) + w - 0.15
 	var r := lerpf(inner, outer, lat)
 	return Vector3(cos(a) * r, y, sin(a) * r)

@@ -30,30 +30,37 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "game", "models")
 BAKE_DIR = os.path.join(ROOT, "tools", "blender", "bakes")
 ONLY = arg("--only", "")
-FLOORS = arg("--floors", 8)
+# Au-delà de 8 étages, la tour est une colonne : le jeu réutilise les trois derniers (Models.tower_body).
+FLOORS = arg("--floors", 11)
 SAMPLES = arg("--samples", 96)
 TEX = arg("--tex", 1024)
 
 # La tour : mêmes nombres que game/scripts/tower.gd.
+# Comme sur la planche : un vrai cône sur les sept premiers étages (le septième fait 40 % du premier),
+# puis une colonne qui ne s'affine plus.
 H = 2.0
-R0 = 4.6
-R_END = 1.7
-FALL = 3.5
+R0 = 5.0
+R_END = 1.65
+SLOPE = 0.53       # rayon perdu à chaque étage, sur le cône
+SOFT = 0.8         # en étages : la douceur du passage du cône à la colonne
+TURN = 1.0 / 3.0   # tours de rampe par étage
 A0 = math.pi * 0.5
-RAMP_W = 0.95
-STEPS = 14         # marches par étage (un quart de tour)
+STEPS = 18         # marches par étage
+FLOORS_SMALL_R = 2.6   # sous ce rayon, un étage se contente d'une texture deux fois plus petite
 
 # Ordre d'allumage la nuit, comme Geo.lamp : 0 s'allume en premier.
 LAMPS = {"window": 0.35, "door": 0.6, "torch": 0.02}
 
 
 def radius_at(y):
-    return R_END + (R0 - R_END) * math.exp(-y / H / FALL)
+    """Un cône (SLOPE de rayon en moins par étage) qui se pose en douceur sur la colonne de rayon R_END."""
+    n = (R0 - R_END) / SLOPE
+    return R_END + SLOPE * SOFT * math.log1p(math.exp((n - y / H) / SOFT))
 
 
 def ramp_w(y):
-    """Largeur de la rampe : large en bas, fine en haut, comme sur la planche (Tower.ramp_width)."""
-    return 0.27 * radius_at(y)
+    """Largeur de la rampe : presque la même en haut qu'en bas, comme sur la planche (Tower.ramp_width)."""
+    return 0.95 + 0.04 * radius_at(y)
 
 
 def gb(x, y, z):
@@ -514,39 +521,43 @@ def drum(i, M):
     for p in ob.data.polygons:
         p.use_smooth = True
     ob.location.z = i * H
-    # La porte en bas, face à la vue d'accueil ; plus haut, trois petites fenêtres dans les quarts
-    # que les rampes ne cachent pas (de a0 + 3/4 de demi-tour à a0 + 7/4).
-    a0 = A0 + i * math.pi * 0.5
+    # La porte en bas, face à la vue d'accueil ; plus haut, deux petites fenêtres là où les rampes
+    # ne cachent pas le milieu du mur (de a0 + 225° à a0 + 360°).
+    a0 = A0 + i * TURN * math.tau
     if i == 0:
         a = 0.95
-        p = gpt(a, r, 0.65)
-        cutter = box("c", (p.x, p.y, p.z), (0.7, 0.5, 0.9), M["door"], rot_z=-a)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.25, depth=0.7, vertices=24, location=(p.x, p.y, 1.1),
+        # Aussi grande que sur la planche : un peu plus de la moitié de la hauteur de l'étage.
+        p = gpt(a, r, 0.33)
+        cutter = box("c", (p.x, p.y, p.z), (0.7, 0.75, 0.95), M["door"], rot_z=-a)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.375, depth=0.7, vertices=24, location=(p.x, p.y, 0.8),
                                             rotation=(0, math.pi * 0.5, -a))
         arc = bpy.context.active_object
         arc.data.materials.append(M["door"])
-        cut(ob, join([cutter, arc], "c"))
+        # Deux coupes l'une après l'autre : réunis en un seul objet qui se chevauche, le booléen
+        # ne creusait rien (la tour n'avait pas de porte).
+        cut(ob, cutter)
+        cut(ob, arc)
     else:
-        for t in ((1.1, 1.5) if i % 2 == 1 else ()):
-            a = a0 + math.pi * t
+        for deg in ((260.0, 320.0) if i % 2 == 1 else ()):
+            a = a0 + math.radians(deg)
             p = gpt(a, r, i * H + H * 0.5)
             cut(ob, box("c", (p.x, p.y, p.z), (0.5, 0.2, 0.32), M["window"], rot_z=-a))
     return ob
 
 
 def band(i, M):
-    """La rampe de l'étage i : un mur de briques continu sur un quart de tour, haut d'un étage,
+    """La rampe de l'étage i : un mur de briques continu sur un tiers de tour, haut d'un étage,
     dont le dessus est un escalier. Seuls se voient le mur extérieur, les marches et leurs contremarches
     (l'intérieur est dans le tambour, le dessous n'est jamais vu)."""
     r = radius_at(i * H)
-    r_next = radius_at((i + 1) * H)
-    a0 = A0 + i * math.pi * 0.5
+    span = TURN * math.tau
+    a0 = A0 + i * span
     ri = r - 0.14
     sub = 3
     bm = bmesh.new()
 
     def at(t, rad, z):
-        return bm.verts.new(gpt(a0 + t * math.pi * 0.5, rad, z))
+        return bm.verts.new(gpt(a0 + t * span, rad, z))
 
     def outer(t):
         y = (i + t) * H
@@ -592,7 +603,7 @@ def band(i, M):
         p.material_index = 1 if p.normal.z > 0.7 else 0
     # Une torche sur le bord de la rampe, au milieu de l'étage.
     t = 0.5
-    a = a0 + t * math.pi * 0.5
+    a = a0 + t * span
     ro = radius_at((i + t) * H) + ramp_w((i + t) * H) - 0.12
     top = (int(t * STEPS) + 1) / STEPS * H
     pole = gpt(a, ro, i * H + top + 0.2)
@@ -699,8 +710,9 @@ def tower(M):
         b.location.z = loc
         fl = join([d, b], f"etage_{i}")
         obs.append(fl)
-    for ob in obs:
-        bake(ob, TEX if ob.name != "chantier" else TEX // 2)
+    for k, ob in enumerate(obs):
+        small = ob.name == "chantier" or radius_at((k - 1) * H) < FLOORS_SMALL_R
+        bake(ob, TEX // 2 if small else TEX)
     export(obs, "tower")
 
 

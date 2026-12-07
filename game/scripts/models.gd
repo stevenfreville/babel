@@ -34,13 +34,22 @@ static func is_model(m: Mesh) -> bool:
 	return m != null and m.has_meta("model")
 
 
-## La tour entière en un maillage : les étages, chacun avec sa texture. null s'il manque un étage.
+## La tour entière en un maillage : les étages, chacun avec sa texture. null sans modèle.
+## Plus haut que les étages exportés, la tour est une colonne : on reprend les derniers, en gardant
+## le même angle de rampe (il revient tous les 1 / TURNS_PER_FLOOR étages).
 static func tower_body(floors: int) -> ArrayMesh:
 	if mesh("tower", "etage_0") == null:
 		return null
+	var n := 0
+	while mesh("tower", "etage_%d" % n) != null:
+		n += 1
+	var period := roundi(1.0 / Tower.TURNS_PER_FLOOR)
 	var out := ArrayMesh.new()
 	for i in floors:
-		var f := mesh("tower", "etage_%d" % i)
+		var k := i
+		while k >= n and k - period >= 0:
+			k -= period
+		var f := mesh("tower", "etage_%d" % k)
 		if f == null:
 			return null
 		_append(out, f, i * Tower.H)
