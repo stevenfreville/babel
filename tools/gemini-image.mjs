@@ -43,12 +43,19 @@ async function run(job) {
     },
   };
   const t0 = Date.now();
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
-  });
-  const json = await res.json();
+  let res, json;
+  // Le modèle est parfois saturé (503 UNAVAILABLE, 429) : on réessaie quelques fois.
+  for (let essai = 1; ; essai++) {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+    });
+    json = await res.json();
+    if (res.ok || ![429, 500, 503].includes(res.status) || essai >= 5) break;
+    console.log(`… ${job.id} : ${json.error?.status || res.status}, nouvel essai dans ${essai * 15} s`);
+    await new Promise((r) => setTimeout(r, essai * 15000));
+  }
   if (!res.ok) throw new Error(`${job.id} : ${json.error?.status || res.status} ${json.error?.message || ''}`);
   const out = json.candidates?.[0]?.content?.parts || [];
   const img = out.find((p) => p.inlineData?.data);

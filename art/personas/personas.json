@@ -1,0 +1,72 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "style": "Art style: soft minimalist low-poly 3D diorama, a floating island of layered earth (rock and soil strata, a few roots underneath) above a calm sea of clouds at dawn, huge pastel sky from peach to lavender to pale blue, rounded simple shapes, matte clay-like materials, soft ambient light, soft blurry shadows, tilt-shift depth of field, floating golden dust motes, a few slow birds. Full-bleed vertical phone image, no phone frame, no text, no interface.",
+  "jobs": [
+    {
+      "id": "lea-s1",
+      "refs": [
+        "essais/lea-s1-socle.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, camera, floating island and storm mood. The kingdom has grown a little despite the storms: the tower now has 3 floors (three stacked round drums, each a little narrower, with the spiral ramp and a scaffold on top). Add two more small intact mud-brick houses and a second brickworks with a dome kiln. Keep the ruined house and add one more small ruined house. The storm is easing slightly: a thin band of soft pastel light on the horizon."
+    },
+    {
+      "id": "thomas-s1",
+      "refs": [
+        "../progression/c-jour1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera and island. One week into the game: add two more small mud-brick houses near the others, so there are five houses in all, plus one more small house next to them that is in ruins (broken walls, rubble). The tower now has 3 floors: three stacked round drums, each a little narrower, with the spiral ramp and a scaffold on top. A few tiny inhabitants."
+    },
+    {
+      "id": "sophie-s1",
+      "refs": [
+        "../progression/c-jour1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera and island. One week into the game for a very focused player: the tower now has 4 floors (four stacked round drums, each a little narrower, with the spiral ramp and a scaffold). Add eight more small flat-roofed mud-brick houses around the tower, so the island has eleven tidy houses, plus the sawmill and the brickworks. Busy tiny inhabitants, no ruins."
+    },
+    {
+      "id": "thomas-m1",
+      "refs": [
+        "../progression/c-semaine1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera and island. One month into the game: the tower now has 10 floors (taller and more slender, same stacked drums and spiral ramp). Add three more small mud-brick houses and one two-storey red brick house with a small wooden balcony. One house is in ruins (broken walls, rubble) with a tiny builder next to it."
+    },
+    {
+      "id": "sophie-m1",
+      "refs": [
+        "../progression/c-mois1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera and island. Add three more large brick villas built around courtyards with a palm tree and a small pool, and one more brickworks with a dome kiln. Everything is intact, tidy and thriving: no ruins at all."
+    },
+    {
+      "id": "lea-a1",
+      "refs": [
+        "essais/thomas-a1-v1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera, island and tower. Rebuild most of the ruins: turn them into intact small mud-brick houses and two-storey red brick houses with small wooden balconies. Keep only four ruins, with tiny builders. Keep three of the white marble palaces and the brick villas with courtyards."
+    },
+    {
+      "id": "thomas-a1",
+      "refs": [
+        "lea-a1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light, camera and island. Make exactly these changes: 1) The tower becomes much taller: add many more stacked floors, same spiral ramp, so it rises far above the thin cloud layer and goes out of the top of the frame. 2) Replace the large brick courtyard villa in the foreground with a large white marble palace with slender columns, a roof garden and a pool. 3) Replace the cluster of brown houses on the left edge with two white marble palaces. 4) Replace the houses on the right edge with two white marble palaces with domes and terraces. 5) Replace the ruins in the foreground, left of center, with a white marble palace surrounded by gardens. 6) Keep only two ruins, with tiny builders. The island now has about ten white marble palaces among red brick houses and villas."
+    },
+    {
+      "id": "sophie-a1",
+      "refs": [
+        "../progression/c-an1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, light and camera. This is a player who has focused a lot for a whole year: almost every building around the tower is now a white marble palace with slender columns, terraces, roof gardens, fountains and pools, with a few older brick houses near the tower. Remove all the ruins: everything is intact and thriving, with lush gardens and many tiny inhabitants. The tower has 98 floors: the same stacked drums and spiral ramp, even taller and thinner, piercing far above the high clouds."
+    },
+    {
+      "id": "lea-m1",
+      "refs": [
+        "thomas-m1.jpg"
+      ],
+      "prompt": "Edit this image. Keep the same art style, camera, island, tower and buildings. Replace the two-storey red brick house with two small flat-roofed mud-brick houses, so all the houses are small mud-brick houses. A storm has just passed: a few dark grey-violet clouds drift away at the top of the sky, the rest of the sky clears to soft pastel dawn, the ground looks slightly wet. Keep the single ruined house with its tiny builder."
+    }
+  ]
+}

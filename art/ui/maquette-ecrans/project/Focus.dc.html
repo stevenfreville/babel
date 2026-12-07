@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pendant le focus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+.glass{background:rgba(23,17,11,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(242,199,122,.5);box-shadow:inset 0 1px 0 rgba(255,226,160,.55),0 8px 24px rgba(0,0,0,.35)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0e1430">
+<img src="/_blob/9c2e814511c5a9b1fb4ff0722561deb2" alt="La cité le soir, les bâtisseurs au travail sur le chantier" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,10,24,.82) 0%, rgba(8,10,24,.5) 32%, rgba(8,10,24,0) 52%, rgba(8,10,24,0) 74%, rgba(8,10,24,.75) 100%)"></div>
+<div style="position: absolute; top: 56px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div class="glass" style="height: 36px; padding: 0 14px; border-radius: 18px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6fe3b4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<span>Tes applis sont bloquées</span>
+</div>
+<span style="margin-top: 10px; font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums">18:42</span>
+<span style="font-size: 16px; color: #d9ccb6">encore, sur 25 min</span>
+<div aria-hidden="true" style="margin-top: 10px; width: 240px; height: 6px; border-radius: 3px; background: rgba(246,238,223,.2); display: flex; overflow: hidden"><span style="width: 25%; background: #f2c46b"></span></div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div class="glass" style="height: 52px; padding: 0 18px 0 8px; border-radius: 26px; display: flex; align-items: center; gap: 10px">
+<img src="/_blob/f44f259d4caaac854142593a77f958a9" alt="" style="width: 38px; height: 38px">
+<span style="font-size: 16px; font-weight: 700">Les bâtisseurs montent ta maison</span>
+</div>
+<a href="Accueil.dc.html" style="height: 48px; padding: 0 28px; border-radius: 24px; display: flex; align-items: center; font-size: 16px; font-weight: 800; color: #ffb08a; background: rgba(23,17,11,.55); border: 1px solid rgba(255,128,72,.6)">Arrêter</a>
+<span style="padding: 0 32px; text-align: center; font-size: 13px; line-height: 1.4; color: #d9ccb6">Rien n'est perdu, le chantier reprendra au prochain focus.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

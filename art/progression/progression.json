@@ -1,0 +1,80 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "style": "Art style: soft minimalist low-poly 3D diorama, a floating island of layered earth (rock and soil strata, a few roots underneath) above a calm sea of clouds at dawn, huge pastel sky from peach to lavender to pale blue, rounded simple shapes, matte clay-like materials, soft ambient light, soft blurry shadows, tilt-shift depth of field, floating golden dust motes, a few slow birds. Full-bleed vertical phone image, no phone frame, no text, no interface.",
+  "jobs": [
+    {
+      "id": "c-semaine1",
+      "refs": [
+        "../styles/c-ile-nuages-accueil.jpg"
+      ],
+      "prompt": "Edit this image. Remove every interface element (the top bar, the counters and the 'Bâtir' button): only the illustration remains, full-bleed. Keep exactly the same art style, light, camera and floating island.\nShow the kingdom after one week of play. On the island: the round Tower of Babel in the center with 7 floors (stacked round drums, each a little narrower than the one below, a wide spiral ramp winding around them, a small wooden scaffold on the unfinished top), 9 small flat-roofed mud-brick houses, 1 sawmill with stacked logs, 2 brickworks with dome kilns and a little smoke, a few palm trees, a small field, a stream that falls off the island's edge as a thin waterfall into the clouds. A few tiny inhabitants walk between the houses. It is still a village: modest and simple, with some empty grass waiting to be built."
+    },
+    {
+      "id": "c-jour1",
+      "refs": [
+        "essais/c-jour1-v2.jpg"
+      ],
+      "prompt": "Edit this image. Change nothing except removing houses.\nErase all the small houses on the left half of the island (the four houses between the tower and the sawmill) and replace them with plain green grass and one or two small bushes. On the right half, erase the two houses closest to the tower and replace them with grass. Keep the sawmill, the dome kiln, the house in front next to the waterfall, the house at the far right, the tower base, the stream, the palm trees, the light and the camera exactly as they are. In the end the island has only 2 or 3 small houses and lots of empty grass."
+    },
+    {
+      "id": "c-mois1",
+      "refs": [
+        "c-semaine1.jpg",
+        "../styles/c-ile-nuages-planche.jpg"
+      ],
+      "prompt": "Use the two reference images only for the art style, the materials, the look of the floating island and the look of the buildings. Do not copy their composition: this is a wider view of the same kingdom one month later.\nA vertical phone image. The camera is further away than in the first image. In the lower half, a wide floating island of layered earth, about twice as wide as in the first image, filled with buildings, above a calm sea of clouds. In its center a round plaza and the Tower of Babel with 20 floors: stacked round drums, each a little narrower than the one below, with a wide spiral ramp winding all the way up, tall and slender, rising into the upper half of the image, its top reaching a thin layer of high clouds, with a wooden scaffold and a treadwheel crane.\nAround the tower, filling the island: about 12 small flat-roofed mud-brick houses, 9 two-storey houses in red fired brick with small wooden balconies, 1 large brick villa built around a courtyard with a palm tree and a small pool, 3 brickworks with dome kilns and smoke, 1 sawmill with logs, paths, palm groves, small green fields, a stream falling off the edge as a waterfall. Many tiny inhabitants. It reads as a small prosperous town, tidy and calm."
+    },
+    {
+      "id": "c-an1",
+      "refs": [
+        "c-mois1.jpg",
+        "essais/c-an1-iles.jpg"
+      ],
+      "prompt": "Use the reference images only for the art style, the materials, the tower and the look of the buildings. Do not copy their composition.\nThe home screen of the app after one year of play. Same zoom level as the first image: buildings and people have the same size on screen. But the kingdom is now far bigger than the screen: the dense city fills the lower two thirds of the image and keeps going beyond the left, right and bottom edges. The edge of the island is not visible. Far away at the top corners, behind the city, only a glimpse of the sea of clouds and the pastel dawn sky.\nIn the center, the Tower of Babel with 66 floors: stacked round drums of warm mud brick, each a little narrower, with the wide spiral ramp, rising out through the top edge of the image, its top out of frame, a thin layer of high clouds crossing it.\nThe city: many white marble palaces with slender columns, terraces, roof gardens and small pools (about a third of the buildings), two-storey red brick houses, brick villas around courtyards, small mud-brick houses near the tower, a marble quarry with white stone blocks on one side, brickworks with dome kilns, palm trees, paths and small squares, tiny inhabitants everywhere. Two or three buildings in ruins (broken walls, rubble) with tiny builders around them.\nTilt-shift blur on the top and bottom edges."
+    },
+    {
+      "id": "d-jour1",
+      "refs": [
+        "c-jour1.jpg",
+        "../styles/d-nocturne-accueil.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same scene into night. Keep exactly the same composition, kingdom, buildings, tower height and floating island. Use the second image only as a reference for the night mood and lighting, and ignore its interface.\nNight: deep indigo and blue tones, a large pale moon, a sky full of fine stars, the sea of clouds below lit silver blue by the moonlight. The only warm colours are points of light: golden windows in the houses, small torches along the tower's spiral ramp, glowing kilns, each with a soft bloom halo. A few fireflies. Very calm, like a lullaby."
+    },
+    {
+      "id": "d-semaine1",
+      "refs": [
+        "c-semaine1.jpg",
+        "../styles/d-nocturne-accueil.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same scene into night. Keep exactly the same composition, kingdom, buildings, tower height and floating island. Use the second image only as a reference for the night mood and lighting, and ignore its interface.\nNight: deep indigo and blue tones, a large pale moon, a sky full of fine stars, the sea of clouds below lit silver blue by the moonlight. The only warm colours are points of light: golden windows in the houses, small torches along the tower's spiral ramp, glowing kilns, each with a soft bloom halo. A few fireflies. Very calm, like a lullaby."
+    },
+    {
+      "id": "d-mois1",
+      "refs": [
+        "c-mois1.jpg",
+        "../styles/d-nocturne-accueil.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same scene into night. Keep exactly the same composition, kingdom, buildings, tower height and floating island. Use the second image only as a reference for the night mood and lighting, and ignore its interface.\nNight: deep indigo and blue tones, a large pale moon, a sky full of fine stars, the sea of clouds below lit silver blue by the moonlight. The only warm colours are points of light: golden windows in the houses, small torches along the tower's spiral ramp, glowing kilns, each with a soft bloom halo. A few fireflies. Very calm, like a lullaby."
+    },
+    {
+      "id": "d-an1",
+      "refs": [
+        "c-an1.jpg",
+        "../styles/d-nocturne-accueil.jpg"
+      ],
+      "prompt": "Edit the first image: turn the same scene into night. Keep exactly the same composition, kingdom, buildings, tower height and floating island. Use the second image only as a reference for the night mood and lighting, and ignore its interface.\nNight: deep indigo and blue tones, a large pale moon, a sky full of fine stars, the sea of clouds below lit silver blue by the moonlight. The only warm colours are points of light: golden windows in the houses, small torches along the tower's spiral ramp, glowing kilns, each with a soft bloom halo. A few fireflies. Very calm, like a lullaby."
+    },
+    {
+      "id": "c-an1-vue",
+      "aspect": "16:9",
+      "refs": [
+        "c-an1.jpg",
+        "c-mois1.jpg"
+      ],
+      "prompt": "Use the reference images only for the art style, the materials, the tower and the look of the buildings. Do not copy their composition. This is a landscape image, not a phone screen.\nThe view when the player pinches out as far as possible, one year into the game: the whole kingdom, a vast floating island seen from far above, much wider than in the second image, floating over a calm sea of clouds at dawn. Its whole surface is covered by a city of about 70 buildings around the tower, in districts: the old small mud-brick houses near the tower, a quarter of red brick houses and villas with courtyards, a quarter of white marble palaces with gardens and pools, a marble quarry cutting into a small white rock hill at one end, brickworks with dome kilns and a sawmill near a palm grove, fields at the edges, a river crossing the island and falling from its edge as thin waterfalls. A few ruins with tiny builders.\nIn the center, the tower with 66 floors: very tall and slender, stacked round drums with the wide spiral ramp, rising through a layer of high clouds and out of the top of the image.\nTiny details everywhere, calm and majestic. Same soft pastel light, tilt-shift depth of field, golden dust."
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Placer et lancer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+.glass{background:rgba(23,17,11,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(242,199,122,.55);box-shadow:inset 0 1px 0 rgba(255,226,160,.6),0 8px 28px rgba(0,0,0,.35)}
+.gold{background:linear-gradient(#f7d488,#e9b452);color:#3a2210;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 18px rgba(0,0,0,.4)}
+a.gold:hover{color:#3a2210;filter:brightness(1.06)}
+.tile{position:absolute;width:50px;height:50px;box-sizing:border-box;transform:scaleY(.5) rotate(45deg);border:2px dashed #6fe3b4;background:rgba(111,227,180,.2)}
+.pill{flex:1;height:52px;border-radius:26px;font:800 17px Nunito,sans-serif;color:#f6eedf;background:rgba(246,238,223,.08);border:1px solid rgba(242,199,122,.35);cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1d140c">
+<img src="/_blob/5d70da08a1cf59fe549eae3f7a825ee1" alt="La cité, avec les cases libres où poser la maison" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div aria-hidden="true">
+<div class="tile" style="left: 70px; top: 320px"></div>
+<div class="tile" style="left: 105px; top: 337px"></div>
+<div class="tile" style="left: 35px; top: 337px"></div>
+<div class="tile" style="left: 105px; top: 373px"></div>
+<div class="tile" style="left: 0px; top: 355px"></div>
+<div class="tile" style="left: 35px; top: 373px"></div>
+<div class="tile" style="left: 70px; top: 390px"></div>
+<div class="tile" style="left: 70px; top: 355px; border: 3px solid #f2c46b; background: rgba(242,196,107,.45)"></div>
+<img src="/_blob/f44f259d4caaac854142593a77f958a9" alt="" style="position: absolute; left: 63px; top: 318px; width: 64px; height: 64px; opacity: .9; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4))">
+</div>
+<div class="glass" style="position: absolute; top: 48px; left: 14px; right: 14px; height: 60px; border-radius: 30px; padding: 0 16px 0 6px; display: flex; align-items: center; gap: 10px">
+<a href="Batir.dc.html" aria-label="Retour" style="width: 48px; height: 48px; border-radius: 24px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.12); border: 1px solid rgba(242,199,122,.6)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="font-size: 16px; font-weight: 700; line-height: 1.25">Touche une case libre pour poser ta maison.</span>
+</div>
+<div class="glass" style="position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/f44f259d4caaac854142593a77f958a9" alt="" style="width: 48px; height: 48px">
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 20px; font-weight: 800">Maison</span>
+<span style="font-size: 14px; color: #d9ccb6">40 bois · 25 min · <span style="color: #6fe3b4">+5 habitants</span></span>
+</div>
+</div>
+<p style="margin: 4px 0 0; font-size: 13px; font-weight: 800; letter-spacing: 1.2px; color: #d9ccb6">DURÉE DU FOCUS</p>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ durations }}" as="d" hint-placeholder-count="3">
+<sc-if value="{{ d.on }}" hint-placeholder-val="{{ false }}">
+<button class="pill" aria-pressed="true" onClick="{{ d.pick }}" style="border: 2px solid #f2c46b; background: rgba(242,196,107,.2); color: #f7d488">{{ d.label }}</button>
+</sc-if>
+<sc-if value="{{ d.off }}" hint-placeholder-val="{{ true }}">
+<button class="pill" aria-pressed="false" onClick="{{ d.pick }}">{{ d.label }}</button>
+</sc-if>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.4; color: #d9ccb6; text-wrap: pretty">{{ hint }}</p>
+<a href="Focus.dc.html" class="gold" style="height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800">Lancer le focus · {{ chosen }}</a>
+<a href="Accueil.dc.html" style="height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; background: rgba(246,238,223,.1); border: 1px solid rgba(242,199,122,.45)">Plus tard</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { pick: 0 };
+}
+renderVals() {
+const opts = ['25 min', '1 h', '2 h'];
+const hints = [
+'La maison sera finie à la fin du focus.',
+'La maison est finie en 25 min, le reste fait avancer la file.',
+'La maison est finie en 25 min, le reste fait avancer la file.'
+];
+const p = this.state.pick;
+return {
+chosen: opts[p],
+hint: hints[p] + ' Plus tard : le chantier attend dans la file.',
+durations: opts.map((label, i) => ({
+label,
+on: i === p,
+off: i !== p,
+pick: () => this.setState({ pick: i })
+}))
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Use the reference image only for the art style, palette and materials. Do not copy its composition and do not include its interface.
+Game asset sheet on a plain background that matches the style, no text, no labels: the elements of the kingdom shown separately in the same three-quarter view, well spaced in a tidy arrangement: the round tower with its spiral ramp (tallest, on the left), a small house, a two-storey house, a sawmill with logs, a brickworks with its dome kiln, a palm tree, two tiny builder figures, a house in ruins after a calamity, and two small resource icons (a wood log, a red brick).
+
+Art style: layered paper-cut diorama, like a handmade shadow box. Every element is cut from matte coloured paper with slightly rough edges and visible paper fibres, stacked in layers with soft drop shadows between the layers that give depth. The clouds, the sky bands and the river are paper layers too. Muted palette: sand, terracotta, dusty teal, cream, soft rose sky.
+Interface made of paper as well: small cut-paper labels and a cut-paper pill button with a soft shadow under it, simple rounded text.

@@ -1,0 +1,5 @@
+Use the reference image only for the art style, palette and materials. Do not copy its composition and do not include its interface.
+Game asset sheet on a plain background that matches the style, no text, no labels: the elements of the kingdom shown separately in the same three-quarter view, well spaced in a tidy arrangement: the round tower with its spiral ramp (tallest, on the left), a small house, a two-storey house, a sawmill with logs, a brickworks with its dome kiln, a palm tree, two tiny builder figures, a house in ruins after a calamity, and two small resource icons (a wood log, a red brick).
+
+Art style: delicate watercolour illustration on warm cream textured paper. Soft transparent washes, pigment pooling at the edges of shapes, fine sepia ink lines only on the tower and a few houses. The colours fade out into bare paper toward the edges of the image: the scene dissolves into empty paper. Palette: ochre, sand, faded lapis blue, sage green, a touch of rose in the sky.
+Interface drawn as if it belonged to the painting: thin sepia ink lines, small elegant serif text, the button is a soft lapis blue wash with a fine ink outline.

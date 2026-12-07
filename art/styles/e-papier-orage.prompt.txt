@@ -1,0 +1,6 @@
+Edit this image. Keep exactly the same composition, art style, materials and interface style. The image stays the screen itself, full-bleed, with no phone frame. It becomes the warning state: the user has spent too long scrolling today.
+Heavy dark storm clouds gather above the kingdom, the light turns cold grey-violet, faint lightning glows inside the clouds, wind bends the palm trees, the river darkens, a few people hurry home. The tower still stands. It stays beautiful and dramatic, not ugly.
+Interface: the top line now reads '1 h 34 / 1 h 30' in an ember orange colour, and a short message appears in the middle of the sky, drawn in the interface style: 'Un orage se forme sur ta cité'. The bottom button still reads 'Bâtir' and '25 min'. All text in French, spelled exactly as given.
+
+Art style: layered paper-cut diorama, like a handmade shadow box. Every element is cut from matte coloured paper with slightly rough edges and visible paper fibres, stacked in layers with soft drop shadows between the layers that give depth. The clouds, the sky bands and the river are paper layers too. Muted palette: sand, terracotta, dusty teal, cream, soft rose sky.
+Interface made of paper as well: small cut-paper labels and a cut-paper pill button with a soft shadow under it, simple rounded text.

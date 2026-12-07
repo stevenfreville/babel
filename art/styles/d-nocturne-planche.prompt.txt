@@ -1,0 +1,5 @@
+Use the reference image only for the art style, palette and materials. Do not copy its composition and do not include its interface.
+Game asset sheet on a plain background that matches the style, no text, no labels: the elements of the kingdom shown separately in the same three-quarter view, well spaced in a tidy arrangement: the round tower with its spiral ramp (tallest, on the left), a small house, a two-storey house, a sawmill with logs, a brickworks with its dome kiln, a palm tree, two tiny builder figures, a house in ruins after a calamity, and two small resource icons (a wood log, a red brick).
+
+Art style: a quiet moonlit nocturne. Almost monochrome deep indigo and blue tones, simple low-poly shapes softened by darkness, a large pale moon, a sky full of fine stars, mist over the river. The only warm colours are points of light: small golden windows, torches along the tower's spiral ramp, a glowing kiln, each with a soft bloom halo. A few fireflies. Very calm, like a lullaby.
+Interface: dark smoked glass with a thin warm gold hairline, light thin sans-serif text, the main button glows softly gold.

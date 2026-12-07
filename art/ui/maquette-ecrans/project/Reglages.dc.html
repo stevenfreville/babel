@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+.glass{background:rgba(23,17,11,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(242,199,122,.55);box-shadow:inset 0 1px 0 rgba(255,226,160,.6),0 -8px 30px rgba(0,0,0,.35)}
+.lab{margin:0;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#d9ccb6}
+.box{border-radius:18px;background:rgba(246,238,223,.08);border:1px solid rgba(242,199,122,.25)}
+.round{width:48px;height:48px;border-radius:24px;border:1px solid rgba(242,199,122,.6);background:rgba(246,238,223,.1);color:#f6eedf;font:800 24px Nunito,sans-serif;cursor:pointer}
+.sw{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px;box-sizing:border-box;cursor:pointer}
+.sw + .sw{border-top:1px solid rgba(242,199,122,.18)}
+.sw input{width:26px;height:26px;margin:0 0 0 auto;flex:none;accent-color:#6fe3b4}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1d140c">
+<img src="/_blob/5d70da08a1cf59fe549eae3f7a825ee1" alt="" style="position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(8px) brightness(.5)">
+<div class="glass" style="position: absolute; left: 0; right: 0; bottom: 0; top: 56px; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; flex: 1">Réglages</h1>
+<a href="Accueil.dc.html" aria-label="Fermer" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.12); border: 1px solid rgba(242,199,122,.6)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</a>
+</div>
+<p class="lab" style="margin-top: 6px">TES APPLIS</p>
+<div class="box" style="padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; font-weight: 800">3 applis choisies</span>
+<span style="font-size: 14px; line-height: 1.35; color: #d9ccb6">TikTok, Instagram, YouTube. Elles comptent pour la Menace et sont bloquées pendant le focus.</span>
+</div>
+<a href="Applis.dc.html" style="height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; font-size: 15px; font-weight: 800; color: #f7d488; border: 1px solid rgba(242,199,122,.7); background: rgba(242,196,107,.12)">Modifier</a>
+</div>
+<p class="lab" style="margin-top: 6px">TA LIMITE PAR JOUR</p>
+<div class="box" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 12px">
+<button class="round" aria-label="Moins" onClick="{{ less }}">−</button>
+<output style="flex: 1; text-align: center; font-size: 24px; font-weight: 800; color: #f2c46b">{{ limitLabel }}</output>
+<button class="round" aria-label="Plus" onClick="{{ more }}">+</button>
+</div>
+<span style="font-size: 14px; line-height: 1.35; color: #d9ccb6; text-align: center">Le compteur repart de zéro à minuit.</span>
+</div>
+<p class="lab" style="margin-top: 6px">NOTIFICATIONS</p>
+<div class="box" style="overflow: hidden">
+<label class="sw">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 800">Présage d'orage</span><span style="font-size: 14px; color: #d9ccb6">Quand tu atteins ta limite</span></span>
+<input type="checkbox" role="switch" checked>
+</label>
+<label class="sw">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 800">Chantier terminé</span><span style="font-size: 14px; color: #d9ccb6">À la fin d'un focus</span></span>
+<input type="checkbox" role="switch" checked>
+</label>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { limit: 60 };
+}
+renderVals() {
+const m = this.state.limit;
+const label = m % 60 === 0 ? (m / 60) + ' h' : (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) : m + ' min');
+return {
+limitLabel: label,
+less: () => this.setState({ limit: Math.max(15, m - 15) }),
+more: () => this.setState({ limit: Math.min(240, m + 15) })
+};
+}
+}
+</script>
+</body>
+</html>

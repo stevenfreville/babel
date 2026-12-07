@@ -1,0 +1,1 @@
+Edit this image: remove the phone frame and the device mockup, including the black bezel. The app screen itself must fill the whole image, edge to edge, full-bleed. Extend the night sky and the scene to the new edges. Keep exactly the same art style, scene, colours and interface (same texts, same positions relative to the screen).

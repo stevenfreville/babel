@@ -1,0 +1,26 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-07T16:00:00Z" },
+  "title": "Scroll Kingdom : maquette des écrans",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "1. Bienvenue", "is_interactive": true },
+    "Applis.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "2. Applis et limite", "is_interactive": true },
+    "Accueil.dc.html": { "x": 0, "y": 1264, "w": 390, "h": 844, "title": "Accueil", "is_interactive": true },
+    "Batir.dc.html": { "x": 470, "y": 1264, "w": 390, "h": 844, "title": "Bâtir", "is_interactive": true },
+    "Placer.dc.html": { "x": 940, "y": 1264, "w": 390, "h": 844, "title": "Placer et lancer", "is_interactive": true },
+    "Focus.dc.html": { "x": 1410, "y": 1264, "w": 390, "h": 844, "title": "Pendant le focus", "is_interactive": true },
+    "Reglages.dc.html": { "x": 1880, "y": 1264, "w": 390, "h": 844, "title": "Réglages", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "Applis.dc.html", "Accueil.dc.html", "Batir.dc.html", "Placer.dc.html", "Focus.dc.html", "Reglages.dc.html"],
+  "notes": {
+    "titre1": { "x": 0, "y": -300, "text": "Premier lancement", "kind": "title1", "maxW": 1300 },
+    "titre2": { "x": 0, "y": 964, "text": "Au quotidien", "kind": "title1", "maxW": 2270 },
+    "suite": {
+      "x": 940, "y": 0, "w": 360, "fill": "orange",
+      "text": "Après « Continuer » : les autorisations (temps d'écran, notifications) s'affichent dans les fenêtres du système.\n\nPuis on pose sa première maison sur l'écran « Placer et lancer », avec « Lancer le focus » ou « Plus tard ».\n\nSur iPhone, le choix des applis passe par la fenêtre d'Apple : notre propre liste ne sert que sur Android."
+    }
+  },
+  "designSystems": []
+}
