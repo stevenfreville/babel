@@ -36,6 +36,7 @@ const MODELS := {
 	"palm": [["palmier", "palmier"]],
 	"warehouse": [["villa", "villa"]],  # l'entrepôt de l'ancien jeu prête sa place à la villa de la v1
 	"mine": [["carriere", "carriere"]],  # la mine de cuivre de l'ancien jeu devient la carrière de marbre
+	"temple": [["palais", "palais"]],  # le temple de l'ancien jeu devient le palais de marbre
 }
 
 var shown_version := -1

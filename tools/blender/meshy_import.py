@@ -21,6 +21,8 @@ La villa : --name villa --fit 4.0 --keep 1.15 --tris 5000 --step 0.16 --shrink 2
 la cour a un sol mince, les blocs lumineux restent en retrait).
 La carrière de marbre : --name carriere --fit 2.2 --rot 90 --step 0 --clay "#ece8e4" (marbre ramené au blanc ; la vue
 royaume l'agrandit 1,8 fois, la fosse tournée vers la caméra).
+Le palais de marbre : --name palais --fit 4.0 --clay "#ece8e4" --tris 5000 --step 0.16 --shrink 2 (marbre ramené au blanc,
+briques bleues et dôme doré gardés).
 """
 import math
 import os
