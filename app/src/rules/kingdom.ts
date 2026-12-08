@@ -82,6 +82,13 @@ export function tierForPop(pop: number): number {
   return t;
 }
 
+/** Ce qu'un palier débloque : ses bâtiments (dans l'ordre des règles) et les cases gagnées tout autour de la tour. */
+export function tierUnlocks(tier: number): { types: BuildingType[]; ring: number } {
+  const types = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].tier === tier);
+  const ring = tier > 0 ? TIERS[tier]!.radius - TIERS[tier - 1]!.radius : 0;
+  return { types, ring };
+}
+
 /** Bâtiments qu'une calamité peut toucher : debout, hors socle. */
 export function damageable(k: Kingdom): Building[] {
   return k.buildings.filter((b) => b.state === 'built' && !b.base);

@@ -58,6 +58,12 @@ export function theName(type: BuildingType | 'floor', floor?: number): string {
   return own.startsWith('ton ') ? `Le ${own.slice(4)}` : `La ${own.slice(3)}`;
 }
 
+/** Avec un article indéfini : « une villa », « un palais ». */
+export function aName(type: BuildingType): string {
+  const own = OWN[type];
+  return own.startsWith('ton ') ? `un ${own.slice(4)}` : `une ${own.slice(3)}`;
+}
+
 /** Icône d'un bâtiment (planche art/ui/planches/planche-v1.jpg pour ceux de la v1). */
 const ICON: Record<BuildingType, IconName> = {
   house: 'maison',
@@ -99,6 +105,22 @@ export function atTier(tier: number): string {
   if (name === 'Empire') return "À l'Empire";
   return `Au ${name}`;
 }
+
+/** Un palier avec son article : « une ville » (un) ou « la ville » (le). */
+const TIER_WORDS: Record<string, { un: string; le: string }> = {
+  Village: { un: 'un village', le: 'le village' },
+  Bourg: { un: 'un bourg', le: 'le bourg' },
+  Ville: { un: 'une ville', le: 'la ville' },
+  Empire: { un: 'un empire', le: "l'empire" },
+};
+
+export function tierName(tier: number, article: 'un' | 'le'): string {
+  const name = TIERS[tier]!.name;
+  return TIER_WORDS[name]?.[article] ?? name.toLowerCase();
+}
+
+/** La première lettre en capitale : « La ville devient... ». */
+export const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function placeErrorText(e: PlaceError): string {
   switch (e) {

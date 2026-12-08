@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
-  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec,
+  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -184,6 +184,13 @@ describe('le focus', () => {
     applyCalamity(k, 3, 'c1', T0);
     expect(population(k)).toBeLessThan(100);
     expect(k.tier).toBe(1);
+  });
+
+  it('dit ce que chaque palier débloque : ses bâtiments et 2 cases de plus autour', () => {
+    expect(tierUnlocks(0)).toEqual({ types: ['house', 'sawmill', 'brickworks'], ring: 0 });
+    expect(tierUnlocks(1)).toEqual({ types: ['brickHouse'], ring: 2 });
+    expect(tierUnlocks(2)).toEqual({ types: ['villa'], ring: 2 });
+    expect(tierUnlocks(3)).toEqual({ types: ['quarry', 'palace'], ring: 2 });
   });
 
   it("l'aperçu ne change rien au royaume", () => {

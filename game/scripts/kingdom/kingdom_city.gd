@@ -520,6 +520,15 @@ func rn_calamity(kind: String, ids_json: String, floor_lost: bool) -> void:
 		fx.burst_dust(Vector3(0, view.tower.top_y(), 0), 2.5)
 
 
+## Un palier atteint (playFete) : la cité fait la fête, le miroir des calamités. Des lanternes montent
+## des toits et des fusées partent du haut de la tour. Rend la durée des gerbes, en secondes.
+func rn_fete() -> float:
+	var roofs := PackedVector3Array()
+	for id in view.centers:
+		roofs.append(view.centers[id] + Vector3(0, 2.0, 0))
+	return fx.fete(roofs, Vector3(0, view.tower.top_y(), 0), cycle.night > 0.5)
+
+
 ## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
 ## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
 func rn_home(top := -1.0, bottom := -1.0) -> void:
@@ -620,6 +629,15 @@ func _shots() -> void:
 				await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-chantier.png"))
 			break
+	# La fête d'un palier, de nuit puis de jour, prise au milieu des gerbes.
+	rn_home(0.19, 0.12)
+	for shot in [["nuit", 0.93], ["jour", 0.34]]:
+		cycle.t = shot[1]
+		cycle.apply()
+		rn_fete()
+		await get_tree().create_timer(2.4).timeout
+		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-fete-%s.png" % shot[0]))
+		await get_tree().create_timer(6.5).timeout
 	get_tree().quit()
 
 

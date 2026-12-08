@@ -3,7 +3,8 @@
 // - SecondaryButton : une pilule de verre sur la cité, une pilule de carte dans un panneau (« Plus tard »).
 // - IconButton : un disque (fermer, retour, réglages), jamais une icône seule.
 // - Choices : une rangée de choix (durées du focus), un seul choisi, bord doré.
-// - Progress : la barre d'avancée, fine et dorée.
+// - Progress : la barre d'avancée, fine et dorée (couchée, ou debout entre deux jalons).
+// - StepDisc : un jalon du chemin des paliers (franchi, atteint, à venir).
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -101,6 +102,32 @@ export function Choices<V extends string | number>({ options, value, onChange }:
   );
 }
 
+/** Les tailles des jalons : le palier atteint est le plus grand. */
+const STEP = { here: 44, next: 40, done: 32 } as const;
+
+/**
+ * Un jalon du chemin des paliers. `done` : un disque doré coché (palier franchi). `here` : le palier atteint,
+ * plus grand, qui brille. `next` : à venir, en pointillés avec un cadenas.
+ */
+export function StepDisc({ state, icon = 'palier' }: { state: 'done' | 'here' | 'next'; icon?: IconName }) {
+  const s = useStyles();
+  const c = useColors();
+  const d = STEP[state];
+  const box = { width: d, height: d, borderRadius: d / 2 };
+  if (state === 'next') {
+    return (
+      <View style={[s.stepNext, box]}>
+        <Icon name="cadenas" size={iconSize.badge} color={c.textDim} />
+      </View>
+    );
+  }
+  return (
+    <View style={[s.up, box, state === 'here' && s.stepHere]}>
+      <Icon name={state === 'here' ? icon : 'coche'} size={state === 'here' ? iconSize.bar + 2 : iconSize.badge} color="#3A2210" />
+    </View>
+  );
+}
+
 /** Le petit disque doré à flèche, comme au-dessus des bâtiments qu'on peut améliorer. */
 export function UpDisc({ size: d = 24 }: { size?: number }) {
   const s = useStyles();
@@ -113,10 +140,22 @@ export function UpDisc({ size: d = 24 }: { size?: number }) {
   );
 }
 
-/** La barre d'avancée : 4 de haut, or sur un rail pâle. Sans `width`, elle prend la place qu'on lui laisse. */
-export function Progress({ value, width, style }: { value: number; width?: number; style?: StyleProp<ViewStyle> }) {
+/**
+ * La barre d'avancée : 4 de haut, or sur un rail pâle. Sans `width`, elle prend la place qu'on lui laisse.
+ * `vertical` : debout, 4 de large, elle se remplit du bas vers le haut et prend la hauteur qu'on lui laisse.
+ */
+export function Progress({ value, width, vertical, style }: {
+  value: number; width?: number; vertical?: boolean; style?: StyleProp<ViewStyle>;
+}) {
   const s = useStyles();
   const pct = `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` as const;
+  if (vertical) {
+    return (
+      <View style={[s.trackV, style]}>
+        <View style={[s.fillV, { height: pct }]} />
+      </View>
+    );
+  }
   return (
     <View style={[s.track, width != null ? { width } : { alignSelf: 'stretch' }, style]}>
       <View style={[s.fill, { width: pct }]} />
@@ -150,6 +189,13 @@ const useStyles = themed((c) => StyleSheet.create({
     boxShadow: '0 0 12px rgba(255, 205, 120, 0.8)',
   },
   track: { height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
+  trackV: { width: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden', justifyContent: 'flex-end' },
+  fillV: { width: 4, borderRadius: 2, backgroundColor: c.icon },
+  stepHere: { boxShadow: '0 0 18px rgba(255, 205, 120, 0.9), 0 0 0 5px rgba(255, 215, 150, 0.2)' },
+  stepNext: {
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed',
+    borderColor: c.cardOnBorder, backgroundColor: c.card,
+  },
   fill: { height: 4, borderRadius: 2, backgroundColor: c.icon },
   disabled: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.cardOnBorder, opacity: 0.75 },
   pressed: { opacity: 0.72 },

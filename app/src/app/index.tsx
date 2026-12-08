@@ -1,29 +1,32 @@
 // Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
-// d'un chantier, l'amélioration d'un bâtiment, le focus en cours, ou le panneau Dev. Une seule vue Godot
-// reste montée en dessous. À l'accueil et dans Bâtir, des flèches dorées montrent ce qu'on peut améliorer :
-// toucher un bâtiment ouvre sa fiche.
+// d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le focus en cours,
+// ou le panneau Dev. Une seule vue Godot reste montée en dessous. À l'accueil et dans Bâtir, des flèches
+// dorées montrent ce qu'on peut améliorer : toucher un bâtiment ouvre sa fiche.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BuildingType, Kingdom, Report, UPGRADE, building, buildingAt, placeError, previewFocus, startBuild, startFloor,
-  startUpgrade, upgradable,
+  BUILDINGS, BuildingType, Kingdom, Report, UPGRADE, building, buildingAt, missing, placeError, previewFocus, queueFull,
+  startBuild, startFloor, startUpgrade, upgradable,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import {
-  Band, cityHome, cityPaused, cityState, listenTaps, pauseCity, resumeCity, showBuilding, showCursor, showKingdom, showMarks,
-  showPlacement, startCity,
+  Band, cityHome, cityPaused, cityState, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { BuildSheet } from '@/ui/BuildSheet';
 import { DevMenu } from '@/ui/DevMenu';
+import { FeteView } from '@/ui/FeteView';
 import { FocusView } from '@/ui/FocusView';
 import { Pill, T } from '@/ui/kit';
 import { HomeHud } from '@/ui/HomeHud';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
 import { ResumeSheet } from '@/ui/ResumeSheet';
+import { TierCard } from '@/ui/TierCard';
+import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors } from '@/ui/theme';
 import { headSite, siteTag, theName } from '@/ui/words';
@@ -36,11 +39,15 @@ type Mode =
   | { kind: 'upgrade'; id: number; back: 'home' | 'build' }
   /** reprendre le chantier en tête de file : durée du focus, puis on lance */
   | { kind: 'resume' }
+  /** le chemin des paliers, ouvert depuis la pilule du palier */
+  | { kind: 'tiers' }
+  /** un palier atteint : la fête sur la cité (show), puis son bilan (card). `id` : une fête par passage. */
+  | { kind: 'fete'; id: number; tier: number; phase: 'show' | 'card'; done: string | null }
   | { kind: 'dev' };
 
 const HOME: Mode = { kind: 'home' };
 
-/** Ce que le focus a terminé, en une phrase pour la bulle. */
+/** Ce que le focus a terminé, en une phrase pour la bulle (un palier atteint a sa fête, pas une phrase). */
 function doneText(r: Report, k: Kingdom): string | null {
   const parts: string[] = [];
   for (const d of r.done) {
@@ -54,8 +61,7 @@ function doneText(r: Report, k: Kingdom): string | null {
       parts.push(`${theName(type)} est ${d.rebuild ? 'relevé' : 'debout'}${d.rebuild && fem ? 'e' : ''}.`);
     }
   }
-  if (r.tierUps.length) parts.push('Ton royaume passe un palier !');
-  if (parts.length > 2) return `${r.done.length} chantiers terminés.${r.tierUps.length ? ' Ton royaume passe un palier !' : ''}`;
+  if (parts.length > 2) return `${r.done.length} chantiers terminés.`;
   return parts.length ? parts.join(' ') : null;
 }
 
@@ -75,6 +81,12 @@ export default function Home() {
   const [trayH, setTrayH] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const listening = useRef(false);
+  // La fête d'un palier : ce que le focus a fini en même temps (pour son bilan), le palier déjà vu,
+  // la dernière fête lancée dans la cité et celle qui tourne (elle ne compte son temps qu'une fois lancée).
+  const feteDone = useRef<string | null>(null);
+  const seenTier = useRef(kingdom.tier);
+  const feteLaunched = useRef(0);
+  const [feteRunning, setFeteRunning] = useState(0);
   // Le mode courant pour les rappels de Godot et du bouton retour, mis à jour après chaque rendu.
   const modeRef = useRef(mode);
   const focusRef = useRef(focus);
@@ -126,7 +138,8 @@ export default function Home() {
     const r = finishFocusIfDone();
     if (r) {
       const text = doneText(r, getKingdom());
-      setToast(text ?? 'Focus terminé.');
+      if (r.tierUps.length) feteDone.current = text;
+      else setToast(text ?? 'Focus terminé.');
     }
   }, []);
 
@@ -171,9 +184,11 @@ export default function Home() {
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
-  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume');
+  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
+    || mode.kind === 'tiers' || mode.kind === 'fete');
   const bandTop = viewBand?.top ?? 0;
-  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume') && !focus;
+  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
+    || (mode.kind === 'fete' && mode.phase === 'card')) && !focus;
   const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
   useEffect(() => {
     if (ready && bandTop > 0 && bandBottom > 0 && (homeView || focus)) cityHome({ top: bandTop, bottom: bandBottom });
@@ -192,6 +207,27 @@ export default function Home() {
   }, [toast]);
 
   const goHome = useCallback(() => setMode(HOME), []);
+
+  // Un palier de plus (fin d'un focus, ou le panneau Dev) : la cité fait la fête. Le palier ne redescend
+  // jamais ; s'il recule (« Recommencer » du panneau Dev), on le note sans fête.
+  useEffect(() => {
+    if (kingdom.tier > seenTier.current) {
+      const done = feteDone.current;
+      feteDone.current = null;
+      setMode({ kind: 'fete', id: Date.now(), tier: kingdom.tier, phase: 'show', done });
+    }
+    seenTier.current = kingdom.tier;
+  }, [kingdom.tier]);
+
+  // La fête se lance dans la cité dès qu'elle est prête (à l'ouverture de l'appli, Godot démarre encore).
+  useEffect(() => {
+    if (mode.kind !== 'fete' || mode.phase !== 'show' || !ready || focus || feteLaunched.current === mode.id) return;
+    const id = mode.id;
+    feteLaunched.current = id;
+    playFete().then(() => setFeteRunning(id));
+  }, [mode, ready, focus]);
+
+  const toFeteCard = useCallback(() => setMode((m) => (m.kind === 'fete' ? { ...m, phase: 'card' } : m)), []);
 
   const pickType = (type: BuildingType | 'floor') => {
     setPick(null);
@@ -262,7 +298,17 @@ export default function Home() {
     const head = headSite(getKingdom());
     const where = head && head.left < head.total - 1e-6 ? ` ${theName(head.type, head.floor)} : encore ${siteTag(head.left)}.` : '';
     const done = doneText(r, getKingdom());
-    setToast(done ? `${done}${where}` : `Focus arrêté, rien n'est perdu.${where}`);
+    if (r.tierUps.length) feteDone.current = done;
+    else setToast(done ? `${done}${where}` : `Focus arrêté, rien n'est perdu.${where}`);
+  };
+
+  // Le bouton crème du bilan : tout droit à la pose du bâtiment débloqué s'il est payable, sinon Bâtir
+  // (une amélioration part de Bâtir et de ses flèches dorées).
+  const feteBuild = (type: BuildingType | null) => {
+    const k = getKingdom();
+    const d = type ? BUILDINGS[type] : null;
+    if (type && d && !d.upgradeOf && !queueFull(k) && Object.keys(missing(k, d.cost)).length === 0) pickType(type);
+    else setMode({ kind: 'build' });
   };
 
   const resume = (focusMin: number) => {
@@ -276,12 +322,13 @@ export default function Home() {
       const m = modeRef.current;
       if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
-      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume') goHome();
+      else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
+      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete') goHome();
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeUpgrade, goHome]);
+  }, [backToBuild, closeUpgrade, goHome, toFeteCard]);
 
   return (
     <View style={styles.root}>
@@ -290,14 +337,15 @@ export default function Home() {
       {focus ? (
         <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand} />
       ) : (
-        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume') && (
+        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers') && (
           <HomeHud
             kingdom={kingdom}
             onBuild={() => setMode({ kind: 'build' })}
             onResume={() => setMode({ kind: 'resume' })}
             onSettings={() => setMode({ kind: 'dev' })}
+            onTiers={() => setMode({ kind: 'tiers' })}
             onBand={setViewBand}
-            bare={mode.kind === 'build' || mode.kind === 'resume'}
+            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'}
           />
         )
       )}
@@ -312,6 +360,15 @@ export default function Home() {
       )}
       {!focus && mode.kind === 'resume' && (
         <ResumeSheet kingdom={kingdom} onStart={resume} onClose={goHome} onHeight={setTrayH} />
+      )}
+      {!focus && mode.kind === 'fete' && mode.phase === 'show' && (
+        <FeteView tier={mode.tier} running={feteRunning === mode.id} onDone={toFeteCard} />
+      )}
+      {!focus && mode.kind === 'fete' && mode.phase === 'card' && (
+        <TierCard kingdom={kingdom} tier={mode.tier} done={mode.done} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
+      )}
+      {!focus && mode.kind === 'tiers' && (
+        <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
       )}
       {!focus && mode.kind === 'upgrade' && (
         <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
@@ -328,8 +385,9 @@ export default function Home() {
         />
       )}
 
+      {/* La bulle, sous la pilule du palier (elle a la hauteur d'un bouton). */}
       {toast && (
-        <View style={[styles.toastWrap, { top: insets.top + 124 }]} pointerEvents="none">
+        <View style={[styles.toastWrap, { top: insets.top + 144 }]} pointerEvents="none">
           <Pill style={styles.toast}>
             <T v="body" center style={styles.toastText}>{toast}</T>
           </Pill>

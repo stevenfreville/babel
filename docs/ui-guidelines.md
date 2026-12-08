@@ -74,6 +74,8 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 - `SecondaryButton` : tout le reste (« Plus tard », « Arrêter »). 52 de haut. `tone="loss"` pour arrêter ou perdre.
 - `IconButton` : un disque de 48, jamais une icône seule à toucher.
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
+- `StepDisc` : un jalon du chemin des paliers. `done` disque doré coché, `here` le palier atteint (plus grand,
+  il brille), `next` en pointillés avec un cadenas. Entre deux jalons, `Progress vertical`.
 - Toute zone qu'on touche fait au moins 48 de haut.
 
 ## Les icônes

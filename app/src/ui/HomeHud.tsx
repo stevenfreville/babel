@@ -1,5 +1,6 @@
 // L'accueil par-dessus la cité (maquette « A », choisie le 8 décembre) : une seule pilule de verre en haut
-// (temps d'applis, bois, briques, marbre), le palier en une ligne dessous, et en bas le bouton crème « Bâtir ».
+// (temps d'applis, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
+// des paliers), et en bas le bouton crème « Bâtir ».
 // Le chantier entamé se reprend depuis une petite pilule au-dessus de Bâtir.
 
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
 import { Kingdom, TIERS, population } from '@/rules';
 import { useMenace } from '@/kingdom/menace';
-import { Icon, IconButton, Pill, PrimaryButton, Stat, T } from './kit';
+import { Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
 import { headSite, minutes, ownName, plural } from './words';
@@ -17,8 +18,9 @@ import { headSite, minutes, ownName, plural } from './words';
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
  */
-export function HomeHud({ kingdom, onBuild, onResume, onSettings, onBand, bare }: {
-  kingdom: Kingdom; onBuild: () => void; onResume: () => void; onSettings: () => void; onBand?: (band: Band) => void; bare?: boolean;
+export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBand, bare }: {
+  kingdom: Kingdom; onBuild: () => void; onResume: () => void; onSettings: () => void; onTiers: () => void;
+  onBand?: (band: Band) => void; bare?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
@@ -35,8 +37,10 @@ export function HomeHud({ kingdom, onBuild, onResume, onSettings, onBand, bare }
   const resume = head && head.left < head.total - 1e-6
     ? `Reprendre ${ownName(head.type, head.floor)} · encore ${minutes(head.left)}`
     : `${queued} ${plural(queued, 'chantier attend', 'chantiers attendent')} ton focus · ${minutes(left)}`;
-  const tierLine = `${TIERS[kingdom.tier]!.name} · ${pop}${next ? `/${next.pop}` : ''} habitants · `
-    + `${kingdom.floors} ${plural(kingdom.floors, 'étage', 'étages')}`;
+  const tier = TIERS[kingdom.tier]!;
+  const habitants = `${pop}${next ? `/${next.pop}` : ''} habitants`;
+  // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
+  const toNext = next ? (pop - tier.pop) / (next.pop - tier.pop) : 1;
   const res = (n: number) => Math.floor(n);
 
   return (
@@ -62,7 +66,21 @@ export function HomeHud({ kingdom, onBuild, onResume, onSettings, onBand, bare }
           <Stat icon="briques" value={res(kingdom.res.brick)} accessibilityLabel={`${res(kingdom.res.brick)} briques`} />
           {marble && <Stat icon="marbre" value={res(kingdom.res.marble)} accessibilityLabel={`${res(kingdom.res.marble)} marbre`} />}
         </Pill>
-        <T v="body" onCity center numberOfLines={1}>{tierLine}</T>
+        <Pressable
+          onPress={onTiers}
+          accessibilityRole="button"
+          accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
+          style={({ pressed }) => [s.tierWrap, pressed && s.pressed]}
+        >
+          <Pill style={s.tier}>
+            <Icon name="palier" size={iconSize.bar} />
+            <View style={s.tierText}>
+              <T v="value" numberOfLines={1}>{tier.name} <T v="caption" tone="dim">· {habitants}</T></T>
+              <Progress value={toNext} />
+            </View>
+            <Icon name="fleche" size={iconSize.badge} />
+          </Pill>
+        </Pressable>
       </View>
 
       <View
@@ -100,6 +118,9 @@ const s = StyleSheet.create({
   time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
   of: { flexShrink: 1 },
   bottom: { position: 'absolute', left: space.lg, right: space.lg, gap: space.lg },
+  tierWrap: { alignSelf: 'center', maxWidth: '100%' },
+  tier: { minHeight: size.tap + 6, paddingLeft: space.lg, paddingRight: space.md + 2, gap: space.md },
+  tierText: { flexShrink: 1, gap: 5, paddingVertical: space.sm },
   resumeWrap: { alignSelf: 'center', maxWidth: '100%' },
   resume: { height: size.tap, paddingLeft: space.md, paddingRight: space.lg, gap: space.sm },
   resumeText: { flexShrink: 1 },

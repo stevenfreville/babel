@@ -1,7 +1,7 @@
 class_name Fx
 extends Node3D
 ## Particules : fumée des fours, braises, poussière dorée le jour, lucioles la nuit,
-## poussière de chantier au sommet, bouffées des séismes.
+## poussière de chantier au sommet, bouffées des séismes, lanternes et gerbes de la fête d'un palier.
 ## Chaque émetteur est un maillage fixe (un quad par particule) que la carte graphique anime seule
 ## (shaders/fx_particle.gdshaderinc) : rien n'est renvoyé au processeur à chaque image. Les
 ## CPUParticles3D d'avant étaient dessinées en grosses boules sur le Pixel (PowerVR, ANGLE).
@@ -24,7 +24,7 @@ var rng := RandomNumberGenerator.new()
 var _shader: Shader
 var _shader_add: Shader
 var _tints := {}    ## sorte -> teinte du moment (update)
-var _bursts: Array = []   ## [émetteur, secondes depuis le départ]
+var _bursts: Array = []   ## [émetteur, secondes depuis le départ (négatif : pas encore parti), fin]
 
 
 ## Démo : une cité figée.
@@ -121,9 +121,71 @@ func burst_dust(pos: Vector3, radius: float) -> void:
 		"gravity": Vector3(0.2, -0.15, 0.05), "damping": 0.45, "from": 0.5, "to": 1.4,
 		"ramp": _ramp([Color(0.85, 0.74, 0.6, 0), Color(0.85, 0.74, 0.6, 0.7), Color(0.85, 0.74, 0.6, 0)], [0.0, 0.15, 1.0]),
 	})
-	d.mat.set_shader_parameter("clock", 0.0)
-	d.mat.set_shader_parameter("spread_delay", 4.0 * (1.0 - 0.85))
-	_bursts.append([d, 0.0])
+	_burst(d, 0.0, 4.0 * (1.0 - 0.85), 5.0)
+
+
+## Joue un émetteur une seule fois : il part dans `start` secondes, ses particules s'étalent sur
+## `spread` secondes, et il disparaît à `end` secondes.
+## (Une horloge négative remettrait le shader en émission continue : avant son départ, l'émetteur est
+## seulement caché.)
+func _burst(e: Emitter, start: float, spread: float, end: float) -> void:
+	e.mat.set_shader_parameter("clock", 0.0)
+	e.mat.set_shader_parameter("spread_delay", spread)
+	e.visible = start <= 0.0
+	_bursts.append([e, -start, end])
+
+
+## La fête d'un palier (rn_fete), le miroir des calamités : des lanternes montent des toits, puis des
+## fusées partent du haut de la tour et éclatent en gerbes, l'une après l'autre. Tout est joué par la
+## carte graphique, comme les bouffées des séismes. La nuit, lanternes et gerbes s'ajoutent à la
+## lumière ; le jour, elles sont peintes en couleurs franches (ajoutées au ciel clair, elles s'y
+## perdraient). Rend la durée des gerbes, en secondes (les lanternes montent encore un peu après).
+const FETE_GERBES := 5
+const FETE_EVERY := 0.55   ## secondes entre deux fusées
+const FETE_RISE := 0.7     ## secondes de montée d'une fusée
+
+func fete(roofs: PackedVector3Array, top: Vector3, night: bool) -> float:
+	var paper := Color(2.0, 1.05, 0.4) if night else Color(1.0, 0.55, 0.18)
+	if not roofs.is_empty():
+		# Plusieurs départs par toit, un peu écartés : les lanternes ne montent pas en file indienne.
+		var spots := PackedVector3Array()
+		for r in roofs:
+			for k in 3:
+				spots.append(r + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.0, 0.6), rng.randf_range(-1.0, 1.0)))
+		var l := _make({
+			"kind": "fete", "add": night, "amount": clampi(roofs.size() * 5, 24, 80), "life": 7.0, "size": 0.95,
+			"pos": Vector3.ZERO, "points": spots, "dir": Vector3.UP, "spread": 14.0, "vmin": 1.3, "vmax": 1.9,
+			"gravity": Vector3(0.12, 0.05, 0.06),
+			"ramp": _ramp([Color(paper, 0), Color(paper, 1), Color(paper, 0.9), Color(paper, 0)], [0.0, 0.08, 0.7, 1.0]),
+		})
+		_burst(l, 0.0, 2.5, 9.5)
+	var colors: Array[Color] = [Color(2.6, 1.8, 0.6), Color(0.7, 2.4, 1.5), Color(2.6, 1.0, 0.45), Color(2.4, 2.0, 1.3)]
+	if not night:
+		colors = [Color(1.0, 0.72, 0.2), Color(0.1, 0.62, 0.45), Color(0.95, 0.38, 0.15), Color(0.98, 0.84, 0.45)]
+	var from := top + Vector3(0, 0.6, 0)
+	# Les gerbes éclatent haut dans le ciel, même quand la tour n'a pas encore d'étage : sinon elles
+	# s'ouvrent devant les dunes, au ras des toits.
+	var sky := maxf(top.y, 8.0)
+	for k in FETE_GERBES:
+		var at := 0.6 + k * FETE_EVERY
+		var c := colors[k % colors.size()]
+		var goal := Vector3(rng.randf_range(-6.0, 6.0), sky + rng.randf_range(8.0, 13.0), rng.randf_range(-6.0, 6.0))
+		var speed := from.distance_to(goal) / FETE_RISE
+		# La fusée : une traînée de points qui monte du haut de la tour jusqu'à la gerbe.
+		var trail := _make({
+			"kind": "fete", "add": night, "amount": 8, "life": FETE_RISE, "size": 0.2, "pos": from, "sphere": 0.0,
+			"dir": goal - from, "vmin": speed, "vmax": speed,
+			"ramp": _ramp([Color(c, 1), Color(c, 0.4)], [0.0, 1.0]),
+		})
+		_burst(trail, at, 0.2, at + FETE_RISE + 0.3)
+		var gerbe := _make({
+			"kind": "fete", "add": night, "amount": 80, "life": 1.8, "size": 0.55, "pos": goal, "sphere": 0.05,
+			"dir": Vector3.UP, "spread": 180.0, "vmin": 6.0, "vmax": 7.6, "damping": 1.8,
+			"gravity": Vector3(0, -1.2, 0), "from": 1.0, "to": 0.5,
+			"ramp": _ramp([Color(c * 1.4, 1), Color(c, 1), Color(c, 0)], [0.0, 0.4, 1.0]),
+		})
+		_burst(gerbe, at + FETE_RISE, 0.06, at + FETE_RISE + 2.0)
+	return 0.6 + (FETE_GERBES - 1) * FETE_EVERY + FETE_RISE + 1.8
 
 
 ## Test sur le téléphone (provisoire) : « fx_night » affiche les particules de nuit (lucioles,
@@ -152,10 +214,11 @@ func _process(delta: float) -> void:
 	for b: Array in _bursts.duplicate():
 		b[1] += delta
 		var d: Emitter = b[0]
-		if b[1] > 5.0:
+		if b[1] > b[2]:
 			_bursts.erase(b)
 			_drop(d)
-		else:
+		elif b[1] >= 0.0:
+			d.visible = true
 			d.mat.set_shader_parameter("clock", b[1])
 
 

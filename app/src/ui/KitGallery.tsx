@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Badge, BadgeRow, Card, Choices, ICON_PATHS, Icon, IconButton, IconName, Pill, PrimaryButton, Progress,
-  SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, T, UpDisc,
+  SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
 } from './kit';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
 
@@ -79,6 +79,14 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <UpDisc />
               <T v="caption" tone="dim" style={s.flex}>Le disque doré des améliorations.</T>
             </View>
+            <SectionLabel>Chemin des paliers</SectionLabel>
+            <View style={s.steps}>
+              <StepDisc state="done" />
+              <Progress vertical value={1} style={s.stepLine} />
+              <StepDisc state="here" />
+              <Progress vertical value={0.4} style={s.stepLine} />
+              <StepDisc state="next" />
+            </View>
             <PrimaryButton label="Lancer le focus · 25 min" onPress={() => {}} />
             <PrimaryButton label="Désactivé" disabled onPress={() => {}} />
             <SecondaryButton label="Plus tard" onPress={() => {}} />
@@ -141,6 +149,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   build: { alignSelf: 'center', width: 200 },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  steps: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stepLine: { height: 40 },
   cardsScroll: { marginHorizontal: -space.xl },
   cards: { gap: space.sm + 2, paddingHorizontal: space.xl },
   card: { width: 128, minHeight: 140, gap: space.sm },

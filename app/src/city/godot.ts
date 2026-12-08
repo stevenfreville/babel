@@ -148,6 +148,14 @@ export function playCalamity(r: CalamityResult): Promise<boolean> {
   return call('rn_calamity', [calamityKind(r.level), JSON.stringify(r.ruined.map((b) => b.id)), r.floorLost]);
 }
 
+/**
+ * Un palier atteint : la cité fait la fête (lanternes qui montent des toits, fusées au-dessus de la tour),
+ * le miroir des calamités. Godot la joue seul, en quelques secondes.
+ */
+export function playFete(): Promise<boolean> {
+  return call('rn_fete', []);
+}
+
 /** Un séisme tout de suite (test du pont, garde pour le panneau Dev). */
 export function quake(): Promise<boolean> {
   return call('rn_calamity', ['quake', '[]', false]);
