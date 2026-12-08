@@ -7,18 +7,31 @@
   "jobs": [
     {
       "id": "planche-etat",
-      "refs": ["../bible/03-bible/icones-ressources.jpg"],
+      "refs": [
+        "../bible/03-bible/icones-ressources.jpg"
+      ],
       "prompt": "Game interface icons, readable at a very small size. Row 1: food (a sheaf of golden wheat with a few dates), bricks (a small neat stack of mud bricks), bitumen (a round clay jar filled with glossy black bitumen dripping over the rim). Row 2: copper (a shiny copper ingot), population (three small inhabitants in simple robes standing together), tower floor (one round drum level of a tower in mud brick with a band of lapis blue glazed bricks). Row 3: solidity (a shield made of mud bricks with a gold rim), threat (an ominous golden eye inside a dark storm cloud), time (a small wooden hourglass with golden sand)."
     },
     {
       "id": "planche-batiments",
-      "refs": ["../bible/03-bible/icones-ressources.jpg"],
+      "refs": [
+        "../bible/03-bible/icones-ressources.jpg"
+      ],
       "prompt": "Game interface icons for buildings, each building seen from a three-quarter view from above, simple and readable at a very small size. Row 1: house (a small cubic mud brick house with a flat roof and a dark doorway), farm (a small square field of green and golden crop rows with a tiny reed hut), brickworks (a round domed clay kiln glowing orange inside, with a few bricks stacked beside it). Row 2: bitumen well (a small square pit of glossy black bitumen with a wooden frame and a bucket), copper mine (a grey rocky mound with a small dark entrance and a copper ore cart), granary (a round mud brick silo with a domed roof). Row 3: warehouse (a long low mud brick storehouse with jars and crates in front), masons lodge (a small mud brick workshop with a trowel and a stack of bricks), land plot (a square patch of sandy ground with a small wooden stake and a little blue pennant)."
     },
     {
       "id": "planche-actions",
-      "refs": ["../bible/03-bible/icones-ressources.jpg"],
+      "refs": [
+        "../bible/03-bible/icones-ressources.jpg"
+      ],
       "prompt": "Game interface icons for actions, simple and readable at a very small size. Row 1: build (a wooden mallet crossed with a mason's trowel), people (a builder in an ochre tunic standing beside a priest in a lapis blue robe), tower (a round tower of Babel with a spiral ramp, five levels, mud brick with lapis blue bands, wooden scaffolding at the top). Row 2: builder (a single builder in an ochre tunic carrying a mud brick on his shoulder), priest (a single priest in a lapis blue robe with a golden staff), evacuate (two small inhabitants running away, with a curved golden arrow behind them). Row 3: reinforce (a short mud brick wall with a wooden beam brace and a golden plus sign), demolish (a cracked pile of broken mud bricks with a wooden pickaxe), look (a golden magnifying glass)."
+    },
+    {
+      "id": "planche-v1",
+      "refs": [
+        "planches/planche-batiments.jpg"
+      ],
+      "prompt": "Game interface icons for the buildings and materials of a small kingdom, each seen from a three-quarter view from above, simple and readable at a very small size, matching the reference sheet exactly in camera angle, lighting and finish. Row 1: wood (three cut logs stacked in a small pyramid, pale wood rings at the ends), marble (one white polished marble block with soft grey veins), sawmill (a small wooden shed with a large round saw blade and a neat stack of planks beside it). Row 2: brick house (a two-storey house of fired orange-red bricks with a flat roof terrace and a dark doorway), villa (a larger elegant mud brick house with a small courtyard, one palm tree and a deep lapis blue door), marble quarry (a white rocky cliff cut in clean steps, with one marble block on a wooden sledge). Row 3: marble palace (a white marble palace with a row of columns, a band of lapis blue glazed bricks and a small gold dome), ruined house (a collapsed mud brick house, broken walls and scattered bricks), construction site (a small house half built inside wooden scaffolding with a ladder)."
     }
   ]
 }

@@ -28,6 +28,11 @@ SHEETS = {
         "puits": (323, 986), "mine": (1018, 986), "grenier": (1738, 986),
         "entrepot": (350, 1611), "loge": (1023, 1611), "parcelle": (1749, 1643),
     },
+    "planche-v1": {
+        "bois": (341, 341), "marbre": (1024, 350), "scierie": (1707, 350),
+        "maison-brique": (341, 1001), "villa": (1024, 1001), "carriere": (1707, 1001),
+        "palais": (341, 1684), "ruine": (1024, 1684), "chantier": (1707, 1684),
+    },
     "planche-actions": {
         "batir": (297, 360), "peuple": (779, 360), "tour": (1267, 360),
         "batisseur": (297, 996), "pretre": (779, 996), "evacuer": (1267, 996),
