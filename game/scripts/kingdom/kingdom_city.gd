@@ -12,7 +12,7 @@ var sample := SAMPLE   ## « -- --sample=<fichier> » : un autre royaume d'exemp
 var env: Environment
 var sun: DirectionalLight3D
 var view: KingdomView
-var cam: GameCamera
+var cam: CityCamera
 var cycle: DayCycle
 var tilt: ColorRect
 var sea: CloudSea
@@ -27,7 +27,10 @@ var _got_state := false
 var _flash := 0.0
 var _place_band := Vector3.ZERO   ## rayon, haut, bas de la dernière vue de pose
 var _marks_json := "[]"             ## les flèches d'amélioration reçues, redessinées avec les bâtiments
-var _cam_tween: Tween               ## la caméra qui glisse vers un bâtiment (rn_focus)
+var _moved_cb := Callable()         ## rn_on_moved : la vue d'accueil a bougé sous le doigt, ou y est revenue
+var _home_moved := false            ## à l'accueil, le doigt a déplacé la vue : l'appli propose de recentrer
+var _site_args: Array = []          ## le dernier rn_site, pour suivre le haut de la tour quand elle monte
+var _tower_top := -1.0
 var shots_dir := ""
 
 
@@ -88,12 +91,13 @@ func _ready() -> void:
 	# Au désert, pas de lanternes sur les berges (portée 0) : les lucioles suffisent, comme sur la maquette.
 	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 0.0 if KingdomView.DESERT else 45.0, view.tower, Vector3.ZERO, city_mat, 0)
 
-	cam = GameCamera.new()
+	cam = CityCamera.new()
 	add_child(cam)
 	cam.cam.far = 900.0
-	cam.home = Vector3.ZERO
+	cam.yaw_home = HOME_YAW
 	_home_camera()
 	cam.tapped.connect(_on_tap)
+	cam.grabbed.connect(_on_grabbed)
 
 	cycle = DayCycle.new()
 	cycle.sun = sun
@@ -218,11 +222,16 @@ const DESERT_CROP_R := 9.0     ## au-delà de ce rayon (en cases), une grande vi
 const DESERT_CROP := 0.5       ## ... de moitié : on glisse du doigt pour voir ses bords
 
 
-func _home_camera() -> void:
+## `glide` : en secondes, la caméra y glisse (le bouton « recentrer ») ; 0, elle y est tout de suite.
+func _home_camera(glide := 0.0) -> void:
 	_at_home = true
 	_home_built = view.built_r
+	_site_args = []
+	_set_home_moved(false)
+	cam.orbit = false
+	_home_bounds()
 	if KingdomView.DESERT:
-		_home_camera_desert()
+		_home_camera_desert(glide)
 		return
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
@@ -239,24 +248,24 @@ func _home_camera() -> void:
 	var hi := maxf(h * cos(p), half * sin(p))
 	var d_height := (hi - lo) * 1.08 / (band * 2.0 * tv)
 	var d_width := 2.0 * half * HOME_CROP / (2.0 * th)
-	cam.pitch_near = HOME_PITCH
-	cam.pitch_far = HOME_PITCH - 14.0
-	cam.fov_near = HOME_FOV
-	cam.fov_far = HOME_FOV
-	cam.raise_far = 0.0
-	cam.yaw = HOME_YAW
-	cam.target = Vector3.ZERO
-	cam.dist = maxf(maxf(d_height, d_width), GameCamera.DIST_MIN)
-	cam.dist_max = cam.dist * 1.8
-	var r: float = view.island.radius
-	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
+	var d := maxf(maxf(d_height, d_width), CityCamera.DIST_MIN)
+	cam.zoom_min = CityCamera.DIST_MIN
+	cam.zoom_max = d * 1.8
 	# Le milieu de ce qu'on veut voir au milieu de la bande (même décalage que la vue de pose).
 	var middle := top + band * 0.5
-	cam.cam.v_offset = (hi + lo) * 0.5 - (1.0 - 2.0 * middle) * cam.dist * tv
+	var v_off := (hi + lo) * 0.5 - (1.0 - 2.0 * middle) * d * tv
+	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": HOME_PITCH, "fov": HOME_FOV,
+			"shift": v_off / d, "yaw": HOME_YAW}, glide)
 	_tilt_focus(middle)
 
 
-func _home_camera_desert() -> void:
+## Où le doigt peut emmener la vue : l'île, un peu au-delà au désert.
+func _home_bounds() -> void:
+	var r: float = view.island.radius + (10.0 if KingdomView.DESERT else 0.0)
+	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
+
+
+func _home_camera_desert(glide := 0.0) -> void:
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
 	var tv := tan(deg_to_rad(DESERT_FOV) * 0.5)
@@ -287,20 +296,13 @@ func _home_camera_desert() -> void:
 		if top_frac >= top_ok and front_frac <= bottom_ok:
 			break
 		slant *= 1.06
-	var dist := slant * cos(a - p)
-	cam.pitch_near = rad_to_deg(p)
-	cam.pitch_far = rad_to_deg(p)
-	cam.fov_near = DESERT_FOV
-	cam.fov_far = DESERT_FOV
-	cam.raise_far = 0.0
-	cam.yaw = HOME_YAW
-	cam.target = Vector3.ZERO
-	cam.dist = maxf(dist, GameCamera.DIST_MIN)
-	cam.dist_max = cam.dist * 1.8
-	var r: float = view.island.radius + 10.0
-	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
-	# Le pied de la tour vu sous DESERT_DEPRESS : la caméra monte le long de son axe vertical.
-	cam.cam.v_offset = cam.dist * tan(a - p)
+	var d := maxf(slant * cos(a - p), CityCamera.DIST_MIN)
+	cam.zoom_min = CityCamera.DIST_MIN
+	cam.zoom_max = d * 1.8
+	# Le pied de la tour vu sous DESERT_DEPRESS : la caméra monte le long de son axe vertical
+	# (le décalage suit la distance : en zoomant, la tour ne glisse pas à l'écran).
+	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": rad_to_deg(p), "fov": DESERT_FOV,
+			"shift": tan(a - p), "yaw": HOME_YAW}, glide)
 	# Net autour du milieu de la tour.
 	_tilt_focus(base_frac - 0.12 * band / 0.69)
 
@@ -345,8 +347,10 @@ func _on_rebuilt() -> void:
 	fx.set_kilns(view.kilns)
 	if glows:
 		glows.rebuild(view.tower.torch_points(), view.kilns)
-	# La ville s'est étendue (ou réduite) d'au moins une case : la vue d'accueil recadre.
-	if KingdomView.DESERT and _at_home and view.placing_size == 0 and absf(view.built_r - _home_built) >= KingdomMap.CELL:
+	# La ville s'est étendue (ou réduite) d'au moins une case : la vue d'accueil recadre, sauf si le doigt
+	# l'a déplacée (le bouton « recentrer » la recadrera).
+	if KingdomView.DESERT and _at_home and not _home_moved and view.placing_size == 0 \
+			and absf(view.built_r - _home_built) >= KingdomMap.CELL:
 		_home_camera()
 
 
@@ -358,18 +362,40 @@ func _on_tower_changed() -> void:
 	if fx.site_dust:
 		fx.site_dust.emitting = view.floor_site >= 0.0
 	life.set_tower(view.tower)
-	var grew := not is_equal_approx(cam.tower_top, view.tower.top_y())
-	cam.tower_top = view.tower.top_y()
-	if grew and view.placing_size == 0:
-		_home_camera()   # la tour a changé de hauteur : on recadre
+	var grew := not is_equal_approx(_tower_top, view.tower.top_y())
+	_tower_top = view.tower.top_y()
+	if not grew or view.placing_size > 0:
+		return
+	# La tour a changé de hauteur : on recadre, sauf une vue que le doigt a déplacée. Pendant le focus sur
+	# un étage, la caméra suit le nouveau haut de la tour.
+	if _at_home and not _home_moved:
+		_home_camera()
+	elif not _site_args.is_empty() and _site_args[0]:
+		rn_site.callv(_site_args)
 
 
 func _on_island_changed() -> void:
 	if cam == null:
 		return
 	_build_sea()
-	if view.placing_size == 0:
+	_home_bounds()
+	if view.placing_size == 0 and _at_home and not _home_moved:
 		_home_camera()
+
+
+## Le doigt a pris la caméra. À l'accueil, l'appli montre alors le bouton « recentrer ».
+func _on_grabbed() -> void:
+	_site_args = []
+	if _at_home and view.placing_size == 0:
+		_set_home_moved(true)
+
+
+func _set_home_moved(moved: bool) -> void:
+	if moved == _home_moved:
+		return
+	_home_moved = moved
+	if _moved_cb.is_valid():
+		_moved_cb.call(moved)
 
 
 func _on_tap(pos: Vector2) -> void:
@@ -462,21 +488,22 @@ func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "")
 	var tv := tan(deg_to_rad(FOCUS_FOV) * 0.5)
 	var th := tv * aspect
 	var span := maxf(FOCUS_SPAN, size * 2.5) * KingdomMap.CELL
-	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), GameCamera.DIST_MIN)
+	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), CityCamera.DIST_MIN)
 	var middle := top + band * 0.5
-	cam.pitch_near = FOCUS_PITCH
-	cam.pitch_far = FOCUS_PITCH
-	cam.fov_near = FOCUS_FOV
-	cam.fov_far = FOCUS_FOV
-	cam.raise_far = 0.0
 	var goal := KingdomMap.footprint_center(i, j, size) + Vector3(0, 1.0, 0)
-	if _cam_tween:
-		_cam_tween.kill()
-	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_cam_tween.tween_property(cam, "target", goal, 0.5)
-	_cam_tween.tween_property(cam, "dist", d, 0.5)
-	_cam_tween.tween_property(cam.cam, "v_offset", -(0.5 - middle) * 2.0 * d * tv, 0.5)
+	_site_args = []
+	_orbit(d)
+	cam.show_view({"target": goal, "dist": d, "pitch": FOCUS_PITCH, "fov": FOCUS_FOV,
+			"shift": -(0.5 - middle) * 2.0 * tv}, 0.5)
 	_tilt_focus(middle)
+
+
+## Une fiche ouverte sur un bâtiment ou un chantier : le doigt tourne autour de lui et s'en approche
+## (de moitié au plus), sans faire glisser la cité.
+func _orbit(d: float) -> void:
+	cam.orbit = true
+	cam.zoom_min = minf(d, maxf(d * 0.5, 6.0))
+	cam.zoom_max = d * 2.0
 
 
 ## La grille de pose (voir showPlacement) ; size 0 la cache et ramène la vue d'accueil.
@@ -484,8 +511,6 @@ func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "")
 ## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
 ## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
 func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4) -> void:
-	if _cam_tween:
-		_cam_tween.kill()
 	var was_placing := view.placing_size > 0
 	view.show_grid(size, radius, cells)
 	var band := Vector3(radius, top, bottom)
@@ -541,12 +566,16 @@ func rn_fete() -> float:
 
 ## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
 ## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
-func rn_home(top := -1.0, bottom := -1.0) -> void:
-	if _cam_tween:
-		_cam_tween.kill()
+## `glide` : la caméra y revient en glissant (le bouton « recentrer »).
+func rn_home(top := -1.0, bottom := -1.0, glide := false) -> void:
 	if top >= 0.0 and bottom >= 0.0:
 		_home_band = Vector2(top, bottom)
-	_home_camera()
+	_home_camera(0.6 if glide else 0.0)
+
+
+## Appelé avec true quand le doigt déplace la vue d'accueil, false quand elle y revient.
+func rn_on_moved(callback: Callable) -> void:
+	_moved_cb = callback
 
 
 ## Pendant le focus : gros plan sur le chantier que les bâtisseurs montent (maquette « A · Focus »),
@@ -575,19 +604,10 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
 	var middle := top + band * 0.5
 	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
-	cam.pitch_near = pitch
-	cam.pitch_far = pitch
-	cam.fov_near = SITE_FOV
-	cam.fov_far = SITE_FOV
-	cam.raise_far = 0.0
-	cam.yaw = HOME_YAW
-	cam.dist_max = maxf(cam.dist_max, d * 1.8)
-	if _cam_tween:
-		_cam_tween.kill()
-	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_cam_tween.tween_property(cam, "target", goal, 0.8)
-	_cam_tween.tween_property(cam, "dist", d, 0.8)
-	_cam_tween.tween_property(cam.cam, "v_offset", -(0.5 - middle) * 2.0 * d * tv, 0.8)
+	_site_args = [is_floor, i, j, size, top, bottom]
+	_orbit(d)
+	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
+			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": HOME_YAW}, 0.8)
 	_tilt_focus(middle)
 
 
@@ -607,16 +627,14 @@ func _placing_camera(radius: int, top: float, bottom: float) -> void:
 	var th := tv * aspect
 	var d_width := span / (2.0 * th)
 	var d_height := span * sin(deg_to_rad(PLACE_PITCH)) / (band * 2.0 * tv)
-	cam.pitch_near = PLACE_PITCH
-	cam.pitch_far = PLACE_PITCH
-	cam.fov_near = PLACE_FOV
-	cam.fov_far = PLACE_FOV
-	cam.raise_far = 0.0
-	cam.target = Vector3.ZERO
-	cam.dist = clampf(maxf(d_width, d_height), GameCamera.DIST_MIN, cam.dist_max)
+	_site_args = []
+	cam.orbit = false
+	var d := clampf(maxf(d_width, d_height), CityCamera.DIST_MIN, cam.zoom_max)
+	cam.zoom_min = CityCamera.DIST_MIN
 	# La tour au milieu de la bande : on décale l'image vers le haut (ou le bas) sans tourner la caméra.
 	var middle := top + band * 0.5
-	cam.cam.v_offset = -(0.5 - middle) * 2.0 * cam.dist * tv
+	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": PLACE_PITCH, "fov": PLACE_FOV,
+			"shift": -(0.5 - middle) * 2.0 * tv})
 
 
 # --- Captures (ordinateur) ----------------------------------------------------------------------

@@ -124,6 +124,23 @@ export function listenTaps(onTap: (i: number, j: number) => void): Promise<boole
 }
 
 /**
+ * La vue d'accueil déplacée au doigt (true), ou revenue sur la tour (false) : l'accueil montre alors le
+ * bouton « recentrer ». Renvoie false si la cité n'est pas encore prête.
+ */
+export function listenCamera(onMoved: (moved: boolean) => void): Promise<boolean> {
+  return runOnGodotThread(() => {
+    'worklet';
+    const game = gameNode();
+    if (!game) return false;
+    game.rn_on_moved((moved: boolean) => {
+      'worklet';
+      scheduleOnRN(onMoved, moved);
+    });
+    return true;
+  });
+}
+
+/**
  * Les flèches dorées au-dessus des bâtiments qu'on peut améliorer (rules : upgradable).
  * Toucher une flèche renvoie la case de son bâtiment par listenTaps. [] les cache.
  */
@@ -169,6 +186,11 @@ export function cityHome(band?: Band): Promise<boolean> {
   if (!band) return call('rn_home', []);
   const h = Dimensions.get('window').height;
   return call('rn_home', [band.top / h, band.bottom / h]);
+}
+
+/** Le bouton « recentrer » : la caméra revient en glissant sur la vue d'accueil (la dernière bande reçue). */
+export function cityRecenter(): Promise<boolean> {
+  return call('rn_home', [-1, -1, true]);
 }
 
 /**

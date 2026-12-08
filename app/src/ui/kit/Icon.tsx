@@ -39,6 +39,8 @@ export const ICON_PATHS = {
   fermer: 'M6 6l12 12M18 6L6 18',
   retour: 'M15 5l-7 7 7 7',
   fleche: 'M5 12h13M13 6l6 6-6 6',
+  /** une mire : la vue revient sur la tour (« Recentrer ») */
+  recentrer: `${O(12, 12, 6.5)}${O(12, 12, 1.6)}M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3`,
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

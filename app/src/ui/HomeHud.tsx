@@ -17,10 +17,11 @@ import { headSite, minutes, ownName, plural } from './words';
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
+ * `onRecenter` : la vue a été déplacée au doigt ; un disque à gauche de Bâtir la ramène sur la tour.
  */
-export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBand, bare }: {
+export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBand, bare, onRecenter }: {
   kingdom: Kingdom; onBuild: () => void; onResume: () => void; onSettings: () => void; onTiers: () => void;
-  onBand?: (band: Band) => void; bare?: boolean;
+  onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
@@ -102,6 +103,11 @@ export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBan
         )}
         <View style={s.actions} pointerEvents="box-none">
           <PrimaryButton label="Bâtir" large onPress={onBuild} style={s.build} />
+          {onRecenter && (
+            <View style={s.recenter}>
+              <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
+            </View>
+          )}
           <View style={s.gear}>
             <IconButton glyph="reglages" label="Réglages" onPress={onSettings} />
           </View>
@@ -127,5 +133,6 @@ const s = StyleSheet.create({
   actions: { height: size.primaryLarge, alignItems: 'center', justifyContent: 'center' },
   build: { width: 200 },
   gear: { position: 'absolute', right: 2, top: (size.primaryLarge - size.disc) / 2 },
+  recenter: { position: 'absolute', left: 2, top: (size.primaryLarge - size.disc) / 2 },
   pressed: { opacity: 0.72 },
 });

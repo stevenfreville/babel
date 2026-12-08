@@ -14,7 +14,7 @@ import {
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import {
-  Band, cityHome, cityPaused, citySite, cityState, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityHome, cityPaused, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { BuildSheet } from '@/ui/BuildSheet';
@@ -81,6 +81,8 @@ export default function Home() {
   const [trayH, setTrayH] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const listening = useRef(false);
+  // La vue d'accueil déplacée au doigt : le disque « recentrer » apparaît à gauche de Bâtir.
+  const [camMoved, setCamMoved] = useState(false);
   // La fête d'un palier : ce que le focus a fini en même temps (pour son bilan), le palier déjà vu,
   // la dernière fête lancée dans la cité et celle qui tourne (elle ne compte son temps qu'une fois lancée).
   const feteDone = useRef<string | null>(null);
@@ -129,6 +131,7 @@ export default function Home() {
           if (!listening.current) {
             listening.current = true;
             listenTaps(onTap).catch((e) => setError(String(e)));
+            listenCamera(setCamMoved).catch((e) => setError(String(e)));
           }
         })
         .catch((e) => setError(String(e)));
@@ -358,6 +361,7 @@ export default function Home() {
             onTiers={() => setMode({ kind: 'tiers' })}
             onBand={setViewBand}
             bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'}
+            onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
           />
         )
       )}
