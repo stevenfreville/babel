@@ -35,6 +35,7 @@ const MODELS := {
 	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
 	"palm": [["palmier", "palmier"]],
 	"warehouse": [["villa", "villa"]],  # l'entrepôt de l'ancien jeu prête sa place à la villa de la v1
+	"mine": [["carriere", "carriere"]],  # la mine de cuivre de l'ancien jeu devient la carrière de marbre
 }
 
 var shown_version := -1

@@ -19,6 +19,8 @@ L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --
 La maison de brique : --name maison-brique --fit 1.9 --clay "#ad624c" (terre cuite, comme l'image d'origine).
 La villa : --name villa --fit 4.0 --keep 1.15 --tris 5000 --step 0.16 --shrink 2 (portes bleues et palmier gardés ;
 la cour a un sol mince, les blocs lumineux restent en retrait).
+La carrière de marbre : --name carriere --fit 2.2 --rot 90 --step 0 --clay "#ece8e4" (marbre ramené au blanc ; la vue
+royaume l'agrandit 1,8 fois, la fosse tournée vers la caméra).
 """
 import math
 import os
@@ -81,15 +83,6 @@ def import_model():
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     me = ob.data
-    # Le glTF coupe les sommets le long des coutures de la texture : la coque de Meshy est fermée, mais
-    # l'allègement écarterait ces coutures et la nuit les lampes du vide perceraient par des points et des
-    # fentes. On ressoude d'abord (les UV, rangés par coin de face, ne bougent pas).
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    print(NAME, "bords ouverts", sum(1 for e in bm.edges if e.is_boundary))
-    bm.to_mesh(me)
-    bm.free()
     # Échelle du jeu, centré, posé au sol (un peu enfoncé).
     co = np.array([v.co[:] for v in me.vertices])
     lo, hi = co.min(0), co.max(0)
