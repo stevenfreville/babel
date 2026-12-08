@@ -81,7 +81,7 @@ export const FLOOR_LOSS_LEVEL = 3;
 export const START = {
   res: { wood: 50, brick: 20, marble: 0 } as Record<Material, number>,
   base: [
-    // À gauche et devant la tour, vus depuis l'accueil, et toujours hors du ruisseau (test dans rules.test.ts).
+    // À gauche et devant la tour, vus depuis l'accueil, et toujours hors du fleuve (test dans rules.test.ts).
     { type: 'house', i: -3, j: -1 },
     { type: 'house', i: -3, j: 1 },
     { type: 'sawmill', i: -1, j: 3 },

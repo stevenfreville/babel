@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
-  START, cellsNearFirst, creekOf, isCreek, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
+  START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
   buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec,
 } from '../index';
 
@@ -70,13 +70,16 @@ describe('lancer un chantier', () => {
     expect(placeError(k, 'house', -3, 3)).toBe(null);
   });
 
-  it('pas dans le ruisseau', () => {
+  it('pas dans le fleuve', () => {
     const k = rich(newKingdom(T0, 1));
+    k.tier = 3;
     const creek = creekOf(k.seed);
-    const wet = cellsNearFirst(5).find(([i, j]) => isCreek(creek, i, j))!;
+    // Le fleuve passe loin derrière la ville : hors de la zone de l'Empire, seule une zone qui a encore
+    // grandi (bâtiments nombreux) l'atteint.
+    expect(cellsNearFirst(11).some(([i, j]) => isCreek(creek, i, j))).toBe(false);
+    const wet = cellsNearFirst(18).find(([i, j]) => isCreek(creek, i, j))!;
     expect(wet).toBeDefined();
-    expect(placeError(k, 'house', wet[0], wet[1])).toBe('water');
-    expect(startBuild(k, 'house', wet[0], wet[1])).toEqual({ ok: false, error: 'water' });
+    expect(placeError(k, 'house', wet[0], wet[1], { ...placeContext(k), radius: 18 })).toBe('water');
   });
 
   it('le socle de départ est toujours au sec, quelle que soit la graine', () => {

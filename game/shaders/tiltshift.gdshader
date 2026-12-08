@@ -10,12 +10,16 @@ uniform float strength = 1.0;
 uniform float top = 1.0;      // force du flou au-dessus de la bande nette
 uniform float vignette = 0.28;
 uniform float saturation = 1.05;
+// Ligne d'horizon (0 en haut de l'écran, 1 en bas) : au-dessus, le ciel n'est jamais flou, pour garder
+// les étoiles et la lune nettes. -1 : pas de ligne.
+uniform float sky_line = -1.0;
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float d = max(abs(uv.y - focus) - band, 0.0) / max(0.5 - band, 0.01);
 	float amt = clamp(d, 0.0, 1.0);
 	amt = amt * amt * strength * (uv.y < focus ? top : 1.0);
+	amt *= smoothstep(sky_line - 0.03, sky_line + 0.01, uv.y);
 	vec3 col;
 	if (amt < 0.02) {
 		col = textureLod(screen_tex, uv, 0.0).rgb;

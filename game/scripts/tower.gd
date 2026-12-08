@@ -70,6 +70,23 @@ func ramp_point(s: float, lat := 0.5) -> Vector3:
 	return Vector3(cos(a) * r, y, sin(a) * r)
 
 
+## Les flammes de la rampe, la nuit (Glows) : la torche de chaque étage des modèles Blender
+## (tools/blender/models.py, au milieu de l'étage, sur le bord de la rampe), et une bougie au début
+## de chaque étage, sur le parapet, comme sur la maquette de nuit.
+func torch_points() -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var steps := 18   # STEPS de models.py : la torche est posée sur la marche du milieu
+	for i in floors:
+		for t: float in [0.5, 0.02]:
+			var y := (i + t) * H
+			var a := A0 + (i + t) * TURNS_PER_FLOOR * TAU
+			var ro := radius_at(y) + ramp_width(y) - 0.12
+			var tread := (int(t * steps) + 1) / float(steps) * H
+			var fy := i * H + tread + (0.45 if t == 0.5 else 0.38)
+			pts.append(Vector3(cos(a) * ro, fy, sin(a) * ro))
+	return pts
+
+
 ## Toute la tour, chantier du sommet compris (démo).
 func build() -> ArrayMesh:
 	var st := Geo.begin()

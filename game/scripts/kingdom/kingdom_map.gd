@@ -6,7 +6,7 @@ extends RefCounted
 ## Les cases sont centrées sur la tour : la case (i, j) a son centre en (i x CELL, 0, j x CELL).
 
 const CELL := 2.5          ## taille d'une case, en mètres (CELL_M dans app/src/rules/creek.ts)
-const CREEK_HALF := 1.3    ## demi-largeur de l'eau, en mètres
+const CREEK_HALF := 4.5    ## demi-largeur de l'eau, en mètres (CREEK_HALF dans creek.ts)
 
 var seed_value := 0
 var radius := 5            ## rayon de la zone constructible, en cases
@@ -17,6 +17,7 @@ var r_n := Vector2(-0.97, 0.24)
 var r_a := 0.7
 var r_f := 0.14
 var r_ph := 0.0
+var r_b := 0.0      ## courbe : les deux bouts s'éloignent vers l'horizon (b dans creek.ts)
 
 
 func load_from(d: Dictionary) -> void:
@@ -30,6 +31,7 @@ func load_from(d: Dictionary) -> void:
 		r_a = c["a"]
 		r_f = c["f"]
 		r_ph = c["ph"]
+		r_b = float(c.get("b", 0.0))
 
 
 static func cell_center(i: int, j: int) -> Vector3:
@@ -62,16 +64,17 @@ func build_radius() -> float:
 ## Écart entre un point et la ligne médiane, en mètres.
 func river_offset(p: Vector3) -> float:
 	var q := Vector2(p.x, p.z) - r_p0
-	return q.dot(r_n) - r_a * sin(q.dot(r_dir) * r_f + r_ph)
+	var u := q.dot(r_dir)
+	return q.dot(r_n) - r_a * sin(u * r_f + r_ph) + r_b * u * u
 
 
 func river_point(s: float) -> Vector3:
-	var c := r_p0 + r_dir * s + r_n * (r_a * sin(s * r_f + r_ph))
+	var c := r_p0 + r_dir * s + r_n * (r_a * sin(s * r_f + r_ph) - r_b * s * s)
 	return Vector3(c.x, 0, c.y)
 
 
 func river_normal(s: float) -> Vector3:
-	var t := r_dir + r_n * (r_a * r_f * cos(s * r_f + r_ph))
+	var t := r_dir + r_n * (r_a * r_f * cos(s * r_f + r_ph) - 2.0 * r_b * s)
 	var n := Vector2(-t.y, t.x).normalized()
 	return Vector3(n.x, 0, n.y)
 

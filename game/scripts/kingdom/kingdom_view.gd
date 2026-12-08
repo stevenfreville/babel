@@ -9,6 +9,9 @@ signal tower_changed    ## la tour a changé de hauteur
 signal island_changed   ## l'île a grandi
 
 const CELL := KingdomMap.CELL
+## Le désert de la maquette (Desert) ; false : l'île flottante dans les nuages (Island).
+const DESERT := true
+const HOME_YAW := 0.62   ## angle de la vue d'accueil (HOME_YAW dans app/src/rules/creek.ts)
 ## Un chantier passe par trois étapes à égalité de focus : fondations, murs, toit.
 const SITE_STAGES := 3
 ## À l'étape des murs, le modèle est coupé à cette part de sa hauteur : le toit n'est pas encore là.
@@ -18,12 +21,13 @@ var map := KingdomMap.new()
 var mat: ShaderMaterial
 var water_mat: ShaderMaterial
 var meshes := {}
-var island: Island
+var island   ## Desert, ou Island si DESERT est faux
 var tower := Tower.new(1)
 var floor_site := -1.0          ## avancée de l'étage en chantier, -1 s'il n'y en a pas
 var kilns: Array[Vector3] = []
 var bank_points := PackedVector3Array()
 var centers := {}               ## id du bâtiment -> centre, pour la poussière des calamités
+var built_r := 0.0              ## distance de la tour au bord du bâtiment le plus loin, en mètres (cadrage)
 var tops := {}                  ## id du bâtiment -> hauteur de son toit, pour les flèches d'amélioration
 var placing_size := 0           ## côté du bâtiment en cours de pose, 0 hors pose
 
@@ -37,6 +41,8 @@ var _site_wall: MeshInstance3D
 var _scaffold: MeshInstance3D
 var _groups: Array[Node] = []
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
+var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les bâtiments changent
+var _cages: Array[Transform3D] = []  ## les échafaudages Meshy des chantiers, dessinés en un MultiMesh
 var _ruins: MeshInstance3D
 var _ruin_models: MultiMeshInstance3D
 var _shadows: Node3D
@@ -48,6 +54,9 @@ var _cursor_frame: MeshInstance3D   ## filet doré autour de la case choisie
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
 var _ghost_mat: StandardMaterial3D
 var _marks: Array[Dictionary] = []  ## flèches d'amélioration : sprite, case d'origine, position de repos
+var _tags: Array[Node] = []         ## « 30 min sur 1 h » au-dessus des chantiers
+var _tag_font: Font
+var _shown_tags := ""
 var _mark_tex: Texture2D
 var _cols := {}
 
@@ -71,12 +80,15 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 			if m:
 				meshes[key] = m
 				break
-	island = Island.new(map)
-	# Une place ronde en terre battue claire autour de la tour.
-	var st := Geo.begin()
-	var half := (2 + 0.5) * CELL - 0.1
-	Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#e6d8bd"), true)
-	_add(st.commit(), false)
+	island = Desert.new(map) if DESERT else Island.new(map)
+	# Une place ronde autour de la tour : pavée au désert, en terre battue claire sur l'île.
+	if DESERT:
+		_plaza = _add(_paved_square([]), false)
+	else:
+		var st := Geo.begin()
+		var half := (2 + 0.5) * CELL - 0.1
+		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#e6d8bd"), true)
+		_add(st.commit(), false)
 	_tower_body = _add(null, true)
 	_site_wall = _add(null, false)
 	_scaffold = _add(null, false)
@@ -86,6 +98,72 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 	add_child(_shadows)
 	_make_overlay()
 	_make_cursor()
+
+
+## Désert : la place pavée de la maquette, du pied du socle (rayon 6 m dans models.py) jusqu'au rebord.
+## Les dalles sont posées en rangs concentriques, chacune dans sa part d'anneau, avec un joint régulier :
+## elles ne se touchent jamais. Aucune dalle sous un bâtiment, un chantier ou une ruine.
+const PLAZA_IN := Tower.R0 + 1.05
+const PLAZA_R := 9.0
+
+func _paved_square(list: Array) -> ArrayMesh:
+	var rects: Array[Rect2] = []
+	for b: Dictionary in list:
+		var size := int(b["size"])
+		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), size)
+		var h := size * CELL * 0.5 + 0.08
+		rects.append(Rect2(c.x - h, c.z - h, h * 2.0, h * 2.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var st := Geo.begin()
+	# La terre battue des joints.
+	Geo.cylinder(st, Vector3(0, -0.06, 0), PLAZA_R + 0.1, PLAZA_R + 0.1, 0.08, 96, Geo.col("#d8bd98"), true)
+	var joint := 0.07
+	var rim_w := 0.42
+	var r_rim := PLAZA_R - rim_w * 0.5
+	var span := r_rim - rim_w * 0.5 - joint - PLAZA_IN
+	var courses := maxi(int(span / 0.62), 1)
+	var step := span / courses
+	for k in courses:
+		var r0 := PLAZA_IN + step * k
+		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#f3ece1"), rects, rng)
+	# Le rebord : de longues pierres un peu plus hautes.
+	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e9dfcd"), rects, rng)
+	return st.commit()
+
+
+## Un rang de dalles entre les rayons r0 et r1 : des parts d'anneau égales, d'environ `length` de long.
+func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: float, thick: float,
+		shift: float, color: Color, rects: Array[Rect2], rng: RandomNumberGenerator) -> void:
+	var n := maxi(int(TAU * (r0 + r1) * 0.5 / length), 8)
+	var da := TAU / n
+	for k in n:
+		var a0 := shift + k * da
+		var a1 := a0 + da
+		# Le joint garde la même largeur au bord intérieur et au bord extérieur.
+		var c := [
+			_polar(r0, a0 + joint * 0.5 / r0), _polar(r0, a1 - joint * 0.5 / r0),
+			_polar(r1, a1 - joint * 0.5 / r1), _polar(r1, a0 + joint * 0.5 / r1),
+		]
+		var tone := color.darkened(rng.randf_range(0.0, 0.09))
+		var free := true
+		for q: Vector3 in c + [_polar((r0 + r1) * 0.5, (a0 + a1) * 0.5)]:
+			for rect in rects:
+				if rect.has_point(Vector2(q.x, q.z)):
+					free = false
+		if not free:
+			continue
+		var up := Vector3(0, thick, 0)
+		var mid := _polar(1.0, (a0 + a1) * 0.5)
+		Geo.quad(st, c[0] + up, c[1] + up, c[2] + up, c[3] + up, tone, Vector3.UP)
+		Geo.quad(st, c[3], c[2], c[2] + up, c[3] + up, tone.darkened(0.12), mid)
+		Geo.quad(st, c[1], c[0], c[0] + up, c[1] + up, tone.darkened(0.12), -mid)
+		Geo.quad(st, c[0], c[3], c[3] + up, c[0] + up, tone.darkened(0.12), _polar(1.0, a0 - PI * 0.5))
+		Geo.quad(st, c[2], c[1], c[1] + up, c[2] + up, tone.darkened(0.12), _polar(1.0, a1 + PI * 0.5))
+
+
+static func _polar(r: float, a: float) -> Vector3:
+	return Vector3(cos(a) * r, 0.0, sin(a) * r)
 
 
 func _add(mesh: Mesh, shadows: bool) -> MeshInstance3D:
@@ -124,6 +202,11 @@ func draw_state(d: Dictionary) -> void:
 	_site_wall.visible = floor_site >= 0.0
 	_scaffold.visible = floor_site >= 0.0
 	_site_wall.scale = Vector3(1, maxf(floor_site, 0.03), 1)
+	var floor_tag = d.get("floorTag", null)
+	var tags_key := "%s|%s|%d" % [key, floor_tag, floors]
+	if tags_key != _shown_tags:
+		_shown_tags = tags_key
+		_show_tags(list, floor_tag if floor_tag is String else "")
 
 
 # --- L'île ---------------------------------------------------------------------------------
@@ -134,8 +217,21 @@ func _island() -> void:
 	for mi in [_ground, _skirt, _falls, _water]:
 		if mi:
 			mi.queue_free()
+	_skirt = null
+	_falls = null
 	if _deco:
 		_deco.queue_free()
+	if DESERT:
+		_ground = _add(island.top_mesh(), false)
+		var sand: ShaderMaterial = mat.duplicate()
+		sand.set_shader_parameter("light_gain", Desert.GAIN)
+		_ground.material_override = sand
+		_water = _add(island.water_mesh(bank_points), false)
+		_water.material_override = water_mat
+		_deco = Node3D.new()
+		add_child(_deco)
+		_palms()
+		return
 	_ground = _add(island.top_mesh(_color_at), false)
 	_skirt = _add(island.skirt_mesh(), false)
 	_falls = _add(island.fall_mesh(), false)
@@ -185,7 +281,7 @@ func _make_water() -> MeshInstance3D:
 	var st := Geo.begin()
 	var w := KingdomMap.CREEK_HALF
 	var down := Vector3(0, -0.12, 0)
-	var reach := island.radius + 8.0
+	var reach: float = island.radius + 8.0
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
 	var s := -reach
@@ -211,7 +307,7 @@ func _make_water() -> MeshInstance3D:
 	return mi
 
 
-## Ligne du ruisseau sur l'île, pour les lanternes.
+## Ligne du ruisseau sur l'île, pour les lanternes (au désert : le fleuve près de la ville).
 func river_points() -> PackedVector3Array:
 	var kept := PackedVector3Array()
 	for p in map.river_line(island.radius + 8.0):
@@ -220,26 +316,70 @@ func river_points() -> PackedVector3Array:
 	return kept
 
 
+## Désert : des bouquets de palmiers sur les berges du fleuve, et quelques-uns au bord de la ville,
+## comme sur la maquette. Jamais dans la zone constructible ni dans l'eau.
+func _desert_palm_spots(rng: RandomNumberGenerator) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	var groups: Array[Vector3] = []
+	# Sur les berges, près de la ville d'abord, puis le long du fleuve.
+	for k in 14:
+		var s := rng.randf_range(-45.0, 45.0) if k < 10 else rng.randf_range(-120.0, 120.0)
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var c: Vector3 = map.river_point(s)
+		var g: Vector3 = c + map.river_normal(s) * side * (island.river_half(c) + rng.randf_range(2.0, 5.0))
+		groups.append(g)
+	# Au bord de la ville, sur les côtés : pas droit devant la vue d'accueil (ils cacheraient la ville),
+	# et derrière, les berges suffisent.
+	var edge_groups: int = 3 + int(island.radius / 10.0)
+	var front := Vector3(sin(HOME_YAW), 0, cos(HOME_YAW))
+	var placed := 0
+	for k in 40:
+		if placed >= edge_groups:
+			break
+		var a := rng.randf() * TAU
+		var dir := Vector3(cos(a), 0, sin(a))
+		if absf(dir.dot(front)) > 0.6:
+			continue
+		groups.append(dir * (island.radius + rng.randf_range(0.5, 3.5)))
+		placed += 1
+	for g in groups:
+		var n := rng.randi_range(2, 3)
+		for m in n:
+			var p := g + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))
+			spots.append(p)
+	return spots
+
+
 ## Des palmiers au bord de l'île, hors de la zone constructible et loin de l'eau.
 func _palms() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed_value + 7
 	var xf: Array[Transform3D] = []
-	var wanted := 9 + int(island.radius / 6.0)
-	for k in 120:
-		var a := rng.randf() * TAU
-		var p := island.center + Vector3(cos(a), 0, sin(a)) * (island.edge(a) - rng.randf_range(0.9, 1.7))
+	var wanted: int = 9 + int(island.radius / 6.0)
+	var desert_spots: Array[Vector3] = _desert_palm_spots(rng) if DESERT else []
+	if DESERT:
+		wanted = desert_spots.size()
+	for k in (desert_spots.size() if DESERT else 120):
+		var p: Vector3
+		if DESERT:
+			p = desert_spots[k]
+		else:
+			var a := rng.randf() * TAU
+			p = island.center + Vector3(cos(a), 0, sin(a)) * (island.edge(a) - rng.randf_range(0.9, 1.7))
 		var c := KingdomMap.origin_for(p, 1)
 		if map.in_zone(c.x, c.y):
 			continue
-		if absf(map.river_offset(p)) < KingdomMap.CREEK_HALF + 1.2:
+		var water: float = island.river_half(p) + 1.0 if DESERT else KingdomMap.CREEK_HALF + 1.2
+		if absf(map.river_offset(p)) < water:
 			continue
 		var crowded := false
 		for o: Transform3D in xf:
-			crowded = crowded or o.origin.distance_to(p) < 4.5
+			crowded = crowded or o.origin.distance_to(p) < (1.3 if DESERT else 4.5)
 		if crowded:
 			continue
-		var s := rng.randf_range(0.65, 0.9)
+		if DESERT:
+			p.y = island.height(p)
+		var s := rng.randf_range(1.0, 1.35) if DESERT else rng.randf_range(0.65, 0.9)
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
 		if xf.size() >= wanted:
 			break
@@ -285,15 +425,20 @@ func _xform(b: Dictionary) -> Transform3D:
 	var key := mesh_key(b["type"], id)
 	var rot := 0.0
 	var s := 1.0
+	var tall := 1.0
 	match key:
 		"house", "house_white", "house_tall":
 			rot = (id % 4) * PI * 0.5
 			s = 0.94 + ((id * 31) % 10) * 0.012
+			# La maison du désert de Meshy est trapue (1 m de haut pour 2,2 m de long, cour comprise) :
+			# rehaussée, elle a le volume des maisons de la maquette à côté de la tour.
+			if key != "house_tall" and meshes[key].has_meta("model"):
+				tall = 1.45
 		"kiln", "farm":
 			rot = ((id * 3) % 4) * PI * 0.5
 		"mine":
 			s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
-	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s, s)), pos)
+	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
 
 
 func _multi(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance3D:
@@ -318,9 +463,11 @@ func _buildings(list: Array) -> void:
 	for g in _groups:
 		g.queue_free()
 	_groups.clear()
+	_cages.clear()
 	kilns.clear()
 	centers.clear()
 	tops.clear()
+	built_r = 0.0
 	var lists := {}
 	var pads := Geo.begin()
 	var any_pad := false
@@ -328,6 +475,7 @@ func _buildings(list: Array) -> void:
 	for b: Dictionary in list:
 		var xf := _xform(b)
 		centers[int(b["id"])] = xf.origin
+		built_r = maxf(built_r, Vector2(xf.origin.x, xf.origin.z).length() + int(b["size"]) * CELL * 0.5)
 		var model: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 		match b["state"]:
@@ -344,8 +492,10 @@ func _buildings(list: Array) -> void:
 				any_pad = true
 				if stage == 0:
 					_footing_at(pads, xf.origin, w, int(b["id"]))
-					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 0.5, 1.0))
-					tops[int(b["id"])] = maxf(full_h * 0.5, 1.0)
+					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
+					var low := maxf(full_h * 0.8, 1.6)
+					_scaffold_at(pads, xf.origin, w * 0.84, low)
+					tops[int(b["id"])] = low
 					continue
 				_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
 				if stage == 1:
@@ -365,8 +515,13 @@ func _buildings(list: Array) -> void:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[key]["xf"])
 		_groups.append(_multi(lists[key]["mesh"], xf))
+	var cage := Models.mesh("chantier", "chantier")
+	if cage and not _cages.is_empty():
+		_groups.append(_multi(cage, _cages))
 	_pads.mesh = pads.commit() if any_pad else null
 	_draw_ruins(ruins)
+	if _plaza:
+		_plaza.mesh = _paved_square(list)
 
 
 ## L'étape d'un chantier selon son avancée : 0 les fondations, 1 les murs, 2 le toit.
@@ -392,9 +547,16 @@ func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int) -> void:
 		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#c47a52"), 0.03)
 
 
-## Un échafaudage de bois autour d'un chantier : quatre poteaux, deux rangs de traverses, un plancher
+## Un échafaudage de bois autour d'un chantier, de côté `w` et de hauteur `h`. Le modèle Meshy
+## (models/chantier.glb, une cage de 2,1 m, l'échelle vers +z) quand il existe : rangé dans _cages et
+## dessiné avec les bâtiments. Sinon, fait en code : quatre poteaux, deux rangs de traverses, un plancher
 ## à mi-hauteur et une échelle, comme l'icône du chantier (art/ui/planches/planche-v1.jpg).
 func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
+	var cage := Models.mesh("chantier", "chantier")
+	if cage:
+		var a := cage.get_aabb()
+		_cages.append(Transform3D(Basis.from_scale(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
+		return
 	var wood := Geo.col("#a8763f")
 	var dark := Geo.col("#7d5430")
 	var o := w * 0.5
@@ -479,7 +641,7 @@ func _shadows_all(list: Array) -> void:
 		var xf := _xform(b)
 		var p := xf.origin
 		var rot := xf.basis.get_euler().y
-		var h := 1.0 if b["state"] == "built" else [0.2, WALLS_CUT, 1.0][site_stage(float(b.get("progress", 0.0)))]
+		var h: float = 1.0 if b["state"] == "built" else [0.2, WALLS_CUT, 1.0][site_stage(float(b.get("progress", 0.0)))]
 		match mesh_key(b["type"], int(b["id"])):
 			"house", "house_white":
 				squares.append(Shadows.entry(p, Vector2(1.95, 1.75), rot, 1.35 * h, 0.9, 0.8))
@@ -593,6 +755,151 @@ func show_cursor(i: int, j: int, size: int, ok: bool, type := "") -> void:
 	if _ghost.visible:
 		_ghost.mesh = meshes[mesh_key(type, 0)]
 		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "size": size})
+
+
+# --- Étiquette du chantier en cours --------------------------------------------------------
+
+## Le temps qui reste sur le chantier en tête de file (bâtiment ou étage), avec le sablier : la même
+## pastille que les badges de l'appli (app/src/ui/kit/Badge.tsx), de jour comme de nuit. On voit d'un coup
+## d'œil ce qu'il reste, même en pause. Le texte vient de l'appli (CitySnapshot.tag, « 19 min »).
+
+## Taille à l'écran (fixed_size, comme les flèches) : le texte fait environ 2 % de la hauteur.
+const TAG_PIXEL := 0.0004
+const TAG_FONT_SIZE := 52
+## Les mesures du badge de l'appli, en points pour un texte de 16 : agrandies d'autant que TAG_FONT_SIZE.
+const TAG_H := 32.0
+const TAG_ICON := 18.0
+const TAG_PAD_L := 9.0
+const TAG_GAP := 5.0
+const TAG_PAD_R := 12.0
+const TAG_BORDER := 1.0
+## Les couleurs du verre de l'appli (app/src/ui/theme.ts : glass, glassBorder, icon, iconGlow, text).
+const TAG_NIGHT := {
+	"glass": Color(0.078, 0.094, 0.188, 0.86), "border": Color(0.91, 0.745, 0.51, 0.45),
+	"icon": Color("#eab97a"), "glow": Color("#f2be6e"), "glow_a": Vector2(0.14, 0.26), "text": Color("#f3ebdd"),
+}
+const TAG_DAY := {
+	"glass": Color(1.0, 0.98, 0.949, 0.92), "border": Color(0.808, 0.588, 0.275, 0.55),
+	"icon": Color("#c98424"), "glow": Color("#ffbe5a"), "glow_a": Vector2(0.2, 0.3), "text": Color("#3b2a1b"),
+}
+## Le sablier de l'appli (ICON_PATHS.temps dans app/src/ui/kit/Icon.tsx), sur sa grille de 24.
+const TAG_HOURGLASS := "M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5"
+
+var _tag_list: Array = []
+var _tag_floor := ""
+var _tag_night := false
+var _tag_clock: Timer   ## revoit le thème toutes les 5 s : la pastille change avec le ciel, comme l'appli
+
+## `at` : le haut du chantier ; la pastille se pose juste au-dessus, à l'écran, quel que soit le zoom.
+func _show_tags(list: Array, floor_tag: String) -> void:
+	_tag_list = list
+	_tag_floor = floor_tag
+	_tag_night = _city_night()
+	if _tag_clock == null:
+		_tag_clock = Timer.new()
+		_tag_clock.wait_time = 5.0
+		_tag_clock.timeout.connect(_check_tag_theme)
+		add_child(_tag_clock)
+		_tag_clock.start()
+	for t in _tags:
+		t.queue_free()
+	_tags.clear()
+	for b: Dictionary in list:
+		if b["state"] == "site" and b.has("tag"):
+			var id := int(b["id"])
+			var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), int(b["size"])))
+			_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
+	if floor_tag != "":
+		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
+
+
+func _check_tag_theme() -> void:
+	if not _tags.is_empty() and _city_night() != _tag_night:
+		_show_tags(_tag_list, _tag_floor)
+
+
+## Nuit dans la cité, comme l'appli qui suit la même courbe (isNight dans app/src/ui/theme.ts).
+func _city_night() -> bool:
+	var city := get_parent()
+	var cyc: Variant = city.get("cycle") if city != null else null
+	return cyc != null and float(cyc.night) > 0.5
+
+
+func _add_tag(text: String, at: Vector3) -> void:
+	if _tag_font == null:
+		_tag_font = load("res://ui/fonts/Quicksand_600SemiBold.ttf")
+	var k := TAG_FONT_SIZE / 16.0   # pixels de texture par point de l'appli
+	var text_w := _tag_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_FONT_SIZE).x
+	var w := ceilf((TAG_PAD_L + TAG_ICON + TAG_GAP + TAG_PAD_R) * k + text_w)
+	var h := ceilf(TAG_H * k)
+	var pal: Dictionary = TAG_NIGHT if _tag_night else TAG_DAY
+	var lift := h * 0.5 + 30.0   # en pixels du texte : le bas de la pastille un peu au-dessus de `at`
+	var bg := Sprite3D.new()
+	bg.texture = _tag_texture(int(w), int(h), k, pal)
+	_tag_setup(bg, TAG_PIXEL, 8)
+	bg.offset = Vector2(0, lift)
+	bg.position = at
+	add_child(bg)
+	_tags.append(bg)
+	var l := Label3D.new()
+	l.text = text
+	l.font = _tag_font
+	l.font_size = TAG_FONT_SIZE
+	l.outline_size = 0
+	l.modulate = pal["text"]
+	_tag_setup(l, TAG_PIXEL, 9)
+	# Le texte après le sablier : son centre, compté depuis le centre de la pastille.
+	l.offset = Vector2(-w * 0.5 + (TAG_PAD_L + TAG_ICON + TAG_GAP) * k + text_w * 0.5, lift)
+	l.position = at
+	add_child(l)
+	_tags.append(l)
+
+
+## Sprite3D ou Label3D : même réglage, toujours face à la caméra, par-dessus tout, taille fixe à l'écran.
+func _tag_setup(n: GeometryInstance3D, pixel: float, priority: int) -> void:
+	n.set("billboard", BaseMaterial3D.BILLBOARD_ENABLED)
+	n.set("no_depth_test", true)
+	n.set("fixed_size", true)
+	n.set("shaded", false)
+	n.set("pixel_size", pixel)
+	n.set("render_priority", priority)
+	n.set("texture_filter", BaseMaterial3D.TEXTURE_FILTER_LINEAR)
+
+
+## La pastille de verre et son filet, avec le sablier et sa lueur, dessinés comme dans l'appli
+## (mêmes traits que Icon.tsx pour une icône de 18). En SVG : net à toutes les tailles.
+func _tag_texture(w: int, h: int, k: float, pal: Dictionary) -> ImageTexture:
+	var b := TAG_BORDER * k
+	var unit := 26.0 / TAG_ICON   # unités de la grille par point, comme dans Icon.tsx
+	var stroke := 1.5
+	var glow_a: Vector2 = pal["glow_a"]
+	var svg := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\">" % [w, h]
+	svg += "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" rx=\"%.2f\" fill=\"#%s\" fill-opacity=\"%.3f\" stroke=\"#%s\" stroke-opacity=\"%.3f\" stroke-width=\"%.2f\"/>" % [
+		b * 0.5, b * 0.5, w - b, h - b, (h - b) * 0.5,
+		(pal["glass"] as Color).to_html(false), (pal["glass"] as Color).a,
+		(pal["border"] as Color).to_html(false), (pal["border"] as Color).a, b]
+	svg += "<g transform=\"translate(%.2f %.2f) scale(%.4f) translate(1 1)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" % [
+		TAG_PAD_L * k, (h - TAG_ICON * k) * 0.5, TAG_ICON * k / 26.0]
+	var glow := (pal["glow"] as Color).to_html(false)
+	svg += "<path d=\"%s\" stroke=\"#%s\" stroke-opacity=\"%.3f\" stroke-width=\"%.3f\"/>" % [TAG_HOURGLASS, glow, glow_a.x, stroke + 2.2 * unit]
+	svg += "<path d=\"%s\" stroke=\"#%s\" stroke-opacity=\"%.3f\" stroke-width=\"%.3f\"/>" % [TAG_HOURGLASS, glow, glow_a.y, stroke + 1.1 * unit]
+	svg += "<path d=\"%s\" stroke=\"#%s\" stroke-width=\"%.3f\"/>" % [TAG_HOURGLASS, (pal["icon"] as Color).to_html(false), stroke]
+	svg += "</g></svg>"
+	var img := Image.new()
+	if img.load_svg_from_string(svg) != OK:
+		push_warning("Étiquette du chantier : SVG illisible, pastille sans sablier")
+		img = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var r := h * 0.5
+		for y in h:
+			for x in w:
+				var p := Vector2(x + 0.5, y + 0.5)
+				var d := p.distance_to(Vector2(clampf(p.x, r, w - r), r)) - r
+				var a := clampf(0.5 - d, 0.0, 1.0)
+				if a > 0.0:
+					var c: Color = (pal["glass"] as Color).lerp(pal["border"], clampf(1.0 - absf(d + b * 0.5) / b, 0.0, 1.0))
+					c.a *= a
+					img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 
 # --- Flèches d'amélioration ----------------------------------------------------------------

@@ -11,11 +11,18 @@ var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ShaderMaterial   ## ciel en dégradé (île dans les nuages), sinon null
 var sea: CloudSea
+## Désert de l'appli (maquette art/ui/ui-jour-nuit/fonds) : ciel bleu pâle et crème, soleil venu de la
+## gauche de la vue d'accueil (`home_yaw`), ombres plus légères, nuit bleu profond éclairée par la lune.
+var desert := false
+var home_yaw := 0.0
 
 var _sky := Gradient.new()
 var _light := Gradient.new()
 var _amb := Gradient.new()
 var _pastel := Gradient.new()   ## horizon du ciel de l'île : pêche à l'aube, crème le jour, rose le soir
+var _sand := Gradient.new()     ## horizon du désert : crème le jour, orangé aux deux bouts, bleu la nuit
+var _sand_amb := Gradient.new()
+var _sand_light := Gradient.new()   ## soleil du désert : presque blanc le jour, la chaleur vient du sable
 
 
 func _init() -> void:
@@ -31,6 +38,18 @@ func _init() -> void:
 	_pastel.colors = PackedColorArray([
 		Color("#33427a"), Color("#4a4a82"), Color("#f2b8a2"), Color("#f8d3bf"), Color("#f5e2d2"),
 		Color("#f8d0b4"), Color("#efa08c"), Color("#5d5288"), Color("#33427a")])
+	_sand.offsets = PackedFloat32Array([0.0, 0.2, 0.26, 0.33, 0.5, 0.67, 0.74, 0.8, 1.0])
+	_sand.colors = PackedColorArray([
+		Color("#22305a"), Color("#33406e"), Color("#ecb896"), Color("#ece0cf"), Color("#e9dfd0"),
+		Color("#eedac4"), Color("#e8a582"), Color("#4b4a7c"), Color("#22305a")])
+	_sand_light.offsets = PackedFloat32Array([0.0, 0.22, 0.26, 0.32, 0.4, 0.6, 0.68, 0.74, 0.78, 1.0])
+	_sand_light.colors = PackedColorArray([
+		Color("#a8b8ff"), Color("#a8b8ff"), Color("#ffb889"), Color("#ffe8cc"), Color("#fff7ee"),
+		Color("#fff7ee"), Color("#ffe4c4"), Color("#ff9f6a"), Color("#a8b8ff"), Color("#a8b8ff")])
+	_sand_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
+	_sand_amb.colors = PackedColorArray([
+		Color("#454c68"), Color("#4d5370"), Color("#c0aeb4"), Color("#e4e2dc"), Color("#e4e2dc"),
+		Color("#b8a0aa"), Color("#535978"), Color("#454c68")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
 		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#d8d2d6"), Color("#d8d2d6"),
@@ -57,31 +76,39 @@ func apply() -> void:
 	if h < 0.0:
 		az += PI
 		el = asin(clampf(-h, -1.0, 1.0)) * 0.55 + 0.2
+	if desert:
+		# Le jour, de la gauche et un peu de derrière, comme la maquette ; il tourne un peu dans la journée.
+		# La nuit, la lune en face de la vue, sur la gauche.
+		az = home_yaw - 1.75 + (t - 0.5) * 0.8 if h >= 0.0 else home_yaw + PI + 0.6
 	sun.rotation = Vector3(-el, az, 0.0)
 	# Ombres douces : direction au sol, longueur par mètre de hauteur, opacité.
 	var ld := Basis.from_euler(sun.rotation) * Vector3.FORWARD
 	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
-	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * 0.9 + moon_e * 0.35)
+	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * (0.5 if desert else 0.9) + moon_e * (0.25 if desert else 0.35))
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
-	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * 0.35
-	sun.light_color = _light.sample(t)
+	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.25 if desert else 0.35)
+	sun.light_color = _sand_light.sample(t) if desert else _light.sample(t)
 	var sky := _sky.sample(t)
 	if sky_mat:
 		# Ciel pastel de l'île : la brume et le lointain de la mer de nuages prennent la couleur de l'horizon.
-		sky = _pastel.sample(t)
+		# Au désert, la brume fond les dunes lointaines dans l'horizon.
+		sky = _sand.sample(t) if desert else _pastel.sample(t)
 		sky_mat.set_shader_parameter("horizon", sky)
 		sky_mat.set_shader_parameter("below", sky)
 	if sea:
 		sea.set_far_color(sky)
 	env.background_color = sky
 	env.fog_light_color = sky
-	env.ambient_light_color = _amb.sample(t)
+	env.ambient_light_color = _sand_amb.sample(t) if desert else _amb.sample(t)
 	# Ombres claires le jour : l'ambiance porte une bonne part de la lumière.
 	# Île : rendu sans courbe de tons, une ambiance plus faible le jour pour ne pas brûler l'argile claire.
 	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
+	if desert:
+		env.ambient_light_energy = lerpf(0.55, 0.74, day)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
+	RenderingServer.global_shader_parameter_set("night_blue", 1.0 if desert else 0.0)
 
 
 func clock() -> String:

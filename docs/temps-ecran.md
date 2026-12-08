@@ -127,6 +127,7 @@ Hypothèse : un utilisateur type fait 1 h 30 de focus par jour (deux sessions) e
 **Le focus**
 - Sessions de 25 min, 1 h ou 2 h. Les minutes font avancer la file de chantiers (3 au plus), et la progression se garde d'une session à l'autre.
 - Si on ouvre une appli bloquée, la session s'arrête, mais rien n'est perdu.
+- **Un chantier se fait en plusieurs fois** (choix de Steven, 8 décembre). Arrêter le focus met le chantier en pause, sans rien perdre, et ça se voit : une étiquette avec un sablier et le temps qui reste (« 13 min ») flotte au-dessus du chantier en cours (Steven, 8 décembre : le temps restant seulement, plus de « 12 min sur 25 min »), et l'accueil propose « Reprendre ta maison · encore 13 min », qui ouvre le choix de la durée. Une maison d'1 h se fait donc en deux focus de 30 min. Le chantier passe par trois étapes visibles, à parts égales de son focus : les fondations (muret, planches et briques), les murs (le bâtiment sans son toit), puis le toit. C'est seulement visuel, aucune règle en plus. Écarté : un chantier qui avance seul, plus lentement, sans focus.
 
 **Les ressources (revenu passif)**
 - Au départ : 1 scierie, 1 briqueterie, 2 maisons (10 habitants), 50 bois, 20 briques.
@@ -235,6 +236,7 @@ Résultats sur le Pixel :
 À savoir :
 - **Le fork n'a qu'un seul mainteneur.** La lib officielle de Born est restée sur Godot 4.5 depuis un an, alors que son équipe annonce la 4.7 et pousse LibGodot dans Godot 4.8. On peut repasser sur l'officielle quand elle aura rattrapé son retard.
 - **Les chemins trop longs de Windows cassent la compilation Android** (limite de 260 caractères). C'est pour ça que l'appli de test est dans `C:\dev\sk-spike`. La vraie solution : activer les chemins longs de Windows (droits administrateur) et passer à une version récente de CMake.
+- **Pas d'anticrénelage MSAA sur téléphone** (`msaa_3d.mobile=0` dans `project.godot`). Sur le Pixel, le MSAA fait fuir la mémoire d'environ 100 Mo par minute : au bout de quelques heures, la cité tombe à 7 images par seconde et de grands triangles bleus apparaissent. Sans lui, la mémoire reste stable et on garde 60 images par seconde.
 - **Le jeu tourne à pleine vitesse (un cœur à 100 %).** Pour une appli de temps d'écran, la cité pourra se limiter à 30 images par seconde.
 - **Pas encore testé :** un téléphone plus faible, et l'iPhone (il faut le Mac).
 

@@ -18,6 +18,9 @@ var tilt: ColorRect
 var sea: CloudSea
 var life: Life
 var fx: Fx
+var glows: Glows   ## désert : halos des torches et des fours la nuit
+var mist: Mist     ## désert : brume sur le fleuve et au loin
+var water_mat: ShaderMaterial
 var city_mat: ShaderMaterial
 var _tap_cb := Callable()
 var _got_state := false
@@ -35,14 +38,24 @@ func _ready() -> void:
 			shots_dir = arg.trim_prefix("--kshots=")
 		if arg.begins_with("--sample="):
 			sample = arg.trim_prefix("--sample=")
-	var parts := Look.environment(self)
+	var parts := Look.environment(self, true)
 	env = parts[0]
 	sun = parts[1]
+	if KingdomView.DESERT:
+		_desert_look(parts[2])
 
 	city_mat = ShaderMaterial.new()
 	city_mat.shader = load("res://shaders/city.gdshader")
-	var water_mat := ShaderMaterial.new()
+	water_mat = ShaderMaterial.new()
 	water_mat.shader = load("res://shaders/water.gdshader")
+	if KingdomView.DESERT:
+		# Un fleuve pâle, gris-bleu, comme sur la maquette ; la nuit, il garde le reflet de la lune.
+		water_mat.set_shader_parameter("deep", Color("#86a9b8"))
+		water_mat.set_shader_parameter("light", Color("#b9d0d6"))
+		water_mat.set_shader_parameter("deep_night", Color("#26365e"))
+		water_mat.set_shader_parameter("night_sheen", Color("#34507e"))
+		water_mat.set_shader_parameter("moon_dir", _moon_dir())
+		water_mat.set_shader_parameter("moon_glint", 1.0)
 
 	view = KingdomView.new()
 	add_child(view)
@@ -58,13 +71,20 @@ func _ready() -> void:
 
 	fx = Fx.new()
 	add_child(fx)
+	if KingdomView.DESERT:
+		glows = Glows.new()
+		add_child(glows)
+		mist = Mist.new()
+		add_child(mist)
+		_build_sea()
 	fx.init_materials()
 	fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
 	fx.add_fireflies(view.bank_points)
 
 	life = Life.new()
 	add_child(life)
-	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 45.0, view.tower, Vector3.ZERO, city_mat, 0)
+	# Au désert, pas de lanternes sur les berges (portée 0) : les lucioles suffisent, comme sur la maquette.
+	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 0.0 if KingdomView.DESERT else 45.0, view.tower, Vector3.ZERO, city_mat, 0)
 
 	cam = GameCamera.new()
 	add_child(cam)
@@ -78,6 +98,8 @@ func _ready() -> void:
 	cycle.env = env
 	cycle.sky_mat = parts[2]
 	cycle.sea = sea
+	cycle.desert = KingdomView.DESERT
+	cycle.home_yaw = HOME_YAW
 	cycle.speed = 0.0
 	add_child(cycle)
 	_sync_clock()
@@ -88,7 +110,7 @@ func _ready() -> void:
 	(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
 	(tilt.material as ShaderMaterial).set_shader_parameter("top", 0.3)
 
-	view.rebuilt.connect(func() -> void: fx.set_kilns(view.kilns))
+	view.rebuilt.connect(_on_rebuilt)
 	view.tower_changed.connect(_on_tower_changed)
 	view.island_changed.connect(_on_island_changed)
 	_on_tower_changed()
@@ -104,6 +126,7 @@ func _process(_delta: float) -> void:
 	life.update_day(cycle.night, sun.light_color)
 	Look.tilt_for_distance(tilt, cam.dist)
 	tilt.visible = view.placing_size == 0 and not _debug.has("no_tilt")   # pas de flou sur la grille de pose
+	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
 	if OS.get_name() == "Android":
 		_debug_t += _delta
 		if _debug_t > 2.0:
@@ -129,7 +152,8 @@ func _poll_debug() -> void:
 	if f == _debug:
 		return
 	_debug = f
-	sea.visible = not f.has("no_sea")
+	if sea:
+		sea.visible = not f.has("no_sea")
 	fx.visible = not f.has("no_fx")
 	life.visible = not f.has("no_life")
 	view.visible = not f.has("no_view")
@@ -151,10 +175,30 @@ func _sync_clock() -> void:
 const HOME_PITCH := 46.0
 const HOME_FOV := 46.0
 const HOME_CROP := 0.55   ## part de la largeur de la zone (plus une case de marge) qu'on garde à l'écran
+const HOME_YAW := KingdomView.HOME_YAW
 var _home_band := Vector2(0.19, 0.12)   ## haut, bas : la part d'écran couverte par l'interface
+var _at_home := true                    ## la vue d'accueil est à l'écran (ni pose, ni fiche)
+var _home_built := -1.0                 ## l'étendue bâtie pour laquelle la vue d'accueil a été cadrée
+
+## Désert, comme la maquette (art/ui/ui-jour-nuit/fonds) : l'horizon vers le tiers du haut, du ciel
+## au-dessus, la tour vue d'assez bas pour qu'on la voie monter. On cadre ce qui est bâti (pas toute
+## la zone constructible) : un village de départ remplit la largeur, une grande ville se recule.
+## Avec une feuille ouverte en bas (Bâtir, Reprendre), la bande visible rétrécit : la caméra plonge un
+## peu plus pour poser la ville dedans, et le ciel sort par le haut.
+const DESERT_FOV := 62.0
+const DESERT_BASE := 0.67      ## le pied de la tour, aux deux tiers de la bande visible (65 % de l'écran à l'accueil)
+const DESERT_DEPRESS := 24.0   ## angle sous lequel on voit le pied de la tour
+const DESERT_MIN_R := 4.5      ## largeur cadrée au moins, en cases autour de la tour
+const DESERT_CROP_R := 9.0     ## au-delà de ce rayon (en cases), une grande ville déborde sur les côtés
+const DESERT_CROP := 0.5       ## ... de moitié : on glisse du doigt pour voir ses bords
 
 
 func _home_camera() -> void:
+	_at_home = true
+	_home_built = view.built_r
+	if KingdomView.DESERT:
+		_home_camera_desert()
+		return
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
 	var top := _home_band.x
@@ -175,16 +219,79 @@ func _home_camera() -> void:
 	cam.fov_near = HOME_FOV
 	cam.fov_far = HOME_FOV
 	cam.raise_far = 0.0
-	cam.yaw = 0.62   # HOME_YAW dans app/src/rules/creek.ts
+	cam.yaw = HOME_YAW
 	cam.target = Vector3.ZERO
 	cam.dist = maxf(maxf(d_height, d_width), GameCamera.DIST_MIN)
 	cam.dist_max = cam.dist * 1.8
-	var r := view.island.radius
+	var r: float = view.island.radius
 	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
 	# Le milieu de ce qu'on veut voir au milieu de la bande (même décalage que la vue de pose).
 	var middle := top + band * 0.5
 	cam.cam.v_offset = (hi + lo) * 0.5 - (1.0 - 2.0 * middle) * cam.dist * tv
 	_tilt_focus(middle)
+
+
+func _home_camera_desert() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var tv := tan(deg_to_rad(DESERT_FOV) * 0.5)
+	var th := tv * aspect
+	var band := clampf(1.0 - _home_band.x - _home_band.y, 0.2, 1.0)
+	var base_frac := _home_band.x + band * DESERT_BASE
+	var a := deg_to_rad(DESERT_DEPRESS)
+	# Inclinaison : le pied de la tour (vu sous `a`) tombe à base_frac. À l'accueil, l'horizon est alors
+	# vers 30 % de l'écran, comme la maquette.
+	var p := a - atan((2.0 * base_frac - 1.0) * tv)
+	var cell := KingdomMap.CELL
+	var rv := maxf(view.built_r + cell * 0.5, DESERT_MIN_R * cell)
+	if rv > DESERT_CROP_R * cell:
+		rv = DESERT_CROP_R * cell + (rv - DESERT_CROP_R * cell) * DESERT_CROP
+	# Distance au pied de la tour : la ville tient en largeur, à sa profondeur dans l'image.
+	var slant := rv / (0.94 * th * cos(a - p))
+	var top_ok := _home_band.x + 0.03
+	var bottom_ok := 1.0 - _home_band.y - 0.02
+	var h := view.tower.top_y()
+	# Puis on recule tant que le haut de la tour passe sous l'interface du haut, ou l'avant de la ville
+	# sous celle du bas.
+	for k in 40:
+		var hc := slant * sin(a)
+		var dc := slant * cos(a)
+		var top_frac := 0.5 + 0.5 * tan(atan2(hc - h * 1.05, dc) - p) / tv
+		var front := dc - rv * 0.85
+		var front_frac := 0.5 + 0.5 * tan(atan2(hc, front) - p) / tv if front > 0.5 else 2.0
+		if top_frac >= top_ok and front_frac <= bottom_ok:
+			break
+		slant *= 1.06
+	var dist := slant * cos(a - p)
+	cam.pitch_near = rad_to_deg(p)
+	cam.pitch_far = rad_to_deg(p)
+	cam.fov_near = DESERT_FOV
+	cam.fov_far = DESERT_FOV
+	cam.raise_far = 0.0
+	cam.yaw = HOME_YAW
+	cam.target = Vector3.ZERO
+	cam.dist = maxf(dist, GameCamera.DIST_MIN)
+	cam.dist_max = cam.dist * 1.8
+	var r: float = view.island.radius + 10.0
+	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
+	# Le pied de la tour vu sous DESERT_DEPRESS : la caméra monte le long de son axe vertical.
+	cam.cam.v_offset = cam.dist * tan(a - p)
+	# Net autour du milieu de la tour.
+	_tilt_focus(base_frac - 0.12 * band / 0.69)
+
+
+## Où tombe l'horizon à l'écran (0 en haut, 1 en bas), -1 s'il n'y en a pas : au-dessus, le flou de
+## maquette laisse le ciel net (étoiles, lune).
+func _sky_line() -> float:
+	var c := cam.cam
+	var fwd := -c.global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		return -1.0
+	var far := c.global_position + fwd.normalized() * 5000.0
+	if c.is_position_behind(far):
+		return -1.0
+	return c.unproject_position(far).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 
 
 ## La bande nette du flou tilt-shift suit la tour.
@@ -194,6 +301,11 @@ func _tilt_focus(middle: float) -> void:
 
 
 func _build_sea() -> void:
+	if KingdomView.DESERT:
+		# Pas de mer de nuages : le sable va jusqu'à l'horizon. La brume suit le fleuve.
+		if mist:
+			mist.build(view.map, view.island, Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW)))
+		return
 	if sea:
 		sea.queue_free()
 	sea = CloudSea.new()
@@ -204,7 +316,18 @@ func _build_sea() -> void:
 		cycle.apply()
 
 
+func _on_rebuilt() -> void:
+	fx.set_kilns(view.kilns)
+	if glows:
+		glows.rebuild(view.tower.torch_points(), view.kilns)
+	# La ville s'est étendue (ou réduite) d'au moins une case : la vue d'accueil recadre.
+	if KingdomView.DESERT and _at_home and view.placing_size == 0 and absf(view.built_r - _home_built) >= KingdomMap.CELL:
+		_home_camera()
+
+
 func _on_tower_changed() -> void:
+	if glows:
+		glows.rebuild(view.tower.torch_points(), view.kilns)
 	if view.floor_site >= 0.0:
 		fx.set_site(view.tower)
 	if fx.site_dust:
@@ -292,6 +415,7 @@ func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "")
 		view.show_cursor(0, 0, 0, false)
 		return
 	view.show_cursor(i, j, size, true, type)
+	_at_home = false
 	var vs := get_viewport().get_visible_rect().size
 	var aspect := vs.x / maxf(vs.y, 1.0)
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
@@ -383,6 +507,7 @@ const PLACE_PITCH := 52.0
 const PLACE_FOV := 50.0
 
 func _placing_camera(radius: int, top: float, bottom: float) -> void:
+	_at_home = false
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
@@ -415,6 +540,12 @@ func _shots() -> void:
 		for k in 20:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-%s.png" % shot[0]))
+	# L'accueil avec une feuille ouverte en bas (Bâtir) : la ville doit rester dans la bande visible.
+	rn_home(0.16, 0.42)
+	for k in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-feuille.png"))
+	rn_home(0.19, 0.12)
 	# La grille de pose d'une maison, avec la vue de pose (interface : 8 % en haut, 38 % en bas).
 	cycle.t = 0.34
 	cycle.apply()
@@ -450,4 +581,55 @@ func _shots() -> void:
 		for k in 50:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-zoom.png"))
+	# Les chantiers de près (étapes fondations, murs, toit) et l'étiquette de celui en tête de file.
+	for b in (d["buildings"] if d is Dictionary else []):
+		if b["state"] == "site" and b.has("tag"):
+			rn_focus(int(b["i"]), int(b["j"]), 1, 0.25, 0.1)
+			view.show_cursor(0, 0, 0, false)
+			for k in 50:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-chantier.png"))
+			break
 	get_tree().quit()
+
+
+# --- Désert ----------------------------------------------------------------------------------
+
+## La lune : devant la vue d'accueil, 5,5° sur la gauche et 6° au-dessus de l'horizon.
+func _moon_dir() -> Vector3:
+	var fwd := Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW))
+	var left := Vector3(-cos(HOME_YAW), 0, sin(HOME_YAW))
+	var flat := (fwd * cos(deg_to_rad(5.5)) + left * sin(deg_to_rad(5.5))).normalized()
+	var el := deg_to_rad(6.0)
+	return flat * cos(el) + Vector3.UP * sin(el)
+
+
+## Le ciel et la brume du désert : des nuages de coton peints dans le ciel, la lune en face de la vue
+## d'accueil (en haut à gauche, comme la maquette de nuit) et une brume qui ne prend que le lointain.
+func _desert_look(sky_mat: ShaderMaterial) -> void:
+	if sky_mat:
+		sky_mat.set_shader_parameter("middle", Color("#dfe6e2"))
+		sky_mat.set_shader_parameter("zenith", Color("#a9cbe3"))
+		sky_mat.set_shader_parameter("zenith_night", Color("#0a1330"))
+		sky_mat.set_shader_parameter("middle_at", 0.12)
+		sky_mat.set_shader_parameter("zenith_at", 0.4)
+		sky_mat.set_shader_parameter("star_lo", 0.02)
+		sky_mat.set_shader_parameter("star_hi", 0.12)
+		sky_mat.set_shader_parameter("clouds", 1.0)
+		sky_mat.set_shader_parameter("view_yaw", HOME_YAW)
+		# Comme la maquette de nuit : un croissant fin et net, bien lumineux, un ciel semé de petites étoiles.
+		sky_mat.set_shader_parameter("moon_r", 0.04)
+		sky_mat.set_shader_parameter("moon_cut", Vector2(0.36, 0.24))
+		sky_mat.set_shader_parameter("moon_bright", 1.3)
+		sky_mat.set_shader_parameter("moon_halo", 0.35)
+		sky_mat.set_shader_parameter("star_density", 0.014)
+		sky_mat.set_shader_parameter("moon_dir", _moon_dir())
+	# Pas de brume sur la ville ; elle monte au loin et fond les dunes dans l'horizon.
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 55.0
+	env.fog_depth_end = 300.0
+	env.fog_depth_curve = 1.2
+	env.fog_density = 1.0
+	env.fog_sky_affect = 0.0
+	# La lumière ambiante vient de DayCycle seule, pas du ciel.
+	env.ambient_light_sky_contribution = 0.0
