@@ -160,9 +160,14 @@ func _poll_debug() -> void:
 	print("[calamity] debug: ", txt)
 
 
-## L'heure de la cité suit l'heure du téléphone.
+## L'heure de la cité suit l'heure du téléphone, sauf si le menu dev en impose une (rn_hour).
+var _forced_t := -1.0
+
 func _sync_clock() -> void:
 	if shots_dir != "":
+		return
+	if _forced_t >= 0.0:
+		cycle.t = _forced_t
 		return
 	var bias: float = float(Time.get_time_zone_from_system().get("bias", 0)) * 60.0
 	cycle.t = fposmod((Time.get_unix_time_from_system() + bias) / 86400.0, 1.0)
@@ -376,6 +381,13 @@ func _load_sample() -> void:
 ## Ce que l'appli lit chaque seconde pour savoir si la cité tourne.
 func rn_state() -> String:
 	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state})
+
+
+## Menu dev : impose l'heure de la cité (0 minuit, 0,5 midi, 0,93 la nuit des captures), ou rend
+## l'heure du téléphone avec une valeur négative.
+func rn_hour(t: float) -> void:
+	_forced_t = fposmod(t, 1.0) if t >= 0.0 else -1.0
+	_sync_clock()
 
 
 ## Le royaume à dessiner (CitySnapshot).

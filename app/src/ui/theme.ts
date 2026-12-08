@@ -19,7 +19,7 @@ export interface Palette {
   /** le verre posé sur la cité : pilules, badges, boutons secondaires, disques */
   glass: string;
   glassBorder: string;
-  /** les panneaux du bas, presque opaques, et leur filet doré */
+  /** les panneaux du bas, opaques (sinon les oiseaux et les braises de la cité s'y devinent), et leur filet doré */
   sheet: string;
   sheetEdge: string;
   sheetGlow: string;
@@ -56,7 +56,7 @@ export const NIGHT: Palette = {
   lossBorder: 'rgba(255, 154, 102, 0.4)',
   glass: 'rgba(20, 24, 48, 0.86)',
   glassBorder: 'rgba(232, 190, 130, 0.45)',
-  sheet: 'rgba(17, 20, 40, 0.97)',
+  sheet: '#111428',
   sheetEdge: 'rgba(240, 200, 140, 0.7)',
   sheetGlow: 'rgba(255, 210, 140, 0.1)',
   card: 'rgba(255, 245, 225, 0.06)',
@@ -87,7 +87,7 @@ export const DAY: Palette = {
   lossBorder: 'rgba(184, 71, 27, 0.3)',
   glass: 'rgba(255, 250, 242, 0.92)',
   glassBorder: 'rgba(206, 150, 70, 0.55)',
-  sheet: 'rgba(255, 249, 240, 0.98)',
+  sheet: '#FFF9F0',
   sheetEdge: 'rgba(214, 160, 80, 0.85)',
   sheetGlow: 'rgba(255, 196, 110, 0.14)',
   card: 'rgba(255, 255, 255, 0.75)',

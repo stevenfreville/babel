@@ -163,6 +163,14 @@ export function cityHome(band?: Band): Promise<boolean> {
   return call('rn_home', [band.top / h, band.bottom / h]);
 }
 
+/**
+ * Menu dev : impose l'heure de la cité, en fraction de journée (0 minuit, 0.5 midi, 0.93 pleine nuit),
+ * pour voir la nuit en plein jour. `null` rend l'heure du téléphone.
+ */
+export function cityHour(t: number | null): Promise<boolean> {
+  return call('rn_hour', [t ?? -1]);
+}
+
 export function pauseCity(): void {
   RTNGodot.pause();
 }

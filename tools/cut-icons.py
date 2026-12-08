@@ -1,7 +1,8 @@
 """Découpe les icônes des planches Gemini (fond magenta) en PNG transparents.
 
-Usage : python tools/cut-icons.py
-Lit art/ui/planches/*.jpg et écrit game/ui/icons/<nom>.png (256 x 256).
+Usage : python tools/cut-icons.py [nom ...]
+Lit art/ui/planches/*.jpg et écrit game/ui/icons/<nom>.png (256 x 256), et la copie de l'appli
+app/assets/icons/<nom>.png (144 x 144). Avec des noms, ne refait que ces icônes.
 Chaque icône est repérée par la tache la plus proche du point donné ci-dessous
 (coordonnées dans l'image d'origine, 2048 x 2048). Le texte parasite est ignoré.
 """
@@ -14,7 +15,9 @@ from PIL import Image, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "ui", "planches")
 OUT = os.path.join(ROOT, "game", "ui", "icons")
+APP = os.path.join(ROOT, "app", "assets", "icons")
 SIZE = 256
+APP_SIZE = 144
 
 # Nom de l'icône : centre approximatif sur la planche (x, y en pixels d'origine).
 SHEETS = {
@@ -29,8 +32,8 @@ SHEETS = {
         "entrepot": (350, 1611), "loge": (1023, 1611), "parcelle": (1749, 1643),
     },
     "planche-v1": {
-        "bois": (341, 341), "marbre": (1024, 350), "scierie": (1707, 350),
-        "maison-brique": (341, 1001), "villa": (1024, 1001), "carriere": (1707, 1001),
+        "bois": (341, 341), "marbre": (1024, 350),
+        "maison-brique": (341, 1001), "villa": (1024, 1001),
         "palais": (341, 1684), "ruine": (1024, 1684), "chantier": (1707, 1684),
     },
     "planche-actions": {
@@ -38,7 +41,15 @@ SHEETS = {
         "batisseur": (297, 996), "pretre": (779, 996), "evacuer": (1267, 996),
         "renforcer": (297, 1632), "demolir": (779, 1632), "voir": (1267, 1632),
     },
+    # Scierie et carrière refaites (Steven, 8 décembre) : la n° 2 de la planche, et la fosse n° 5
+    # avec la grue de la n° 9, redessinée à part.
+    "planche-scierie-carriere": {"scierie": (1018, 350)},
+    "planche-carriere-grue": {"carriere": (530, 500)},
 }
+
+# Force du nettoyage du reflet magenta sur les bords (voir unmix) : plus bas, plus fort.
+# Le marbre blanc gardait un liseré rose avec la valeur par défaut.
+SPILL = {"planche-carriere-grue": 0.0}
 
 
 def alpha_from_magenta(rgb: np.ndarray) -> np.ndarray:
@@ -48,7 +59,7 @@ def alpha_from_magenta(rgb: np.ndarray) -> np.ndarray:
     return 1.0 - np.clip((m - 60.0) / (150.0 - 60.0), 0.0, 1.0)
 
 
-def unmix(rgb: np.ndarray, a: np.ndarray) -> np.ndarray:
+def unmix(rgb: np.ndarray, a: np.ndarray, spill_from: float = 30.0) -> np.ndarray:
     """Retire le magenta mélangé dans les bords à demi transparents."""
     key = np.array([255.0, 0.0, 255.0])
     a3 = np.maximum(a, 0.05)[..., None]
@@ -56,7 +67,7 @@ def unmix(rgb: np.ndarray, a: np.ndarray) -> np.ndarray:
     f = np.clip(f, 0, 255)
     # Reste de reflet magenta sur l'objet : on ramène rouge et bleu près du vert.
     g = f[..., 1:2]
-    spill = np.clip(np.minimum(f[..., 0:1], f[..., 2:3]) - g - 30.0, 0, None)
+    spill = np.clip(np.minimum(f[..., 0:1], f[..., 2:3]) - g - spill_from, 0, None)
     f[..., 0:1] -= spill
     f[..., 2:3] -= spill
     return np.clip(f, 0, 255)
@@ -89,8 +100,12 @@ def blobs(mask: np.ndarray):
 
 
 def main() -> None:
+    only = set(sys.argv[1:])
     os.makedirs(OUT, exist_ok=True)
     for sheet, icons in SHEETS.items():
+        icons = {n: c for n, c in icons.items() if not only or n in only}
+        if not icons:
+            continue
         path = os.path.join(SRC, sheet + ".jpg")
         rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float64)
         a = alpha_from_magenta(rgb)
@@ -99,7 +114,7 @@ def main() -> None:
             box = min(boxes, key=lambda bb: ((bb[0] + bb[2]) / 2 - cx) ** 2 + ((bb[1] + bb[3]) / 2 - cy) ** 2)
             x0, y0, x1, y1 = box
             sub_a = a[y0:y1, x0:x1]
-            sub = unmix(rgb[y0:y1, x0:x1], sub_a)
+            sub = unmix(rgb[y0:y1, x0:x1], sub_a, SPILL.get(sheet, 30.0))
             rgba = np.dstack([sub, sub_a * 255.0]).astype(np.uint8)
             icon = Image.fromarray(rgba, "RGBA")
             side = max(x1 - x0, y1 - y0)
@@ -109,6 +124,8 @@ def main() -> None:
             final = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
             final.paste(canvas, (4, 4))
             final.save(os.path.join(OUT, name + ".png"))
+            if os.path.exists(os.path.join(APP, name + ".png")):
+                final.resize((APP_SIZE, APP_SIZE), Image.LANCZOS).save(os.path.join(APP, name + ".png"))
             print(f"{name:12s} {box}")
 
 

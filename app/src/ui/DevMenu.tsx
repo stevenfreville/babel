@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fact, Report, TIERS } from '@/rules';
 import { catchUp, resetKingdom, update } from '@/kingdom/store';
-import { cityPaused, pauseCity, playCalamity, quake, resumeCity } from '@/city/godot';
+import { cityHour, cityPaused, pauseCity, playCalamity, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, resetScroll } from '@/kingdom/menace';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { KitGallery } from '@/ui/KitGallery';
@@ -123,12 +123,16 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
       </View>
       <Text style={styles.note} numberOfLines={2}>{note || ' '}</Text>
 
-      <Row label="Interface (la cité garde l'heure du téléphone)">
+      <Row label="Heure (interface et cité)">
         {(['auto', 'day', 'night'] as const).map((m) => (
           <Btn
             key={m}
             text={`${themeMode === m ? '● ' : ''}${m === 'auto' ? "À l'heure" : m === 'day' ? 'Jour' : 'Nuit'}`}
-            onPress={() => setThemeMode(m)}
+            onPress={() => {
+              setThemeMode(m);
+              // midi pour le jour, la pleine nuit des captures pour la nuit, sinon l'heure du téléphone
+              void cityHour(m === 'auto' ? null : m === 'day' ? 0.5 : 0.93);
+            }}
           />
         ))}
       </Row>

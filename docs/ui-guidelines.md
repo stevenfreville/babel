@@ -26,10 +26,11 @@ Une pièce doit être vérifiée dans les deux thèmes avant d'être utilisée.
 | Pièce | Où | Aspect |
 | --- | --- | --- |
 | `Pill` | posée sur la cité (barre du haut, « Reprendre ») | verre dense, filet doré, arrondie à moitié de sa hauteur |
-| `Sheet` | le panneau du bas, de bord à bord | presque opaque, filet doré en haut, lueur douce à l'intérieur |
+| `Sheet` | le panneau du bas, de bord à bord | opaque, filet doré en haut, lueur douce à l'intérieur |
 | `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 20 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
 
 Le verre est assez dense pour qu'une pilule ait la même couleur sur le ciel, l'herbe ou le sable.
+Le panneau est opaque : à travers un panneau, même à 97 %, on devine les oiseaux et les braises de la cité.
 Un panneau prévient ce qu'il contient : badges, boutons secondaires et disques y prennent la teinte des cartes,
 et gardent celle du verre sur la cité. On ne choisit pas, c'est automatique.
 
@@ -68,6 +69,8 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 ## Les boutons
 
 - `PrimaryButton` : la pilule crème qui brille. Une seule par écran. 60 de haut, 70 avec `large` (accueil).
+  Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un crème terni (brun la nuit),
+  et jamais le même aspect qu'un bouton secondaire.
 - `SecondaryButton` : tout le reste (« Plus tard », « Arrêter »). 52 de haut. `tone="loss"` pour arrêter ou perdre.
 - `IconButton` : un disque de 48, jamais une icône seule à toucher.
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).

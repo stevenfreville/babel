@@ -30,7 +30,8 @@ export function PrimaryButton({ label, sub, onPress, large, disabled, style }: {
         s.primary, { height: h, borderRadius: h / 2 }, disabled ? s.disabled : s.glow, pressed && s.pressed, style,
       ]}
     >
-      {/* Désactivé : pas de crème terni (il vire au brun sur la nuit), une pilule de carte au texte pâle. */}
+      {/* Désactivé : pas de crème terni (il vire au brun sur la nuit). Une pilule vide au filet doré en
+          pointillés et au texte pâle : on voit que c'est l'action principale, pas encore possible. */}
       {!disabled && <LinearGradient colors={[c.creamTop, c.creamBottom]} style={[StyleSheet.absoluteFill, { borderRadius: h / 2 }]} />}
       <T v={large ? 'title' : 'button'} tone={disabled ? 'dim' : 'cream'} numberOfLines={1}>{label}</T>
       {sub && <T v="caption" tone={disabled ? 'dim' : 'cream'} numberOfLines={1} style={s.sub}>{sub}</T>}
@@ -150,6 +151,6 @@ const useStyles = themed((c) => StyleSheet.create({
   },
   track: { height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2, backgroundColor: c.icon },
-  disabled: { backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder },
+  disabled: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.cardOnBorder, opacity: 0.75 },
   pressed: { opacity: 0.72 },
 }));
