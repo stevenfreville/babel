@@ -31,7 +31,8 @@ MODELS = os.path.join(ROOT, "game", "models")
 PALETTE = {
     # La maison de brique ressortait rouge vif à côté des maisons de terre.
     "maison-brique_maison_brique": {"chroma": 0.72, "light": 1.04},
-    "ruine-brique_ruine_brique": {"chroma": 0.72, "light": 1.04},  # sa ruine, accordée avec elle
+    # Sa ruine : déjà accordée au commit BASE (991ace9 : chroma 0,72, clarté 1,04), rien de plus.
+    "ruine-brique_ruine_brique": {},
     # Les cages et échafaudages de bois tiraient sur le rouge saturé.
     "chantier_chantier": {"chroma": 0.7, "light": 1.05},
     "echafaudage_echafaudage": {"chroma": 0.7, "light": 1.05},
@@ -47,7 +48,7 @@ PALETTE = {
     # Le marbre blanc froid jurait avec le sable : ivoire, un peu moins éclatant.
     "carriere_carriere": {"warm": (1.5, 6.0), "light": 0.97},
     "ruine-marbre_ruine_marbre": {"warm": (1.5, 6.0), "light": 0.97, "hues": [(190, 300, 0.5)]},
-    "palais_palais": {"warm": (1.2, 5.0), "light": 0.98},
+    "palais_palais": {"warm": (1.2, 5.0), "light": 0.98, "hues": [(190, 300, 0.3)]},  # bandeau bleu éteint comme sur sa ruine
 }
 
 _M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
