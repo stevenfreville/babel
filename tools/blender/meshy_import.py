@@ -9,9 +9,9 @@ luit (shaders/clay.gdshader). Sortie : game/models/<nom>.glb, un seul objet nomm
 Lancer :
   blender -b --factory-startup -P tools/blender/meshy_import.py -- --name maison [--fit 1.8] [--rot 0]
       [--tris 4000] [--tex 1024] [--samples 64] [--clay "#d6a476"] [--tint 1] [--step 0.08] [--sink 0.06]
-      [--keep 1.2] [--leaf "#a3b464"]
-Le palmier : --name palmier --fit 2.7 --step 0 --keep 1.2 --clay "#a07452" --leaf "#a3b464"
-(tronc et feuillage recolorés chacun vers sa teinte).
+      [--keep 1.2] [--leaf "#a0a178"]
+Le palmier : --name palmier --fit 2.7 --step 0 --keep 1.2 --clay "#a07452" --leaf "#a0a178"
+(tronc et feuillage recolorés chacun vers sa teinte ; feuillage vert sauge peu saturé, comme la maquette).
 L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --keep 1.17 --clay "#7d5334"
 --leaf "#e8decb" (bois brun, cabane blanche dont la porte luit la nuit).
 L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --clay "#7d5334" (la cage fait

@@ -49,9 +49,11 @@ func _ready() -> void:
 	water_mat = ShaderMaterial.new()
 	water_mat.shader = load("res://shaders/water.gdshader")
 	if KingdomView.DESERT:
-		# Un fleuve pâle, gris-bleu, comme sur la maquette ; la nuit, il garde le reflet de la lune.
-		water_mat.set_shader_parameter("deep", Color("#86a9b8"))
-		water_mat.set_shader_parameter("light", Color("#b9d0d6"))
+		# Un fleuve pâle, presque gris, comme sur la maquette (#b6b7b9 mesuré, à peine bleu) : la lumière
+		# chaude et la brume y ajoutent du rouge et du vert, d'où un bleu un peu plus franc ici. La nuit,
+		# il garde le reflet de la lune.
+		water_mat.set_shader_parameter("deep", Color("#7f8e9c"))
+		water_mat.set_shader_parameter("light", Color("#a2aeb8"))
 		water_mat.set_shader_parameter("deep_night", Color("#26365e"))
 		water_mat.set_shader_parameter("night_sheen", Color("#34507e"))
 		water_mat.set_shader_parameter("moon_dir", _moon_dir())
