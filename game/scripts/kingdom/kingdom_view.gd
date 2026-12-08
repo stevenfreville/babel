@@ -51,6 +51,7 @@ var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les 
 var _cages: Array[Transform3D] = []  ## les échafaudages Meshy des chantiers, dessinés en un MultiMesh
 var _ruins: MeshInstance3D
 var _ruin_models: MultiMeshInstance3D
+var _ruin_marble: MultiMeshInstance3D  ## les ruines du palais (ruine de marbre de Meshy)
 var _shadows: Node3D
 var _overlay: MeshInstance3D
 var _overlay_mat: ShaderMaterial
@@ -740,16 +741,22 @@ func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
 		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark)
 
 
-## Les ruines : la ruine modélisée pour une case, des blocs épars et un pan de mur pour les grands.
+## Les ruines : la ruine modélisée pour une case, la ruine de marbre pour le palais (posée comme lui,
+## sans rotation), des blocs épars et un pan de mur pour les autres grands.
 func _draw_ruins(ruins: Array) -> void:
 	if _ruin_models:
 		_ruin_models.queue_free()
 		_ruin_models = null
+	if _ruin_marble:
+		_ruin_marble.queue_free()
+		_ruin_marble = null
 	if ruins.is_empty():
 		_ruins.mesh = null
 		return
 	var model := Models.mesh("ruine", "ruine")
+	var marble := Models.mesh("ruine-marbre", "ruine_marbre")
 	var xforms: Array[Transform3D] = []
+	var marble_xforms: Array[Transform3D] = []
 	var drawn := 0
 	var st := Geo.begin()
 	var bricks := [Geo.col("#c98d5e"), Geo.col("#a8724b"), Geo.col("#e2cdaa"), Geo.col("#b98a63")]
@@ -763,6 +770,9 @@ func _draw_ruins(ruins: Array) -> void:
 		if model and dm == Vector2i.ONE:
 			xforms.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5), c))
 			continue
+		if marble and r["type"] == "palace":
+			marble_xforms.append(Transform3D(Basis.IDENTITY, c))
+			continue
 		drawn += 1
 		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, wd * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.1)
 		for k in 5 + (dm.x + dm.y) * 3 / 2:
@@ -775,6 +785,8 @@ func _draw_ruins(ruins: Array) -> void:
 	_ruins.mesh = st.commit() if drawn > 0 else null
 	if not xforms.is_empty():
 		_ruin_models = _multi(model, xforms)
+	if not marble_xforms.is_empty():
+		_ruin_marble = _multi(marble, marble_xforms)
 
 
 # --- La tour -------------------------------------------------------------------------------

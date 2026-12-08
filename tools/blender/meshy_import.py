@@ -24,6 +24,8 @@ royaume l'agrandit 1,8 fois, la fosse tournée vers la caméra).
 Le palais de marbre : --name palais --fit 4.0 --clay "#e2d4c1" --tris 5000 --step 0.16 --shrink 2
 --door "1,-1,-0.27,0.27,0.34,1.28" (marbre ivoire comme la carrière, texture ensuite ×0,92 ; briques bleues et dôme
 doré gardés ; la porte luit la nuit).
+La ruine du palais : --name ruine-marbre --fit 4.0 --rot 90 --clay "#e2d4c1" --tris 5000 --step 0 (ivoire comme le palais,
+texture ensuite ×0,92 ; colonnes et dôme tournés vers la caméra).
 """
 import math
 import os
