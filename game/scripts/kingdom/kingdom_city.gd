@@ -15,6 +15,7 @@ var view: KingdomView
 var cam: CityCamera
 var cycle: DayCycle
 var tilt: ColorRect
+var depth_blur: MeshInstance3D   ## désert : le flou de profondeur (depth_blur.gdshader)
 var sea: CloudSea
 var life: Life
 var fx: Fx
@@ -116,6 +117,8 @@ func _ready() -> void:
 	_tilt_focus(_home_band.x + (1.0 - _home_band.x - _home_band.y) * 0.5)
 	(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
 	(tilt.material as ShaderMaterial).set_shader_parameter("top", 0.3)
+	if KingdomView.DESERT:
+		_make_depth_blur()
 
 	view.rebuilt.connect(_on_rebuilt)
 	view.tower_changed.connect(_on_tower_changed)
@@ -132,13 +135,14 @@ func _process(_delta: float) -> void:
 	fx.update(cycle.night, cycle.day)
 	life.update_day(cycle.night, sun.light_color)
 	Look.tilt_for_distance(tilt, cam.dist)
-	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli.
+	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli. Au désert,
+	# le flou vient de la profondeur : le calque garde seulement le verre et le vignettage.
 	var placing := view.placing_size != 0
 	tilt.visible = not _debug.has("no_tilt") and (not placing or _glass_n > 0)
-	if placing:
+	if placing or KingdomView.DESERT:
 		(tilt.material as ShaderMaterial).set_shader_parameter("strength", 0.0)
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
-	_back_blur()
+	_depth_blur(not placing and not _debug.has("no_blur"))
 	if OS.get_name() == "Android":
 		_debug_t += _delta
 		if _debug_t > 2.0:
@@ -152,7 +156,7 @@ func _process(_delta: float) -> void:
 
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
-## (no_sea no_fx no_life no_view no_tilt no_torch, hour=0.93 pour imposer l'heure, fps pour l'écrire
+## (no_sea no_fx no_life no_view no_tilt no_blur no_torch, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
 var _debug := PackedStringArray()
@@ -329,35 +333,57 @@ func _sky_line() -> float:
 	return c.unproject_position(far).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 
 
-## Désert : le fond flou de la maquette. La plaine derrière la ville, le fleuve et les dunes se
-## brouillent, la tour reste nette jusqu'en haut de son échafaudage. Refait à chaque image : la caméra
-## tourne et zoome.
-const BACK_BLUR := 0.9      ## force du flou du fond (1 : autant que le bas de l'écran)
-const BACK_GAP := 2.0       ## le flou commence à cette distance derrière le dernier bâtiment, en mètres
+## Désert : le flou de profondeur de la maquette (depth_blur.gdshader). Net de l'avant de la ville
+## à l'arrière du dernier bâtiment et jusqu'en haut de l'échafaudage ; flou derrière (plaine, fleuve,
+## dunes) et sur le sable tout près de l'écran. Refait à chaque image : la caméra tourne et zoome.
+const BLUR_GAP := 2.0          ## le net va jusqu'à cette distance derrière le dernier bâtiment, en mètres
+const BLUR_ROOF := 6.0         ## hauteur des plus hauts toits, en mètres (plus près de la caméra vue d'en haut)
+const BLUR_FAR_RAMP := 0.45    ## le fond devient tout à fait flou sur cette part de la distance à la tour
+const BLUR_NEAR_RAMP := 0.35   ## et le premier plan sur cette part de la distance à l'avant de la ville
+const BLUR_FAR := 0.008        ## rayon du flou complet du fond, en part de la hauteur de l'écran
+const BLUR_NEAR := 0.006       ## et celui du premier plan
 
-func _back_blur() -> void:
-	var m := tilt.material as ShaderMaterial
-	var c := cam.cam
-	var fwd := -c.global_basis.z
-	fwd.y = 0.0
-	if not KingdomView.DESERT or fwd.length() < 0.01:
-		m.set_shader_parameter("back", 0.0)
+func _make_depth_blur() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/depth_blur.gdshader")
+	# Avant tous les transparents : la brume, les ombres douces et les nuages passent par-dessus.
+	mat.render_priority = Material.RENDER_PRIORITY_MIN
+	mat.set_shader_parameter("far_blur", BLUR_FAR)
+	mat.set_shader_parameter("near_blur", BLUR_NEAR)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	depth_blur = MeshInstance3D.new()
+	depth_blur.mesh = quad
+	depth_blur.material_override = mat
+	depth_blur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	depth_blur.extra_cull_margin = 16384.0   # le shader le pose sur tout l'écran : jamais hors champ
+	cam.cam.add_child(depth_blur)
+
+
+func _depth_blur(on: bool) -> void:
+	if depth_blur == null:
 		return
-	var size := get_viewport().get_visible_rect().size
-	var behind := fwd.normalized() * (maxf(view.built_r, KingdomView.PLAZA_R) + BACK_GAP)
-	m.set_shader_parameter("back", BACK_BLUR)
-	m.set_shader_parameter("back_line", c.unproject_position(behind).y / maxf(size.y, 1.0))
-	# La tour à l'écran : un cône du pied au haut de l'échafaudage, au ras des tambours (le shader
-	# adoucit le bord, plus large, il laissait une bande nette autour).
-	var right := c.global_basis.x
-	var top: float = view.tower.top_y()
-	for k in 2:
-		var y := 0.0 if k == 0 else top + 2.5
-		var r: float = view.tower.radius_at(minf(y, top)) + 0.4   # le parapet de la rampe
-		var a := c.unproject_position(Vector3(0, y, 0))
-		var b := c.unproject_position(Vector3(0, y, 0) + right * r)
-		m.set_shader_parameter("tower_base" if k == 0 else "tower_top",
-				Vector3(a.x / size.x, a.y / size.y, absf(b.x - a.x) / size.x))
+	depth_blur.visible = on
+	if not on:
+		return
+	var c := cam.cam
+	var pos := c.global_position
+	var fwd := -c.global_basis.z
+	var flat := Vector2(fwd.x, fwd.z).length()   # ce que la visée avance par mètre au sol
+	var down := maxf(-fwd.y, 0.0)                 # ce qu'elle rapproche par mètre de hauteur
+	var mid := -pos.dot(fwd)                      # la tour, au centre
+	var reach := maxf(view.built_r, KingdomView.PLAZA_R) * flat
+	var top: float = view.tower.top_y() + 2.5     # le haut de l'échafaudage
+	var near := minf(mid - reach - BLUR_ROOF * down, mid - top * down - view.tower.radius_at(top) * flat)
+	var far := mid + reach + BLUR_GAP * flat
+	near = maxf(near, 1.0)
+	var m := depth_blur.material_override as ShaderMaterial
+	m.set_shader_parameter("near_sharp", near)
+	m.set_shader_parameter("near_full", near * (1.0 - BLUR_NEAR_RAMP))
+	m.set_shader_parameter("far_sharp", far)
+	m.set_shader_parameter("far_full", far + mid * BLUR_FAR_RAMP)
+	m.set_shader_parameter("sky_z", c.far * 0.99)
+	m.set_shader_parameter("exposure", env.tonemap_exposure)
 
 
 ## La bande nette du flou tilt-shift suit la tour.
