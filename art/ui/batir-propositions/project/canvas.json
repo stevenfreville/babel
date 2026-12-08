@@ -1,0 +1,39 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-07T21:00:00Z" },
+  "title": "Calamity : menu Bâtir, 3 propositions",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Aujourd'hui" },
+    "A-Construire.dc.html": { "x": 550, "y": 0, "w": 390, "h": 844, "title": "A · Construire", "is_interactive": true },
+    "A-Ameliorer.dc.html": { "x": 1020, "y": 0, "w": 390, "h": 844, "title": "A · Améliorer", "is_interactive": true },
+    "B-Etal.dc.html": { "x": 1570, "y": 0, "w": 390, "h": 844, "title": "B · Bâtir, la cité visible", "is_interactive": true },
+    "B-Ameliorer.dc.html": { "x": 2040, "y": 0, "w": 390, "h": 844, "title": "B · On touche une maison", "is_interactive": true },
+    "C-Familles.dc.html": { "x": 2590, "y": 0, "w": 390, "h": 844, "title": "C · Par famille", "is_interactive": true },
+    "C-Ameliorer.dc.html": { "x": 3060, "y": 0, "w": 390, "h": 844, "title": "C · Choisir la maison", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "A-Construire.dc.html", "A-Ameliorer.dc.html", "B-Etal.dc.html", "B-Ameliorer.dc.html", "C-Familles.dc.html", "C-Ameliorer.dc.html"],
+  "notes": {
+    "titreA": { "x": 550, "y": -300, "text": "A · Deux onglets", "kind": "title1", "maxW": 860 },
+    "titreB": { "x": 1570, "y": -300, "text": "B · La cité visible", "kind": "title1", "maxW": 860 },
+    "titreC": { "x": 2590, "y": -300, "text": "C · Par famille", "kind": "title1", "maxW": 860 },
+    "noteAujourdhui": {
+      "x": 0, "y": 924, "w": 390, "fill": "gray",
+      "text": "Le menu Bâtir actuel, pour comparer.\n\nAméliorer sur place n'existe pas encore dans les règles : les chiffres des améliorations (30 briques, 25 min, +7 habitants...) sont des exemples.\n\nMême royaume partout : Bourg, 120 bois, 95 briques, 140 habitants, une maison en chantier."
+    },
+    "noteA": {
+      "x": 550, "y": 924, "w": 420, "fill": "orange",
+      "text": "Le panneau garde sa place, avec deux onglets : Construire et Améliorer. Une ligne par bâtiment, ce qu'il rapporte en gros à droite, la tour en tête.\n\nPour : le plus simple à faire, tout est listé.\nContre : le panneau cache encore la cité."
+    },
+    "noteB": {
+      "x": 1570, "y": 924, "w": 420, "fill": "green",
+      "text": "Un tiroir bas, la cité reste visible au-dessus. Des flèches dorées montrent ce qui peut monter : on touche le bâtiment, la caméra s'approche, on lance.\n\nPour : on garde sa cité sous les yeux, on améliore là où est le bâtiment.\nContre : flèches et zoom à faire dans Godot, le tiroir montre 3 choix à la fois."
+    },
+    "noteC": {
+      "x": 2590, "y": 924, "w": 420, "fill": "blue",
+      "text": "Une carte par famille (tour, maisons, scierie, briqueterie) avec son échelle : on voit ce qui vient après. Construire et Améliorer sur la même carte. On ne construit que le premier cran, les suivants viennent par amélioration.\n\nPour : montre la progression, ça donne envie.\nContre : plus chargé, deux boutons par carte."
+    }
+  },
+  "designSystems": []
+}

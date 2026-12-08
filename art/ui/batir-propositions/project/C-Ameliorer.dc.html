@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>C, choisir la maison à améliorer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+button{font-family:inherit;color:#f6eedf;cursor:pointer}
+.glass{background:rgba(23,17,11,.74);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(242,199,122,.55);box-shadow:inset 0 1px 0 rgba(255,226,160,.6),0 -8px 30px rgba(0,0,0,.35)}
+.lab{margin:0;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#d9ccb6}
+.ring{position:absolute;width:48px;height:30px;border-radius:50%;border:2.5px solid #f2c46b;box-shadow:0 0 10px 2px rgba(255,226,160,.6);box-sizing:border-box}
+.pill{flex:1;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;background:rgba(246,238,223,.08);border:1px solid rgba(242,199,122,.35)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #d8cad6">
+<img src="/_blob/000cac866450421d6e0388928b069b58" alt="La cité, les maisons entourées d'or" style="position: absolute; left: 0; top: -220px; width: 390px; height: 844px; object-fit: cover">
+<span class="ring" aria-hidden="true" style="left: 172px; top: 337px"></span>
+<span class="ring" aria-hidden="true" style="left: 251px; top: 303px"></span>
+<span class="ring" aria-hidden="true" style="left: 294px; top: 311px"></span>
+<span class="ring" aria-hidden="true" style="left: 80px; top: 303px"></span>
+<span aria-hidden="true" style="position: absolute; left: 120px; top: 312px; width: 60px; height: 38px; border-radius: 50%; border: 3px solid #6fe3b4; box-shadow: 0 0 14px 3px rgba(111,227,180,.6); box-sizing: border-box"></span>
+<span aria-hidden="true" style="position: absolute; left: 136px; top: 274px; width: 28px; height: 28px; border-radius: 14px; background: #6fe3b4; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#123a2a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>
+
+<div class="glass" style="position: absolute; left: 14px; right: 14px; top: 16px; height: 60px; border-radius: 30px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 6px; box-sizing: border-box; box-shadow: inset 0 1px 0 rgba(255,226,160,.6)">
+<a href="C-Familles.dc.html" aria-label="Retour" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.12); border: 1px solid rgba(242,199,122,.6); flex-shrink: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="font-size: 16px; font-weight: 700; line-height: 20px">Touche la maison à améliorer. Elles sont entourées d'or.</span>
+</div>
+
+<div class="glass" style="position: absolute; left: 0; right: 0; bottom: 0; top: 446px; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 6px">
+<img src="/_blob/0f23400bed8de034880718695fd7e762" alt="" style="width: 40px; height: 40px; opacity: .85">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2c46b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+<img src="/_blob/1b1dd7a21283185f055e33cfc8917e37" alt="" style="width: 54px; height: 54px">
+<div style="display: flex; flex-direction: column; margin-left: 4px">
+<span style="font-size: 19px; font-weight: 800">Maison de brique</span>
+<span style="font-size: 14px; color: #d9ccb6">30 briques · 25 min · <span style="color: #6fe3b4; font-weight: 700">+7 habitants</span></span>
+</div>
+</div>
+<p class="lab" style="margin-top: 4px">DURÉE DU FOCUS</p>
+<div style="display: flex; gap: 8px">
+<button class="pill" aria-pressed="true" style="border: 2px solid #f2c46b; background: rgba(242,196,107,.2); color: #f7d488">25 min</button>
+<button class="pill" aria-pressed="false">1 h</button>
+<button class="pill" aria-pressed="false">2 h</button>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #d9ccb6">La maison sera de brique à la fin du focus. Plus tard : le chantier attend dans la file.</p>
+<button style="height: 60px; border-radius: 30px; border: 0; background: linear-gradient(#f7d488,#e9b452); color: #3a2210; font-size: 19px; font-weight: 800; box-shadow: inset 0 1px 0 rgba(255,255,255,.6)">Lancer le focus · 25 min</button>
+<a href="C-Familles.dc.html" style="height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.1); border: 1px solid rgba(242,199,122,.55); font-size: 17px; font-weight: 800">Plus tard</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

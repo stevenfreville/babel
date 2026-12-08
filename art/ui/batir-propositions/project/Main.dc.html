@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bâtir aujourd'hui</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+.glass{background:rgba(23,17,11,.74);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(242,199,122,.55);box-shadow:inset 0 1px 0 rgba(255,226,160,.6),0 -8px 30px rgba(0,0,0,.35)}
+.lab{margin:0;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#d9ccb6}
+.card{border-radius:18px;padding:9px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;background:rgba(246,238,223,.1);border:1px solid rgba(242,199,122,.4)}
+.card img{width:40px;height:40px;margin-bottom:2px}
+.nm{font-size:16px;font-weight:800}
+.ct{font-size:13px;color:#d9ccb6}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1d140c">
+<img src="/_blob/000cac866450421d6e0388928b069b58" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.6)">
+<div class="glass" style="position: absolute; left: 0; right: 0; bottom: 0; top: 96px; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; flex: 1">Bâtir</h1>
+<button aria-label="Fermer" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.12); border: 1px solid rgba(242,199,122,.6); color: #f6eedf; padding: 0">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+<p class="lab">EN COURS · 1 SUR 3</p>
+<div style="height: 54px; border-radius: 16px; padding: 0 14px 0 8px; display: flex; align-items: center; gap: 10px; background: rgba(246,238,223,.08); border: 1px solid rgba(242,199,122,.22)">
+<img src="/_blob/0f23400bed8de034880718695fd7e762" alt="" style="width: 40px; height: 40px">
+<span style="font-size: 16px; font-weight: 800">Maison</span>
+<span aria-hidden="true" style="flex: 1; height: 6px; border-radius: 3px; background: rgba(246,238,223,.16); display: flex; overflow: hidden"><span style="width: 60%; background: #6fe3b4"></span></span>
+<span style="font-size: 14px; font-weight: 700; color: #6fe3b4">10 min</span>
+</div>
+<p class="lab" style="margin-top: 8px">CHOISIR UN CHANTIER</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div class="card">
+<img src="/_blob/0f23400bed8de034880718695fd7e762" alt="">
+<span class="nm">Maison</span>
+<span class="ct">40 bois · 25 min</span>
+<span class="ct" style="color: #6fe3b4">+5 habitants</span>
+</div>
+<div class="card">
+<img src="/_blob/d7c445018f94c1108cc6407a6d2b8c8d" alt="">
+<span class="nm">Scierie</span>
+<span class="ct">40 bois · 25 min</span>
+<span class="ct" style="color: #6fe3b4">+3 bois par heure</span>
+</div>
+<div class="card">
+<img src="/_blob/7c7958360331100938cbcab8b62deeb9" alt="">
+<span class="nm">Briqueterie</span>
+<span class="ct">60 bois · 45 min</span>
+<span class="ct" style="color: #6fe3b4">+2 briques par heure</span>
+</div>
+<div class="card">
+<img src="/_blob/1b1dd7a21283185f055e33cfc8917e37" alt="">
+<span class="nm">Maison de brique</span>
+<span class="ct">40 bois, 30 briques · 45 min</span>
+<span class="ct" style="color: #6fe3b4">+12 habitants</span>
+</div>
+<div class="card" style="border: 1.5px solid #f2c46b; background: rgba(242,196,107,.14)">
+<img src="/_blob/6fef4d5991a61ed1c0a567de7bdfdf7d" alt="">
+<span class="nm" style="color: #f7d488">Étage 7</span>
+<span class="ct">90 briques · 1 h 05</span>
+<span class="ct" style="color: #6fe3b4">+5 habitants</span>
+</div>
+<div class="card" aria-label="Villa, se débloque à la Ville, 250 habitants" style="border-style: dashed; background: rgba(246,238,223,.04)">
+<img src="/_blob/bd5fadefba527132b15c224788495f20" alt="" style="filter: brightness(0); opacity: .55">
+<span class="nm" style="color: #d9ccb6">Villa</span>
+<span class="ct">À la Ville</span>
+<span class="ct">250 habitants</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

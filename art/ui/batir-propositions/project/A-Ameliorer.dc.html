@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>A, onglet Améliorer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,'Segoe UI',system-ui,sans-serif;color:#f6eedf}
+a{color:#f6eedf;text-decoration:none}a:hover{color:#fff}
+button{font-family:inherit;color:#f6eedf;cursor:pointer}
+.glass{background:rgba(23,17,11,.74);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(242,199,122,.55);box-shadow:inset 0 1px 0 rgba(255,226,160,.6),0 -8px 30px rgba(0,0,0,.35)}
+.tab{flex:1;height:48px;border-radius:24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;color:#d9ccb6}
+.badge{min-width:24px;height:24px;border-radius:12px;background:#f2c46b;color:#3a2210;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.up{width:100%;border-radius:18px;padding:10px 10px 10px 8px;display:flex;flex-direction:column;gap:8px;background:rgba(246,238,223,.1);border:1px solid rgba(242,199,122,.4);text-align:left}
+.up:hover{background:rgba(246,238,223,.16)}
+.top{display:flex;align-items:center;gap:6px;width:100%}
+.bot{display:flex;align-items:center;gap:8px;width:100%;padding-left:6px;box-sizing:border-box}
+.lvl{position:absolute;right:-4px;bottom:-2px;width:22px;height:22px;border-radius:11px;background:#f2c46b;color:#3a2210;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.nm{font-size:17px;font-weight:800}
+.sub{font-size:13px;color:#d9ccb6}
+.c{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:700}
+.c img{width:22px;height:22px}
+.t{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:600;color:#d9ccb6}
+.t img{width:20px;height:20px}
+.gain{display:flex;align-items:center;gap:1px;height:40px;padding:0 8px 0 10px;border-radius:20px;background:rgba(111,227,180,.13);color:#6fe3b4;font-size:18px;font-weight:800}
+.gain img{width:28px;height:28px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1d140c">
+<img src="/_blob/000cac866450421d6e0388928b069b58" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.6)">
+<div class="glass" style="position: absolute; left: 0; right: 0; bottom: 0; top: 96px; border-bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; flex: 1">Bâtir</h1>
+<button aria-label="Fermer" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: rgba(246,238,223,.12); border: 1px solid rgba(242,199,122,.6); padding: 0">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+
+<nav aria-label="Bâtir" style="display: flex; gap: 6px; padding: 4px; border-radius: 28px; background: rgba(0,0,0,.25); border: 1px solid rgba(242,199,122,.25)">
+<a href="A-Construire.dc.html" class="tab">Construire</a>
+<a href="A-Ameliorer.dc.html" aria-current="page" class="tab" style="background: rgba(242,196,107,.2); border: 2px solid #f2c46b; color: #f7d488">Améliorer <span class="badge">3</span></a>
+</nav>
+
+<p style="margin: 4px 2px 2px; font-size: 14px; line-height: 20px; color: #d9ccb6">Un bâtiment monte d'un cran, à sa place. Ensuite tu touches celui que tu veux dans la cité.</p>
+
+<button class="up">
+<span class="top">
+<img src="/_blob/0f23400bed8de034880718695fd7e762" alt="" style="width: 40px; height: 40px; opacity: .85">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2c46b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+<img src="/_blob/1b1dd7a21283185f055e33cfc8917e37" alt="" style="width: 54px; height: 54px">
+<span style="display: flex; flex-direction: column; margin-left: 6px">
+<span class="nm">Maison de brique</span>
+<span class="sub">depuis une maison · 5 dans ta cité</span>
+</span>
+</span>
+<span class="bot">
+<span style="flex: 1; display: flex; align-items: center; gap: 8px"><span class="c"><img src="/_blob/b6f5b2e773292b004f72565c4a9ea50f" alt="">30</span><span class="t"><img src="/_blob/7bca35954a010545e7004b9b8e13e35f" alt="">25 min</span></span>
+<span class="gain" aria-label="plus 7 habitants">+7<img src="/_blob/7242e02034d7d490f1c306a95fe5ebb8" alt=""></span>
+</span>
+</button>
+
+<button class="up">
+<span class="top">
+<img src="/_blob/d7c445018f94c1108cc6407a6d2b8c8d" alt="" style="width: 40px; height: 40px; opacity: .85">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2c46b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+<span style="position: relative; width: 54px; height: 54px"><img src="/_blob/d7c445018f94c1108cc6407a6d2b8c8d" alt="" style="width: 54px; height: 54px"><span class="lvl">2</span></span>
+<span style="display: flex; flex-direction: column; margin-left: 6px">
+<span class="nm">Scierie niveau 2</span>
+<span class="sub">1 scierie dans ta cité</span>
+</span>
+</span>
+<span class="bot">
+<span style="flex: 1; display: flex; align-items: center; gap: 8px"><span class="c"><img src="/_blob/b6f5b2e773292b004f72565c4a9ea50f" alt="">30</span><span class="t"><img src="/_blob/7bca35954a010545e7004b9b8e13e35f" alt="">30 min</span></span>
+<span class="gain" aria-label="plus 2 bois par heure">+2<img src="/_blob/b68466ad0a83f015f160bbd0bf1e595a" alt=""><span style="font-size: 13px">/h</span></span>
+</span>
+</button>
+
+<button class="up" disabled style="background: rgba(246,238,223,.05); cursor: default">
+<span class="top">
+<img src="/_blob/7c7958360331100938cbcab8b62deeb9" alt="" style="width: 40px; height: 40px; opacity: .6">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f2c46b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: .6"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+<span style="position: relative; width: 54px; height: 54px"><img src="/_blob/7c7958360331100938cbcab8b62deeb9" alt="" style="width: 54px; height: 54px; opacity: .6"><span class="lvl">2</span></span>
+<span style="display: flex; flex-direction: column; margin-left: 6px">
+<span class="nm">Briqueterie niveau 2</span>
+<span class="sub">1 briqueterie dans ta cité</span>
+</span>
+</span>
+<span class="bot">
+<span style="flex: 1; display: flex; align-items: center; gap: 8px"><span class="c" style="color: #ffb08a"><img src="/_blob/b6f5b2e773292b004f72565c4a9ea50f" alt="">120</span><span style="font-size: 14px; font-weight: 700; color: #ffb08a">il manque 25</span></span>
+<span class="gain" aria-label="plus 1 brique par heure" style="opacity: .7">+1<img src="/_blob/b6f5b2e773292b004f72565c4a9ea50f" alt=""><span style="font-size: 13px">/h</span></span>
+</span>
+</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
