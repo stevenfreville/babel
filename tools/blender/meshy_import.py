@@ -21,8 +21,8 @@ La villa : --name villa --fit 4.0 --keep 1.15 --tris 5000 --step 0.16 --shrink 2
 la cour a un sol mince, les blocs lumineux restent en retrait).
 La carrière de marbre : --name carriere --fit 2.2 --rot 90 --step 0 --clay "#e2d4c1" (marbre ivoire, texture ensuite ×0,92 ; la vue
 royaume l'agrandit 1,8 fois, la fosse tournée vers la caméra).
-Le palais de marbre : --name palais --fit 4.0 --clay "#ece8e4" --tris 5000 --step 0.16 --shrink 2 (marbre ramené au blanc,
-briques bleues et dôme doré gardés).
+Le palais de marbre : --name palais --fit 4.0 --clay "#ece8e4" --tris 5000 --step 0.16 --shrink 2
+--door "1,-1,-0.27,0.27,0.34,1.28" (marbre ramené au blanc, briques bleues et dôme doré gardés ; la porte luit la nuit).
 """
 import math
 import os
@@ -52,6 +52,9 @@ LEAF = arg("--leaf", "")         # avec --keep : teinte visée pour la partie ga
 SHRINK = arg("--shrink", 1)      # cases de retrait des blocs lumineux derrière les murs (2 : sols et murs minces)
 TOP = arg("--top", 0.0)          # > 0 : centré sur la partie au-dessus de cette fraction de la hauteur (la cage d'un
                                  # échafaudage, sans l'échelle qui dépasse en bas)
+DOOR = arg("--door", "")         # "axe,sens,u0,u1,z0,z1" : une porte qui luit la nuit, sur le côté axe (0 = x, 1 = y)
+                                 # sens (1 ou -1), de u0 à u1 et de z0 à z1 en mètres du jeu (le palais : derrière ses
+                                 # colonnes, la porte échappe à panes())
 
 SRC = os.path.join(mdl.ROOT, "art", "ia-3d", "meshy", NAME + ".glb")
 
@@ -373,6 +376,51 @@ def panes(ob):
     return obj
 
 
+def door_pane(ob):
+    """La porte donnée par --door : une vitre dans l'embrasure, 4 cm derrière le chambranle (comme les
+    fenêtres de panes()), jamais derrière le fond. Rend l'objet de la vitre."""
+    vals = [float(x) for x in DOOR.split(",")]
+    axis, sign, (u0, u1, z0, z1) = int(vals[0]), int(vals[1]), vals[2:6]
+    tree = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    lo, hi = co.min(0), co.max(0)
+    out = Vector((0, 0, 0))
+    out[axis] = sign
+    u_axis = 1 - axis
+    face = (hi if sign > 0 else lo)[axis] + 0.5 * sign
+
+    def depth(u, z):
+        o = Vector((0, 0, z))
+        o[axis] = face
+        o[u_axis] = u
+        hit = tree.ray_cast(o, -out, 6.0)
+        return hit[3] if hit[0] is not None else np.inf
+
+    inner = [depth(u, z) for u in np.linspace(u0, u1, 9)[1:-1] for z in np.linspace(z0, z1, 9)[1:-1]]
+    frame = ([depth(u, z) for z in np.linspace(z0, z1, 7) for u in (u0 - 0.06, u1 + 0.06)]
+             + [depth(u, z1 + 0.06) for u in np.linspace(u0, u1, 7)])
+    rim, bottom = float(np.median(frame)), float(np.percentile(inner, 10))
+    back = min(rim + 0.04, bottom - 0.004)
+    print(NAME, "porte : chambranle", round(rim, 3), "fond", round(bottom, 3), "vitre", round(back, 3))
+    bm = bmesh.new()
+    corners = []
+    for u, z in ((u0 - 0.02, z0 - 0.02), (u1 + 0.02, z0 - 0.02), (u1 + 0.02, z1 + 0.02), (u0 - 0.02, z1 + 0.02)):
+        q = Vector((0, 0, z))
+        q[axis] = face - sign * back
+        q[u_axis] = u
+        corners.append(bm.verts.new(q))
+    f = bm.faces.new(corners)
+    f.normal_update()
+    if f.normal.dot(out) < 0:
+        f.normal_flip()
+    me = bpy.data.meshes.new("porte")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("porte", me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
 def add_glow(ob, parts, color="#2e1d12"):
     """Joint les blocs du vide et les vitres au modèle, avec leur propre matière : un brun très sombre de
     jour, une lampe la nuit (couleur de sommet). Le modèle doit déjà avoir sa matière finale."""
@@ -414,6 +462,8 @@ def main():
     lighten(ob)
     if STEP > 0:
         glow.append(panes(ob))   # sur le modèle allégé, celui qu'on voit : la vitre reste devant le fond
+    if DOOR:
+        glow.append(door_pane(ob))
     glow = [o for o in glow if o is not None]
     recolor(ob)
     path = mdl.bake_image(ob, mdl.TEX)
