@@ -27,8 +27,9 @@ var ruin_models: MultiMeshInstance3D
 
 ## Modèle 3D de chaque forme : [fichier dans game/models, nœud], du préféré au plus simple.
 const MODELS := {
-	"house": [["maison", "maison"], ["house", "maison"]],
-	"house_white": [["maison", "maison"], ["house", "maison"]],
+	# La maison du désert, avec sa cour (Meshy, art/ia-3d/maison-desert.png, d'après la maquette de l'accueil).
+	"house": [["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
+	"house_white": [["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
 	"house_tall": [["maison-brique", "maison_brique"], ["maison-etage", "maison_etage"]],
 	"kiln": [["four", "four"]],
 	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1

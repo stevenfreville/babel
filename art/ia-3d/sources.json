@@ -37,6 +37,14 @@
         "../styles/c-ile-nuages-planche.jpg"
       ],
       "prompt": "Single isolated game asset for an image-to-3D tool: the adobe villa from the first reference image, redrawn in the soft clay style of the second and third reference images so it sits well next to the small mud house of the second image, but about twice as wide. Keep its layout: a square footprint. The back half is a tall two-storey block of warm ochre mud brick with a flat roof and a low rim, a row of short wooden beam ends sticking out under the roof line, a few small square windows that are real deep dark holes, and a tall blue wooden door with a wooden frame opening onto the courtyard. The front half is an open courtyard of pale sand enclosed by a thick low mud wall, with a small blue wooden gate in the front wall, and one palm tree growing in the courtyard corner, its fronds above the wall. Rounded soft edges, chunky simple shapes, no small plants, no pots, no people, nothing on the roof. Same three-quarter view from above as the references. The whole villa fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the third reference, a faint soft shadow under it only, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style, matte clay-like materials, soft ambient light."
+    },
+    {
+      "id": "maison-desert",
+      "refs": [
+        "ref-maison-desert.png",
+        "ref-desert-ville.png"
+      ],
+      "prompt": "Single isolated game asset for an image-to-3D tool: the small adobe house with its walled courtyard from the first reference image, shown alone, in the soft clay 3D style of the second reference image. Square footprint overall. The back half of the square is the house: a squat block of warm ochre mud brick, about as tall as it is wide, with a flat roof edged by a low raised rim all around, and three short round wooden beam ends sticking out just under the roof line on the front faces. One dark doorway on the face that looks onto the courtyard, and one small square window on the other visible face, both real deep dark holes in the thick walls. The front half of the square is a small open courtyard of pale packed earth, enclosed by a thick low mud wall about a third as tall as the house, with a gap in the front wall as the entrance. The courtyard is empty. Rounded soft edges, chunky simple shapes, no small props, no pots, no plants, no people, nothing on the roof. Same three-quarter view from above as the references, the square footprint seen as a diamond. The whole asset fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain flat very light warm grey background, a faint soft shadow under it only, no sand or ground around it, no other objects, no text. Soft minimalist 3D style, matte clay-like materials, soft even ambient light."
     }
   ]
 }
