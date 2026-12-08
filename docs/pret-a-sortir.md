@@ -115,11 +115,20 @@ Où on en est (8 décembre) : version de test réinstallée sur le Pixel, presqu
 
 ### Lot 5 : le ressenti
 
+Choix de Steven le 8 décembre : la glisse douce (A) pour les panneaux et les cartes, un quart de seconde, qui ralentit en arrivant ; les sons plus tard. Ordre : transitions, petites animations, vibrations, puis la vie de la cité.
+
 1. **Les transitions** : les tiroirs glissent, les cartes montent, l'accueil et le focus passent en fondu. Un seul composant de tiroir animé dans le kit, et tous les écrans suivent (Reanimated est déjà installé).
 2. **Les petites animations** : un chiffre qui monte quand une ressource arrive, le bouton Bâtir qui respire quand un chantier attend.
 3. **La vie de la cité** : les bâtisseurs sur le chantier pendant le focus (décidé), quelques habitants qui marchent, repris de l'ancien jeu (sans MultiMesh sur le Pixel).
 4. **Les vibrations** : légères, à la pose, au lancement du focus, à une calamité.
-5. **Les sons** (à trancher plus tard) : quelques sons doux, coupables dans Réglages.
+5. **Les sons** (plus tard, choix de Steven le 8 décembre) : quelques sons doux, coupables dans Réglages.
+
+Où on en est (8 décembre) : les quatre étapes faites, à valider par Steven (règles de l'interface dans `docs/ui-guidelines.md`, « Le mouvement »).
+- Transitions : `Sheet` monte du bas en 0,25 s et ralentit, redescend en 0,2 s avec son voile (Reanimated, `entering`/`exiting`) ; toutes les cartes et tous les panneaux suivent. L'accueil et le focus passent en fondu (`Layer`).
+- Petites animations : les ressources défilent quand elles montent (`Stat`), Bâtir respire quand un chantier est en file (`RingButton breathe`).
+- Vibrations (`src/feel.ts`, expo-haptics) : pose d'un chantier qui attend, lancement d'un focus, calamité qui frappe. Trois boutons dans les outils de test pour les sentir sans toucher à la cité. Pour la version publique : expo-haptics prévient que R8 peut mal garder ses énumérations, à vérifier sur la première version de sortie (lot 7).
+- La vie de la cité (`game/scripts/kingdom/crew.gd`, `Crew`) : pendant le focus, quatre bâtisseurs sur l'étage en chantier (trois qui tapent en se penchant, un qui porte une brique le long du bord) ; sur un bâtiment, deux ou trois qui tapent juste devant l'échafaudage, du côté de la caméra et jamais chez le voisin, et un qui porte depuis un tas. Dix passants : un sur trois fait le tour de la place, les autres longent la ville du côté de la caméra ; arrêts, demi-tours devant un bâtiment ; le soir, deux restent dehors. Un nœud par personnage (pas de MultiMesh, le Pixel les dessine mal), figurines 1,8 fois plus grandes que les habitants de l'ancien jeu, robes blanc cassé, indigo, terre cuite, ocre. Pixel : 56 à 60 images par seconde avec les passants. Banc : `-- --kcrew=<dossier>`. Rendu : `art/progression/rendu-godot/vie-de-la-cite.jpg`. Pas vu sur le téléphone : les bâtisseurs (il faudrait un vrai focus sur la cité de Steven).
+- Les stats de la version de test arrivent dans PostHog (« Stats : envoi on » : `dev_stats_on`, plus `Application Opened` que le SDK envoie seul).
 
 ### Lot 6 : l'écran verrouillé et l'écran d'accueil du téléphone
 

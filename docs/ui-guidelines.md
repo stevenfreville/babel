@@ -69,6 +69,19 @@ Le panneau mesure lui-même sa hauteur (`onHeight`) pour que la cité se cadre a
 Il ne monte jamais plus haut que le fil du palier de l'accueil (`HUD_BOTTOM` dans `theme.ts`, là où se posent aussi
 les bulles), et son voile non plus : le haut de l'accueil reste lisible. Un panneau plus long défile, jusqu'au bord
 du bas de l'écran (Réglages, une fois tous ses rangs ajoutés). `tall` est réservé aux longues listes (Mes applis).
+Clavier ouvert, le panneau se pose dessus (`kit/useKeyboard.ts`) : on voit toujours le champ où l'on écrit.
+
+## Le mouvement
+
+Choix de Steven le 8 décembre (lot 5) : la glisse douce. Tout est déjà dans le kit, rien à animer dans un écran.
+
+- Un panneau (`Sheet`, donc aussi les cartes de palier et de calamité) monte du bas en un quart de seconde et
+  ralentit en arrivant ; il redescend en 0,2 s. Son voile se fond à l'arrivée et redescend avec lui.
+- L'accueil et le focus (`Layer`) arrivent et s'en vont en fondu, l'un pendant que l'autre fait l'inverse.
+- Un nombre entier qui monte (`Stat`, une ressource qui arrive) défile jusqu'à sa valeur ; une baisse est immédiate.
+- `RingButton breathe` : l'anneau respire lentement quand quelque chose l'attend (Bâtir, un chantier en file).
+- Les vibrations (`src/feel.ts`) restent légères : la pose d'un chantier qui attend, le lancement d'un focus, une
+  calamité qui frappe. Rien d'autre ne vibre.
 
 ## Les surfaces
 

@@ -13,7 +13,11 @@
 // - StepDisc : un jalon du chemin des paliers (franchi, atteint, à venir).
 // - Check : la coche d'une rangée qu'on choisit.
 
+import { useEffect } from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import Animated, {
+  cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { iconSize, size, space, themed, useColors } from '../theme';
 import { Icon, IconName } from './Icon';
@@ -118,11 +122,15 @@ export function Ring({ icon, tone = 'plain', d = size.ringSmall, iconPx, off, co
  * `count` : un petit nombre doré en haut à droite (les chantiers en file).
  * `d` : le diamètre (size.ring par défaut). Sans `label`, l'anneau seul.
  */
-export function RingButton({ icon, label, tone = 'primary', count, d = size.ring, iconPx, off, onPress, accessibilityLabel, style }: {
+export function RingButton({ icon, label, tone = 'primary', count, d = size.ring, iconPx, off, breathe, onPress, accessibilityLabel, style }: {
   icon: IconName; label?: string; tone?: RingTone; count?: number; d?: number; iconPx?: number;
-  off?: boolean; onPress?: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
+  off?: boolean;
+  /** respire doucement : quelque chose l'attend (Bâtir, quand un chantier est en file) */
+  breathe?: boolean;
+  onPress?: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
+  const breath = useBreath(!!breathe);
   return (
     <Pressable
       onPress={onPress}
@@ -131,10 +139,33 @@ export function RingButton({ icon, label, tone = 'primary', count, d = size.ring
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [s.ringWrap, pressed && s.pressed, style]}
     >
-      <Ring icon={icon} tone={tone} d={d} iconPx={iconPx} off={off} count={count} />
+      <Animated.View style={breath}>
+        <Ring icon={icon} tone={tone} d={d} iconPx={iconPx} off={off} count={count} />
+      </Animated.View>
       {label && <T v="label" tone={tone === 'primary' ? 'accent' : 'dim'} onCity style={s.ringLabel}>{label.toUpperCase()}</T>}
     </Pressable>
   );
+}
+
+/** Une respiration lente (lot 5) : l'anneau grossit à peine et revient, toutes les 2,6 s, tant que `on`. */
+const BREATH_MS = 1300;
+const BREATH_SCALE = 1.05;
+
+function useBreath(on: boolean) {
+  const k = useSharedValue(1);
+  useEffect(() => {
+    if (on) {
+      const ease = Easing.inOut(Easing.sin);
+      k.value = withRepeat(
+        withSequence(withTiming(BREATH_SCALE, { duration: BREATH_MS, easing: ease }), withTiming(1, { duration: BREATH_MS, easing: ease })),
+        -1,
+      );
+    } else {
+      cancelAnimation(k);
+      k.value = withTiming(1, { duration: 300 });
+    }
+  }, [on, k]);
+  return useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
 }
 
 /**

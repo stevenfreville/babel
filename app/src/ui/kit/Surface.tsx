@@ -12,6 +12,9 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import Animated, {
+  Easing, FadeIn, FadeOut, withTiming, type EntryAnimationsValues, type ExitAnimationsValues,
+} from 'react-native-reanimated';
 import { HUD_BOTTOM, radius, space, themed, useColors, veil } from '../theme';
 import { useGlass } from '../frost';
 import { useKeyboardHeight } from './useKeyboard';
@@ -53,6 +56,43 @@ export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; child
 
 /** Le voile du panneau commence un peu au-dessus de lui, pour se fondre dans la cité. */
 const VEIL_ABOVE = 90;
+
+// La glisse douce (lot 5, choix de Steven) : un panneau monte du bas en un quart de seconde et ralentit en
+// arrivant ; il redescend un peu plus vite. Son voile se fond à l'arrivée et redescend avec lui (en se fondant, il
+// laissait voir la cité à travers les rangées). L'accueil et le focus passent en fondu (Layer).
+const GLIDE_IN = 250;
+const GLIDE_OUT = 200;
+function glideIn(v: EntryAnimationsValues) {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: v.targetHeight }] },
+    animations: { transform: [{ translateY: withTiming(0, { duration: GLIDE_IN, easing: Easing.out(Easing.cubic) }) }] },
+  };
+}
+function glideOut(v: ExitAnimationsValues) {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: 0 }] },
+    animations: {
+      transform: [{ translateY: withTiming(v.currentHeight, { duration: GLIDE_OUT, easing: Easing.in(Easing.cubic) }) }],
+    },
+  };
+}
+const veilIn = FadeIn.duration(GLIDE_IN);
+const layerIn = FadeIn.duration(300);
+const layerOut = FadeOut.duration(GLIDE_OUT);
+
+/**
+ * Un écran entier posé sur la cité (l'accueil, le focus) : il arrive et s'en va en fondu, pendant que l'autre
+ * fait l'inverse. Prend tout l'écran et laisse passer les touchers à la cité.
+ */
+export function Layer({ children, onLayout }: { children?: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {
+  return (
+    <Animated.View entering={layerIn} exiting={layerOut} style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onLayout}>
+      {children}
+    </Animated.View>
+  );
+}
 
 /**
  * Le panneau du bas (Bâtir, Réglages, Placer…) : pas de verre, un voile qui monte du bas, de bord à bord,
@@ -96,23 +136,27 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   return (
     <>
       {!inline && h > 0 && (
-        <LinearGradient
+        <Animated.View
+          entering={veilIn}
+          exiting={glideOut}
           pointerEvents="none"
-          colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]}
-          locations={[0, full, 1]}
           style={[s.veil, { height: h + (tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }]}
-        />
+        >
+          <LinearGradient colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]} locations={[0, full, 1]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
       )}
       {inline || tall ? (
-        <View
+        <Animated.View
           onLayout={layout}
+          entering={inline ? undefined : glideIn}
+          exiting={inline ? undefined : glideOut}
           style={[inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style]}
         >
           {content}
-        </View>
+        </Animated.View>
       ) : (
         // La marge du bas est dans ce qui défile : le contenu file jusqu'au bord de l'écran, sans coupure au-dessus.
-        <View onLayout={layout} style={[s.sheetWrap, { maxHeight: maxH, bottom: kb }]}>
+        <Animated.View onLayout={layout} entering={glideIn} exiting={glideOut} style={[s.sheetWrap, { maxHeight: maxH, bottom: kb }]}>
           <ScrollView
             style={s.scroll}
             contentContainerStyle={[s.sheet, pad, style]}
@@ -122,7 +166,7 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
           >
             {content}
           </ScrollView>
-        </View>
+        </Animated.View>
       )}
     </>
   );

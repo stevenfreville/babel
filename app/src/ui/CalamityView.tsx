@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { feelStrike } from '@/feel';
 import { CalamityResult, calamityOfDay } from '@/rules';
 import { Progress, Scrim, SecondaryButton, T } from './kit';
 import { space } from './theme';
@@ -49,6 +50,7 @@ export function CalamityView({ cals, play, onDone }: {
   useEffect(() => {
     const startOf = (i: number) => (n > 1 ? i * CHAIN_MS : 0);
     const launch = (i: number) => {
+      feelStrike();
       play(order[i]!)
         .then((secs) => {
           if (i !== n - 1 || typeof secs !== 'number' || secs <= 0) return;

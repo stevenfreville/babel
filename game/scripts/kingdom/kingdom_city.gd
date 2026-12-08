@@ -18,6 +18,7 @@ var tilt: ColorRect
 var depth_blur: MeshInstance3D   ## désert : le flou de profondeur (depth_blur.gdshader)
 var sea: CloudSea
 var life: Life
+var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants de la place (lot 5)
 var fx: Fx
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
@@ -34,6 +35,7 @@ var _site_args: Array = []          ## le dernier rn_site, pour suivre le haut d
 var _tower_top := -1.0
 var _glass_n := 0                   ## combien de rectangles de verre l'appli a envoyés (rn_glass)
 var shots_dir := ""
+var crew_shots := ""    ## « -- --kcrew=<dossier> » : les bâtisseurs sur l'étage et sur une maison, les passants, jour et nuit
 
 
 func _ready() -> void:
@@ -41,6 +43,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--kshots="):
 			shots_dir = arg.trim_prefix("--kshots=")
+		if arg.begins_with("--kcrew="):
+			crew_shots = arg.trim_prefix("--kcrew=")
+			shots_dir = crew_shots
 		if arg.begins_with("--sample="):
 			sample = arg.trim_prefix("--sample=")
 	var parts := Look.environment(self, true)
@@ -94,6 +99,9 @@ func _ready() -> void:
 	life.far_dir = Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW))
 	# Au désert, pas de lanternes sur les berges (portée 0) : les lucioles suffisent, comme sur la maquette.
 	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 0.0 if KingdomView.DESERT else 45.0, view.tower, Vector3.ZERO, city_mat, 0)
+	crew = Crew.new()
+	add_child(crew)
+	crew.setup(view, city_mat)
 
 	cam = CityCamera.new()
 	add_child(cam)
@@ -136,6 +144,7 @@ func _process(_delta: float) -> void:
 	_sync_clock()
 	fx.update(cycle.night, cycle.day)
 	life.update_day(cycle.night, sun.light_color)
+	crew.night = cycle.night
 	Look.tilt_for_distance(tilt, cam.dist)
 	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli. Au désert,
 	# le lointain a sa brume et son flou léger (_far_look) : le calque garde le verre et le vignettage.
@@ -484,7 +493,9 @@ func _on_tap(pos: Vector2) -> void:
 func _load_sample() -> void:
 	if not _got_state and FileAccess.file_exists(sample):
 		rn_show(FileAccess.get_file_as_string(sample))
-	if shots_dir != "":
+	if crew_shots != "":
+		_crew_shots()
+	elif shots_dir != "":
 		_shots()
 
 
@@ -535,6 +546,7 @@ func rn_show(json: String) -> void:
 	if d is Dictionary:
 		_got_state = true
 		view.draw_state(d)
+		crew.set_buildings(d.get("buildings", []))
 		_on_tower_changed()
 		if _marks_json != "[]":
 			_show_marks()   # les bâtiments ont pu bouger ou grandir : les flèches suivent leurs toits
@@ -562,6 +574,7 @@ const FOCUS_PITCH := 44.0
 const FOCUS_FOV := 46.0
 
 func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "", depth := 0) -> void:
+	crew.hide_site()
 	if size <= 0:
 		view.show_cursor(0, 0, 0, false)
 		return
@@ -598,6 +611,7 @@ func _orbit(d: float) -> void:
 ## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
 ## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
 func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4, depth := 0) -> void:
+	crew.hide_site()
 	var was_placing := view.placing_size > 0
 	view.show_grid(size, radius, cells, depth)
 	var band := Vector3(radius, top, bottom)
@@ -656,6 +670,7 @@ func rn_fete() -> float:
 ## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
 ## `glide` : la caméra y revient en glissant (le bouton « recentrer »).
 func rn_home(top := -1.0, bottom := -1.0, glide := false) -> void:
+	crew.hide_site()
 	if top >= 0.0 and bottom >= 0.0:
 		_home_band = Vector2(top, bottom)
 	_home_camera(0.6 if glide else 0.0)
@@ -694,6 +709,7 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 	var middle := top + band * 0.5
 	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
 	_site_args = [is_floor, i, j, size, top, bottom, depth]
+	crew.show_site(is_floor, i, j, size, depth)
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
 			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": HOME_YAW}, 0.8)
@@ -727,6 +743,40 @@ func _placing_camera(radius: int, top: float, bottom: float) -> void:
 
 
 # --- Captures (ordinateur) ----------------------------------------------------------------------
+
+## Les bâtisseurs (lot 5) : sur l'étage en chantier, puis sur la maison en chantier, de jour et de nuit, deux
+## images à une seconde d'écart pour voir qu'ils bougent ; puis les passants sur la place, depuis l'accueil.
+func _crew_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(crew_shots)
+	var d = JSON.parse_string(FileAccess.get_file_as_string(sample)) if FileAccess.file_exists(sample) else {}
+	var site: Dictionary = {}
+	for b in (d["buildings"] if d is Dictionary else []):
+		if b["state"] == "site":
+			site = b
+			break
+	var views: Array = [["etage", true, 0, 0, 1, 0]]
+	if not site.is_empty():
+		var dm := KingdomMap.dims(site)
+		views.append(["maison", false, int(site["i"]), int(site["j"]), dm.x, dm.y])
+	for v in views:
+		rn_site(v[1], v[2], v[3], v[4], 0.15, 0.3, v[5])
+		for shot in [["jour", 0.34], ["nuit", 0.93]]:
+			cycle.t = shot[1]
+			cycle.apply()
+			for k in 60:
+				await get_tree().process_frame
+			for n in 2:
+				get_viewport().get_texture().get_image().save_png(crew_shots.path_join("%s-%s-%d.png" % [v[0], shot[0], n]))
+				await get_tree().create_timer(0.5).timeout
+	rn_home(0.16, 0.12)
+	for shot in [["jour", 0.34], ["soir", 0.6]]:
+		cycle.t = shot[1]
+		cycle.apply()
+		for k in 60:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(crew_shots.path_join("place-%s.png" % shot[0]))
+	get_tree().quit()
+
 
 func _shots() -> void:
 	DirAccess.make_dir_recursive_absolute(shots_dir)

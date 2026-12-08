@@ -11,7 +11,7 @@ import { Kingdom, building } from '@/rules';
 import { FocusSession, focusEnd } from '@/kingdom/focus';
 import type { TrackedApp } from '@/kingdom/settings';
 import { Blocked, Permissions, openOverlay, openUsageAccess } from '@/guard';
-import { ActionRow, Badge, Icon, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
+import { ActionRow, Badge, Icon, Layer, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
 import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { minutes, ownName } from './words';
@@ -91,7 +91,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
     what = `${name.charAt(0).toUpperCase()}${name.slice(1)} ${q.repair ? 'en réparation' : q.rebuild ? 'se relève' : 'en chantier'}`;
   }
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
+    <Layer onLayout={band.onRoot}>
       {/* Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit. */}
       <Scrim top={0.24} bottom={0.55} strong />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
@@ -126,7 +126,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
           <SecondaryButton label="Arrêter le chantier" onPress={onStop} style={s.stop} />
         </View>
       )}
-    </View>
+    </Layer>
   );
 }
 

@@ -55,6 +55,7 @@ import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
 import { headSite, siteTag, theName } from '@/ui/words';
+import { feelPlace } from '@/feel';
 import { askReviewOnce } from '@/review';
 import { startStats, track } from '@/stats';
 
@@ -491,7 +492,10 @@ export default function Home() {
     setPick(null);
     setMode(HOME);
     if (minutes != null) startFocus(minutes);
-    else setToast('Le chantier attend ton prochain focus.');
+    else {
+      feelPlace();
+      setToast('Le chantier attend ton prochain focus.');
+    }
   };
 
   // La fiche d'amélioration, une fois mesurée : la caméra va sur le bâtiment, cerclé d'or. Pas de fantôme du
@@ -552,7 +556,10 @@ export default function Home() {
     showBuilding(null);
     setMode(HOME);
     if (minutes != null) startFocus(minutes);
-    else setToast('L’amélioration attend ton prochain focus.');
+    else {
+      feelPlace();
+      setToast('L’amélioration attend ton prochain focus.');
+    }
   };
 
   // Arrêter ne perd rien : on dit où en est le chantier, il reprendra au prochain focus.

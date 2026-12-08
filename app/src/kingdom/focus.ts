@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
 import { Fact, Report } from '@/rules';
+import { feelFocus } from '@/feel';
 import { track } from '@/stats';
 import { catchUp } from './store';
 
@@ -52,6 +53,7 @@ export function focusElapsed(f: FocusSession, now = Date.now()): number {
 export function startFocus(minutes: number, now = Date.now()): void {
   set({ id: `focus-${now}`, start: now, minutes });
   track('focus_started', { minutes });
+  feelFocus();
 }
 
 function commit(f: FocusSession, end: number, stopped: boolean): Report {

@@ -1,0 +1,344 @@
+class_name Crew
+extends Node3D
+## La vie de la cité (lot 5) : les bâtisseurs sur le chantier pendant le focus, et quelques passants sur la
+## place autour de la tour. Un nœud par personnage, pas de MultiMesh : sur le Pixel (PowerVR), un MultiMesh
+## refait à chaque image reste figé ou se dessine de travers. Tout est approximatif, l'œil complète.
+##
+## Les bâtisseurs : deux ou trois qui tapent (ils se penchent en cadence), un ou deux qui portent une brique
+## sur la tête, du tas au mur et retour. Posés du côté de la caméra, pour qu'on les voie.
+## Les passants : quelques-uns font le tour de la place, les autres longent la ville juste au-delà des derniers
+## bâtiments, du côté de la caméra (la place est souvent cachée par eux) ; ils s'arrêtent, repartent, font
+## demi-tour devant un bâtiment ou au bout de leur côté.
+## Le soir, la plupart rentrent ; deux restent dehors.
+
+const SKIN := "#7a4e34"
+## Des robes qui se détachent du sable et de l'argile : blanc cassé, indigo, terre cuite, un ocre vif.
+const WORKER_ROBES := ["#f2ebdd", "#b4543a", "#3d5a8a", "#f2ebdd", "#d9a441"]
+const ROBES := ["#f2ebdd", "#3d5a8a", "#b4543a", "#f2ebdd", "#d9a441", "#5e7a4a", "#f2ebdd", "#8c3f2e"]
+## Les habitants de l'ancien jeu (0,48 m) disparaissent à côté des bâtiments du royaume : un peu plus grands
+## que nature, comme des figurines de maquette.
+const SCALE := 1.8
+const N_WALKERS := 10
+const FRONT_ARC := 1.3        ## les passants du tour de la ville restent du côté de la caméra (± 75°)
+const STAY_OUT := 2           ## passants qui restent dehors la nuit
+const WALK_SPEED := 0.55      ## mètres par seconde
+const CARRY_SPEED := 0.45
+const HAMMER_PERIOD := 0.75   ## secondes entre deux coups
+const SHADOW_SIZE := 0.75
+
+var view: KingdomView
+var mat: Material
+var night := 0.0
+var t := 0.0
+var rng := RandomNumberGenerator.new()
+var _shadow_mat: StandardMaterial3D
+var _meshes := {}             ## robe → mesh d'un personnage
+var _brick: Mesh
+
+# Les passants.
+var _walkers: Array[Node3D] = []
+var _w_ang := PackedFloat32Array()
+var _w_r := PackedFloat32Array()
+var _w_dir := PackedFloat32Array()     ## +1 ou -1 : le sens du tour
+var _w_speed := PackedFloat32Array()
+var _w_pause := PackedFloat32Array()   ## secondes d'arrêt qui restent
+var _w_next := PackedFloat32Array()    ## secondes avant le prochain arrêt
+var _w_thr := PackedFloat32Array()     ## nuit à partir de laquelle il rentre
+var _blockers: Array[Rect2] = []
+var _list: Array = []
+
+# Les bâtisseurs.
+var _site := Node3D.new()
+var _builders: Array[Node3D] = []
+var _b_carry := PackedByteArray()      ## 1 : il porte, 0 : il tape
+var _b_a := PackedVector3Array()       ## où il tape, ou le tas de briques
+var _b_b := PackedVector3Array()       ## le mur, pour celui qui porte
+var _b_face := PackedFloat32Array()
+var _b_phase := PackedFloat32Array()
+var _site_key := ""
+
+
+func setup(p_view: KingdomView, p_mat: Material) -> void:
+	view = p_view
+	mat = p_mat
+	rng.seed = 2026
+	_shadow_mat = StandardMaterial3D.new()
+	_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shadow_mat.albedo_color = Color(0.12, 0.08, 0.05, 0.32)
+	_shadow_mat.albedo_texture = Shadows.soft_mask(false)
+	_shadow_mat.no_depth_test = false
+	_brick = Buildings.brick()
+	add_child(_site)
+	_site.visible = false
+	for k in N_WALKERS:
+		var p := _person(ROBES[k % ROBES.size()], false)
+		add_child(p)
+		_walkers.append(p)
+		_w_ang.append(rng.randf() * TAU)
+		_w_r.append(0.0)   # posé par _rings
+		_w_dir.append(1.0 if rng.randf() < 0.5 else -1.0)
+		_w_speed.append(WALK_SPEED * rng.randf_range(0.75, 1.2))
+		_w_pause.append(0.0)
+		_w_next.append(rng.randf_range(3.0, 9.0))
+		_w_thr.append(2.0 if k < STAY_OUT else rng.randf_range(0.25, 0.7))
+	_rings()   # avant le premier royaume reçu : la place et un tour par défaut
+
+
+## Les bâtiments posés (rn_show) : les passants ne marchent pas au travers.
+func set_buildings(list: Array) -> void:
+	_list = list
+	_blockers = KingdomView._footprints(list, 0.35)
+	_rings()
+	for k in _walkers.size():
+		# Un passant tombé dans un bâtiment (il vient d'être posé) repart d'un endroit libre de la place.
+		for tries in 12:
+			if not _blocked(_w_ang[k], _w_r[k]):
+				break
+			_w_ang[k] = rng.randf() * TAU if k % 3 == 0 else _front() + rng.randf_range(-FRONT_ARC, FRONT_ARC)
+
+
+## Le cercle de chaque passant : un sur trois sur la place, les autres autour de la ville (built_r : le bord des
+## bâtiments les plus loin de la tour), dans l'arc tourné vers la caméra.
+func _rings() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	var outer := maxf(view.built_r, KingdomView.PLAZA_R) + 0.9
+	for k in _walkers.size():
+		if k % 3 == 0:
+			_w_r[k] = r.randf_range(KingdomView.PLAZA_IN + 0.5, KingdomView.PLAZA_R - 0.6)
+		else:
+			_w_r[k] = outer + r.randf_range(0.0, 1.4)
+			# rn_show revient souvent : on ne déplace que celui qui n'est pas encore de son côté.
+			if _outside_arc(k, _w_ang[k]):
+				_w_ang[k] = _front() + rng.randf_range(-FRONT_ARC, FRONT_ARC)
+
+
+## L'angle, autour de la tour, du côté où se tient la caméra de l'accueil.
+func _front() -> float:
+	return atan2(cos(KingdomView.HOME_YAW), sin(KingdomView.HOME_YAW))
+
+
+func _outside_arc(k: int, a: float) -> bool:
+	return k % 3 != 0 and absf(wrapf(a - _front(), -PI, PI)) > FRONT_ARC
+
+
+## Le focus montre son chantier (rn_site) : l'étage de la tour ou le bâtiment en (i, j).
+func show_site(is_floor: bool, i: int, j: int, size: int, depth: int) -> void:
+	var key := "%s:%d:%d:%d:%d:%.2f" % [is_floor, i, j, size, depth, view.tower.top_y()]
+	_site.visible = true
+	if key == _site_key:
+		return
+	_site_key = key
+	for b in _builders:
+		b.queue_free()
+	_builders.clear()
+	_b_carry.clear()
+	_b_a.clear()
+	_b_b.clear()
+	_b_face.clear()
+	_b_phase.clear()
+	# Vers la caméra de l'accueil : les bâtisseurs se tiennent de ce côté-là.
+	var yaw := KingdomView.HOME_YAW
+	var toward := Vector3(sin(yaw), 0, cos(yaw))
+	var side := toward.cross(Vector3.UP)
+	if is_floor:
+		var y := view.tower.top_y()
+		var r := view.tower.radius_at(y)
+		var base_a := atan2(toward.z, toward.x)
+		# Trois qui tapent, en arc devant ; un qui porte, le long du bord.
+		for k in 3:
+			var a := base_a + (k - 1) * 0.75
+			var p := Vector3(cos(a) * r * 0.62, y, sin(a) * r * 0.62)
+			_add_builder(false, p, p, atan2(-p.x, -p.z))
+		var a0 := base_a - 1.3
+		var a1 := base_a + 1.3
+		_add_builder(true, Vector3(cos(a0) * r * 0.8, y, sin(a0) * r * 0.8), Vector3(cos(a1) * r * 0.8, y, sin(a1) * r * 0.8), 0.0)
+	else:
+		var dp := maxi(depth if depth > 0 else size, 1)
+		var c := KingdomMap.footprint_center(i, j, maxi(size, 1), dp)
+		var hx := maxi(size, 1) * KingdomMap.CELL * 0.5
+		var hz := dp * KingdomMap.CELL * 0.5
+		# Les autres bâtiments : personne ne se tient dedans.
+		var others: Array = []
+		for b: Dictionary in _list:
+			if int(b["i"]) != i or int(b["j"]) != j:
+				others.append(b)
+		var walls := KingdomView._footprints(others, 0.25)
+		# Le tour du chantier, juste devant l'échafaudage (dedans, ses planches les cacheraient), les places
+		# du côté de la caméra d'abord ; les bâtisseurs y tapent, à un mètre au moins l'un de l'autre.
+		var spots: Array = []
+		for k in 32:
+			var a := TAU * k / 32.0
+			var d := Vector3(cos(a), 0, sin(a))
+			var reach := 1.0 / maxf(absf(d.x) / (hx + 0.45), absf(d.z) / (hz + 0.45))
+			spots.append([d.dot(toward), c + d * reach, d])
+		spots.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+		var n := 2 if size <= 1 else 3
+		var taken: Array[Vector3] = []
+		var out := toward
+		for sp in spots:
+			var p: Vector3 = sp[1]
+			if _in(walls, p) or taken.any(func(q: Vector3) -> bool: return q.distance_to(p) < 1.0):
+				continue
+			if taken.is_empty():
+				out = sp[2]
+			taken.append(p)
+			_add_builder(false, p, p, atan2(c.x - p.x, c.z - p.z))
+			if taken.size() >= n:
+				break
+		# Celui qui porte : d'un tas un peu plus loin jusqu'au premier qui tape.
+		if not taken.is_empty():
+			var to := taken[0] + out * 0.2 + side * 0.6
+			var pile := to + out * 1.6
+			if not _in(walls, pile) and not _in(walls, to):
+				_add_builder(true, pile, to, 0.0)
+
+
+func hide_site() -> void:
+	_site.visible = false
+
+
+func _add_builder(carry: bool, a: Vector3, b: Vector3, face: float) -> void:
+	var p := _person(WORKER_ROBES[_builders.size() % WORKER_ROBES.size()], carry)
+	_site.add_child(p)
+	p.position = a
+	_builders.append(p)
+	_b_carry.append(1 if carry else 0)
+	_b_a.append(a)
+	_b_b.append(b)
+	_b_face.append(face)
+	_b_phase.append(rng.randf() * 10.0)
+
+
+func _process(delta: float) -> void:
+	t += delta
+	_walk(delta)
+	if _site.visible:
+		_work()
+
+
+func _walk(delta: float) -> void:
+	for k in _walkers.size():
+		var w := _walkers[k]
+		w.visible = night < _w_thr[k]
+		if not w.visible:
+			continue
+		if _w_pause[k] > 0.0:
+			_w_pause[k] -= delta
+			_place(w, _w_ang[k], _w_r[k], 0.0, false)
+			continue
+		_w_next[k] -= delta
+		if _w_next[k] <= 0.0:
+			_w_next[k] = rng.randf_range(4.0, 11.0)
+			_w_pause[k] = rng.randf_range(1.0, 3.5)
+			if rng.randf() < 0.35:
+				_w_dir[k] = -_w_dir[k]
+		var step := _w_dir[k] * _w_speed[k] * delta / _w_r[k]
+		if _blocked(_w_ang[k] + step * 6.0, _w_r[k]) or _outside_arc(k, _w_ang[k] + step * 6.0):
+			# Un bâtiment devant : un temps d'arrêt, puis demi-tour.
+			_w_dir[k] = -_w_dir[k]
+			_w_pause[k] = rng.randf_range(0.6, 1.6)
+			continue
+		_w_ang[k] += step
+		_place(w, _w_ang[k], _w_r[k], _w_dir[k], true)
+
+
+## Un passant sur son cercle : debout (il regarde la tour) ou en marche (il regarde où il va).
+func _place(w: Node3D, a: float, r: float, dir: float, walking: bool) -> void:
+	var p := Vector3(cos(a) * r, 0, sin(a) * r)
+	var face: float
+	if walking:
+		var tangent := Vector3(-sin(a), 0, cos(a)) * dir
+		face = atan2(tangent.x, tangent.z)
+	else:
+		face = atan2(-p.x, -p.z)
+	var bob := absf(sin(t * 9.0 + a * 13.0)) * 0.04 if walking else 0.0
+	w.position = p + Vector3(0, bob, 0)
+	w.rotation = Vector3(0, face, 0)
+
+
+func _in(rects: Array[Rect2], p: Vector3) -> bool:
+	for rect in rects:
+		if rect.has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
+func _blocked(a: float, r: float) -> bool:
+	var p := Vector2(cos(a) * r, sin(a) * r)
+	for rect in _blockers:
+		if rect.has_point(p):
+			return true
+	return false
+
+
+func _work() -> void:
+	for k in _builders.size():
+		var b := _builders[k]
+		var ph := t + _b_phase[k]
+		if _b_carry[k] == 0:
+			# Il tape : il se penche d'un coup, puis se redresse lentement.
+			var u := fposmod(ph / HAMMER_PERIOD, 1.0)
+			var lean := (1.0 - u) * (1.0 - u) * 0.45
+			b.position = _b_a[k] - Vector3(0, lean * 0.1, 0)
+			b.rotation = Vector3(lean, _b_face[k], 0)
+		else:
+			# Il porte : du tas au mur et retour, la brique sur la tête à l'aller seulement.
+			var span := _b_a[k].distance_to(_b_b[k])
+			var lap := span * 2.0 / CARRY_SPEED + 1.6
+			var u := fposmod(ph, lap)
+			var go := span / CARRY_SPEED
+			var s: float
+			var going := true
+			if u < go:
+				s = u / go
+			elif u < go + 0.8:
+				s = 1.0
+			elif u < go * 2.0 + 0.8:
+				s = 1.0 - (u - go - 0.8) / go
+				going = false
+			else:
+				s = 0.0
+			var p := _b_a[k].lerp(_b_b[k], s)
+			var d := (_b_b[k] - _b_a[k]) * (1.0 if going else -1.0)
+			var moving := (u < go) or (u > go + 0.8 and u < go * 2.0 + 0.8)
+			var bob := absf(sin(ph * 9.0)) * 0.04 if moving else 0.0
+			b.position = p + Vector3(0, bob, 0)
+			b.rotation = Vector3(0, atan2(d.x, d.z), 0)
+			var brick: Node3D = b.get_node_or_null("brick")
+			if brick:
+				brick.visible = going and u < go + 0.4
+
+
+## Un personnage : robe, tête, une ombre douce au sol ; une brique sur la tête s'il porte.
+func _person(robe: String, carry: bool) -> Node3D:
+	var root := Node3D.new()
+	if not _meshes.has(robe):
+		var st := Geo.begin()
+		Geo.cylinder(st, Vector3.ZERO, 0.12, 0.06, 0.32, 6, Geo.col(robe), true, false)
+		Geo.sphere(st, Vector3(0, 0.4, 0), 0.08, 3, 6, Geo.col(SKIN))
+		_meshes[robe] = st.commit()
+	var body := MeshInstance3D.new()
+	body.mesh = _meshes[robe]
+	body.scale = Vector3.ONE * SCALE
+	body.material_override = mat
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(body)
+	var shadow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(SHADOW_SIZE, SHADOW_SIZE)
+	shadow.mesh = plane
+	shadow.material_override = _shadow_mat
+	shadow.position = Vector3(0, 0.02, 0)
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(shadow)
+	if carry:
+		var brick := MeshInstance3D.new()
+		brick.name = "brick"
+		brick.mesh = _brick
+		brick.material_override = mat
+		brick.position = Vector3(0, 0.48 * SCALE, 0)
+		brick.scale = Vector3.ONE * SCALE
+		root.add_child(brick)
+	return root

@@ -16,7 +16,7 @@ import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Bubble, CalamityPill, Gauge, Icon, IconButton, Progress, RingButton, Scrim, Stat, T } from './kit';
+import { Bubble, CalamityPill, Gauge, Icon, IconButton, Layer, Progress, RingButton, Scrim, Stat, T } from './kit';
 import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
@@ -67,7 +67,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
+    <Layer onLayout={band.onRoot}>
       {/* Un voile en haut et en bas, pour lire par-dessus la cité sans la cacher. */}
       <Scrim />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
@@ -147,6 +147,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
           icon="batir"
           label="Bâtir"
           count={queued}
+          breathe={queued > 0}
           onPress={leave(onBuild)}
           accessibilityLabel={queued > 0 ? `Bâtir, ${queued} ${plural(queued, 'chantier', 'chantiers')} en file` : 'Bâtir'}
         />
@@ -156,7 +157,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
           </View>
         )}
       </View>
-    </View>
+    </Layer>
   );
 }
 

@@ -14,6 +14,7 @@ import { checkStormNow } from '@/guard';
 import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { KitGallery } from '@/ui/KitGallery';
+import { feelFocus, feelPlace, feelStrike } from '@/feel';
 import { reviewNow } from '@/review';
 import { statsFromDev, statsFromDevOn, statsReady } from '@/stats';
 
@@ -249,6 +250,11 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
           }}
         />
         <Btn text="Note du store" onPress={() => { reviewNow().then(setNote, (e) => setNote(String(e))); }} />
+      </Row>
+      <Row label="Vibrations (sans rien changer à la cité)">
+        <Btn text="Pose" onPress={feelPlace} />
+        <Btn text="Focus" onPress={feelFocus} />
+        <Btn text="Frappe" onPress={feelStrike} />
       </Row>
     </View>
   );
