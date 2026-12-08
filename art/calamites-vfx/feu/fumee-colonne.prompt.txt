@@ -1,0 +1,3 @@
+A single isolated tall plume of thick turbulent smoke rising and spreading at the top like a dark storm head, churning billows of many sizes, ragged edges with curls and wisps, the narrow base dissolving into thin veils.
+
+Use the reference image only for the look of the smoke (soft clay 3D diorama style). Do not draw the fireballs, the sky, the moon or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no orange, no glow, no colour tint, no cast shadow. The whole smoke mass is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.

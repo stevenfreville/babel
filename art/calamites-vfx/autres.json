@@ -1,0 +1,35 @@
+{
+  "outDir": "autres",
+  "model": "gemini-3-pro-image",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "sable-mur",
+      "aspect": "16:9",
+      "refs": ["refs/sable-tempete.jpg"],
+      "style": "Use the reference image only for the look of the blowing sand (soft clay 3D diorama style). Do not draw the city, the tower, the palms, the river or the ground. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no yellow or ochre, no colour tint, no cast shadow. The whole mass is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated wide wall of a sandstorm: thick soft curtains of fine blowing sand, rolling and swirling, swept sideways by a strong wind from the left, made of fine grains and soft streaky wind-combed folds rather than round cloud puffs, a tall billowing front with tendrils torn off its top edge, its underside dissolving into low streaming veils of sand."
+    },
+    {
+      "id": "sable-rafale",
+      "aspect": "16:9",
+      "refs": ["refs/sable-tempete.jpg"],
+      "style": "Use the reference image only for the look of the blowing sand (soft clay 3D diorama style). Do not draw the city, the tower, the palms, the river or the ground. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, no directional light, no yellow or ochre, no colour tint, no cast shadow. Fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated long low gust of blowing sand streaming horizontally from left to right, partly see-through: flowing wind-combed streaks and ribbons of fine sand, denser and lower on the left, thinning and fraying into wisps and swirls on the right, like sand blown along the ground by a strong wind."
+    },
+    {
+      "id": "orage-nuage",
+      "aspect": "16:9",
+      "refs": ["refs/orage-crue.jpg"],
+      "style": "Use the reference image only for the look of the storm cloud (soft clay 3D diorama style). Do not draw the rain, the moon, the sky, the city or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no blue, no colour tint, no cast shadow, no rain. The whole cloud is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated wide heavy storm cloud: a dense bank of big soft billowing cumulonimbus lumps of many sizes, tall and swelling on top, with a flatter heavy underside that sags and frays into soft ragged skirts where the rain would fall."
+    },
+    {
+      "id": "poussiere-mur",
+      "aspect": "16:9",
+      "refs": ["refs/poussiere-seisme.jpg"],
+      "style": "Use the reference image only for the look of the dust cloud (soft clay 3D diorama style). Do not draw the city, the tower, the sky or the ground. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no colour tint, no cast shadow. The whole cloud is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated wide wall of thick dust raised from the ground by an earthquake: a heavy rolling bank of fine powdery dust, soft billows of many sizes boiling upward, denser and lower at the base where it is thrown up from the ground, a soft hazy torn top edge, the bottom dissolving into low drifting veils of dust."
+    }
+  ]
+}

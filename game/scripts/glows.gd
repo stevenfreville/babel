@@ -11,7 +11,11 @@ const LIGHTS := 20        ## points de lumière chaude sur les murs (4 par globa
 const TORCH_REACH := 3.8  ## portée de la lumière d'une torche, en mètres
 const KILN_REACH := 6.5   ## d'un four (au-delà de 5 m, le shader le traite en four)
 
+const FIRES := 8          ## points pris aux torches le temps d'une pluie de feu (set_fires)
+
 var _spots: Array = []   ## [position, taille, teinte, au sol]
+static var _lights: Array[Vector4] = []
+static var _fires: Array[Vector4] = []
 
 
 func _init() -> void:
@@ -44,8 +48,34 @@ static func set_lights(torches: PackedVector3Array, kilns: Array[Vector3]) -> vo
 	for i in take:
 		var p := torches[int(float(i) * n / take)]
 		pts.append(Vector4(p.x, p.y + 0.1, p.z, TORCH_REACH))
+	_lights = pts
+	_upload()
+
+
+## La lumière des flammes et des impacts d'une pluie de feu (Strike) : [position, portée] ; elle prend
+## la place des dernières torches tant qu'elle brûle. Vide : les torches reviennent.
+static func set_fires(fires: Array[Vector4]) -> void:
+	_fires = fires
+	_upload()
+
+
+## Les murs touchés par la pluie de feu (Strike) : [position, rayon], jusqu'à 8 ; la suie et les fissures
+## rougeoyantes autour (torch_light.gdshaderinc, burn_at). Vide : plus rien ne brûle.
+static func set_burns(burns: Array[Vector4]) -> void:
+	var pts := burns.slice(0, 8)
+	while pts.size() < 8:
+		pts.append(Vector4.ZERO)
+	for m in 2:
+		RenderingServer.global_shader_parameter_set("burn_%d" % m,
+				Projection(pts[m * 4], pts[m * 4 + 1], pts[m * 4 + 2], pts[m * 4 + 3]))
+
+
+static func _upload() -> void:
+	var pts := _lights.duplicate()
 	while pts.size() < LIGHTS:
 		pts.append(Vector4.ZERO)
+	for i in mini(_fires.size(), FIRES):
+		pts[LIGHTS - 1 - i] = _fires[i]
 	for m in LIGHTS / 4:
 		RenderingServer.global_shader_parameter_set("torch_%d" % m,
 				Projection(pts[m * 4], pts[m * 4 + 1], pts[m * 4 + 2], pts[m * 4 + 3]))

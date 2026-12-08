@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Écran verrouillé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+.scr{color:#f3ebdd}
+.dim{color:#b9b4cc}
+.loss{color:#ff9a66}
+.pill{background:rgba(16,20,42,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.38);color:#f3ebdd}
+.sheet{background:rgba(14,17,36,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(240,200,140,.65);box-shadow:0 -12px 34px -14px rgba(255,200,130,.4),inset 0 1px 0 rgba(255,225,170,.35)}
+.ic{color:#eab97a;filter:drop-shadow(0 0 4px rgba(242,190,110,.6))}
+.ic.warm{color:#f6a56c;filter:drop-shadow(0 0 4px rgba(255,160,100,.65))}
+.ic.hot{color:#ff9a66;filter:drop-shadow(0 0 5px rgba(255,140,90,.8))}
+.cal{background:rgba(34,16,24,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,150,100,.6);color:#f8ece0;box-shadow:0 0 18px rgba(255,130,80,.28)}
+.glow{background:linear-gradient(#f8e8cb,#e8c48e);color:#4a2e18;box-shadow:0 0 26px rgba(255,200,130,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+.disc{background:rgba(16,20,42,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.4);color:#eab97a}
+.shade{text-shadow:0 1px 6px rgba(10,12,30,.9)}
+.name{color:#ffe6c8;text-shadow:0 0 22px rgba(255,140,80,.8),0 2px 12px rgba(10,8,20,.95)}
+.veil{background:rgba(8,10,24,.5)}
+.fade{background:linear-gradient(rgba(12,14,32,0),rgba(12,14,32,.8) 45%,rgba(12,14,32,.9))}
+.notif{background:rgba(22,24,44,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(240,225,200,.18)}
+.track{background:rgba(240,230,210,.2)}
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/80986d3c1aa1de53754c0c0a0ac41d35" alt="La masse sombre touche la cité, en fond d'écran" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div class="veil" style="position: absolute; inset: 0"></div>
+<div style="position: absolute; top: 70px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center" class="shade">
+<span style="font-size: 16px; font-weight: 600">Mardi 8 décembre</span>
+<span style="font-size: 76px; font-weight: 300; line-height: 84px">23:42</span>
+</div>
+<div style="position: absolute; top: 236px; left: 14px; right: 14px; display: flex; flex-direction: column; gap: 8px">
+<div class="notif" style="border-radius: 20px; padding: 11px 14px; display: flex; flex-direction: column">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><svg class="ic hot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5"></path></svg><span>Calamity</span><span class="dim" style="font-weight: 500; margin-left: auto">23:40</span></span>
+<span style="margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 18px">La calamité frappe ta tour : elle perd son dernier étage.</span><a href="#" class="glow" style="align-self: flex-start; margin-top: 8px; height: 34px; padding: 0 14px; border-radius: 17px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Bloquer 1 h</a>
+</div>
+<div class="notif" style="border-radius: 20px; padding: 11px 14px; display: flex; flex-direction: column">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><svg class="ic hot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5"></path></svg><span>Calamity</span><span class="dim" style="font-weight: 500; margin-left: auto">23:11</span></span>
+<span style="margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 18px">Elle frappe encore : 4 bâtiments en ruines. La prochaine visera ta tour.</span>
+</div>
+<div class="notif" style="border-radius: 20px; padding: 11px 14px; display: flex; flex-direction: column">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><svg class="ic hot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5"></path></svg><span>Calamity</span><span class="dim" style="font-weight: 500; margin-left: auto">22:41</span></span>
+<span style="margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 18px">Une calamité a frappé ta cité : 2 bâtiments en ruines. Elle reviendra plus forte.</span>
+</div>
+<div class="notif" style="border-radius: 20px; padding: 11px 14px; display: flex; flex-direction: column">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><svg class="ic hot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5"></path></svg><span>Calamity</span><span class="dim" style="font-weight: 500; margin-left: auto">22:30</span></span>
+<span style="margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 18px">Une calamité approche de ta cité. Lâche tes applis dans les 10 min pour l'éloigner.</span>
+</div>
+<div class="notif" style="border-radius: 20px; padding: 11px 14px; display: flex; flex-direction: column">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><svg class="ic hot" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5"></path></svg><span>Calamity</span><span class="dim" style="font-weight: 500; margin-left: auto">22:15</span></span>
+<span style="margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 18px">Quelque chose se lève à l'horizon de ta cité.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

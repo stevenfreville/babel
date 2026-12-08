@@ -22,6 +22,9 @@ var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants d
 var fx: Fx
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
+var front: Front   ## désert : la calamité qui marche de l'horizon vers la cité (rn_menace)
+var strike: Strike ## désert : les frappes (rn_calamity)
+var ruin_marks: RuinMarks  ## désert : la trace des calamités sur les ruines
 var water_mat: ShaderMaterial
 var city_mat: ShaderMaterial
 var _tap_cb := Callable()
@@ -35,6 +38,11 @@ var _site_args: Array = []          ## le dernier rn_site, pour suivre le haut d
 var _tower_top := -1.0
 var _glass_n := 0                   ## combien de rectangles de verre l'appli a envoyés (rn_glass)
 var shots_dir := ""
+var phase_shots := ""   ## « -- --kphases=<dossier> » : la masse à chaque phase, de jour et de nuit
+var strike_shots := ""  ## « -- --kstrikes=<dossier> » : chaque frappe, image par image, de jour et de nuit
+var ruin_shots := ""    ## « -- --kruins=<dossier> » : chaque ruine marquée par une calamité, de près, jour et nuit
+var fire_shots := ""    ## « -- --kfire=<dossier> » : le pilote de la pluie de feu peinte, de nuit
+var strike_only := ""   ## « -- --kkind=sand,jour » : --kstrikes ne joue que ces frappes et ces moments
 var crew_shots := ""    ## « -- --kcrew=<dossier> » : les bâtisseurs sur l'étage et sur une maison, les passants, jour et nuit
 
 
@@ -43,6 +51,20 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--kshots="):
 			shots_dir = arg.trim_prefix("--kshots=")
+		if arg.begins_with("--kphases="):
+			phase_shots = arg.trim_prefix("--kphases=")
+			shots_dir = phase_shots
+		if arg.begins_with("--kfire="):
+			fire_shots = arg.trim_prefix("--kfire=")
+			shots_dir = fire_shots
+		if arg.begins_with("--kruins="):
+			ruin_shots = arg.trim_prefix("--kruins=")
+			shots_dir = ruin_shots
+		if arg.begins_with("--kkind="):
+			strike_only = arg.trim_prefix("--kkind=")
+		if arg.begins_with("--kstrikes="):
+			strike_shots = arg.trim_prefix("--kstrikes=")
+			shots_dir = strike_shots
 		if arg.begins_with("--kcrew="):
 			crew_shots = arg.trim_prefix("--kcrew=")
 			shots_dir = crew_shots
@@ -88,6 +110,16 @@ func _ready() -> void:
 		add_child(glows)
 		mist = Mist.new()
 		add_child(mist)
+		front = Front.new()
+		add_child(front)
+		front.ground_at = func(p: Vector3) -> float: return view.island.height(p)
+		front.mist_mat = mist.material_override
+		# La brume avant la masse : la poussière du pied de la masse passe sur les nappes de l'horizon,
+		# sans quoi une bande claire la sépare du sol et elle flotte.
+		mist.material_override.render_priority = -2
+		front.build(Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW)))
+		if front.cards:
+			front.cards.env = env
 		_build_sea()
 	fx.init_materials()
 	fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
@@ -122,6 +154,16 @@ func _ready() -> void:
 	add_child(cycle)
 	_sync_clock()
 	cycle.apply()
+	if KingdomView.DESERT:
+		# Après DayCycle : la tempête de sable reprend le brouillard qu'il vient de poser.
+		strike = Strike.new()
+		add_child(strike)
+		strike.setup(fx, cam, env, front, view, cycle, func(a: float) -> void: _flash = maxf(_flash, a))
+		strike.mass = front.cards
+		ruin_marks = RuinMarks.new()
+		add_child(ruin_marks)
+		ruin_marks.setup(fx, view.mat)
+		ruin_marks.windward = -front.wind_dir()
 
 	tilt = Look.tilt_shift(self)
 	_tilt_focus(_home_band.x + (1.0 - _home_band.x - _home_band.y) * 0.5)
@@ -161,6 +203,11 @@ func _process(_delta: float) -> void:
 			_poll_debug()
 			if _debug.has("fps"):
 				print("[calamity] fps ", Engine.get_frames_per_second(), " heure ", snappedf(cycle.t, 0.01))
+	if front:
+		fx.set_wind(front.wind, front.wind_dir())
+	if mist and not is_equal_approx(_mist_storm, cycle.storm):
+		_mist_storm = cycle.storm
+		(mist.material_override as ShaderMaterial).set_shader_parameter("storm", _mist_storm)
 	if _flash > 0.0:
 		_flash = maxf(_flash - _delta * 2.5, 0.0)
 		env.adjustment_brightness = 1.0 + _flash * 1.6
@@ -168,7 +215,8 @@ func _process(_delta: float) -> void:
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
 ## (no_sea no_fx no_life no_view no_tilt no_blur no_torch, hour=0.93 pour imposer l'heure, fps pour l'écrire
-## dans le journal toutes les 2 s). adb shell "echo no_fx > <DEBUG_FILE>"
+## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
+## pour jouer une frappe). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
 var _debug := PackedStringArray()
 var _debug_hour := false   ## l'heure vient de DEBUG_FILE (hour=)
@@ -187,11 +235,24 @@ func _poll_debug() -> void:
 	for w in f:
 		if w.begins_with("hour="):
 			hour = fposmod(w.trim_prefix("hour=").to_float(), 1.0)
+	# L'heure d'abord : une frappe lancée dans le même mot prend ses couleurs à cette heure-là.
 	if hour >= 0.0:
 		_forced_t = hour
 	elif _debug_hour:
 		_forced_t = -1.0   # le mot hour= est parti : on rend l'heure du téléphone
 	_debug_hour = hour >= 0.0
+	_sync_clock()
+	cycle.apply()
+	for w in f:
+		# strike=fire (quake, sand, flood ; « +foudre » ajoute la foudre) : la scène d'une frappe, sans toucher
+		# au royaume, sur des points au hasard de la cité. Rejouée à chaque changement du fichier.
+		if w.begins_with("strike=") and strike:
+			var k := w.trim_prefix("strike=")
+			rn_calamity(k.trim_suffix("+foudre"), "[]", k.ends_with("+foudre"))
+		if w.begins_with("menace=") and front:
+			var a := clampf(w.trim_prefix("menace=").to_float(), 0.0, 1.0)
+			front.snap(a)
+			cycle.storm_target = clampf((a - 0.05) * 0.9, 0.0, 0.7)
 	if glows:
 		if f.has("no_torch"):
 			Glows.set_lights(PackedVector3Array(), [])
@@ -414,6 +475,7 @@ func _build_sea() -> void:
 
 func _on_rebuilt() -> void:
 	fx.set_kilns(view.kilns)
+	fx.set_hurt(view.hurt)
 	if glows:
 		glows.rebuild(view.tower.torch_points(), view.kilns)
 	# La ville s'est étendue (ou réduite) d'au moins une case : la vue d'accueil recadre, sauf si le doigt
@@ -495,6 +557,14 @@ func _load_sample() -> void:
 		rn_show(FileAccess.get_file_as_string(sample))
 	if crew_shots != "":
 		_crew_shots()
+	elif phase_shots != "":
+		_phase_shots()
+	elif strike_shots != "":
+		_strike_shots()
+	elif ruin_shots != "":
+		_ruin_shots()
+	elif fire_shots != "":
+		_fire_shots()
 	elif shots_dir != "":
 		_shots()
 
@@ -547,6 +617,8 @@ func rn_show(json: String) -> void:
 		_got_state = true
 		view.draw_state(d)
 		crew.set_buildings(d.get("buildings", []))
+		if ruin_marks:
+			ruin_marks.update(d.get("buildings", []))
 		_on_tower_changed()
 		if _marks_json != "[]":
 			_show_marks()   # les bâtiments ont pu bouger ou grandir : les flèches suivent leurs toits
@@ -633,28 +705,31 @@ func rn_on_tap(callback: Callable) -> void:
 	_tap_cb = callback
 
 
-## Une calamité sur la cité : pluie de feu, séisme ou foudre sur la tour.
-func rn_calamity(kind: String, ids_json: String, floor_lost: bool) -> void:
+## Une calamité sur la cité, celle du soir (calamityOfDay dans l'appli) : pluie de feu (fire), tempête de
+## sable (sand), séisme (quake) ou crue (flood), sur les bâtiments `ids_json` (ceux qu'elle a abîmés ou
+## abattus). `floor_lost` : la foudre s'y ajoute et frappe la tour, en dernier. La masse se dévoile
+## d'abord. Les scènes sont dans strike.gd. Rend la durée de la scène, en secondes.
+func rn_calamity(kind: String, ids_json: String, floor_lost: bool) -> float:
 	var ids = JSON.parse_string(ids_json)
 	var spots: Array[Vector3] = []
 	if ids is Array:
 		for id in ids:
 			if view.centers.has(int(id)):
 				spots.append(view.centers[int(id)])
-	match kind:
-		"fire":
-			cam.shake(0.5)
-		"quake":
-			cam.shake(1.4)
-		"lightning":
-			cam.shake(0.9)
-			_flash = 1.0
+	var top: Variant = Vector3(0, view.tower.top_y(), 0) if floor_lost else null
+	if strike:
+		return strike.play(kind, spots, top)
+	# L'île d'avant le désert : une secousse et de la poussière.
+	cam.shake(1.4 if kind == "quake" else 0.6)
 	if spots.is_empty() and kind == "quake":
 		spots.append(Vector3(4, 0, 4))
 	for p in spots:
 		fx.burst_dust(p, KingdomMap.CELL * 0.8)
-	if floor_lost or kind == "lightning":
+	if floor_lost:
+		cam.shake(0.9)
+		_flash = 1.0
 		fx.burst_dust(Vector3(0, view.tower.top_y(), 0), 2.5)
+	return 2.0
 
 
 ## Un palier atteint (playFete) : la cité fait la fête, le miroir des calamités. Des lanternes montent
@@ -744,6 +819,66 @@ func _placing_camera(radius: int, top: float, bottom: float) -> void:
 
 # --- Captures (ordinateur) ----------------------------------------------------------------------
 
+## La masse à chaque phase (docs/calamites.md), avec le ciel que l'appli enverrait pour une limite d'1 h.
+func _phase_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(phase_shots)
+	for k in 30:
+		await get_tree().process_frame
+	var phases := [["0-calme", 0.0, 0.0, "calme"], ["1-ombre", 0.0, 0.05, "ombre"],
+			["2-approche", 0.3, 0.4, "approche"], ["3-presage", 0.6, 0.8, "presage"], ["4-frappe", 0.7, 1.0, "frappe"]]
+	for shot in [["jour", 0.34], ["nuit", 0.93]]:
+		cycle.t = shot[1]
+		for ph in phases:
+			rn_menace(ph[1], ph[2], ph[3])
+			front.snap(ph[2])
+			cycle.storm = ph[1]
+			cycle.apply()
+			for k in 20:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(phase_shots.path_join("%s-%s.png" % [shot[0], ph[0]]))
+	get_tree().quit()
+
+
+## Chaque frappe sur le royaume d'exemple, à quelques instants de sa scène, de jour puis de nuit. La
+## crue y perd aussi un étage (la foudre).
+func _strike_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(strike_shots)
+	for k in 30:
+		await get_tree().process_frame
+	var ids := "[3, 6, 9]"
+	var scenes := {
+		"fire": [0.5, 1.1, 1.6, 2.2, 3.0, 4.0], "quake": [0.5, 0.9, 1.2, 1.6, 2.2, 3.0],
+		"sand": [0.5, 1.1, 1.6, 2.2, 3.0, 4.0], "flood": [0.5, 1.6, 2.6, 3.4, 4.43, 4.56, 4.8, 5.3],
+	}
+	var only := strike_only.split(",", false)
+	for shot in [["jour", 0.34], ["nuit", 0.93]]:
+		if not only.is_empty() and (shot[0] == "jour" or shot[0] == "nuit") and only.has("jour" if shot[0] == "nuit" else "nuit") and not only.has(shot[0]):
+			continue
+		cycle.t = shot[1]
+		for kind: String in scenes:
+			if not only.is_empty() and not only.has(kind):
+				continue
+			var times: Array = scenes[kind]
+			front.reveal("", true)
+			rn_menace(0.7, 1.0, "frappe")
+			cycle.storm = 0.7
+			cycle.apply()
+			for k in 20:
+				await get_tree().process_frame
+			var start := Time.get_ticks_msec()
+			rn_calamity(kind, ids, kind == "flood")
+			for t: float in times:
+				while (Time.get_ticks_msec() - start) / 1000.0 < t:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(
+						strike_shots.path_join("%s-%s-%.1f.png" % [shot[0], kind, t]))
+			while strike.playing():
+				await get_tree().process_frame
+	get_tree().quit()
+
+
+## Le pilote de la pluie de feu peinte (Strike._fire_painted), de nuit, à la vue d'accueil comme la
+## maquette : une image avant, puis au fil de la scène. Avec « --write-movie x.avi », la vidéo entière.
 ## Les bâtisseurs (lot 5) : sur l'étage en chantier, puis sur la maison en chantier, de jour et de nuit, deux
 ## images à une seconde d'écart pour voir qu'ils bougent ; puis les passants sur la place, depuis l'accueil.
 func _crew_shots() -> void:
@@ -775,6 +910,61 @@ func _crew_shots() -> void:
 		for k in 60:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(crew_shots.path_join("place-%s.png" % shot[0]))
+	get_tree().quit()
+
+
+func _fire_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(fire_shots)
+	for k in 30:
+		await get_tree().process_frame
+	cycle.t = 0.93 if not fire_shots.ends_with("jour") else 0.34
+	rn_menace(0.7, 1.0, "frappe")
+	front.snap(1.0)
+	cycle.storm = 0.7
+	cycle.apply()
+	for k in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(fire_shots.path_join("0.0.png"))
+	rn_calamity("fire", "[3, 6, 9]", false)
+	for t: float in [1.0, 1.8, 2.4, 3.0, 3.6, 4.4, 5.4, 7.0]:
+		while strike.playing() and strike._t < t:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(fire_shots.path_join("%.1f.png" % t))
+	while strike.playing():
+		await get_tree().process_frame
+	# Les fissures sur tous les bâtiments, pour les voir sans les flammes devant.
+	var burns: Array[Vector4] = []
+	for id in view.centers:
+		var c: Vector3 = view.centers[id]
+		burns.append(Vector4(c.x, c.y + 1.2, c.z, 3.2))
+	Glows.set_burns(burns)
+	for k in 10:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(fire_shots.path_join("fissures.png"))
+	get_tree().quit()
+
+
+## La caméra sur chaque ruine marquée du royaume d'exemple (une par calamité), de jour puis de nuit.
+func _ruin_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(ruin_shots)
+	for k in 30:
+		await get_tree().process_frame
+	var d = JSON.parse_string(FileAccess.get_file_as_string(sample))
+	var seen := {}
+	for shot in [["jour", 0.34], ["nuit", 0.93]]:
+		cycle.t = shot[1]
+		cycle.apply()
+		seen.clear()
+		for b in (d["buildings"] if d is Dictionary else []):
+			var kind: String = b.get("struck", "")
+			if b["state"] != "ruin" or kind == "" or seen.has(kind):
+				continue
+			seen[kind] = true
+			var dm := KingdomMap.dims(b)
+			rn_focus(int(b["i"]), int(b["j"]), dm.x, 0.1, 0.1, "", dm.y)
+			for k in 40:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(ruin_shots.path_join("%s-%s.png" % [shot[0], kind]))
 	get_tree().quit()
 
 
@@ -830,6 +1020,21 @@ func _shots() -> void:
 		for k in 50:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-zoom.png"))
+	# Les bâtiments abîmés de près, de jour et de nuit : leur état se lit sans barre au-dessus.
+	for b in (d["buildings"] if d is Dictionary else []):
+		if b["state"] == "built" and b.has("hp"):
+			var dm := KingdomMap.dims(b)
+			rn_focus(int(b["i"]), int(b["j"]), dm.x, 0.1, 0.3, "", dm.y)
+			view.show_cursor(0, 0, 0, false)
+			for shot in [["jour", 0.34], ["nuit", 0.93]]:
+				cycle.t = shot[1]
+				cycle.apply()
+				for k in 50:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-abime-%s.png" % shot[0]))
+			cycle.t = 0.34
+			cycle.apply()
+			break
 	# Les chantiers de près (étapes fondations, murs, toit) et l'étiquette de celui en tête de file.
 	for b in (d["buildings"] if d is Dictionary else []):
 		if b["state"] == "site" and b.has("tag"):
@@ -921,7 +1126,28 @@ func _desert_look(sky_mat: ShaderMaterial) -> void:
 	env.ambient_light_sky_contribution = 0.0
 
 
-## L'orage du scroll : 0 ciel normal, 1 plein orage (voir menaceLevel dans l'appli). Le ciel y glisse en
-## quelques secondes (DayCycle.storm).
-func rn_menace(level: float) -> void:
+## La calamité qui vient avec le scroll (docs/calamites.md, menacePhase dans l'appli). `level` : le ciel, de 0
+## (normal) à 1 (au plus sombre), où il glisse en quelques secondes (DayCycle.storm). `approach` : où est la
+## masse sombre qui marche vers la cité, 0 absente, un peu plus de 0 à l'horizon, 0,8 à la lisière, 1 au-dessus.
+## `phase` : calme, ombre, approche, presage ou frappe. La masse (Front) y glisse ; au premier appel, à
+## l'ouverture, elle y est tout de suite, comme le ciel. `kind` : la calamité du soir ; après une frappe,
+## la masse en garde l'allure (Front.reveal).
+var menace_approach := 0.0
+var menace_phase := "calme"
+var _menace_seen := false
+var _mist_storm := -1.0
+
+func rn_menace(level: float, approach := 0.0, phase := "calme", kind := "") -> void:
 	cycle.storm_target = clampf(level, 0.0, 1.0)
+	menace_approach = clampf(approach, 0.0, 1.0)
+	menace_phase = phase
+	if front:
+		if _menace_seen:
+			front.target = menace_approach
+		else:
+			front.snap(menace_approach)
+		# Après une frappe, elle garde l'allure de la calamité du soir ; écartée, elle la perd.
+		front.reveal(kind if phase == "frappe" else "", not _menace_seen)
+	if not _menace_seen:
+		cycle.storm = cycle.storm_target
+	_menace_seen = true

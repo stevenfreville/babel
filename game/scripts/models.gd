@@ -13,6 +13,7 @@ const SWAP := {}
 static var _cache := {}
 static var _shader: Shader
 static var _site_shader: Shader
+static var _hurt_shader: Shader
 
 
 ## Le maillage de l'objet `node` du fichier models/`file`.glb, matières prêtes, ou null.
@@ -163,6 +164,39 @@ static func cut(m: Mesh, ratio: float) -> ArrayMesh:
 		if src:
 			mat.set_shader_parameter("albedo_tex", src.get_shader_parameter("albedo_tex"))
 		mat.set_shader_parameter("clip_y", aabb.position.y + aabb.size.y * ratio)
+		out.surface_set_material(s, mat)
+	out.set_meta("model", true)
+	_cache[key] = out
+	return out
+
+
+## Le modèle abîmé (clay_hurt.gdshader) : `level` 1 abîmé (suie, fissures, une fenêtre sur deux
+## éteinte), 2 très abîmé (plus de suie, fenêtres noires, un morceau de toit arraché à un coin).
+## null si `m` n'est pas un modèle : on garde alors la suie posée par-dessus (damaged.gdshader).
+static func hurt(m: Mesh, level: int) -> ArrayMesh:
+	if not is_model(m):
+		return null
+	var key := "hurt:%d:%d" % [m.get_instance_id(), level]
+	if _cache.has(key):
+		return _cache[key]
+	if _hurt_shader == null:
+		_hurt_shader = load("res://shaders/clay_hurt.gdshader")
+	var aabb := m.get_aabb()
+	var out := (m as ArrayMesh).duplicate() as ArrayMesh
+	for s in out.get_surface_count():
+		var src := out.surface_get_material(s) as ShaderMaterial
+		var mat := ShaderMaterial.new()
+		mat.shader = _hurt_shader
+		if src:
+			mat.set_shader_parameter("albedo_tex", src.get_shader_parameter("albedo_tex"))
+		mat.set_shader_parameter("hurt", float(level))
+		mat.set_shader_parameter("span_y", Vector2(aabb.position.y, aabb.end.y))
+		if level >= 2:
+			# Au coin du faîte : de là, la morsure prend le toit sans descendre dans les murs.
+			var top := aabb.end
+			mat.set_shader_parameter("bite_at", Vector3(
+				lerpf(aabb.position.x, top.x, 0.8), top.y - aabb.size.y * 0.05, lerpf(aabb.position.z, top.z, 0.75)))
+			mat.set_shader_parameter("bite_r", minf(aabb.size.x, aabb.size.z) * 0.42)
 		out.surface_set_material(s, mat)
 	out.set_meta("model", true)
 	_cache[key] = out

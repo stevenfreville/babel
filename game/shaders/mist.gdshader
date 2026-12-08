@@ -10,6 +10,14 @@ uniform vec3 day_color : source_color = vec3(0.97, 0.94, 0.89);
 uniform vec3 night_color : source_color = vec3(0.4, 0.47, 0.66);
 uniform float opacity = 0.55;
 uniform float opacity_night = 0.6;
+// La calamité qui vient (Front) : la brume s'efface derrière son front, et s'assombrit avec le ciel.
+uniform vec3 front_fwd = vec3(0.0, 0.0, -1.0);
+uniform vec3 front_side = vec3(1.0, 0.0, 0.0);
+uniform float front_dist = 100000.0;
+uniform float front_left = 300.0;
+uniform float storm = 0.0;
+uniform vec3 storm_day : source_color = vec3(0.6, 0.53, 0.55);
+uniform vec3 storm_night : source_color = vec3(0.12, 0.14, 0.21);
 
 varying float v_seed;
 varying float v_force;
@@ -40,6 +48,9 @@ void vertex() {
 	// Près de la caméra, on s'efface : pas de grand voile flou devant la ville.
 	float d = length(world - CAMERA_POSITION_WORLD);
 	v_force = COLOR.g * smoothstep(25.0, 60.0, d);
+	float along = dot(world.xz, front_fwd.xz);
+	float across = dot(world.xz, front_side.xz);
+	v_force *= 1.0 - smoothstep(front_dist - 40.0, front_dist, along) * smoothstep(front_left - 30.0, front_left + 30.0, across);
 }
 
 void fragment() {
@@ -50,6 +61,6 @@ void fragment() {
 	float a = 1.0 - smoothstep(0.15, 0.95, r);
 	a *= 1.0 - smoothstep(0.1, 0.45, d.y);   // le bas se fond dans le sol
 	a *= mix(opacity, opacity_night, night) * v_force;
-	ALBEDO = mix(day_color, night_color, night);
+	ALBEDO = mix(mix(day_color, night_color, night), mix(storm_day, storm_night, night), storm * 0.7);
 	ALPHA = a;
 }

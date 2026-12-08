@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_add, fog_disabled;
 
 global uniform float night;
+global uniform float wind;   // la calamité approche : les flammes vacillent plus (Front)
 
 varying vec4 v_col;
 varying float v_flick;
@@ -16,7 +17,8 @@ void vertex() {
 	float seed = abs(UV2.y);
 	float size = UV2.x;
 	v_flat = UV2.y < 0.0 ? 1.0 : 0.0;
-	v_flick = 0.86 + 0.14 * sin(TIME * 7.3 + seed * 31.0) * sin(TIME * 3.1 + seed * 13.0);
+	float amp = 0.14 + 0.3 * wind;
+	v_flick = 1.0 - amp + amp * sin(TIME * (7.3 + 5.0 * wind) + seed * 31.0) * sin(TIME * 3.1 + seed * 13.0);
 	v_col = COLOR;
 	vec2 c = (UV - 0.5) * size;
 	if (v_flat > 0.5) {

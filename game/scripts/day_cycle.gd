@@ -25,6 +25,30 @@ var desert_amb := 0.48
 ## les ombres s'estompent.
 var storm := 0.0
 var storm_target := 0.0
+## La pluie de feu éclaire la scène (Strike) : 0 rien, 1 en plein. La nuit, l'ambiance et la lune
+## tirent vers l'orangé, comme la maquette (art/ui/calamites-phases/fonds/nuit-4-frappe.jpg).
+var fire := 0.0
+const FIRE_AMBIENT := Color("#d08a70")
+## La lumière des autres frappes (Strike), de 0 à 1, mesurée sur leur maquette (art/ui/calamites-phases/
+## fonds). Par calamité, [jour, nuit] : ambiance (couleur, part prise, énergie), soleil ou lune (couleur,
+## part prise, énergie), ombres (facteur) et la part du voile de l'orage effacée (0 à 1).
+var grade := 0.0
+var grade_kind := ""
+const GRADES := {
+	"sand": [
+		{"amb": Color("#b88c5c"), "amb_k": 0.7, "amb_e": 0.85, "sun": Color("#ffc07e"), "sun_k": 0.6, "sun_e": 0.6, "shadow": 0.4, "unstorm": 0.0},
+		{"amb": Color("#6a4a3a"), "amb_k": 0.5, "amb_e": 0.9, "sun": Color("#c08a6a"), "sun_k": 0.5, "sun_e": 0.8, "shadow": 0.5, "unstorm": 0.0},
+	],
+	"flood": [
+		{"amb": Color("#8a9098"), "amb_k": 0.6, "amb_e": 0.9, "sun": Color("#c8ccd8"), "sun_k": 0.6, "sun_e": 0.45, "shadow": 0.4, "unstorm": 0.0},
+		{"amb": Color("#8a827c"), "amb_k": 0.7, "amb_e": 2.0, "sun": Color("#c8c0b4"), "sun_k": 0.5, "sun_e": 1.8, "shadow": 0.5, "unstorm": 0.5, "blue": 0.6},
+	],
+	"quake": [
+		{"amb": Color("#8a7084"), "amb_k": 0.75, "amb_e": 0.75, "sun": Color("#e0b0a8"), "sun_k": 0.6, "sun_e": 0.45, "shadow": 0.6, "unstorm": 0.0},
+		{"amb": Color("#5a5068"), "amb_k": 0.4, "amb_e": 1.0, "sun": Color("#b8a8c8"), "sun_k": 0.4, "sun_e": 0.9, "shadow": 0.7, "unstorm": 0.0},
+	],
+}
+const FIRE_LIGHT := Color("#ffb08a")
 const STORM_SECONDS := 3.0
 const STORM_SKY := Color("#b5b0b6")        ## horizon gris tourterelle
 const STORM_SKY_NIGHT := Color("#22263c")
@@ -107,8 +131,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
 	var clear := 1.0 - storm
-	RenderingServer.global_shader_parameter_set("shadow_alpha",
-			(sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35)) * (1.0 - storm * 0.6))
+	var shadow_alpha := (sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35)) * (1.0 - storm * 0.6)
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)) * clear)
 	# Au désert, une lune franche : les toits et le sable tournés vers elle s'éclairent, comme la maquette.
 	# Au désert, l'orage rend le soleil voilé d'avant (0,95) et son ambiance (0,74) : le ciel gris reste doux.
@@ -137,9 +160,36 @@ func apply() -> void:
 	if desert:
 		env.ambient_light_energy = lerpf(0.55, lerpf(desert_amb, 0.74, storm), day)
 	env.ambient_light_energy *= 1.0 - storm * 0.15
+	if fire > 0.0:
+		# Le feu creuse les contrastes, comme la maquette : l'ombre reste bleue et sombre, la lune (le jour,
+		# le soleil) éclaire franchement, l'orage ne voile plus la lumière ; le chaud vient des feux.
+		var k := fire * night
+		env.ambient_light_color = env.ambient_light_color.lerp(FIRE_AMBIENT, k * 0.4)
+		env.ambient_light_energy *= 1.0 + 0.1 * k - 0.2 * (fire - k)
+		sun.light_energy *= lerpf(1.0, 1.0 / (1.0 - storm * 0.45), fire) * (1.0 + 1.0 * k)
+		sun.light_color = sun.light_color.lerp(FIRE_LIGHT, k * 0.35)
+		shadow_alpha = lerpf(shadow_alpha, minf(shadow_alpha / maxf(1.0 - storm * 0.6, 0.01) * 1.3, 0.85), fire)
+	if grade > 0.0 and GRADES.has(grade_kind):
+		var gd: Dictionary = GRADES[grade_kind][0]
+		var gn: Dictionary = GRADES[grade_kind][1]
+		var k := grade
+		var amb: Color = (gd.amb as Color).lerp(gn.amb, night)
+		var sun_c: Color = (gd.sun as Color).lerp(gn.sun, night)
+		var unstorm := lerpf(gd.unstorm, gn.unstorm, night) * k
+		env.ambient_light_color = env.ambient_light_color.lerp(amb, lerpf(gd.amb_k, gn.amb_k, night) * k)
+		env.ambient_light_energy *= lerpf(1.0, lerpf(gd.amb_e, gn.amb_e, night), k)
+		sun.light_energy *= lerpf(1.0, lerpf(gd.sun_e, gn.sun_e, night), k) / (1.0 - storm * 0.45 * unstorm)
+		sun.light_color = sun.light_color.lerp(sun_c, lerpf(gd.sun_k, gn.sun_k, night) * k)
+		shadow_alpha *= lerpf(1.0, lerpf(gd.shadow, gn.shadow, night), k)
+	RenderingServer.global_shader_parameter_set("shadow_alpha", shadow_alpha)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
-	RenderingServer.global_shader_parameter_set("night_blue", 1.0 if desert else 0.0)
+	# Sous la pluie de feu, l'argile garde sa couleur chaude la nuit, comme la maquette.
+	# Sous la crue, la nuit grise et chaude de l'orage remplace le bleu de lune.
+	var unblue := 0.0
+	if grade > 0.0 and GRADES.has(grade_kind):
+		unblue = float(GRADES[grade_kind][1].get("blue", 0.0)) * grade * night
+	RenderingServer.global_shader_parameter_set("night_blue", (1.0 - 0.6 * fire * night) * (1.0 - unblue) if desert else 0.0)
 
 
 ## Une couleur voilée par l'orage : `amount` est la part prise par la teinte d'orage en plein orage.

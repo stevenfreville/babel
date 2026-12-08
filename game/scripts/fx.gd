@@ -10,6 +10,7 @@ extends Node3D
 class Emitter extends MeshInstance3D:
 	var kind := ""
 	var mat: ShaderMaterial
+	var gravity := Vector3.ZERO   ## celle de la recette, sans le vent
 	var lit := true            ## faux quand sa teinte est transparente (lucioles le jour…)
 	var emitting := true:
 		set(v):
@@ -19,6 +20,7 @@ class Emitter extends MeshInstance3D:
 
 var all: Array[Emitter] = []
 var kiln_fx := {}   ## position du four -> [fumée, braises]
+var hurt_fx := {}   ## « x,y,z,très abîmé » -> le filet de fumée d'un bâtiment abîmé
 var site_dust: Emitter
 var rng := RandomNumberGenerator.new()
 var _shader: Shader
@@ -65,6 +67,31 @@ func set_kilns(kilns: Array[Vector3], top := 1.75) -> void:
 		})
 		var e := _make(_ember({"amount": 6, "life": 1.6, "size": 0.12, "pos": chimney, "sphere": 0.1}))
 		kiln_fx[k] = [s, e]
+
+
+## Un filet de fumée grise au-dessus de chaque bâtiment abîmé, plus épais s'il est très abîmé :
+## `spots` [{pos, heavy}] (KingdomView.hurt). Comme les fours, ceux qui restent gardent leur fumée.
+func set_hurt(spots: Array) -> void:
+	var want := {}
+	for h: Dictionary in spots:
+		var p: Vector3 = h["pos"]
+		want["%.2f,%.2f,%.2f,%d" % [p.x, p.y, p.z, int(h["heavy"])]] = h
+	for k: String in hurt_fx.keys():
+		if not want.has(k):
+			_drop(hurt_fx[k])
+			hurt_fx.erase(k)
+	for k: String in want:
+		if hurt_fx.has(k):
+			continue
+		var heavy: bool = want[k]["heavy"]
+		var grey := Color(0.5, 0.47, 0.45)
+		hurt_fx[k] = _make({
+			"kind": "smoke", "amount": 9 if heavy else 5, "life": 5.0, "size": 0.8, "pos": want[k]["pos"],
+			"sphere": 0.2, "dir": Vector3.UP, "spread": 12.0, "vmin": 0.3, "vmax": 0.55,
+			"gravity": Vector3(0.16, 0.05, 0.06), "smin": 0.9, "smax": 1.4, "from": 0.3, "to": 1.0,
+			"ramp": _ramp([Color(grey, 0), Color(grey, 0.5 if heavy else 0.32), Color(grey, 0)], [0.0, 0.25, 1.0]),
+			"turn": 0.6,
+		})
 
 
 func add_brazier(pos: Vector3) -> void:
@@ -122,6 +149,24 @@ func burst_dust(pos: Vector3, radius: float) -> void:
 		"ramp": _ramp([Color(0.85, 0.74, 0.6, 0), Color(0.85, 0.74, 0.6, 0.7), Color(0.85, 0.74, 0.6, 0)], [0.0, 0.15, 1.0]),
 	})
 	_burst(d, 0.0, 4.0 * (1.0 - 0.85), 5.0)
+
+
+## Une bouffée unique faite d'une recette de `_make` (les frappes des calamités, strike.gd) : elle part
+## dans `start` secondes, ses particules s'étalent sur `spread` secondes, elle disparaît à `end`.
+func burst(spec: Dictionary, start: float, spread: float, end: float) -> Emitter:
+	var e := _make(spec)
+	_burst(e, start, spread, end)
+	return e
+
+
+## Un émetteur continu fait d'une recette de `_make`, qu'on retire avec `drop` (la pluie d'une crue).
+func emitter(spec: Dictionary) -> Emitter:
+	return _make(spec)
+
+
+func drop(e: Emitter) -> void:
+	if all.has(e):
+		_drop(e)
 
 
 ## Joue un émetteur une seule fois : il part dans `start` secondes, ses particules s'étalent sur
@@ -222,6 +267,25 @@ func _process(delta: float) -> void:
 			d.mat.set_shader_parameter("clock", b[1])
 
 
+## Le vent de la calamité qui approche (Front.wind, 0 à 1) : la fumée des fours se couche dans sa
+## direction. `dir` : où il souffle, à plat.
+var _wind := 0.0
+var _wind_dir := Vector3.LEFT
+
+func set_wind(w: float, dir: Vector3) -> void:
+	if is_equal_approx(w, _wind) and dir.is_equal_approx(_wind_dir):
+		return
+	_wind = w
+	_wind_dir = dir
+	for p in all:
+		if p.kind == "smoke":
+			p.mat.set_shader_parameter("gravity", p.gravity + _wind_push(p.kind))
+
+
+func _wind_push(kind: String) -> Vector3:
+	return _wind_dir * _wind * 0.9 + Vector3.DOWN * _wind * 0.05 if kind == "smoke" else Vector3.ZERO
+
+
 func _drop(p: Emitter) -> void:
 	all.erase(p)
 	p.queue_free()
@@ -294,8 +358,12 @@ func _make(spec: Dictionary) -> Emitter:
 			var e: Vector3 = spec["box"]
 			p = Vector3(rng.randf_range(-e.x, e.x), rng.randf_range(-e.y, e.y), rng.randf_range(-e.z, e.z))
 		elif not pts.is_empty():
-			p = pts[rng.randi() % pts.size()]
+			# Dans l'ordre : la particule i part du point i (une traînée laissée le long d'un trajet).
+			p = pts[mini(i * pts.size() / n, pts.size() - 1)] if spec.get("ordered", false) else pts[rng.randi() % pts.size()]
 		var v := _cone(dir, spread) * rng.randf_range(vmin, vmax)
+		if spec.get("radial", false):
+			# Vers l'extérieur, à plat, depuis le centre de l'émetteur (la vague de poussière d'un séisme).
+			v = Vector3(p.x, 0, p.z).normalized() * rng.randf_range(vmin, vmax) + Vector3(0, spec.get("lift", 0.0), 0)
 		var phase := (i + rng.randf() * 0.5) / n
 		var sc := rng.randf_range(smin, smax)
 		reach = maxf(reach, p.length())
@@ -322,13 +390,14 @@ func _make(spec: Dictionary) -> Emitter:
 	var g: Vector3 = spec.get("gravity", Vector3.ZERO)
 	var size: float = spec["size"]
 	mat.set_shader_parameter("lifetime", life)
-	mat.set_shader_parameter("gravity", g)
+	mat.set_shader_parameter("gravity", g + _wind_push(spec.get("kind", "")))
 	mat.set_shader_parameter("damping", spec.get("damping", 0.0))
 	mat.set_shader_parameter("size", size)
 	mat.set_shader_parameter("scale_from", spec.get("from", 1.0))
 	mat.set_shader_parameter("scale_to", spec.get("to", 1.0))
 	mat.set_shader_parameter("turn", spec.get("turn", 0.0))
 	mat.set_shader_parameter("turn_spawn", spec.get("turn_spawn", false))
+	mat.set_shader_parameter("stretch", spec.get("stretch", 0.0))
 	if spec.has("ramp"):
 		var tex := GradientTexture1D.new()
 		tex.gradient = spec["ramp"]
@@ -339,12 +408,13 @@ func _make(spec: Dictionary) -> Emitter:
 	var em := Emitter.new()
 	em.kind = spec["kind"]
 	em.mat = mat
+	em.gravity = g
 	em.mesh = mesh
 	em.material_override = mat
 	em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	em.position = spec["pos"]
 	# Les sommets ne portent que les points de départ : la boîte englobe tout le trajet.
-	var r := reach + vmax * life + 0.5 * g.length() * life * life + size * maxf(smax, 1.0) * 2.0
+	var r := reach + vmax * life + 0.5 * (g.length() + (0.95 if em.kind == "smoke" else 0.0)) * life * life 			+ size * maxf(smax, 1.0) * 2.0
 	em.custom_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2.0)
 	add_child(em)
 	all.append(em)

@@ -25,8 +25,11 @@ var island   ## Desert, ou Island si DESERT est faux
 var tower := Tower.new(1)
 var floor_site := -1.0          ## avancée de l'étage en chantier, -1 s'il n'y en a pas
 var kilns: Array[Vector3] = []
+## Les bâtiments abîmés, pour leur filet de fumée : [{"pos": haut du toit, "heavy": très abîmé}]
+var hurt: Array = []
 var bank_points := PackedVector3Array()
 var centers := {}               ## id du bâtiment -> centre, pour la poussière des calamités
+var sand_mat: ShaderMaterial     ## désert : la matière du sable (la pluie de feu en creuse les rides)
 var built_r := 0.0              ## distance de la tour au bord du bâtiment le plus loin, en mètres (cadrage)
 var tops := {}                  ## id du bâtiment -> hauteur de son toit, pour les flèches d'amélioration
 var placing_size := 0           ## côté du bâtiment en cours de pose, 0 hors pose
@@ -275,8 +278,10 @@ func _island() -> void:
 		sand.set_shader_parameter("light_gain", Desert.GAIN)
 		sand.set_shader_parameter("night_dim", Desert.NIGHT_DIM)
 		sand.set_shader_parameter("ripple", 1.0)
+		sand.set_shader_parameter("blue_min", 1.0)
 		sand.set_shader_parameter("ripple_dir", DesertDecor.wind())
 		_ground.material_override = sand
+		sand_mat = sand
 		_water = _add(island.water_mesh(bank_points), false)
 		_water.material_override = water_mat
 		_deco = Node3D.new()
@@ -606,6 +611,7 @@ func _buildings(list: Array) -> void:
 	_groups.clear()
 	_cages.clear()
 	kilns.clear()
+	hurt.clear()
 	centers.clear()
 	tops.clear()
 	built_r = 0.0
@@ -653,26 +659,42 @@ func _buildings(list: Array) -> void:
 					kilns.append(xf.origin)
 				if _yard_props(pads, b):
 					any_pad = true
-		var key := str(model.get_instance_id())
+				if b.has("hp"):
+					_rubble_at(pads, b)
+					any_pad = true
+		# Un bâtiment abîmé se voit sur son modèle, sans barre ni chiffre au-dessus (la première règle de
+		# docs/ui-guidelines.md) : suie, fissures, fenêtres éteintes, et très abîmé un bout de toit arraché
+		# (Models.hurt), plus un filet de fumée (Fx.set_hurt). Le détail vient quand on le touche.
+		var level := hurt_level(b)
+		var overlay := false
+		if level > 0:
+			var hurt_mesh := Models.hurt(model, level)
+			if hurt_mesh:
+				model = hurt_mesh
+			else:
+				overlay = true   # forme faite en code : la suie posée par-dessus
+			hurt.append({"pos": xf.origin + Vector3(0, float(tops[int(b["id"])]) * 0.85, 0), "heavy": level >= 2})
+		var key := str(model.get_instance_id()) + ("|abime" if overlay else "")
 		if not lists.has(key):
-			lists[key] = {"mesh": model, "xf": []}
+			lists[key] = {"mesh": model, "xf": [], "hurt": overlay}
 		lists[key]["xf"].append(xf)
 	for key: String in lists:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[key]["xf"])
-		_groups.append(_multi(lists[key]["mesh"], xf))
+		var group := _multi(lists[key]["mesh"], xf)
+		if lists[key]["hurt"]:
+			group.material_overlay = _hurt_material()
+		_groups.append(group)
 	var cage := Models.mesh("chantier", "chantier")
 	if cage and not _cages.is_empty():
 		_groups.append(_multi(cage, _cages))
 	_pads.mesh = pads.commit() if any_pad else null
 	_draw_ruins(ruins)
 	# Toute la hauteur d'un bâtiment répond au doigt, du sol au toit (échafaudage compris), pas seulement
-	# la case sous son pied. Les ruines n'ont rien à toucher.
+	# la case sous son pied. Une ruine aussi : sa fiche dit quand elle sera relevée.
 	# La boîte suit le modèle (tourné d'un quart de tour au plus, elle reste juste) ; un chantier, son échafaudage.
 	_hits.clear()
 	for b: Dictionary in list:
-		if b["state"] == "ruin":
-			continue
 		var id := int(b["id"])
 		var dm := KingdomMap.dims(b)
 		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
@@ -682,6 +704,8 @@ func _buildings(list: Array) -> void:
 		var box := AABB(Vector3(c.x - hx, 0.0, c.z - hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
 		if b["state"] == "site":
 			box.size.y = float(tops[id])
+		elif b["state"] == "ruin":
+			box.size.y = 1.2   # des pans de murs à hauteur d'homme
 		else:
 			box = box.merge(_xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
 		box.position.y = 0.0
@@ -1090,6 +1114,50 @@ func _tag_texture(w: int, h: int, k: float, pal: Dictionary) -> ImageTexture:
 					c.a *= a
 					img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
+
+
+# --- Bâtiments abîmés ----------------------------------------------------------------------
+
+## Un bâtiment abîmé par une calamité n'a plus de barre au-dessus de lui : son état se lit sur le modèle
+## (Models.hurt). 0 intact, 1 abîmé, 2 très abîmé (plus de la moitié de sa solidité perdue).
+static func hurt_level(b: Dictionary) -> int:
+	if b["state"] != "built" or not b.has("hp"):
+		return 0
+	var hp_max := maxi(int(b["hpMax"]), 1)
+	return 2 if float(hp_max - int(b["hp"])) / hp_max > 0.5 else 1
+
+
+var _hurt_mat: ShaderMaterial
+
+## Pour une forme faite en code (pas de modèle à reprendre) : des taches de suie posées par-dessus.
+func _hurt_material() -> ShaderMaterial:
+	if _hurt_mat == null:
+		_hurt_mat = ShaderMaterial.new()
+		_hurt_mat.shader = load("res://shaders/damaged.gdshader")
+	return _hurt_mat
+
+
+## Les gravats au pied d'un bâtiment abîmé : quelques blocs tombés au bord de son emprise, d'autant plus
+## qu'il a perdu de points. Les mêmes briques que les ruines.
+func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
+	var dm := KingdomMap.dims(b)
+	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var lost := int(b["hpMax"]) - int(b["hp"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(b["id"]) * 7919 + lost
+	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
+	var hx := dm.x * CELL * 0.5
+	var hz := dm.y * CELL * 0.5
+	for n in 3 + lost * 3:
+		var t := rng.randf_range(-0.75, 0.75)
+		var o: Vector3
+		match rng.randi() % 4:
+			0: o = Vector3(t * hx, 0, hz * 0.8)
+			1: o = Vector3(t * hx, 0, -hz * 0.8)
+			2: o = Vector3(hx * 0.8, 0, t * hz)
+			_: o = Vector3(-hx * 0.8, 0, t * hz)
+		var sz := Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.14, 0.28), rng.randf_range(0.2, 0.4))
+		Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.05, rng.randf() * TAU)
 
 
 # --- Flèches d'amélioration ----------------------------------------------------------------

@@ -1,0 +1,26 @@
+{
+  "outDir": "masses",
+  "model": "gemini-3-pro-image",
+  "size": "2K",
+  "style": "Use the reference image only for the look of the dark cloud mass (soft clay 3D diorama style, chunky rounded billows, smooth soft surface). Do not draw the city, the desert, the river or the sky of the reference. Shape and material only: neutral light grey colour, evenly lit from all sides like an overcast photo studio, soft ambient occlusion darkening the deep folds between billows, no directional sunlight, no rim light, no highlights, no glow, no cast shadow, no colour tint. The whole mass is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon, no vignette. No text.",
+  "jobs": [
+    {
+      "id": "masse-colonne",
+      "aspect": "1:1",
+      "refs": ["../ui/calamites-phases/fonds/jour-3-presage.jpg"],
+      "prompt": "A single isolated mass of thick billowing smoke and storm cloud: big rounded cauliflower billows stacked into a tall rising column that leans a little to the right, wider at the base, its bottom edge dissolving into soft wisps."
+    },
+    {
+      "id": "masse-mur",
+      "aspect": "16:9",
+      "refs": ["../ui/calamites-phases/fonds/jour-3-presage.jpg"],
+      "prompt": "A single isolated wide bank of billowing storm cloud and dust: a long horizontal wall of big rounded billows of uneven heights, lower on the left and rising higher on the right, a flat soft underside dissolving into wisps."
+    },
+    {
+      "id": "masse-grappe",
+      "aspect": "1:1",
+      "refs": ["../ui/calamites-phases/fonds/jour-3-presage.jpg"],
+      "prompt": "A single isolated compact cluster of four or five large rounded billows of thick smoke and cloud, one big billow on top, the others around and below it, soft wisps under it."
+    }
+  ]
+}

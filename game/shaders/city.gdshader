@@ -19,6 +19,8 @@ uniform float lamp_energy = 1.8;
 uniform float ripple = 0.0;
 uniform vec2 ripple_dir = vec2(1.0, 0.0);
 uniform float ripple_len = 0.85;     // écart entre deux rides, en mètres
+uniform vec3 night_tint = vec3(0.8, 0.88, 1.0);   // la teinte de nuit (la pluie de feu la tire vers le mauve)
+uniform float blue_min = 0.0;   // le sable garde toujours sa nuit, même quand l'argile la perd (pluie de feu)
 
 varying vec3 v_albedo;
 varying vec3 v_albedo_day;   // la couleur de jour : celle que les torches éclairent
@@ -78,7 +80,7 @@ void vertex() {
 	v_albedo = to_linear(COLOR.rgb);
 	v_albedo_day = v_albedo;
 	float lum = dot(v_albedo, vec3(0.3, 0.55, 0.15));
-	v_albedo = mix(v_albedo, lum * vec3(0.8, 0.88, 1.0) * night_dim, night * night_blue);
+	v_albedo = mix(v_albedo, lum * night_tint * night_dim, night * max(night_blue, blue_min));
 	v_ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	v_sand = vec3(0.0);
 	if (ripple > 0.0) {
@@ -97,6 +99,9 @@ void fragment() {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		EMISSION += v_albedo_day * torch_light(wp, wn, night);
 	}
+	vec4 burn = burn_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	ALBEDO *= 1.0 - burn.a;
+	EMISSION += burn.rgb;
 }
 
 // Lumière enveloppante (demi-Lambert) : les faces à l'ombre gardent un modelé doux

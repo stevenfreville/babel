@@ -1,0 +1,121 @@
+{
+  "outDir": "fonds",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "style": "Same soft clay 3D diorama style, same colours and tilt-shift softness as the reference. No text, no interface, no buttons, full-bleed, no phone frame.",
+  "jobs": [
+    {
+      "id": "jour-1-ombre",
+      "refs": [
+        "../ui-jour-nuit/fonds/jour-accueil.jpg"
+      ],
+      "prompt": "Edit this daytime image. Keep the camera, the framing, the composition and every object exactly where it is. Only one change: far away on the horizon, at the very back of the desert plain beyond the river, on the right half, a low dark smudge has appeared, a distant band of shapeless dark smoky dust and low cloud, grey-violet and brown, soft and blurry, sitting on the horizon line and rising only a little above it. It is small and far, a quiet worrying sign. The sky just above it is a little hazier and the sunlight is a touch dimmer and cooler than before. No lightning, no rain, no fire, no glow. Everything else exactly unchanged."
+    },
+    {
+      "id": "jour-2-approche",
+      "refs": [
+        "../ui-jour-nuit/fonds/jour-accueil.jpg"
+      ],
+      "prompt": "Edit this daytime image. Keep the camera, the framing, the composition and every object exactly where it is. A huge shapeless mass of dark smoky dust and low cloud is crossing the far desert plain beyond the river, coming toward the city. It is soft and blurry like a towering wall of haze, dark grey-violet and brown, covering the right two thirds of the horizon and rising halfway up the sky behind the city, its front edge still on the far side of the river. It has no recognisable shape inside: no lightning, no rain, no fire, no glow. The sunlight is dimmer and cooler, the sky above the city is hazy and pale. A light wind: thin streams of sand blow across the dunes, the kiln smoke bends sideways, the palm leaves lean."
+    },
+    {
+      "id": "jour-3-presage",
+      "refs": [
+        "../ui-jour-nuit/fonds/jour-accueil.jpg"
+      ],
+      "prompt": "Edit this daytime image. Keep the camera, the framing, the composition and every object exactly where it is. The shapeless dark mass has arrived right behind the city: a towering wall of dark smoky dust and low cloud, grey-violet and brown, now fills the whole background and most of the sky, its soft blurry front edge rolling over the river just behind the back houses. The river and the far dunes are swallowed in haze. It is daytime but the light is dim and cool like a heavy overcast dusk, with one thin strip of warm pale light left low on the left. Sand blows through the streets, the kiln smoke is flattened by the wind, the palm trees bend. Two or three tiny people hurry inside. Still no lightning, no rain, no fire, no glow: just an ominous darkness about to fall on the city."
+    },
+    {
+      "id": "nuit-1-ombre",
+      "refs": [
+        "../ui-jour-nuit/fonds/nuit-accueil.jpg"
+      ],
+      "prompt": "Edit this night image. Keep the camera, the framing, the composition, the moon and every object exactly where it is. Only one change: far away on the horizon, at the very back of the plain beyond the river, on the right half, a low dark smudge has appeared, a distant band of shapeless black smoky dust and low cloud, soft and blurry, a little darker than the night sky, its top edge faintly silvered by the moonlight. It hides the stars right above it. It is small and far, a quiet worrying sign. No lightning, no rain, no fire, no glow inside it. Everything else exactly unchanged."
+    },
+    {
+      "id": "nuit-2-approche",
+      "refs": [
+        "../ui-jour-nuit/fonds/nuit-accueil.jpg"
+      ],
+      "prompt": "Edit this night image. Keep the camera, the framing, the composition, the moon and every object exactly where it is. A huge shapeless mass of black smoky dust and low cloud is crossing the far plain beyond the river, coming toward the city. It is soft and blurry like a towering wall of haze, its rolling top edge silvered by the moonlight, covering the right two thirds of the horizon and rising halfway up the sky, hiding the stars there, its front edge still on the far side of the river. No lightning, no rain, no fire, no glow inside it. The moonlight is a little dimmer. A light wind: the kiln smoke bends sideways, the palm leaves lean, the fireflies are gone."
+    },
+    {
+      "id": "nuit-3-presage",
+      "refs": [
+        "../ui-jour-nuit/fonds/nuit-accueil.jpg"
+      ],
+      "prompt": "Edit this night image. Keep the camera, the framing, the composition and every object exactly where it is. The shapeless dark mass has arrived right behind the city: a towering wall of black smoky dust and low cloud now fills the whole background and most of the sky, its soft blurry front edge rolling over the river just behind the back houses, its top edge faintly silvered. The moon is half swallowed by it and its light is dim. No stars left except a few at the top left. The wind bends the palm trees and flattens the kiln smoke, the warm window lights and torches flicker, two or three tiny people hurry inside. Still no lightning, no rain, no fire, no glow inside the mass: just an ominous darkness about to fall on the city."
+    },
+    {
+      "id": "jour-4-frappe",
+      "refs": [
+        "fonds/jour-3-presage.jpg"
+      ],
+      "prompt": "Edit this image. The dark mass falls on the city and reveals itself: it is a sandstorm. Golden-beige and ochre sand pours over the city from the back in thick swirling curtains and gusts, the whole background is a solid wall of blowing sand. Streams of sand sweep through the streets, the palm trees bend hard, and the two clay houses on the right side, between the palm trees and the kiln, are collapsing: their walls break and crumble in bursts of sand and dust. The light is a dim warm ochre. Dramatic but soft. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "nuit-4-frappe",
+      "refs": [
+        "fonds/nuit-3-presage.jpg"
+      ],
+      "prompt": "Edit this image. The dark mass reveals itself: it is a rain of fire. From the black cloud above, a dozen glowing orange fireballs fall at a slant onto the city, each with a bright fiery trail, a few already bursting on the sand. The two houses on the left side, near the river and the palm trees, are hit: their roofs burst into bright flames and their walls crack and crumble. Warm orange firelight from the flames lights the nearby walls and the underside of the cloud. Dramatic but soft. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "jour-x-seisme",
+      "refs": [
+        "fonds/jour-3-presage.jpg"
+      ],
+      "prompt": "Edit this image. The dark mass reveals itself: it is an earthquake, and the dark cloud was a huge cloud of dust raised by the shaking ground. Deep jagged cracks split the sand and the paved circle around the tower, the ground buckles in waves, bursts of dust rise from the cracks, and the two houses at the front left, next to the sawmill, are collapsing: walls tilting and crumbling into rubble. The tower still stands. Dim dusty light. Dramatic but soft. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "nuit-x-crue",
+      "refs": [
+        "fonds/nuit-3-presage.jpg"
+      ],
+      "prompt": "Edit this image. The dark mass reveals itself: it is a flood. Heavy rain pours from the black cloud in grey slanting streaks, and the river has burst its banks: a wave of muddy brown water rushes from the river across the sand into the back of the city, swirling around the houses at the back, and two of the back houses on the right are collapsing into the water. Dramatic but soft. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "jour-5-rode",
+      "refs": [
+        "fonds/jour-4-frappe.jpg"
+      ],
+      "prompt": "Edit this image. The sandstorm has eased for a moment but still hangs over the city: the sky and the whole background are a heavy hazy wall of beige-brown dust, fine sand drifts in the air, the light is dim and greyish warm. The streets are clear enough to see every building again. The two clay houses on the right side, between the palm trees and the kiln, are now ruins: low broken clay walls half buried under heaped sand, a little dust still rising from them. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "nuit-5-rode",
+      "refs": [
+        "fonds/nuit-4-frappe.jpg"
+      ],
+      "prompt": "Edit this image. The rain of fire has stopped for a moment: no more fireballs in the sky. The black cloud still hangs low over the whole city, its underside faintly lit dull red. The two houses on the left side, near the river and the palm trees, are now blackened ruins: low broken charred walls with a few glowing embers and thin smoke rising. Erase every falling fireball and every fiery trail, including the two at the bottom front near the small house and the palm tree and the one near the kiln: where they were, only small dark scorch marks on the sand with a faint ember glow remain. Nothing is falling from the sky. Keep the camera, the framing, the composition, the tower and every other object exactly where it is."
+    },
+    {
+      "id": "jour-6-tour",
+      "refs": [
+        "fonds/jour-5-rode.jpg"
+      ],
+      "prompt": "Edit this image. A bright white lightning bolt strikes the very top of the tower from the dust clouds above. The wooden scaffolding and the bricks of the last floor burst apart in a cloud of dust and flying debris falling down the side of the tower. A bright flash lights the top of the tower. Keep the camera, the framing, the composition and every other object exactly where it is."
+    },
+    {
+      "id": "nuit-6-tour",
+      "refs": [
+        "fonds/nuit-5-rode.jpg"
+      ],
+      "prompt": "Edit this image. A bright white-blue lightning bolt strikes the very top of the tower from the black cloud above. The wooden scaffolding and the bricks of the last floor burst apart in a cloud of dust and flying debris falling down the side of the tower. A bright flash lights the top of the tower and the nearby roofs. Keep the camera, the framing, the composition and every other object exactly where it is."
+    },
+    {
+      "id": "jour-7-lendemain",
+      "refs": [
+        "fonds/jour-5-rode.jpg"
+      ],
+      "prompt": "Edit this image. The next morning, the calamity is gone: a clear pale blue sky with a few soft cotton clouds, warm soft morning sunlight and soft shadows like a calm day, the river and the far dunes visible again. The damage stays: the two houses on the right side are still ruins, low broken clay walls half buried under heaped sand, and sand drifts lie against several other walls. The top of the tower is broken: the wooden scaffolding is gone and the last floor is jagged and missing bricks, with a few fallen bricks at its foot. Keep the camera, the framing, the composition and every other object exactly where it is."
+    },
+    {
+      "id": "nuit-7-lendemain",
+      "refs": [
+        "fonds/nuit-5-rode.jpg"
+      ],
+      "prompt": "Edit this image. The next night, the calamity is gone: a clear starry night sky with the crescent moon back at the upper left, calm blue moonlight, a few fireflies. The damage stays: the two houses on the left side are still blackened ruins, broken charred walls with one last thin smoke, and scorch marks on the sand. The top of the tower is broken: the wooden scaffolding is gone and the last floor is jagged and missing bricks. Keep the camera, the framing, the composition and every other object exactly where it is."
+    }
+  ]
+}

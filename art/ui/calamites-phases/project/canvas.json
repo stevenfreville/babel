@@ -1,0 +1,256 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T17:00:00Z"
+  },
+  "title": "Calamity : les phases d'une calamité",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Calme"
+    },
+    "jour-2-ombre.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Une ombre au loin (30 min)"
+    },
+    "jour-3-approche.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Elle approche (45 min)"
+    },
+    "jour-4-presage.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Le présage (1 h)"
+    },
+    "jour-5-panneau.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Panneau du présage"
+    },
+    "jour-6-recule.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Bloquer 1 h : elle recule"
+    },
+    "jour-7-frappe.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Elle frappe (rejouée au retour)"
+    },
+    "jour-8-carte.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "8 · La carte"
+    },
+    "jour-9-rode.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "9 · Elle rôde (entre deux frappes)"
+    },
+    "jour-10-tour.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "10 · La tour (rejouée au retour)"
+    },
+    "jour-11-lendemain.dc.html": {
+      "x": 4700,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "11 · Le lendemain"
+    },
+    "nuit-1-calme.dc.html": {
+      "x": 0,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Calme"
+    },
+    "nuit-2-ombre.dc.html": {
+      "x": 470,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Une ombre au loin (30 min)"
+    },
+    "nuit-3-approche.dc.html": {
+      "x": 940,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Elle approche (45 min)"
+    },
+    "nuit-4-presage.dc.html": {
+      "x": 1410,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Le présage (1 h)"
+    },
+    "nuit-5-panneau.dc.html": {
+      "x": 1880,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Panneau du présage"
+    },
+    "nuit-6-recule.dc.html": {
+      "x": 2350,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Bloquer 1 h : elle recule"
+    },
+    "nuit-7-frappe.dc.html": {
+      "x": 2820,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Elle frappe (rejouée au retour)"
+    },
+    "nuit-8-carte.dc.html": {
+      "x": 3290,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "8 · La carte"
+    },
+    "nuit-9-rode.dc.html": {
+      "x": 3760,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "9 · Elle rôde (entre deux frappes)"
+    },
+    "nuit-10-tour.dc.html": {
+      "x": 4230,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "10 · La tour (rejouée au retour)"
+    },
+    "nuit-11-lendemain.dc.html": {
+      "x": 4700,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "11 · Le lendemain"
+    },
+    "jour-verrouille.dc.html": {
+      "x": 0,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Écran verrouillé · jour"
+    },
+    "nuit-verrouille.dc.html": {
+      "x": 470,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Écran verrouillé · nuit"
+    },
+    "jour-seisme.dc.html": {
+      "x": 940,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "Le séisme (rejoué au retour)"
+    },
+    "nuit-crue.dc.html": {
+      "x": 1410,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "La crue (rejouée au retour)"
+    },
+    "icones.dc.html": {
+      "x": 1880,
+      "y": 2528,
+      "w": 1100,
+      "h": 580,
+      "title": "Les icônes de calamité"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "jour-2-ombre.dc.html",
+    "jour-3-approche.dc.html",
+    "jour-4-presage.dc.html",
+    "jour-5-panneau.dc.html",
+    "jour-6-recule.dc.html",
+    "jour-7-frappe.dc.html",
+    "jour-8-carte.dc.html",
+    "jour-9-rode.dc.html",
+    "jour-10-tour.dc.html",
+    "jour-11-lendemain.dc.html",
+    "nuit-1-calme.dc.html",
+    "nuit-2-ombre.dc.html",
+    "nuit-3-approche.dc.html",
+    "nuit-4-presage.dc.html",
+    "nuit-5-panneau.dc.html",
+    "nuit-6-recule.dc.html",
+    "nuit-7-frappe.dc.html",
+    "nuit-8-carte.dc.html",
+    "nuit-9-rode.dc.html",
+    "nuit-10-tour.dc.html",
+    "nuit-11-lendemain.dc.html",
+    "jour-verrouille.dc.html",
+    "nuit-verrouille.dc.html",
+    "jour-seisme.dc.html",
+    "nuit-crue.dc.html",
+    "icones.dc.html"
+  ],
+  "notes": {
+    "titreJour": {
+      "x": 0,
+      "y": -300,
+      "text": "Jour · la tempête de sable",
+      "kind": "title1",
+      "maxW": 5090
+    },
+    "titreNuit": {
+      "x": 0,
+      "y": 964,
+      "text": "Nuit · la pluie de feu",
+      "kind": "title1",
+      "maxW": 5090
+    },
+    "titreAutres": {
+      "x": 0,
+      "y": 2228,
+      "text": "Les notifications, les autres calamités, les icônes",
+      "kind": "title1",
+      "maxW": 3200
+    }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,97 @@
+{
+  "outDir": "feu",
+  "model": "gemini-3-pro-image",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "fumee-mur",
+      "aspect": "16:9",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Use the reference image only for the look of the smoke (soft clay 3D diorama style). Do not draw the fireballs, the sky, the moon or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no orange, no glow, no colour tint, no cast shadow. The whole smoke mass is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated wide bank of thick turbulent smoke: a long ragged wall of churning billows of many sizes, big and small, tumbling over each other, a torn irregular top edge with wisps and curls, not round cartoon cumulus. Its underside is ragged and dissolves into trailing veils of smoke."
+    },
+    {
+      "id": "fumee-colonne",
+      "aspect": "3:4",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Use the reference image only for the look of the smoke (soft clay 3D diorama style). Do not draw the fireballs, the sky, the moon or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, soft ambient occlusion in the deep folds, no directional light, no orange, no glow, no colour tint, no cast shadow. The whole smoke mass is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated tall plume of thick turbulent smoke rising and spreading at the top like a dark storm head, churning billows of many sizes, ragged edges with curls and wisps, the narrow base dissolving into thin veils."
+    },
+    {
+      "id": "fumee-voile",
+      "aspect": "16:9",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Use the reference image only for the look of the smoke (soft clay 3D diorama style). Do not draw the fireballs, the sky, the moon or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, no directional light, no orange, no glow, no colour tint. The whole smoke is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.",
+      "prompt": "A single isolated long thin drifting veil of smoke and haze, soft and partly see-through, stretched horizontally, with a few denser soft lumps along it and frayed wispy ends."
+    },
+    {
+      "id": "meteore-a",
+      "aspect": "9:16",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Match the look of the falling fireballs in the reference image (soft clay 3D diorama style, glowing orange). Draw only one object, isolated, nothing else from the reference. Background: pure black #000000, perfectly uniform, no stars, no sky, no smoke behind it, no vignette. No text.",
+      "prompt": "One falling fireball seen from the side, perfectly vertical: at the bottom centre, a round glowing molten rock with a darker cracked crust and a bright yellow-orange glowing rim; above it a long straight fiery trail going straight up, bright yellow-white near the rock, turning orange, then thin red-orange wisps fading out before the top edge. The trail is about six times longer than the rock is wide and stays narrow."
+    },
+    {
+      "id": "meteore-b",
+      "aspect": "9:16",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Match the look of the falling fireballs in the reference image (soft clay 3D diorama style, glowing orange). Draw only one object, isolated, nothing else from the reference. Background: pure black #000000, perfectly uniform, no stars, no sky, no smoke behind it, no vignette. No text.",
+      "prompt": "One small falling fireball seen from the side, perfectly vertical: at the bottom centre, a small round burning rock wrapped in bright orange flame; above it a long straight thin flaming trail going straight up with a few sparks peeling off, bright near the rock and fading to faint orange wisps near the top edge. The trail is very narrow."
+    },
+    {
+      "id": "flammes-a",
+      "aspect": "1:1",
+      "refs": [
+        "refs/feu-maisons.jpg"
+      ],
+      "style": "Match the look of the roof fires in the reference image (soft clay 3D diorama style, stylised flame tongues, warm yellow core, orange edges). Draw only the flames, isolated, no house, no roof, no smoke, nothing else. Background: pure black #000000, perfectly uniform, no vignette. No text.",
+      "prompt": "A cluster of bright stylised flame tongues rising from a flat straight base along the bottom edge of the image, five or six tongues of different heights, the tallest in the middle reaching about three quarters of the image height, yellow-white at the base and core, orange then red at the tips, with two or three small separated flame wisps above."
+    },
+    {
+      "id": "flammes-b",
+      "aspect": "1:1",
+      "refs": [
+        "refs/feu-maisons.jpg"
+      ],
+      "style": "Match the look of the roof fires in the reference image (soft clay 3D diorama style, stylised flame tongues, warm yellow core, orange edges). Draw only the flames, isolated, no house, no roof, no smoke, nothing else. Background: pure black #000000, perfectly uniform, no vignette. No text.",
+      "prompt": "A wide low fire: many small stylised flame tongues rising from a flat straight base along the bottom edge of the image, leaning a little to the left as if in the wind, yellow-white at the base, orange and red at the tips, reaching about half of the image height, a few sparks above."
+    },
+    {
+      "id": "impact",
+      "aspect": "1:1",
+      "refs": [
+        "refs/feu-impacts.jpg"
+      ],
+      "style": "Match the look of the fireball impacts in the reference image (soft clay 3D diorama style, glowing orange). Draw only the burst, isolated, no ground, no sand, no buildings, nothing else. Background: pure black #000000, perfectly uniform, no vignette. No text.",
+      "prompt": "A fireball bursting on impact, seen from the side: a bright yellow-white flash at the bottom centre, a dome of orange fire spraying up and out, glowing embers and small burning chunks flying outward in arcs, the burst wider than tall."
+    },
+    {
+      "id": "meteore-c",
+      "aspect": "9:16",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Match the look of the falling fireballs in the reference image (soft clay 3D diorama style, glowing orange). Draw only one object, isolated, nothing else from the reference. Background: pure black #000000, perfectly uniform, no stars, no sky, no smoke behind it, no vignette. No text.",
+      "prompt": "One falling fireball seen from the side, perfectly vertical, comet shaped: at the bottom centre, a round glowing molten rock with a darker cracked crust and a bright yellow-orange glowing rim. The fiery trail behind it starts as wide as the rock and tapers smoothly upward to a point, like a comet tail: bright yellow-white near the rock, orange in the middle, soft red-orange wisps at the top. The trail is about five times longer than the rock is wide."
+    },
+    {
+      "id": "meteore-d",
+      "aspect": "9:16",
+      "refs": [
+        "refs/feu-meteores.jpg"
+      ],
+      "style": "Match the look of the falling fireballs in the reference image (soft clay 3D diorama style, glowing orange). Draw only one object, isolated, nothing else from the reference. Background: pure black #000000, perfectly uniform, no stars, no sky, no smoke behind it, no vignette. No text.",
+      "prompt": "One falling fireball seen from the side, perfectly vertical, comet shaped: at the bottom centre, a round rock fully wrapped in bright orange flame. The flaming trail behind it starts as wide as the fireball and tapers smoothly upward to a point, like a comet tail, with a few sparks peeling off: bright yellow near the fireball, orange, then soft red wisps at the top. The trail is about four times longer than the fireball is wide."
+    }
+  ]
+}

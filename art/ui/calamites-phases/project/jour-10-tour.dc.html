@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La tour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+.scr{color:#3b2a1b}
+.dim{color:#6e5a45}
+.loss{color:#b3441a}
+.pill{background:rgba(255,250,241,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#3b2a1b;box-shadow:0 4px 18px rgba(120,80,30,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+.sheet{background:rgba(255,249,238,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(214,160,80,.85);box-shadow:0 -12px 34px -14px rgba(230,160,70,.5),inset 0 1px 0 #fff}
+.ic{color:#c98424;filter:drop-shadow(0 0 3px rgba(255,190,90,.85))}
+.ic.warm{color:#c4672a;filter:drop-shadow(0 0 3px rgba(255,170,100,.85))}
+.ic.hot{color:#c9531f;filter:drop-shadow(0 0 4px rgba(255,140,80,.8))}
+.cal{background:rgba(255,244,234,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(201,83,31,.6);color:#3b2a1b;box-shadow:0 4px 18px rgba(170,70,20,.2),inset 0 1px 0 rgba(255,255,255,.8)}
+.glow{background:linear-gradient(#fff6e4,#f2d29a);color:#4a2e18;box-shadow:0 0 0 1px rgba(205,150,70,.45),0 6px 20px rgba(190,130,50,.3),0 0 26px rgba(255,215,150,.7),inset 0 1px 0 #fff}
+.disc{background:rgba(255,250,241,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#c98424}
+.shade{text-shadow:0 1px 6px rgba(255,248,235,.95)}
+.name{color:#fff4e2;text-shadow:0 0 20px rgba(255,170,90,.9),0 2px 12px rgba(70,35,10,.85)}
+.veil{background:rgba(70,45,20,.3)}
+.fade{background:linear-gradient(rgba(255,247,234,0),rgba(255,247,234,.8) 45%,rgba(255,247,234,.92))}
+.notif{background:rgba(255,250,241,.76);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(206,150,70,.4)}
+.track{background:rgba(120,90,50,.2)}
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/9329028b8c3dc1d445dec050ac8b97e0" alt="La foudre frappe le dernier étage de la tour" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div style="position: absolute; top: 120px; left: 24px; right: 24px; display: flex; flex-direction: column; align-items: center; text-align: center">
+<span aria-label="Frappe 3 sur 3" role="img" style="display: flex; gap: 6px; margin-bottom: 14px"><span class="ic" style="width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: 1"></span><span class="ic" style="width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: 1"></span><span class="ic hot" style="width: 22px; height: 8px; border-radius: 4px; background: currentColor; opacity: 1"></span></span><svg class="ic hot" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"></path></svg>
+<p class="name" style="margin: 10px 0 0; font-size: 32px; font-weight: 600; line-height: 38px">La foudre</p>
+<p class="name" style="margin: 4px 0 0; font-size: 16px; font-weight: 600">Ta tour perd son dernier étage</p>
+</div>
+<a href="#" class="pill" style="position: absolute; right: 22px; bottom: 44px; width: 112px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">Passer</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

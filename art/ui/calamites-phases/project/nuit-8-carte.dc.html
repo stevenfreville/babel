@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La carte</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+.scr{color:#f3ebdd}
+.dim{color:#b9b4cc}
+.loss{color:#ff9a66}
+.pill{background:rgba(16,20,42,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.38);color:#f3ebdd}
+.sheet{background:rgba(14,17,36,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(240,200,140,.65);box-shadow:0 -12px 34px -14px rgba(255,200,130,.4),inset 0 1px 0 rgba(255,225,170,.35)}
+.ic{color:#eab97a;filter:drop-shadow(0 0 4px rgba(242,190,110,.6))}
+.ic.warm{color:#f6a56c;filter:drop-shadow(0 0 4px rgba(255,160,100,.65))}
+.ic.hot{color:#ff9a66;filter:drop-shadow(0 0 5px rgba(255,140,90,.8))}
+.cal{background:rgba(34,16,24,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,150,100,.6);color:#f8ece0;box-shadow:0 0 18px rgba(255,130,80,.28)}
+.glow{background:linear-gradient(#f8e8cb,#e8c48e);color:#4a2e18;box-shadow:0 0 26px rgba(255,200,130,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+.disc{background:rgba(16,20,42,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.4);color:#eab97a}
+.shade{text-shadow:0 1px 6px rgba(10,12,30,.9)}
+.name{color:#ffe6c8;text-shadow:0 0 22px rgba(255,140,80,.8),0 2px 12px rgba(10,8,20,.95)}
+.veil{background:rgba(8,10,24,.5)}
+.fade{background:linear-gradient(rgba(12,14,32,0),rgba(12,14,32,.8) 45%,rgba(12,14,32,.9))}
+.notif{background:rgba(22,24,44,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(240,225,200,.18)}
+.track{background:rgba(240,230,210,.2)}
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/295687ebbc07bf0be845cebf28e920b1" alt="La calamité rôde encore au-dessus de la cité, deux maisons en ruines" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div class="veil" style="position: absolute; inset: 0"></div>
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; padding: 26px 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<span class="pill" style="width: 60px; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center"><svg class="ic hot" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-3.5 0-5.5-2.4-5.5-5.3 0-3.2 2.6-4.6 3.3-7.7 1.9 1.3 2.6 3 2.6 4.4.8-.7 1.3-1.8 1.4-3 1.7 1.6 3.7 3.7 3.7 6.3 0 2.9-2 5.3-5.5 5.3zM17.5 3l-1.6 2.6M20.5 5l-1.6 2.6"></path></svg></span>
+<p style="margin: 0; font-size: 24px; font-weight: 600; line-height: 29px">La pluie de feu</p>
+<div style="display: flex; gap: 22px; font-size: 18px; font-weight: 600">
+<span style="display: flex; align-items: center; gap: 5px"><svg class="ic hot" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Bâtiments en ruines"><path d="M3 20h18M5 20v-8h3l1.5 2.5L11 11v9M14 20v-5l2-2.5 1.5 1.5L19 12v8"></path></svg>2</span><span style="display: flex; align-items: center; gap: 5px"><svg class="ic hot" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Habitants"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"></path></svg>−10</span><span style="display: flex; align-items: center; gap: 5px"><svg class="ic hot" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Minutes au-delà de ta limite"><path d="M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5"></path></svg>+12</span>
+</div>
+<p class="dim" style="margin: 0; font-size: 15px; font-weight: 600">Elle rôde encore au-dessus de ta cité.</p>
+<a href="#" class="glow" style="margin-top: 6px; width: 270px; height: 70px; border-radius: 35px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; line-height: 1.1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Bloquer 1 h</span>
+<span style="font-size: 12px; font-weight: 600; opacity: .8">Elle s'éloigne, tes ruines se relèvent</span>
+</a>
+<a href="#" class="pill" style="width: 160px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">Voir ma cité</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

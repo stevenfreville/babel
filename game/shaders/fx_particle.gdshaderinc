@@ -16,6 +16,8 @@ uniform float clock = -1.0;            // >= 0 : bouffée unique, secondes depui
 uniform float spread_delay = 0.0;      // bouffée : retard maximal d'une particule
 uniform float turn = 0.0;              // à chaque cycle, le cap tourne au hasard de ±turn/2
 uniform bool turn_spawn = false;       // le point de départ tourne aussi (autour de l'émetteur)
+uniform float stretch = 0.0;           // > 0 : le quad s'allonge le long de sa vitesse à l'écran, de
+                                       // `stretch` mètres par m/s (pluie, traînées des boules de feu)
 
 varying vec4 v_color;
 
@@ -50,7 +52,16 @@ void vertex() {
 	bool alive = age >= 0.0 && age <= 1.0;
 	float s = alive ? size * UV2.x * mix(scale_from, scale_to, clamp(age, 0.0, 1.0)) : 0.0;
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(world, 1.0));
-	VERTEX = vec3((UV - 0.5) * vec2(1.0, -1.0) * s, 0.0);
+	vec2 c = (UV - 0.5) * vec2(1.0, -1.0) * s;
+	if (stretch > 0.0) {
+		// La vitesse du moment, vue de la caméra : le quad se couche dans sa direction et s'allonge.
+		vec3 now = vel * exp(-damping * t) + gravity * t;
+		vec2 sv = (VIEW_MATRIX * vec4(now, 0.0)).xy;
+		float l = length(sv);
+		vec2 along = l > 1e-4 ? sv / l : vec2(0.0, 1.0);
+		c = vec2(-along.y, along.x) * c.x + along * c.y * (1.0 + l * stretch / max(s, 1e-3));
+	}
+	VERTEX = vec3(c, 0.0);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	v_color = texture(ramp, vec2(clamp(age, 0.0, 1.0), 0.5)) * tint;
 }

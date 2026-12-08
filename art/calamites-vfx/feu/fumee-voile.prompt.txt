@@ -1,0 +1,3 @@
+A single isolated long thin drifting veil of smoke and haze, soft and partly see-through, stretched horizontally, with a few denser soft lumps along it and frayed wispy ends.
+
+Use the reference image only for the look of the smoke (soft clay 3D diorama style). Do not draw the fireballs, the sky, the moon or anything else. Shape and material only: neutral mid grey, evenly lit from all sides like an overcast photo studio, no directional light, no orange, no glow, no colour tint. The whole smoke is fully visible with empty space around it on every side. Background: perfectly flat solid magenta #FF00FF, uniform, no gradient, no ground, no horizon. No text.
