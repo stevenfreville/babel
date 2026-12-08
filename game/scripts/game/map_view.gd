@@ -29,7 +29,7 @@ var ruin_models: MultiMeshInstance3D
 const MODELS := {
 	"house": [["maison", "maison"], ["house", "maison"]],
 	"house_white": [["maison", "maison"], ["house", "maison"]],
-	"house_tall": [["maison-etage", "maison_etage"]],
+	"house_tall": [["maison-brique", "maison_brique"], ["maison-etage", "maison_etage"]],
 	"kiln": [["four", "four"]],
 	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
 	"palm": [["palmier", "palmier"]],

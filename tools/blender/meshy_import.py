@@ -298,25 +298,35 @@ def panes(ob):
                 continue
             if zs[rr.min()] < 0.15:  # touche le sol : une porte
                 continue
+            # La façade autour du creux : la médiane d'un anneau de 3 à 6 cases. Sur une maison à étage, la
+            # pièce du haut est en retrait et le mur de tout le côté ne vaut pas pour ses fenêtres ; quand
+            # l'anneau est au niveau de ce mur, on garde ce dernier (rien ne change pour les maisons basses).
+            ring = np.zeros_like(finite)
+            ring[max(rr.min() - 6, 0):rr.max() + 7, max(cc.min() - 6, 0):cc.max() + 7] = True
+            ring[max(rr.min() - 2, 0):rr.max() + 3, max(cc.min() - 2, 0):cc.max() + 3] = False
+            ring &= finite
+            local = float(np.median(depth[ring])) if ring.any() else wall
+            facade = wall if abs(local - wall) < 0.035 else local
             # Entourée de mur des quatre côtés, à trois cases du bord.
             around = [(rr.min() - 3, (cc.min() + cc.max()) // 2), (rr.max() + 3, (cc.min() + cc.max()) // 2),
                       ((rr.min() + rr.max()) // 2, cc.min() - 3), ((rr.min() + rr.max()) // 2, cc.max() + 3)]
             ok = [0 <= a < len(zs) and 0 <= b < len(us) and finite[a, b] and abs(recess[a, b]) < 0.05
-                  and abs(depth[a, b] - wall) < 0.035 for a, b in around]
+                  and abs(depth[a, b] - facade) < 0.035 for a, b in around]
             if "--debug" in mdl.ARGS:
                 print(NAME, "creux", axis, sign, "z", round(zs[rr.min()], 2), "taille", round(w, 2), round(h, 2),
                       "mur autour", ok, [round(float(recess[a, b]), 3) if 0 <= a < len(zs) and 0 <= b < len(us) else None
                                          for a, b in around])
             # Le mur autour doit être la façade elle-même, pas le fond d'un creux plus grand (une porte).
-            ok.append(abs(float(np.median(base[rr, cc])) - wall) < 0.025)
+            ok.append(abs(float(np.median(base[rr, cc])) - facade) < 0.025)
             if not all(ok):
                 continue
             # La vitre à 4 cm derrière la façade, pas au fond : vu d'en haut, le haut d'une fenêtre profonde
-            # cache son fond. Jamais derrière le fond (bosselé), sinon elle se voit par morceaux.
+            # cache son fond. Jamais derrière le fond (bosselé), sinon elle se voit par morceaux. Dans une maison
+            # creuse (la fenêtre ouvre sur une pièce), le fond est le mur d'en face : la façade autour compte aussi.
             inner = [(r, c) for r, c in cells
                      if all((r + dr, c + dc) in set(cells) for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
             pick = inner if len(inner) >= 4 else cells
-            back = min(float(np.median(base[rr, cc])) + 0.04,
+            back = min(float(np.median(base[rr, cc])) + 0.04, facade + 0.04,
                        float(np.percentile([depth[r, c] for r, c in pick], 10)) - 0.004)
             u0, u1 = us[cc.min()] - cell, us[cc.max()] + cell
             z0, z1 = zs[rr.min()] - cell, zs[rr.max()] + cell
