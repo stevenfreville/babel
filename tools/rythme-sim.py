@@ -23,6 +23,17 @@ BUILDINGS = {
     "carriere": ({"bois": 80, "brique": 60}, 60, 0, 3),
     "palais": ({"brique": 100, "marbre": 60}, 120, 60, 3),
 }
+# Améliorer sur place (Steven, 8 déc.) : la maison de brique et le palais ne se construisent pas,
+# on les obtient en améliorant une maison ou une villa, pour la différence de prix et de focus.
+UPGRADE_OF = {"maison_brique": "maison", "palais": "villa"}
+
+
+def upgrade_spec(frm, to):
+    """(coût, minutes) pour améliorer frm en to : la différence entre les deux."""
+    a, b = BUILDINGS[frm], BUILDINGS[to]
+    cost = {r: v - a[0].get(r, 0) for r, v in b[0].items() if v - a[0].get(r, 0) > 0}
+    return cost, max(0, b[1] - a[1])
+
 # Monuments : mis de côté par Steven (7 décembre), pas pour l'instant. Le code les gère encore,
 # pour les tester : python tools/rythme-sim.py "MONUMENTS=MONUMENTS_TEST"
 # Uniques, débloqués un par un quand la population atteint leur seuil (acquis pour de bon).
@@ -90,7 +101,8 @@ class Kingdom:
         self.ruins = {}
         self.floors = 0
         self.tier = 0
-        self.queue = []  # [nom, minutes restantes, est_une_reconstruction]
+        self.queue = []  # [nom, minutes restantes, est_une_reconstruction, reste_du_socle]
+        self.socle = dict(SOCLE)  # un bâtiment du socle amélioré reste du socle
         self.wasted = 0
         self.ruined_total = 0
         self.floors_lost = 0
@@ -142,9 +154,14 @@ class Kingdom:
         f_cost, f_min = floor_cost(n)
         house = max((b for b in BUILDINGS if BUILDINGS[b][2] > 0 and BUILDINGS[b][3] <= self.tier),
                     key=lambda b: BUILDINGS[b][2])
-        h_cost = BUILDINGS[house][0]
+        frm = UPGRADE_OF.get(house)
+        if frm and self.built.get(frm, 0) > 0:
+            h_cost, h_min = upgrade_spec(frm, house)  # on améliore un bâtiment debout
+        else:
+            house = frm or house  # sinon on bâtit d'abord celui d'avant
+            h_cost, h_min = BUILDINGS[house][0], BUILDINGS[house][1]
         self.flip = not self.flip
-        order = [("etage", f_cost, f_min), (house, h_cost, BUILDINGS[house][1])]
+        order = [("etage", f_cost, f_min), (house, h_cost, h_min)]
         if self.flip:
             order.reverse()
         monument = self.next_monument()
@@ -170,7 +187,15 @@ class Kingdom:
             self.pay(cost)
             if rebuild:
                 self.ruins[name] -= 1
-            self.queue.append([name, mins, rebuild])
+            socle = False
+            frm = UPGRADE_OF.get(name)
+            if frm and not rebuild:
+                # Le bâtiment amélioré passe en chantier : on prend d'abord un bâtiment hors socle.
+                self.built[frm] -= 1
+                if self.built[frm] < self.socle.get(frm, 0):
+                    self.socle[frm] -= 1
+                    socle = True
+            self.queue.append([name, mins, rebuild, socle])
 
     def focus(self, minutes):
         self.fill_queue()
@@ -190,6 +215,8 @@ class Kingdom:
                     self.floors += 1
                 else:
                     self.built[q[0]] = self.built.get(q[0], 0) + 1
+                    if q[3]:
+                        self.socle[q[0]] = self.socle.get(q[0], 0) + 1
                 self.update_tier()
 
     def update_tier(self):
@@ -200,7 +227,7 @@ class Kingdom:
     def calamity(self, level):
         k = min(DAMAGE_CAP, max(1, self.pop() // DAMAGE_PER)) * level
         for _ in range(k):
-            pool = [b for b, n in self.built.items() for _ in range(max(0, n - SOCLE.get(b, 0)))]
+            pool = [b for b, n in self.built.items() for _ in range(max(0, n - self.socle.get(b, 0)))]
             if not pool:
                 break
             b = self.rng.choice(pool)

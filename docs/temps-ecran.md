@@ -122,7 +122,7 @@ Hypothèse : un utilisateur type fait 1 h 30 de focus par jour (deux sessions) e
 | Fin de semaine 1 | Palier Bourg (100 habitants), tour à 5 étages |
 | Semaine 3 | Palier Ville (250 habitants) |
 | Semaine 6 | Palier Empire (500 habitants), tour à 20 étages. Elle n'a pas de limite et continue de monter. La carrière de marbre et le palais se débloquent |
-| Un an | Environ 3 700 habitants, tour à près de 80 étages, une cinquantaine de palais : le royaume dépasse largement l'écran |
+| Un an | Environ 2 300 habitants, tour à 85 étages, une trentaine de palais : le royaume dépasse largement l'écran |
 
 **Le focus**
 - Sessions de 25 min, 1 h ou 2 h. Les minutes font avancer la file de chantiers (3 au plus), et la progression se garde d'une session à l'autre.
@@ -140,11 +140,13 @@ Hypothèse : un utilisateur type fait 1 h 30 de focus par jour (deux sessions) e
 | Maison | 40 bois | 25 min | +5 habitants | Village |
 | Scierie | 40 bois | 25 min | +3 bois/h | Village |
 | Briqueterie | 60 bois | 45 min | +2 briques/h | Village |
-| Maison de brique | 40 bois, 30 briques | 45 min | +12 habitants | Bourg |
+| Maison de brique (en améliorant une maison) | 30 briques | 20 min | +7 habitants (12 en tout) | Bourg |
 | Villa | 100 bois, 80 briques | 1 h 30 | +30 habitants | Ville |
 | Carrière de marbre | 80 bois, 60 briques | 1 h | +1 marbre/h | Empire |
-| Palais de marbre | 100 briques, 60 marbres | 2 h | +60 habitants | Empire |
+| Palais de marbre (en améliorant une villa) | 20 briques, 60 marbres | 30 min | +30 habitants (60 en tout) | Empire |
 | Étage n de la tour | 20 + 10 × n briques | 30 + 5 × n min | +5 habitants | dès le départ |
+
+**Améliorer sur place** (choix de Steven, 8 décembre) : la maison de brique et le palais ne se construisent pas, on les obtient en améliorant une maison ou une villa, sur sa case. L'amélioration coûte la différence de prix et de focus entre les deux. Pendant les travaux, le bâtiment passe en chantier : il ne loge personne, mais aucune calamité ne le touche. Un bâtiment du socle amélioré reste du socle.
 
 Exemples : l'étage 1 coûte 30 briques et 35 min de focus, l'étage 20 coûte 220 briques et 2 h 10. La tour entière demande environ 27 h de focus. Un palier atteint reste acquis, même si des maisons tombent ensuite.
 
@@ -166,16 +168,16 @@ Si on quitte les applis dans les 10 minutes qui suivent le présage, l'orage se 
 - À partir du niveau 3, la tour perd aussi son dernier étage.
 - Un bâtiment en ruines ne produit plus et ne loge plus personne. Le reconstruire ne coûte aucun matériau, seulement la moitié de son temps de focus. Comme ça, personne n'est jamais bloqué.
 
-**Ce que dit la simulation (7 décembre)**
+**Ce que dit la simulation (8 décembre, avec l'amélioration sur place)**
 
 Trois profils, avec 1 h 30 de focus par jour. Les soirs où il atteint sa limite, le joueur accepte de bloquer 1 h une fois sur trois au présage, sinon 4 fois sur 10 à la première calamité (supposé, à vérifier avec les testeurs) :
 
 | Profil | Bourg | Ville | Empire | Tour au jour 42 | À un an |
 |---|---|---|---|---|---|
 | Visé | jour 7 | jour 21 | jour 42 | 20 étages | |
-| Ne dépasse jamais sa limite | jour 7 | jour 20 | jour 38 | 23 | 4 800 habitants, tour à 90 étages |
-| Dépasse 2 soirs par semaine (+20 min) | jour 7 | jour 20 | jour 38 | 24 | 3 750 habitants, tour à 79 étages, 4 ruines |
-| Dépasse 4 soirs par semaine (+50 min) | jour 7 | jour 21 | jour 46 | 21 | 750 habitants, tour à 42 étages, 20 ruines |
+| Ne dépasse jamais sa limite | jour 7 | jour 24 | jour 42 | 25 | 3 000 habitants, tour à 98 étages |
+| Dépasse 2 soirs par semaine (+20 min) | jour 7 | jour 21 | jour 42 | 24 | 2 300 habitants, tour à 85 étages, 4 ruines |
+| Dépasse 4 soirs par semaine (+50 min) | jour 7 | jour 23 | jour 55 | 22 | 470 habitants, tour à 47 étages, 16 ruines |
 
 Ce qui a changé en route :
 - **Avec les premiers chiffres, le royaume ne se relevait pas.** Les scieries et briqueteries tombaient, le revenu disparaissait et on ne pouvait plus payer les reconstructions. Un gros scrolleur était bloqué dès la première semaine. D'où la reconstruction sans matériaux.
@@ -184,13 +186,14 @@ Ce qui a changé en route :
 - **Perdre un étage dès le niveau 2 est trop dur** : le gros scrolleur retombe à 2 étages. On garde le niveau 3.
 - **Sur un an, le joueur typique stagnait vers 800 habitants** et sa tour s'arrêtait à 32 étages : plus le royaume grandissait, plus chaque calamité faisait de ruines, et tout son focus partait dans les reconstructions. D'où le plafond de 4 bâtiments par niveau. Avec lui, il continue de grandir toute l'année.
 - **Le bouton « Bloquer 1 h » change beaucoup.** Sans lui, le joueur typique atteignait l'Empire au jour 46 (2 800 habitants à un an), et le gros scrolleur une partie sur trois seulement, vers le jour 280 (250 habitants). Avec lui, le typique va aussi vite que celui qui ne dépasse jamais jusqu'à l'Empire (jour 38, un peu avant le jour 42 visé), et le gros scrolleur y arrive dans toutes les parties, vers le jour 46. Tout dépend du taux d'acceptation, supposé ici : on retouchera les paliers avec les vrais chiffres.
+- **Améliorer sur place ralentit surtout le gros scrolleur** (8 décembre). Le joueur typique passe de l'Empire au jour 38 au jour 42, pile sur l'objectif. Le gros scrolleur passe du jour 46 au jour 55 et finit l'année vers 470 habitants au lieu de 750 : ses bâtiments sont moins nombreux mais plus gros, donc chaque ruine lui coûte plus d'habitants. La tour monte un peu plus vite, parce que le bot alterne tour et cité à chaque chantier et qu'une amélioration est un chantier court. Avec un bot qui partage son focus à la minute, l'amélioration ne change presque rien pour le joueur typique.
 
 Reste ouvert :
 - **Plus rien de nouveau après le palais.** Une fois le marbre débloqué (semaine 6 à 7), on n'ajoute que des palais et des étages. Des monuments uniques ont été essayés (voir « Plus tard : les monuments »), mis de côté pour l'instant.
 - **Le gros scrolleur ne voit le marbre que s'il accepte le bouton.** S'il l'ignore toujours, on retombe sur l'Empire une partie sur trois, vers le jour 280.
 - **Bloquer 1 h juste avant de dormir ne coûte presque rien**, et ça compte comme du focus. Tant que ça fait moins scroller, ça va dans le sens de l'appli. À surveiller.
 
-## Trois joueurs sur un an (7 décembre)
+## Trois joueurs sur un an (7 décembre, chiffres refaits le 8 avec l'amélioration sur place)
 
 Trois personnes inventées, avec leurs horaires de focus, leurs sessions coupées et leur usage des applis suivies. Les soirs d'orage, elles acceptent le bouton « Bloquer 1 h » aussi souvent que dans la simulation de rythme. On suppose que leurs habitudes s'améliorent un peu les premières semaines. Ce sont des hypothèses, pas des mesures : à remplacer par les vrais chiffres des testeurs. Simulation : `python tools/personas-sim.py` (médiane de 40 parties). Images : `art/personas/`.
 
@@ -201,15 +204,15 @@ Trois personnes inventées, avec leurs horaires de focus, leurs sessions coupée
 | Applis suivies par jour | 1 h 40 la première semaine, 1 h 20 à un an | 55 min | 37 min |
 | Heures bloquées par le bouton, sur un an | 72 | 59 | 15 |
 | Semaine 1 | 35 habitants, 3 étages, 2 ruines (4 calamités) | 50 habitants, 4 étages, aucune ruine | 75 habitants, 4 étages, aucune ruine |
-| Mois 1 | Bourg, 105 habitants, 9 étages, 1 ruine | Bourg, 170 habitants, 12 étages, aucune ruine | Ville, 440 habitants, 20 étages |
-| Un an | Empire de justesse, 590 habitants, 32 étages, 4 ruines, 3 palais | Empire, 1 270 habitants, 45 étages, 6 ruines, 11 palais | Empire, 5 300 habitants, 100 étages, 73 palais, aucune ruine |
+| Mois 1 | Bourg, 100 habitants, 10 étages, aucune ruine | Bourg, 160 habitants, 13 étages, aucune ruine | Ville, 400 habitants, 22 étages |
+| Un an | Empire de justesse, 460 habitants, 33 étages, 4 ruines | Empire, 840 habitants, 48 étages, 6 ruines, 7 palais | Empire, 3 300 habitants, 109 étages, 43 palais, aucune ruine |
 
 Ce que ça montre :
 - **Sans protection, Léa passait son premier mois dans les ruines** (5 habitants en semaine 1, 10 au mois 1) : ses 4 bâtiments de départ tombaient et se relevaient sans cesse. C'est elle qui a le plus besoin de l'appli, et elle risquait de lâcher avant que ses habitudes changent. D'où le socle (choix de Steven, 7 décembre) : 15 habitants en semaine 1, 30 au mois 1, et toujours une maison, une scierie et une briqueterie debout. L'autre piste testée, au plus une ruine par soir au palier Village, donnait des chiffres proches avec une règle de plus à expliquer. Rien ne change pour Thomas et Sophie.
 - **Le bouton « Bloquer 1 h » fait le reste** (choix de Steven, 7 décembre, aux deux moments) : Léa passe de 15 à 35 habitants en semaine 1, de 30 à 105 au mois 1, et de 300 à 590 à un an. Elle voit le marbre. Thomas passe de 550 à 1 270 habitants à un an. Le socle reste utile : le bouton n'aide que ceux qui l'acceptent, le socle protège ceux qui l'ignorent.
-- **L'écart reste grand à un an** : 590 habitants contre 5 300, 32 étages contre 100. C'est le focus qui fait tout (170 h dans l'année pour Léa, 700 h pour Sophie). Ça rend les royaumes très différents à visiter.
+- **L'écart reste grand à un an** : 460 habitants contre 3 300, 33 étages contre 109. C'est le focus qui fait tout (170 h dans l'année pour Léa, 700 h pour Sophie). Ça rend les royaumes très différents à visiter.
 - **Thomas garde quelques cicatrices** : 6 ruines à un an. Son royaume a l'air d'un empire un peu abîmé, ce qui raconte bien son année.
-- **Sophie confirme le manque de nouveautés** : après le premier palais (semaine 6), elle en construit 72 autres.
+- **Sophie confirme le manque de nouveautés** : après le premier palais (semaine 6), elle en construit 42 autres.
 
 ## Test technique Expo + Godot (7 décembre)
 
