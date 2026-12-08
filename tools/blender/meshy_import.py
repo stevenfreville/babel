@@ -16,10 +16,10 @@ L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --k
 --leaf "#e8decb" (bois brun, cabane blanche dont la porte luit la nuit).
 L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --clay "#7d5334" (la cage fait
 2,1 m de côté, centrée sur l'origine ; le jeu l'étire à la taille du chantier).
-La maison de brique : --name maison-brique --fit 1.9 --clay "#ad624c" (terre cuite, comme l'image d'origine).
+La maison de brique : --name maison-brique --fit 1.9 --clay "#b37856" (terre cuite brune, peu saturée).
 La villa : --name villa --fit 4.0 --keep 1.15 --tris 5000 --step 0.16 --shrink 2 (portes bleues et palmier gardés ;
 la cour a un sol mince, les blocs lumineux restent en retrait).
-La carrière de marbre : --name carriere --fit 2.2 --rot 90 --step 0 --clay "#ece8e4" (marbre ramené au blanc ; la vue
+La carrière de marbre : --name carriere --fit 2.2 --rot 90 --step 0 --clay "#e2d4c1" (marbre ivoire, texture ensuite ×0,92 ; la vue
 royaume l'agrandit 1,8 fois, la fosse tournée vers la caméra).
 Le palais de marbre : --name palais --fit 4.0 --clay "#ece8e4" --tris 5000 --step 0.16 --shrink 2 (marbre ramené au blanc,
 briques bleues et dôme doré gardés).
