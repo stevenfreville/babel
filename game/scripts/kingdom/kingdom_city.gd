@@ -381,6 +381,13 @@ func _on_tap(pos: Vector2) -> void:
 	if m.x != -9999:
 		_tap_cb.call(m.x, m.y)
 		return
+	# Hors pose, un bâtiment répond sur toute sa hauteur : toucher le toit d'une maison, c'est la toucher,
+	# pas la case derrière elle. Pendant la pose, c'est la case au sol qu'on choisit.
+	if view.placing_size == 0:
+		var b := view.building_at(cam.cam, pos)
+		if b.x != -9999:
+			_tap_cb.call(b.x, b.y)
+			return
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
@@ -398,9 +405,10 @@ func _load_sample() -> void:
 # --- Pont avec l'appli (app/src/city/godot.ts) ---------------------------------------------------
 ## L'appli appelle ces fonctions sur le fil de Godot. Les objets passent en JSON.
 
-## Ce que l'appli lit chaque seconde pour savoir si la cité tourne.
+## Ce que l'appli lit chaque seconde pour savoir si la cité tourne, et si son ciel est de nuit
+## (l'interface prend le thème de nuit avec lui, même quand l'heure est imposée).
 func rn_state() -> String:
-	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state})
+	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state, "night": cycle.night})
 
 
 ## Menu dev : impose l'heure de la cité (0 minuit, 0,5 midi, 0,93 la nuit des captures), ou rend
@@ -539,6 +547,48 @@ func rn_home(top := -1.0, bottom := -1.0) -> void:
 	if top >= 0.0 and bottom >= 0.0:
 		_home_band = Vector2(top, bottom)
 	_home_camera()
+
+
+## Pendant le focus : gros plan sur le chantier que les bâtisseurs montent (maquette « A · Focus »),
+## centré dans la bande que l'interface laisse visible. Un étage : le haut de la tour, vu d'un peu
+## au-dessus, le fleuve derrière. Un bâtiment : lui, de plus haut. rn_home ramène la vue d'accueil.
+const SITE_FLOOR_DIST := 22.0
+const SITE_FLOOR_PITCH := 30.0
+const SITE_DIST := 16.0         ## pour un bâtiment d'une case ; un de deux cases recule d'autant
+const SITE_PITCH := 40.0
+const SITE_FOV := 44.0
+
+func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3) -> void:
+	_at_home = false
+	view.show_cursor(0, 0, 0, false)
+	var goal: Vector3
+	var d: float
+	var pitch: float
+	if is_floor:
+		goal = Vector3(0, maxf(view.tower.top_y() - 1.0, 1.0), 0)
+		d = SITE_FLOOR_DIST
+		pitch = SITE_FLOOR_PITCH
+	else:
+		goal = KingdomMap.footprint_center(i, j, maxi(size, 1)) + Vector3(0, 0.6, 0)
+		d = SITE_DIST + (maxi(size, 1) - 1) * 4.0
+		pitch = SITE_PITCH
+	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
+	var middle := top + band * 0.5
+	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
+	cam.pitch_near = pitch
+	cam.pitch_far = pitch
+	cam.fov_near = SITE_FOV
+	cam.fov_far = SITE_FOV
+	cam.raise_far = 0.0
+	cam.yaw = HOME_YAW
+	cam.dist_max = maxf(cam.dist_max, d * 1.8)
+	if _cam_tween:
+		_cam_tween.kill()
+	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tween.tween_property(cam, "target", goal, 0.8)
+	_cam_tween.tween_property(cam, "dist", d, 0.8)
+	_cam_tween.tween_property(cam.cam, "v_offset", -(0.5 - middle) * 2.0 * d * tv, 0.8)
+	_tilt_focus(middle)
 
 
 ## Vue de pose : plus haut et plus près, la tour au milieu de la bande visible entre l'interface du haut

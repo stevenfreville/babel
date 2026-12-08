@@ -35,7 +35,8 @@ export interface CitySnapshot {
 
 const progress = (left: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1);
 
-export function citySnapshot(k: Kingdom): CitySnapshot {
+/** `tags` faux : pas d'étiquette de temps sur le chantier (pendant le focus, le grand chrono suffit). */
+export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
   const siteProgress = new Map<number, number>();
   let floorSite: number | null = null;
   for (const q of k.queue) {
@@ -45,7 +46,7 @@ export function citySnapshot(k: Kingdom): CitySnapshot {
   // Une seule étiquette, sur le chantier en tête de file : c'est le seul que le focus fait avancer,
   // donc le seul qui peut être à moitié fait. Plusieurs étiquettes se chevauchaient.
   const head = k.queue[0];
-  const headTag = head ? siteTag(head.minutesLeft, head.minutesTotal) : null;
+  const headTag = head && tags ? siteTag(head.minutesLeft, head.minutesTotal) : null;
   const floorTag = head?.kind === 'floor' ? headTag : null;
   const tagId = head?.kind === 'building' ? head.id : null;
   return {

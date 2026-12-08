@@ -14,7 +14,7 @@ import {
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import {
-  Band, cityHome, cityPaused, cityState, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityHome, cityPaused, citySite, cityState, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { BuildSheet } from '@/ui/BuildSheet';
@@ -28,7 +28,7 @@ import { ResumeSheet } from '@/ui/ResumeSheet';
 import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
-import { colors } from '@/ui/theme';
+import { colors, setCityNight } from '@/ui/theme';
 import { headSite, siteTag, theName } from '@/ui/words';
 
 type Mode =
@@ -122,7 +122,9 @@ export default function Home() {
       cityState()
         .then((json) => {
           if (!json) return;
-          setFps((JSON.parse(json) as { fps: number }).fps);
+          const st = JSON.parse(json) as { fps: number; night?: number };
+          setFps(st.fps);
+          if (typeof st.night === 'number') setCityNight(st.night > 0.5);
           setReady(true);
           if (!listening.current) {
             listening.current = true;
@@ -179,8 +181,8 @@ export default function Home() {
   const shown = useMemo(() => (focus ? previewFocus(kingdom, step).kingdom : kingdom), [kingdom, focus, step]);
 
   useEffect(() => {
-    if (ready) showKingdom(shown);
-  }, [shown, ready]);
+    if (ready) showKingdom(shown, !focus);
+  }, [shown, ready, focus]);
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
@@ -190,9 +192,19 @@ export default function Home() {
   const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
     || (mode.kind === 'fete' && mode.phase === 'card')) && !focus;
   const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
+  // Pendant le focus, gros plan sur le chantier en tête de file ; il suit la file quand un chantier finit.
+  const head = focus ? shown.queue[0] : undefined;
+  const headB = head?.kind === 'building' ? building(shown, head.id) : undefined;
+  const siteFloor = head?.kind === 'floor';
+  const siteI = headB?.i ?? 0;
+  const siteJ = headB?.j ?? 0;
+  const siteSize = headB ? BUILDINGS[headB.type].size : 0;
   useEffect(() => {
-    if (ready && bandTop > 0 && bandBottom > 0 && (homeView || focus)) cityHome({ top: bandTop, bottom: bandBottom });
-  }, [ready, bandTop, bandBottom, homeView, focus]);
+    if (!ready || bandTop <= 0 || bandBottom <= 0) return;
+    const band = { top: bandTop, bottom: bandBottom };
+    if (focus && (siteFloor || siteSize > 0)) citySite(siteFloor ? 'floor' : { i: siteI, j: siteJ, size: siteSize }, band);
+    else if (homeView || focus) cityHome(band);
+  }, [ready, bandTop, bandBottom, homeView, focus, siteFloor, siteI, siteJ, siteSize]);
 
   // Les flèches dorées : à l'accueil et dans Bâtir, sur ce qu'on peut améliorer tout de suite.
   const marksOn = !focus && (mode.kind === 'home' || mode.kind === 'build');

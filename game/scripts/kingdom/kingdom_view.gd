@@ -54,6 +54,7 @@ var _cursor_frame: MeshInstance3D   ## filet doré autour de la case choisie
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
 var _ghost_mat: StandardMaterial3D
 var _marks: Array[Dictionary] = []  ## flèches d'amélioration : sprite, case d'origine, position de repos
+var _hits: Array[Dictionary] = []   ## bâtiments touchables : case d'origine, boîte du sol au toit
 var _tags: Array[Node] = []         ## « 30 min sur 1 h » au-dessus des chantiers
 var _tag_font: Font
 var _shown_tags := ""
@@ -521,6 +522,23 @@ func _buildings(list: Array) -> void:
 		_groups.append(_multi(cage, _cages))
 	_pads.mesh = pads.commit() if any_pad else null
 	_draw_ruins(ruins)
+	# Toute la hauteur d'un bâtiment répond au doigt, du sol au toit (échafaudage compris), pas seulement
+	# la case sous son pied. Les ruines n'ont rien à toucher.
+	# La boîte suit le modèle (tourné d'un quart de tour au plus, elle reste juste) ; un chantier, son échafaudage.
+	_hits.clear()
+	for b: Dictionary in list:
+		if b["state"] == "ruin":
+			continue
+		var id := int(b["id"])
+		var c: Vector3 = centers[id]
+		var box: AABB
+		if b["state"] == "site":
+			var half := int(b["size"]) * CELL * 0.42
+			box = AABB(Vector3(c.x - half, 0.0, c.z - half), Vector3(half * 2.0, float(tops[id]), half * 2.0))
+		else:
+			box = _xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb()
+		box.position.y = 0.0
+		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
 	if _plaza:
 		_plaza.mesh = _paved_square(list)
 
@@ -789,7 +807,7 @@ const TAG_HOURGLASS := "M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6
 var _tag_list: Array = []
 var _tag_floor := ""
 var _tag_night := false
-var _tag_clock: Timer   ## revoit le thème toutes les 5 s : la pastille change avec le ciel, comme l'appli
+var _tag_clock: Timer   ## revoit le thème chaque seconde : la pastille change avec le ciel, comme l'appli
 
 ## `at` : le haut du chantier ; la pastille se pose juste au-dessus, à l'écran, quel que soit le zoom.
 func _show_tags(list: Array, floor_tag: String) -> void:
@@ -798,7 +816,7 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 	_tag_night = _city_night()
 	if _tag_clock == null:
 		_tag_clock = Timer.new()
-		_tag_clock.wait_time = 5.0
+		_tag_clock.wait_time = 1.0   # vite : quand le panneau Dev bascule la nuit, l'étiquette suit
 		_tag_clock.timeout.connect(_check_tag_theme)
 		add_child(_tag_clock)
 		_tag_clock.start()
@@ -967,6 +985,45 @@ func mark_at(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
 			best = d
 			out = Vector2i(int(m["i"]), int(m["j"]))
 	return out
+
+
+## La case d'origine du bâtiment sous le doigt, toit compris, ou (-9999, -9999) s'il n'y en a pas.
+## Le plus proche de la caméra gagne, et la tour cache ce qui est derrière elle.
+func building_at(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
+	var o := camera.project_ray_origin(screen_pos)
+	var n := camera.project_ray_normal(screen_pos)
+	var best := INF
+	var out := Vector2i(-9999, -9999)
+	for h in _hits:
+		var p = (h["box"] as AABB).intersects_ray(o, n)
+		if p == null:
+			continue
+		var t := o.distance_to(p)
+		if t < best:
+			best = t
+			out = h["cell"]
+	if out.x != -9999 and _tower_hides(o, n, best):
+		return Vector2i(-9999, -9999)
+	return out
+
+
+## Le rayon passe-t-il dans la tour (ses tambours qui rétrécissent) avant la distance t_max ?
+func _tower_hides(o: Vector3, n: Vector3, t_max: float) -> bool:
+	# Le vrai modèle de la tour, et l'échafaudage de l'étage en chantier posé dessus.
+	var top := tower.top_y()
+	if _tower_body.mesh:
+		top = maxf(top, _tower_body.mesh.get_aabb().end.y)
+	if floor_site >= 0.0:
+		top += Tower.H
+	var t := 0.0
+	if o.y > top and n.y < 0.0:
+		t = (o.y - top) / -n.y   # rien à chercher au-dessus de la tour
+	while t < t_max:
+		var p := o + n * t
+		if p.y >= 0.0 and p.y <= top and Vector2(p.x, p.z).length() < tower.radius_at(p.y):
+			return true
+		t += 0.2
+	return false
 
 
 ## Le bâtiment fantôme respire doucement, les flèches flottent.

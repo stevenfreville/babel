@@ -199,28 +199,46 @@ export function isNight(date = new Date()): boolean {
 /** Pour essayer les deux thèmes depuis le panneau Dev, sans attendre le soir. */
 export type ThemeMode = 'auto' | 'day' | 'night';
 let mode: ThemeMode = 'auto';
+/** La nuit que la cité affiche vraiment (lue chaque seconde), null tant qu'elle ne répond pas. */
+let cityNight: boolean | null = null;
 const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 export function setThemeMode(m: ThemeMode): void {
   mode = m;
   listeners.forEach((l) => l());
 }
 export function useThemeMode(): ThemeMode {
-  return useSyncExternalStore((l) => {
-    listeners.add(l);
-    return () => listeners.delete(l);
-  }, () => mode);
+  return useSyncExternalStore(subscribe, () => mode);
+}
+/**
+ * La cité dit si elle est de nuit : l'interface suit son ciel, même quand son heure est imposée
+ * (panneau Dev, fichier de test) ou que l'appli redémarre.
+ */
+export function setCityNight(n: boolean): void {
+  if (n === cityNight) return;
+  cityNight = n;
+  listeners.forEach((l) => l());
 }
 
-/** La palette qui suit l'heure, revue toutes les 30 secondes. À poser une fois, en haut de l'appli. */
+/**
+ * La palette du ciel de la cité ; avant que la cité réponde, celle de l'heure, revue toutes les 30 secondes.
+ * À poser une fois, en haut de l'appli.
+ */
 export function useDayNight(): Palette {
   const m = useThemeMode();
+  const city = useSyncExternalStore(subscribe, () => cityNight);
   const [night, setNight] = useState(isNight);
   useEffect(() => {
     const id = setInterval(() => setNight(isNight()), 30_000);
     return () => clearInterval(id);
   }, []);
   if (m !== 'auto') return m === 'night' ? NIGHT : DAY;
-  return night ? NIGHT : DAY;
+  return (city ?? night) ? NIGHT : DAY;
 }
 
 /** Les anciennes couleurs fixes (nuit), pour le panneau Dev et l'écran d'erreur. Pas pour un nouvel écran. */

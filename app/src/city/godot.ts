@@ -63,8 +63,8 @@ function call(name: string, args: (string | number | boolean)[]): Promise<boolea
 }
 
 /** Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom. */
-export function showKingdom(k: Kingdom): Promise<boolean> {
-  return call('rn_show', [JSON.stringify(citySnapshot(k))]);
+export function showKingdom(k: Kingdom, tags = true): Promise<boolean> {
+  return call('rn_show', [JSON.stringify(citySnapshot(k, tags))]);
 }
 
 /** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
@@ -169,6 +169,16 @@ export function cityHome(band?: Band): Promise<boolean> {
   if (!band) return call('rn_home', []);
   const h = Dimensions.get('window').height;
   return call('rn_home', [band.top / h, band.bottom / h]);
+}
+
+/**
+ * Pendant le focus : gros plan sur le chantier en tête de file, `'floor'` pour l'étage de la tour,
+ * centré dans la bande que l'interface laisse visible (en px). cityHome ramène la vue d'accueil.
+ */
+export function citySite(site: 'floor' | { i: number; j: number; size: number }, band: Band): Promise<boolean> {
+  const h = Dimensions.get('window').height;
+  const b = site === 'floor' ? { i: 0, j: 0, size: 0 } : site;
+  return call('rn_site', [site === 'floor', b.i, b.j, b.size, band.top / h, band.bottom / h]);
 }
 
 /**
