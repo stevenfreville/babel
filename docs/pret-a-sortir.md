@@ -19,7 +19,7 @@
 | 4 | Focus | Compte à rebours dans l'appli, pause et reprise | Rien n'est bloqué |
 | 5 | Paliers et fête | Fait | |
 | 6 | Calamités | Règles et scènes Godot prêtes, lancées seulement depuis le panneau de test | Vrai déclenchement, scène rejouée au retour, carte bilan |
-| 7 | Ruines | Dessinées, relevées d'office par le focus | Les relever en priorité (« Reconstruire ») |
+| 7 | Ruines et bâtiments abîmés | Points de solidité (8 décembre) : un bâtiment abîmé se voit sur son modèle (suie, fissures, gravats), ruines dessinées ; ruines puis réparations relevées d'office par le focus | Les relever en priorité (« Reconstruire ») |
 | 8 | Menace | Compteur « 32 min / 1 h » factice, perdu à la fermeture | Vrai compteur, ciel qui s'assombrit |
 | 9 | Choix des applis | Manque | |
 | 10 | Autorisations | Manque | |

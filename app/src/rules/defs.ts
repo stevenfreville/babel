@@ -19,6 +19,8 @@ export interface BuildingDef {
   makes?: { material: Material; perHour: number };
   /** palier minimum (index dans TIERS) */
   tier: number;
+  /** solidité : les points qu'il perd sous les coups des calamités avant de tomber en ruines */
+  hp: number;
   /**
    * Emprise en cases : `w` le long de i, `d` le long de j, posée depuis son coin (i, j). Jamais tournée ;
    * une amélioration garde l'emprise de ce qu'elle améliore.
@@ -33,13 +35,13 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
-  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, w: 1, d: 1 },
-  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, w: 2, d: 1 },
-  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, w: 2, d: 1 },
-  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, w: 1, d: 1, upgradeOf: 'house' },
-  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, w: 2, d: 2 },
-  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, w: 3, d: 2 },
-  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, w: 2, d: 2, upgradeOf: 'villa' },
+  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, hp: 2, w: 1, d: 1 },
+  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, hp: 2, w: 2, d: 1 },
+  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, hp: 3, w: 2, d: 1 },
+  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, hp: 3, w: 1, d: 1, upgradeOf: 'house' },
+  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, hp: 3, w: 2, d: 2 },
+  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, hp: 4, w: 3, d: 2 },
+  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, hp: 4, w: 2, d: 2, upgradeOf: 'villa' },
 };
 
 /** Ce que devient un bâtiment quand on l'améliore (Maison → Maison de brique, Villa → Palais). */
@@ -72,12 +74,25 @@ export function floorSpec(n: number): { cost: Cost; focusMin: number } {
 
 /** Chantiers en file, au plus. */
 export const QUEUE_MAX = 3;
-/** Reconstruire une ruine : aucun matériau, seulement cette part du focus. */
+/**
+ * Réparer : aucun matériau, seulement du focus, selon les points de solidité perdus. Relever une ruine
+ * (tous ses points perdus) demande cette part du focus qu'il a fallu pour le bâtir ; un point, sa part.
+ */
 export const REBUILD_FOCUS = 0.5;
 
-/** Dégâts : 1 bâtiment par tranche de DAMAGE_PER habitants (au moins 1, au plus DAMAGE_CAP), fois le niveau. */
-export const DAMAGE_PER = 150; // 100 avant l'amélioration sur place : le gros scrolleur ne s'en relevait plus (8 déc.)
-export const DAMAGE_CAP = 4;
+/**
+ * Dégâts : 1 bâtiment touché par tranche de DAMAGE_PER habitants (au moins 1, au plus DAMAGE_CAP), fois le niveau.
+ * Chaque coup retire 1 point de solidité au niveau 1, de 1 à 2 au niveau 2, de 1 à 3 au niveau 3 et au-delà.
+ * Un bâtiment abîmé loge et produit moitié moins ; à 0 point, il tombe en ruines.
+ */
+// 75 et 10 avec la solidité (8 déc.) : un coup n'abat plus tout de suite, il en faut plus pour le même enjeu.
+// Avant : 150 et 4, quand chaque coup mettait en ruines.
+export const DAMAGE_PER = 75;
+export const DAMAGE_CAP = 10;
+/** Le plus de points qu'un seul coup peut retirer. */
+export const HIT_MAX = 3;
+/** Ce que loge et produit un bâtiment abîmé. */
+export const DAMAGED_SHARE = 0.5;
 /** À partir de ce niveau, la tour perd aussi son dernier étage. */
 export const FLOOR_LOSS_LEVEL = 3;
 

@@ -1,10 +1,11 @@
 // Le récap de la cité (maquette B, choisie le 8 décembre) : il s'ouvre sous la pilule du haut quand on la touche.
 // Pour chaque matière, le stock, ce qui la produit et le gain par heure ; puis les habitants et ce qui les loge.
-// Une ligne courte sous chaque groupe dit comment ça marche.
+// Une ligne courte sous chaque groupe dit comment ça marche. Un bâtiment abîmé met son icône en braise :
+// il produit ou loge moitié moins, c'est ce qui fait baisser le chiffre.
 
 import { StyleSheet, View } from 'react-native';
 import {
-  BUILDINGS, BuildingType, Kingdom, MATERIALS, Material, population, ratesPerHour, standingCount,
+  BUILDINGS, BuildingType, Kingdom, MATERIALS, Material, isDamaged, population, ratesPerHour, standingCount,
 } from '@/rules';
 import { Amount, IconButton, Panel, Stat, T } from './kit';
 import { space } from './theme';
@@ -18,7 +19,7 @@ const MAKERS = Object.fromEntries(
 /** Ce qui loge des habitants, dans l'ordre des règles (maison, maison de brique, villa, palais). */
 const HOMES = TYPES.filter((t) => BUILDINGS[t].pop > 0);
 
-/** « +3/h », « 0/h » ; une décimale si le revenu n'est pas rond. */
+/** « +3/h », « +1,5/h » (un bâtiment abîmé produit moitié moins), « 0/h ». */
 function perHour(n: number): string {
   const r = Math.round(n * 10) / 10;
   return r > 0 ? `+${String(r).replace('.', ',')}/h` : '0/h';
@@ -32,6 +33,7 @@ export function CityRecap({ kingdom, marble, onClose }: {
 }) {
   const rates = ratesPerHour(kingdom);
   const count = standingCount(kingdom);
+  const hurt = new Set(kingdom.buildings.filter(isDamaged).map((b) => b.type));
   const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
   const pop = population(kingdom);
   const homes = HOMES.filter((t) => count[t] > 0);
@@ -50,7 +52,7 @@ export function CityRecap({ kingdom, marble, onClose }: {
         return (
           <View key={m} style={s.row} accessible accessibilityLabel={said.join(', ')}>
             <View style={s.grow}><Stat icon={MAT_ICON[m]} value={stock} /></View>
-            {makers.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} />)}
+            {makers.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} tone={hurt.has(t) ? 'loss' : 'dim'} />)}
             <T v="value" tone={rates[m] > 0 ? 'gain' : 'dim'} numberOfLines={1} style={s.rate}>{perHour(rates[m])}</T>
           </View>
         );
@@ -62,7 +64,7 @@ export function CityRecap({ kingdom, marble, onClose }: {
         accessibilityLabel={[`${pop} habitants`, ...homes.map(name), ...(kingdom.floors > 0 ? [`${kingdom.floors} étages`] : [])].join(', ')}
       >
         <View style={s.grow}><Stat icon="population" value={pop} /></View>
-        {homes.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} />)}
+        {homes.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} tone={hurt.has(t) ? 'loss' : 'dim'} />)}
         {kingdom.floors > 0 && <Amount icon="etage" text={kingdom.floors} />}
       </View>
       <T v="caption" tone="dim">Chaque maison et chaque étage en loge.</T>

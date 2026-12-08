@@ -39,7 +39,8 @@ function calamity(level: number): string {
   if (!c) return `Calamité ${level} : rien ne s'est passé`;
   playCalamity(c);
   const n = c.ruined.length;
-  return `Calamité ${level} : ${n} ruine${s(n)}${c.floorLost ? ', un étage perdu' : ''}`;
+  const d = c.damaged.length;
+  return `Calamité ${level} : ${n} ruine${s(n)}, ${d} abîmé${s(d)}${c.floorLost ? ', un étage perdu' : ''}`;
 }
 
 function addResources(): string {

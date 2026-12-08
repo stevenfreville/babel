@@ -1,9 +1,11 @@
 // Ce qui fait avancer le royaume : le temps (revenu passif), le focus (chantiers), le scroll (calamités).
 // Le natif note des faits pendant que l'appli est fermée ; advance() les rejoue dans l'ordre à l'ouverture.
 
-import { DAMAGE_CAP, DAMAGE_PER, FLOOR_LOSS_LEVEL, MATERIALS, QUEUE_MAX } from './defs';
-import { Building, Kingdom, building, damageable, population, ratesPerHour, tierForPop } from './kingdom';
-import { rebuildMinutes, ruins } from './actions';
+import { BUILDINGS, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
+import {
+  Building, Kingdom, building, damageable, hitsPerLevel, hpLeft, population, ratesPerHour, tierForPop,
+} from './kingdom';
+import { rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
 import { hash, rng } from './rng';
 
 const HOUR = 3_600_000;
@@ -21,13 +23,18 @@ export function factTime(f: Fact): number {
 }
 
 /** Ce qui s'est terminé pendant une session de focus. */
-export type Done = { kind: 'building'; id: number; rebuild: boolean; upgrade: boolean } | { kind: 'floor'; floors: number };
+export type Done =
+  | { kind: 'building'; id: number; rebuild: boolean; upgrade: boolean; repair: boolean }
+  | { kind: 'floor'; floors: number };
 
 export interface CalamityResult {
   factId: string;
   at: number;
   level: number;
+  /** tombés en ruines sous ce coup */
   ruined: { id: number; type: Building['type'] }[];
+  /** abîmés mais encore debout, avec les points qu'il leur reste */
+  damaged: { id: number; type: Building['type']; hpLeft: number }[];
   floorLost: boolean;
 }
 
@@ -62,19 +69,27 @@ function updateTier(k: Kingdom, report: Report): void {
   }
 }
 
-/** Les ruines rejoignent d'elles-mêmes la file s'il y a de la place : le focus les relève, même sans les avoir choisies. */
-function queueRuins(k: Kingdom): void {
+/**
+ * Les ruines, puis les bâtiments abîmés, rejoignent d'eux-mêmes la file s'il y a de la place :
+ * le focus les relève et les répare, même sans les avoir choisis.
+ */
+function queueRepairs(k: Kingdom): void {
   for (const b of ruins(k)) {
     if (k.queue.length >= QUEUE_MAX) return;
     const minutes = rebuildMinutes(b.type);
     b.state = 'site';
     k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: true });
   }
+  for (const b of toRepair(k)) {
+    if (k.queue.length >= QUEUE_MAX) return;
+    const minutes = repairMinutes(b.type, b.damage ?? 0);
+    k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: false, repair: true });
+  }
 }
 
 /** Fait avancer la file de chantiers de `minutes` minutes de focus. */
 export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()): Report {
-  queueRuins(k);
+  queueRepairs(k);
   let left = minutes;
   while (left > 0) {
     const q = k.queue[0];
@@ -92,26 +107,57 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
         report.done.push({ kind: 'floor', floors: k.floors });
       } else {
         const b = building(k, q.id);
-        if (b) b.state = 'built';
-        report.done.push({ kind: 'building', id: q.id, rebuild: q.rebuild, upgrade: q.upgrade === true });
+        if (b) {
+          b.state = 'built';
+          delete b.damage;
+        }
+        report.done.push({ kind: 'building', id: q.id, rebuild: q.rebuild, upgrade: q.upgrade === true, repair: q.repair === true });
       }
       updateTier(k, report);
-      queueRuins(k);
+      queueRepairs(k);
     }
   }
   return report;
 }
 
-/** Une calamité : des bâtiments tirés au sort tombent en ruines ; dès le niveau 3, la tour perd un étage. */
+/**
+ * Un coup sur un bâtiment debout : il perd `lost` points de solidité, et tombe en ruines à 0.
+ * Sa réparation déjà en file s'allonge d'autant (le travail fait reste fait) et devient une reconstruction
+ * s'il tombe. Rend vrai s'il est tombé.
+ */
+function strike(k: Kingdom, b: Building, lost: number): boolean {
+  const hp = BUILDINGS[b.type].hp;
+  b.damage = Math.min(hp, (b.damage ?? 0) + lost);
+  const fell = b.damage >= hp;
+  const q = k.queue.find((x) => x.kind === 'building' && x.id === b.id);
+  if (q?.kind === 'building') {
+    const done = q.minutesTotal - q.minutesLeft;
+    q.minutesTotal = repairMinutes(b.type, b.damage);
+    q.minutesLeft = Math.max(0, q.minutesTotal - done);
+    if (fell) {
+      delete q.repair;
+      q.rebuild = true;
+    }
+  }
+  if (fell) b.state = q ? 'site' : 'ruin';
+  return fell;
+}
+
+/**
+ * Une calamité : des bâtiments tirés au sort perdent des points de solidité (plus elle est forte, plus
+ * un coup peut en retirer), ceux qui n'en ont plus tombent en ruines ; dès le niveau 3, la tour perd un étage.
+ */
 export function applyCalamity(k: Kingdom, level: number, factId: string, at: number, report = emptyReport()): CalamityResult {
-  const per = Math.min(DAMAGE_CAP, Math.max(1, Math.floor(population(k) / DAMAGE_PER)));
+  const hits = hitsPerLevel(k) * level;
+  const most = Math.min(Math.max(1, level), HIT_MAX);
   const pool = damageable(k);
   const rand = rng(hash(`${k.seed}:${factId}`));
-  const result: CalamityResult = { factId, at, level, ruined: [], floorLost: false };
-  for (let n = per * level; n > 0 && pool.length > 0; n--) {
+  const result: CalamityResult = { factId, at, level, ruined: [], damaged: [], floorLost: false };
+  for (let n = hits; n > 0 && pool.length > 0; n--) {
     const [b] = pool.splice(Math.floor(rand() * pool.length), 1);
-    b!.state = 'ruin';
-    result.ruined.push({ id: b!.id, type: b!.type });
+    const lost = 1 + Math.floor(rand() * most);
+    if (strike(k, b!, lost)) result.ruined.push({ id: b!.id, type: b!.type });
+    else result.damaged.push({ id: b!.id, type: b!.type, hpLeft: hpLeft(b!) });
   }
   if (level >= FLOOR_LOSS_LEVEL && k.floors > 0) {
     k.floors--;

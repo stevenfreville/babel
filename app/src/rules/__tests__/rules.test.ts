@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
-  START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
-  buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
+  START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, hitsFor, startBuild, startFloor, startRebuild, zoneRadius,
+  building, buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
+  putFirst, repairMinutes, rebuildMinutes,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -134,7 +135,7 @@ describe('améliorer sur place', () => {
     expect(population(k)).toBe(5);
     expect(damageable(k).some((b) => b.id === house.id)).toBe(false);
     const report = applyFocus(k, 20);
-    expect(report.done).toEqual([{ kind: 'building', id: house.id, rebuild: false, upgrade: true }]);
+    expect(report.done).toEqual([{ kind: 'building', id: house.id, rebuild: false, upgrade: true, repair: false }]);
     expect(house.state).toBe('built');
     expect(population(k)).toBe(17);
     expect(upgradeError(k, house.id)).toBe('top');
@@ -256,13 +257,50 @@ describe('les calamités', () => {
     expect(k.buildings.every((b) => b.state === 'built')).toBe(true);
   });
 
-  it('1 bâtiment par tranche de 150 habitants (au moins 1), fois le niveau', () => {
+  it('touchent 1 bâtiment par tranche de 75 habitants (au moins 1), fois le niveau', () => {
     const k = village();
     expect(population(k)).toBe(40);
-    expect(ruinsFor(k, 1)).toBe(1);
-    expect(ruinsFor(k, 2)).toBe(2);
-    expect(applyCalamity(k, 2, 'c1', T0).ruined).toHaveLength(2);
-    expect(population(k)).toBe(30);
+    expect(hitsFor(k, 1)).toBe(1);
+    expect(hitsFor(k, 2)).toBe(2);
+    const r = applyCalamity(k, 2, 'c1', T0);
+    expect(r.ruined.length + r.damaged.length).toBe(2);
+  });
+
+  it('au niveau 1, un coup retire un seul point : une maison (2 points) est abîmée, pas en ruines', () => {
+    const k = village();
+    const r = applyCalamity(k, 1, 'c1', T0);
+    expect(r.ruined).toEqual([]);
+    const [hit] = r.damaged;
+    expect(hit).toEqual({ id: hit!.id, type: 'house', hpLeft: 1 });
+    expect(building(k, hit!.id)?.damage).toBe(1);
+  });
+
+  it('un bâtiment abîmé loge et produit moitié moins', () => {
+    const k = village();
+    applyCalamity(k, 1, 'c1', T0);
+    expect(population(k)).toBe(40 - 3);
+    k.buildings.find((b) => b.type === 'sawmill')!.damage = 1;
+    expect(ratesPerHour(k).wood).toBe(1.5);
+  });
+
+  it('un bâtiment abîmé qui reprend un coup tombe en ruines', () => {
+    const k = village();
+    const [hit] = applyCalamity(k, 1, 'c1', T0).damaged;
+    for (const b of k.buildings) if (b.id !== hit!.id) b.base = true;
+    const r = applyCalamity(k, 1, 'c2', T0);
+    expect(r.ruined).toEqual([{ id: hit!.id, type: 'house' }]);
+    expect(building(k, hit!.id)?.state).toBe('ruin');
+  });
+
+  it('plus elle est forte, plus un coup peut détruire d’un coup', () => {
+    let fell1 = 0;
+    let fell3 = 0;
+    for (let n = 0; n < 40; n++) {
+      fell1 += applyCalamity(village(), 1, `f${n}`, T0).ruined.length;
+      fell3 += applyCalamity(village(), 3, `f${n}`, T0).ruined.length;
+    }
+    expect(fell1).toBe(0);
+    expect(fell3).toBeGreaterThan(0);
   });
 
   it('dès le niveau 3, la tour perd son dernier étage, jamais plus', () => {
@@ -278,20 +316,55 @@ describe('les calamités', () => {
 
   it('une ruine se relève sur place sans matériaux, avec la moitié du focus', () => {
     const k = village();
-    const [ruined] = applyCalamity(k, 1, 'c1', T0).ruined;
+    applyCalamity(k, 1, 'c1', T0);
+    const [ruined] = applyCalamity(k, 3, 'c2', T0).ruined;
     const wood = k.res.wood;
     expect(startRebuild(k, ruined!.id).ok).toBe(true);
     expect(k.res.wood).toBe(wood);
     expect(k.queue[0]?.minutesTotal).toBe(12.5);
     applyFocus(k, 12.5);
     expect(k.buildings.find((b) => b.id === ruined!.id)?.state).toBe('built');
+    expect(k.buildings.find((b) => b.id === ruined!.id)?.damage).toBeUndefined();
   });
 
-  it('le focus relève les ruines même sans les avoir choisies', () => {
+  it('le focus relève les ruines et répare les bâtiments abîmés, même sans les avoir choisis', () => {
     const k = village();
     applyCalamity(k, 2, 'c1', T0);
-    applyFocus(k, 60);
-    expect(k.buildings.every((b) => b.state === 'built')).toBe(true);
+    applyCalamity(k, 2, 'c2', T0);
+    expect(k.buildings.some((b) => b.state === 'ruin' || b.damage)).toBe(true);
+    applyFocus(k, 120);
+    expect(k.buildings.every((b) => b.state === 'built' && !b.damage)).toBe(true);
+    expect(population(k)).toBe(40);
+  });
+
+  it('réparer un point coûte sa part de la reconstruction, et le bâtiment reste debout pendant les travaux', () => {
+    const k = village();
+    const [hit] = applyCalamity(k, 1, 'c1', T0).damaged;
+    applyFocus(k, 0);
+    expect(k.queue).toEqual([{ kind: 'building', id: hit!.id, minutesLeft: 6.25, minutesTotal: 6.25, rebuild: false, repair: true }]);
+    expect(building(k, hit!.id)?.state).toBe('built');
+    expect(applyFocus(k, 6.25).done).toEqual([{ kind: 'building', id: hit!.id, rebuild: false, upgrade: false, repair: true }]);
+    expect(building(k, hit!.id)?.damage).toBeUndefined();
+  });
+
+  it('un coup pendant la réparation l’allonge, et la change en reconstruction s’il tombe', () => {
+    const k = village();
+    const [hit] = applyCalamity(k, 1, 'c1', T0).damaged;
+    applyFocus(k, 2);
+    for (const b of k.buildings) if (b.id !== hit!.id) b.base = true;
+    applyCalamity(k, 1, 'c2', T0);
+    expect(building(k, hit!.id)?.state).toBe('site');
+    expect(k.queue[0]).toEqual({ kind: 'building', id: hit!.id, minutesLeft: 10.5, minutesTotal: 12.5, rebuild: true });
+  });
+
+  it('améliorer un bâtiment abîmé le remet à neuf et retire sa réparation', () => {
+    const k = village();
+    k.tier = 1;
+    const [hit] = applyCalamity(k, 1, 'c1', T0).damaged;
+    applyFocus(k, 0);
+    expect(startUpgrade(k, hit!.id).ok).toBe(true);
+    expect(k.queue.filter((q) => q.kind === 'building' && q.id === hit!.id)).toHaveLength(1);
+    expect(building(k, hit!.id)?.damage).toBeUndefined();
   });
 
   it('donnent toujours les mêmes ruines pour le même fait', () => {
@@ -319,7 +392,7 @@ describe('advance : rejouer les faits du natif', () => {
     const r1 = advance(k, facts, T0 + 6 * HOUR);
     expect(r1.done).toHaveLength(1);
     expect(r1.calamities).toHaveLength(1);
-    expect(r1.calamities[0]?.ruined).toHaveLength(1);
+    expect(r1.calamities[0]?.damaged).toHaveLength(1);
     const r2 = advance(k, facts, T0 + 7 * HOUR);
     expect(r2.done).toHaveLength(0);
     expect(r2.calamities).toHaveLength(0);
@@ -346,5 +419,80 @@ describe('la zone constructible', () => {
     expect(zoneRadius(k)).toBe(5);
     k.tier = 3;
     expect(zoneRadius(k)).toBe(11);
+  });
+});
+
+describe('la fiche d’un bâtiment : ce bâtiment d’abord', () => {
+  function withSites(): { k: Kingdom; a: number; b: number } {
+    const k = rich(newKingdom(T0, 3));
+    const ids: number[] = [];
+    for (let n = 0; n < 2; n++) {
+      const at = nearestFree(k, 'house')!;
+      ids.push((startBuild(k, 'house', at.i, at.j) as { id: number }).id);
+    }
+    return { k, a: ids[0]!, b: ids[1]! };
+  }
+
+  it('fait passer un chantier en tête de file, sans perdre l’avancée de celui qu’il double', () => {
+    const { k, a, b } = withSites();
+    applyFocus(k, 10);
+    expect(putFirst(k, b).ok).toBe(true);
+    expect(k.queue.map((q) => (q.kind === 'building' ? q.id : 0))).toEqual([b, a]);
+    expect(k.queue[1]!.minutesLeft).toBe(15);
+  });
+
+  it('met en file la réparation d’un bâtiment abîmé, en tête', () => {
+    const { k, a } = withSites();
+    const house = k.buildings.find((x) => x.state === 'built' && !x.base) ?? k.buildings.find((x) => x.type === 'house')!;
+    house.base = undefined;
+    house.damage = 1;
+    expect(putFirst(k, house.id).ok).toBe(true);
+    expect(k.queue[0]).toMatchObject({ kind: 'building', id: house.id, repair: true, minutesLeft: repairMinutes('house', 1) });
+    expect(k.queue[1]).toMatchObject({ id: a });
+  });
+
+  it('relève une ruine en tête de file', () => {
+    const { k } = withSites();
+    const house = k.buildings.find((x) => x.type === 'house')!;
+    house.state = 'ruin';
+    expect(putFirst(k, house.id).ok).toBe(true);
+    expect(house.state).toBe('site');
+    expect(k.queue[0]).toMatchObject({ id: house.id, rebuild: true, minutesLeft: rebuildMinutes('house') });
+  });
+
+  it('file pleine : sort une réparation pas entamée, jamais un chantier payé', () => {
+    const k = rich(newKingdom(T0, 3));
+    const houses = k.buildings.filter((x) => x.type === 'house');
+    expect(houses.length).toBeGreaterThanOrEqual(1);
+    for (let n = 0; n < 2; n++) {
+      const at = nearestFree(k, 'house')!;
+      startBuild(k, 'house', at.i, at.j);
+    }
+    const ruin = houses[0]!;
+    ruin.state = 'ruin';
+    putFirst(k, ruin.id);
+    expect(k.queue.length).toBe(3);
+    // Une autre maison abîmée : la reconstruction pas entamée cède sa place, la ruine redevient ruine.
+    const at = nearestFree(k, 'house')!;
+    k.buildings.push({ id: k.nextId++, type: 'house', i: at.i, j: at.j, state: 'built', damage: 1 });
+    const hurt = k.buildings.at(-1)!;
+    expect(putFirst(k, hurt.id).ok).toBe(true);
+    expect(k.queue[0]).toMatchObject({ id: hurt.id, repair: true });
+    expect(k.queue.some((q) => q.kind === 'building' && q.id === ruin.id)).toBe(false);
+    expect(ruin.state).toBe('ruin');
+    // Plus rien qu'on puisse sortir : trois chantiers payés.
+    const k2 = rich(newKingdom(T0, 4));
+    for (let n = 0; n < 3; n++) {
+      const p = nearestFree(k2, 'house')!;
+      startBuild(k2, 'house', p.i, p.j);
+    }
+    const p = nearestFree(k2, 'house')!;
+    k2.buildings.push({ id: k2.nextId++, type: 'house', i: p.i, j: p.j, state: 'built', damage: 1 });
+    expect(putFirst(k2, k2.buildings.at(-1)!.id)).toEqual({ ok: false, error: 'queueFull' });
+  });
+
+  it('un bâtiment intact n’a rien à faire passer', () => {
+    const k = rich(newKingdom(T0, 3));
+    expect(putFirst(k, k.buildings[0]!.id)).toEqual({ ok: false, error: 'intact' });
   });
 });

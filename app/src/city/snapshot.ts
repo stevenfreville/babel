@@ -3,7 +3,7 @@
 // étages, ruisseau, taille de l'île) et renvoie les touchers.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, Creek, Kingdom, creekOf, zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, Creek, Kingdom, creekOf, hpLeft, isDamaged, zoneRadius,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -20,6 +20,9 @@ export interface CityBuilding {
   progress?: number;
   /** l'étiquette au-dessus du chantier en tête de file : « 30 min sur 1 h » */
   tag?: string;
+  /** abîmé par une calamité : les points de solidité qu'il lui reste, sur `hpMax` (absents s'il est intact) */
+  hp?: number;
+  hpMax?: number;
 }
 
 export interface CitySnapshot {
@@ -62,9 +65,12 @@ export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
     buildings: k.buildings.map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
-      if (b.state === 'site') {
-        out.progress = siteProgress.get(b.id) ?? 0;
-        if (b.id === tagId && headTag) out.tag = headTag;
+      if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;
+      // Une réparation en tête de file a aussi son étiquette : le bâtiment reste debout pendant les travaux.
+      if (b.id === tagId && headTag) out.tag = headTag;
+      if (isDamaged(b)) {
+        out.hp = hpLeft(b);
+        out.hpMax = BUILDINGS[b.type].hp;
       }
       return out;
     }),

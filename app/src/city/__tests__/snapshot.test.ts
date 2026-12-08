@@ -10,7 +10,7 @@ import { citySnapshot } from '../snapshot';
 
 const T0 = Date.UTC(2026, 11, 8, 8);
 
-/** Un royaume de quelques semaines : maisons, une villa, un palais, une tour de 7 étages, un chantier, une ruine. */
+/** Un royaume de quelques semaines : maisons, une villa, un palais, une tour de 7 étages, un chantier, des ruines, des bâtiments abîmés. */
 function sample(): Kingdom {
   const k = newKingdom(T0, 20261207);
   k.res = { wood: 1e5, brick: 1e5, marble: 1e5 };
@@ -32,12 +32,13 @@ function sample(): Kingdom {
   }
   for (const t of ['house', 'house', 'sawmill', 'house', 'brickHouse', 'house', 'brickworks', 'villa', 'house',
     'brickHouse', 'quarry', 'house', 'palace', 'house'] as BuildingType[]) build(t);
-  // Un chantier à moitié et l'étage suivant entamé, puis une pluie de feu.
+  // Un chantier à moitié et l'étage suivant entamé, puis une calamité qui redouble.
   const at = nearestFree(k, 'house')!;
   startBuild(k, 'house', at.i, at.j);
   startFloor(k);
   applyFocus(k, 12);
   applyCalamity(k, 1, 'sample', T0);
+  applyCalamity(k, 2, 'sample-2', T0);
   return k;
 }
 
@@ -68,6 +69,11 @@ describe('l’état de la cité', () => {
     expect([palace?.w, palace?.d]).toEqual([2, 2]);
     expect(s.buildings.filter((b) => b.state === 'built' && b.type === 'house').length).toBeGreaterThan(3);
     expect(s.buildings.some((b) => b.state === 'ruin')).toBe(true);
+    // Abîmés : les points qu'il leur reste, sur leur solidité ; rien sur les bâtiments intacts.
+    const hurt = s.buildings.filter((b) => b.hp !== undefined);
+    expect(hurt.length).toBeGreaterThan(0);
+    for (const b of hurt) expect([b.state, b.hp! > 0, b.hp! < b.hpMax!]).toEqual(['built', true, true]);
+    expect(s.buildings.filter((b) => b.state === 'built' && b.hp === undefined).length).toBeGreaterThan(3);
     // Sans les types de Node dans l'appli : on passe par globalThis et un import par nom.
     const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
     if (env?.WRITE_SAMPLE) {

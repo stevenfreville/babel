@@ -104,6 +104,8 @@ export interface RunLog {
   floors: Record<number, number>;
   pop: Record<number, number>;
   ruins: Record<number, number>;
+  /** bâtiments abîmés, encore debout */
+  damaged: Record<number, number>;
   wastedPerDay: number;
 }
 
@@ -115,7 +117,7 @@ export function run(seed: number, profile: keyof typeof SCROLL, days = 365): Run
   const k = newKingdom(0, seed);
   const bot = new Bot(k, rand);
   const [badDays, over] = SCROLL[profile];
-  const log: RunLog = { firstHouseInFirstSession: false, tierDay: {}, floors: {}, pop: {}, ruins: {}, wastedPerDay: 0 };
+  const log: RunLog = { firstHouseInFirstSession: false, tierDay: {}, floors: {}, pop: {}, ruins: {}, damaged: {}, wastedPerDay: 0 };
   let firstSession = true;
   let weekBad = new Set<number>();
   const houses = () => k.buildings.filter((b) => b.type === 'house' && b.state === 'built').length;
@@ -165,6 +167,7 @@ export function run(seed: number, profile: keyof typeof SCROLL, days = 365): Run
       log.floors[day + 1] = k.floors;
       log.pop[day + 1] = population(k);
       log.ruins[day + 1] = ruins(k).length;
+      log.damaged[day + 1] = k.buildings.filter((b) => b.state === 'built' && b.damage).length;
     }
   }
   log.wastedPerDay = bot.wasted / days;

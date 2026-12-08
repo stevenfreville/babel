@@ -83,14 +83,14 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   const done = 1 - left / (session.minutes * 60_000);
   const blocked = guard?.blocked ?? null;
 
-  // « Étage 6 en chantier », « Ta maison en chantier », « Ta villa se relève ».
+  // « Étage 6 en chantier », « Ta maison en chantier », « Ta villa se relève », « Ta scierie en réparation ».
   const q = kingdom.queue[0];
   let what = 'Aucun chantier en file : ce focus ne bâtit rien';
   if (q?.kind === 'floor') {
     what = `Étage ${kingdom.floors + 1} en chantier`;
   } else if (q) {
     const name = ownName(building(kingdom, q.id)?.type ?? 'house');
-    what = `${name.charAt(0).toUpperCase()}${name.slice(1)} ${q.rebuild ? 'se relève' : 'en chantier'}`;
+    what = `${name.charAt(0).toUpperCase()}${name.slice(1)} ${q.repair ? 'en réparation' : q.rebuild ? 'se relève' : 'en chantier'}`;
   }
   // Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit.
   const veil = c.dark ? 'rgba(12, 14, 32, 0.9)' : 'rgba(255, 247, 234, 0.9)';

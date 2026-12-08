@@ -72,7 +72,8 @@ function doneText(r: Report, k: Kingdom): string | null {
     } else {
       const type = building(k, d.id)?.type ?? 'house';
       const fem = type !== 'palace';
-      parts.push(`${theName(type)} est ${d.rebuild ? 'relevé' : 'debout'}${d.rebuild && fem ? 'e' : ''}.`);
+      const what = d.repair ? 'réparé' : d.rebuild ? 'relevé' : 'debout';
+      parts.push(`${theName(type)} est ${what}${what !== 'debout' && fem ? 'e' : ''}.`);
     }
   }
   if (parts.length > 2) return `${r.done.length} chantiers terminés.`;

@@ -8,7 +8,10 @@ import { TIERS } from '../index';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-/** Paliers (jours) et tour au jour 42, d'après la simulation Python (avec l'amélioration sur place, 8 décembre). */
+/**
+ * Paliers (jours) et tour au jour 42, d'après la simulation Python (avec l'amélioration sur place, 8 décembre).
+ * La solidité des bâtiments (8 décembre) a été réglée pour garder ces chiffres, vérifiés ici seulement.
+ */
 const EXPECTED = {
   sage: { tiers: [7, 24, 42], floors42: 25 },
   typique: { tiers: [7, 21, 40], floors42: 25 },
@@ -28,7 +31,7 @@ describe.each(Object.keys(SCROLL) as (keyof typeof SCROLL)[])('profil %s', (prof
     }
     for (const d of SNAP_DAYS) {
       lines.push(`  jour ${String(d).padStart(3)} : tour ${median(logs.map((l) => l.floors[d]))} étages, ` +
-        `${median(logs.map((l) => l.pop[d]))} habitants, ${median(logs.map((l) => l.ruins[d]))} ruines`);
+        `${median(logs.map((l) => l.pop[d]))} habitants, ${median(logs.map((l) => l.ruins[d]))} ruines, ${median(logs.map((l) => l.damaged[d]))} abîmés`);
     }
     lines.push(`  focus perdu : ${median(logs.map((l) => l.wastedPerDay))?.toFixed(0)} min/jour`);
     lines.push(`  1re maison dans la 1re session : ${logs.filter((l) => l.firstHouseInFirstSession).length}/${logs.length}`);

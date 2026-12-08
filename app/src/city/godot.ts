@@ -177,7 +177,8 @@ export function showBuilding(b: Building | null, band: Band = { top: 80, bottom:
 
 /** La calamité sur la cité : secousse, poussière sur les bâtiments touchés, foudre sur la tour. */
 export function playCalamity(r: CalamityResult): Promise<boolean> {
-  return call('rn_calamity', [calamityKind(r.level), JSON.stringify(r.ruined.map((b) => b.id)), r.floorLost]);
+  const hit = [...r.ruined, ...r.damaged].map((b) => b.id);
+  return call('rn_calamity', [calamityKind(r.level), JSON.stringify(hit), r.floorLost]);
 }
 
 /**

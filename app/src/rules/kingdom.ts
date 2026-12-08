@@ -3,7 +3,7 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, DAMAGE_CAP, DAMAGE_PER, FLOOR_POP, Material, START, TIERS,
+  BUILDINGS, BuildingType, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, FLOOR_POP, Material, START, TIERS,
   TOWER_HALF, ZONE_MAX_FILL,
 } from './defs';
 import { Creek, creekOf, isCreek } from './creek';
@@ -17,12 +17,18 @@ export interface Building {
   i: number;
   j: number;
   state: BuildingState;
+  /** points de solidité perdus sous les calamités (absent : intact) ; il tombe en ruines à BUILDINGS[type].hp */
+  damage?: number;
   /** bâtiment du socle de départ : il ne tombe jamais */
   base?: true;
 }
 
 export type QueueItem =
-  | { kind: 'building'; id: number; minutesLeft: number; minutesTotal: number; rebuild: boolean; upgrade?: true }
+  | {
+    kind: 'building'; id: number; minutesLeft: number; minutesTotal: number; rebuild: boolean; upgrade?: true;
+    /** réparation d'un bâtiment abîmé, resté debout pendant les travaux */
+    repair?: true;
+  }
   | { kind: 'floor'; minutesLeft: number; minutesTotal: number };
 
 export interface Kingdom {
@@ -58,19 +64,36 @@ export function building(k: Kingdom, id: number): Building | undefined {
   return k.buildings.find((b) => b.id === id);
 }
 
+/** Debout mais abîmé par une calamité : il loge et produit moitié moins. */
+export function isDamaged(b: Building): boolean {
+  return b.state === 'built' && (b.damage ?? 0) > 0;
+}
+
+/** Points de solidité qu'il lui reste. */
+export function hpLeft(b: Building): number {
+  return b.state === 'ruin' ? 0 : BUILDINGS[b.type].hp - (b.damage ?? 0);
+}
+
+/** Habitants logés par ce bâtiment (aucun s'il est en ruines ou en chantier, moitié moins s'il est abîmé). */
+export function popOf(b: Building): number {
+  if (b.state !== 'built') return 0;
+  const pop = BUILDINGS[b.type].pop;
+  return isDamaged(b) ? Math.floor(pop * DAMAGED_SHARE) : pop;
+}
+
 /** Habitants : les bâtiments debout et les étages de la tour. */
 export function population(k: Kingdom): number {
   let pop = FLOOR_POP * k.floors;
-  for (const b of k.buildings) if (b.state === 'built') pop += BUILDINGS[b.type].pop;
+  for (const b of k.buildings) pop += popOf(b);
   return pop;
 }
 
-/** Revenu passif par heure. Les ruines et les chantiers ne produisent rien. */
+/** Revenu passif par heure. Les ruines et les chantiers ne produisent rien, un bâtiment abîmé moitié moins. */
 export function ratesPerHour(k: Kingdom): Record<Material, number> {
   const r: Record<Material, number> = { wood: 0, brick: 0, marble: 0 };
   for (const b of k.buildings) {
     const makes = BUILDINGS[b.type].makes;
-    if (makes && b.state === 'built') r[makes.material] += makes.perHour;
+    if (makes && b.state === 'built') r[makes.material] += makes.perHour * (isDamaged(b) ? DAMAGED_SHARE : 1);
   }
   return r;
 }
@@ -104,10 +127,14 @@ export function damageable(k: Kingdom): Building[] {
   return k.buildings.filter((b) => b.state === 'built' && !b.base);
 }
 
-/** Combien de bâtiments une calamité de ce niveau mettrait en ruines maintenant (pour le texte des notifications). */
-export function ruinsFor(k: Kingdom, level: number): number {
-  const per = Math.min(DAMAGE_CAP, Math.max(1, Math.floor(population(k) / DAMAGE_PER)));
-  return Math.min(per * level, damageable(k).length);
+/** Bâtiments touchés par niveau de calamité, selon la population. */
+export function hitsPerLevel(k: Kingdom): number {
+  return Math.min(DAMAGE_CAP, Math.max(1, Math.floor(population(k) / DAMAGE_PER)));
+}
+
+/** Combien de bâtiments une calamité de ce niveau toucherait maintenant (pour le texte des notifications). */
+export function hitsFor(k: Kingdom, level: number): number {
+  return Math.min(hitsPerLevel(k) * level, damageable(k).length);
 }
 
 // --- La carte -------------------------------------------------------------------------------
