@@ -513,7 +513,7 @@ func _ruins() -> void:
 
 func _tower() -> void:
 	tower = Tower.new(sim.floors)
-	var model := Models.tower_body(sim.floors)
+	var model := Models.tower_body(tower)
 	tower_body.mesh = model if model else tower.build_body()
 	tower_body.material_override = null if model else mat
 	site_wall.mesh = tower.build_site_wall()

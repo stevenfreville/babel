@@ -4,15 +4,16 @@ extends RefCounted
 ## des bandes de briques émaillées et un dernier étage en chantier.
 ## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
-## Trapue comme sur la maquette du désert (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg) : une maison y fait
-## environ un tiers de la largeur de la tour, le quatrième tambour 60 % du premier. Un cône sur les cinq
-## premiers étages, puis une colonne qui ne s'affine plus. Les modèles Blender (tools/blender/models.py)
-## reprennent ces nombres.
+## Une base large qui s'affine jusqu'au sommet, quel que soit le nombre d'étages : une tour qui monte haut
+## doit avoir un gros pied. La base garde son rayon R0, le sommet R_END, et la pente entre les deux suit la
+## tour : chaque nouvel étage la redresse un peu. Une tour de moins de SPAN_MIN étages est le pied d'une tour
+## de SPAN_MIN étages. Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
 const H := 1.7            ## hauteur d'un étage
-const R0 := 3.6           ## rayon du premier étage
-const R_END := 1.45       ## rayon de la colonne, au-dessus du cône
-const SLOPE := 0.46       ## rayon perdu à chaque étage, sur le cône
-const SOFT := 0.8         ## en étages : la douceur du passage du cône à la colonne
+const R0 := 4.8           ## rayon de la base
+const R_END := 1.45       ## rayon du sommet
+const SHAPE := 1.4        ## courbure du cône : plus raide en bas, presque droit en haut
+const SPAN_MIN := 6       ## en étages : sous cette hauteur, la tour est le pied d'une tour plus haute
+const LEVELS := 11        ## étages cuits dans Blender, aux rayons level_radius(0 à LEVELS)
 const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
 const TURNS_PER_FLOOR := 1.0 / 3.0   ## un tiers de tour de rampe par étage
 const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
@@ -36,16 +37,33 @@ func top_y() -> float:
 	return floors * H
 
 
-## Un cône (SLOPE de rayon en moins par étage) qui se pose en douceur sur la colonne de rayon R_END.
+## Le rayon à la hauteur y : R0 au pied, R_END en haut du dernier étage (le chantier), au-delà aussi.
 func radius_at(y: float) -> float:
-	var n := (R0 - R_END) / SLOPE
-	return R_END + SLOPE * SOFT * log(1.0 + exp((n - y / H) / SOFT))
+	var u := clampf(1.0 - y / (H * maxf(floors, SPAN_MIN)), 0.0, 1.0)
+	return R_END + (R0 - R_END) * pow(u, SHAPE)
 
 
 ## Largeur de la rampe (ramp_w des modèles Blender) : plus étroite en haut, où les tambours rétrécissent.
-## Sur le cône, elle tient presque sur la couronne de l'étage du dessous.
 func ramp_width(y: float) -> float:
-	return 0.5 + 0.1 * radius_at(y)
+	return ramp_w(radius_at(y))
+
+
+static func ramp_w(r: float) -> float:
+	return 0.5 + 0.1 * r
+
+
+## Le bord extérieur de la rampe (son mur) à la hauteur y.
+func ramp_outer(y: float) -> float:
+	return radius_at(y) + ramp_width(y)
+
+
+## L'étage cuit dans Blender le plus proche du rayon r, et le rayon de l'étage cuit k.
+static func level_of(r: float) -> int:
+	return clampi(roundi((r - R_END) / (R0 - R_END) * LEVELS), 0, LEVELS)
+
+
+static func level_radius(k: int) -> float:
+	return R_END + (R0 - R_END) * k / LEVELS
 
 
 func floor_radius(i: int) -> float:
@@ -133,7 +151,7 @@ func _build_body(st: SurfaceTool) -> void:
 	rng.seed = 7
 
 	# Socle.
-	Geo.cylinder(st, Vector3(0, -0.1, 0), R0 + 1.6, R0 + 1.5, BASE_Y + 0.1, 32, Geo.col(Buildings.STONE))
+	Geo.cylinder(st, Vector3(0, -0.1, 0), R0 + 1.0, R0 + 0.95, BASE_Y + 0.1, 32, Geo.col(Buildings.STONE))
 
 	for i in floors:
 		var r := floor_radius(i)

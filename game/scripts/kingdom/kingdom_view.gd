@@ -807,10 +807,10 @@ func _draw_ruins(ruins: Array) -> void:
 
 func _tower(floors: int) -> void:
 	tower = Tower.new(floors)
-	var model := Models.tower_body(floors)
+	var model := Models.tower_body(tower)
 	_tower_body.mesh = model if model else tower.build_body()
 	_tower_body.material_override = null if model else mat
-	_wall_model = Models.site_wall(floors) if model else null
+	_wall_model = Models.site_wall(tower) if model else null
 	_site_wall.mesh = _wall_model if _wall_model else tower.build_site_wall()
 	_site_wall.material_override = null if _wall_model else mat
 	_site_wall.position = Vector3(0, tower.top_y(), 0)

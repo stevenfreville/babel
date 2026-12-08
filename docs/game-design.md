@@ -789,7 +789,7 @@ Choix du 4 décembre 2026.
 
 **Le rendu : une 3D stylisée vue de dessus.** Ce qui rend le jeu beau, c'est surtout la lumière, les ombres, les particules et le passage du jour à la nuit. En 3D, le moteur s'en charge pour tous les éléments, et tout reste cohérent, même une pièce ajoutée plus tard. La 3D permet aussi la caméra qui tourne lentement autour de la tour (mode contemplation, section 5).
 
-**La tour est ronde, avec une rampe en spirale** : la silhouette de Babel que tout le monde reconnaît, sur l'icône comme sur l'écran verrouillé. Chaque étage est un tambour un peu plus étroit que celui du dessous.
+**La tour est ronde, avec une rampe en spirale** : la silhouette de Babel que tout le monde reconnaît, sur l'icône comme sur l'écran verrouillé. Chaque étage est un tambour un peu plus étroit que celui du dessous. La base est large (9,6 m) et le sommet garde 2,9 m quelle que soit la hauteur : à chaque nouvel étage, la pente se redresse un peu, pour qu'une tour très haute ait toujours un gros pied (choix du 8 décembre 2026).
 
 **Produire les visuels sans graphiste**
 

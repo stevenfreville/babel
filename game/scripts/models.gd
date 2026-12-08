@@ -41,56 +41,107 @@ static func is_model(m: Mesh) -> bool:
 	return m != null and m.has_meta("model")
 
 
-## La tour entière en un maillage : les étages, chacun avec sa texture. null sans modèle.
-## Plus haut que les étages exportés, la tour est une colonne : on reprend les derniers, en gardant
-## le même angle de rampe (il revient tous les 1 / TURNS_PER_FLOOR étages).
-static func tower_body(floors: int) -> ArrayMesh:
-	if mesh("tower", "etage_0") == null:
+## La tour entière en un maillage, à la forme de `tower` (Tower.radius_at), ou null sans modèle.
+## Les étages sont cuits en colonne, à quelques rayons (tools/blender/models.py) : chacun prend le plus proche
+## (Tower.level_of), puis _place le pose à son rayon et donne sa pente à sa rampe. Sous l'étage en chantier,
+## le bout de la rampe : le mur finit en s'arrondissant au lieu d'une tranche.
+static func tower_body(tower: Tower) -> ArrayMesh:
+	if mesh("tower", "base") == null or mesh("tower", "niveau_0") == null:
 		return null
-	var n := 0
-	while mesh("tower", "etage_%d" % n) != null:
-		n += 1
-	var period := roundi(1.0 / Tower.TURNS_PER_FLOOR)
 	var out := ArrayMesh.new()
-	var k := 0
-	for i in floors:
-		k = i
-		while k >= n and k - period >= 0:
-			k -= period
-		var f := mesh("tower", "etage_%d" % k)
+	for i in tower.floors:
+		var k := Tower.level_of(tower.floor_radius(i))
+		var node := "base" if i == 0 else "niveau_%d" % k
+		var f := mesh("tower", node)
 		if f == null:
 			return null
-		_append(out, f, i * Tower.H)
-	# Le bout de la rampe, sous l'étage en chantier : le mur finit en s'arrondissant au lieu d'une tranche.
-	var fin := mesh("tower", "fin_%d" % k)
-	if floors > 0 and fin != null:
-		_append(out, fin, (floors - 1) * Tower.H)
+		var ib := 0 if i == 0 else 2
+		var rb := Tower.R0 if i == 0 else Tower.level_radius(k)
+		_place(out, f, tower, i, ib, rb)
+		var end := mesh("tower", node + "_fin")
+		if i == tower.floors - 1 and end != null:
+			_place(out, end, tower, i, ib, rb)
 	out.set_meta("model", true)
 	return out
 
 
-## Le mur de briques de l'étage en chantier, posé sur une tour de `floors` étages finis (models.py, site_wall),
-## ou null. Il est toujours au même endroit vu de l'accueil : au-delà des murs exportés (mur_1, mur_2...),
-## le dernier sert, la tour n'y est plus qu'une colonne du même rayon.
-static func site_wall(floors: int) -> ArrayMesh:
-	var last := 0
-	while mesh("tower", "mur_%d" % (last + 1)) != null:
-		last += 1
-	if last == 0 or floors < 1:
-		return null
-	return mesh("tower", "mur_%d" % mini(floors, last))
+## Pose en étage `i` de `tower` l'étage cuit `m` (l'étage `ib` d'une colonne de rayon `rb`) : tourné d'un
+## tiers de tour par étage d'écart, pour que sa rampe continue celle d'en dessous ; le tambour poussé à son
+## rayon ; la rampe, au-delà de la couronne, poussée sur la pente de la tour, de son départ à son arrivée.
+## Entre les deux (le dessus des marches, le pied qui rentre dans le mur), un fondu.
+static func _place(out: ArrayMesh, m: ArrayMesh, tower: Tower, i: int, ib: int, rb: float) -> void:
+	var o_baked := rb + Tower.ramp_w(rb)
+	_bend(out, m, i * Tower.H, (i - ib) * Tower.TURNS_PER_FLOOR * TAU, Tower.A0 + ib * Tower.TURNS_PER_FLOOR * TAU,
+		rb * 1.035 + 0.14, tower.floor_radius(i) - rb,
+		tower.ramp_outer(i * Tower.H) - o_baked, tower.ramp_outer((i + 1) * Tower.H) - o_baked)
 
 
-static func _append(out: ArrayMesh, m: ArrayMesh, dy: float) -> void:
-	for s in m.get_surface_count():
-		var arrays := m.surface_get_arrays(s)
-		if dy != 0.0:
-			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			for k in v.size():
-				v[k].y += dy
-			arrays[Mesh.ARRAY_VERTEX] = v
+## Copie `m` dans `out`, monté de `dy` et tourné de `turn` autour de l'axe de la tour, chaque sommet écarté
+## de l'axe : de `d` en dedans du rayon `blend`, et au-delà (la rampe) de `o0` au départ à `o1` à l'arrivée,
+## selon l'angle compté depuis `a0` (un tiers de tour par étage).
+static func _bend(out: ArrayMesh, m: ArrayMesh, dy: float, turn: float, a0: float, blend: float, d: float,
+		o0: float, o1: float) -> void:
+	var span := Tower.TURNS_PER_FLOOR * TAU
+	var c := cos(turn)
+	var s := sin(turn)
+	for si in m.get_surface_count():
+		var arrays := m.surface_get_arrays(si)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var nrm = arrays[Mesh.ARRAY_NORMAL]
+		var tng = arrays[Mesh.ARRAY_TANGENT]
+		for k in v.size():
+			var p := v[k]
+			var rho := sqrt(p.x * p.x + p.z * p.z)
+			if rho > 0.001:
+				var off := d
+				var lam := smoothstep(blend, blend + 0.15, rho)
+				if lam > 0.0:
+					var t := fposmod(atan2(p.z, p.x) - a0, TAU) / span
+					if t > 2.0:
+						t -= 3.0
+					off = lerpf(d, lerpf(o0, o1, clampf(t, 0.0, 1.5)), lam)
+				var f := (rho + off) / rho
+				p.x *= f
+				p.z *= f
+			v[k] = Vector3(p.x * c - p.z * s, p.y + dy, p.x * s + p.z * c)
+			if nrm is PackedVector3Array:
+				var n: Vector3 = nrm[k]
+				nrm[k] = Vector3(n.x * c - n.z * s, n.y, n.x * s + n.z * c)
+			if tng is PackedFloat32Array:
+				var tx: float = tng[k * 4]
+				var tz: float = tng[k * 4 + 2]
+				tng[k * 4] = tx * c - tz * s
+				tng[k * 4 + 2] = tx * s + tz * c
+		arrays[Mesh.ARRAY_VERTEX] = v
+		if nrm is PackedVector3Array:
+			arrays[Mesh.ARRAY_NORMAL] = nrm
+		if tng is PackedFloat32Array:
+			arrays[Mesh.ARRAY_TANGENT] = tng
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(si))
+
+
+## Le mur de briques de l'étage en chantier de `tower` (models.py, site_wall), ou null. Toujours au même endroit
+## vu de l'accueil : au rayon du futur tambour, mais jamais sur la couronne du tambour qui le porte.
+static func site_wall(tower: Tower) -> ArrayMesh:
+	var n := tower.floors
+	if n < 1:
+		return null
+	var below := tower.floor_radius(n - 1)
+	var r_out := minf(tower.radius_at(n * Tower.H) - 0.02, below * 0.984 - 0.23)
+	var k := Tower.level_of(r_out + 0.02)
+	var key := "mur:%d:%.3f" % [k, r_out]
+	if _cache.has(key):
+		return _cache[key]
+	var src := mesh("tower", "mur_%d" % k)
+	if src == null:
+		return null
+	var out := ArrayMesh.new()
+	var off := r_out - (Tower.level_radius(k) - 0.02)
+	_bend(out, src, 0.0, 0.0, 0.0, 1e6, off, off, off)
+	out.set_meta("model", true)
+	_cache[key] = out
+	return out
 
 
 ## Le modèle coupé à `ratio` de sa hauteur (les murs d'un chantier, sans le toit). null si `m` n'est pas

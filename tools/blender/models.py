@@ -6,7 +6,7 @@ Les fenêtres et les portes gardent une marque dans la couleur de sommet (alpha 
 allume la nuit, comme pour les bâtiments faits en code.
 
 Lancer :
-  blender -b --factory-startup -P tools/blender/models.py -- [--only house|tower] [--floors 8] [--samples 96] [--tex 1024]
+  blender -b --factory-startup -P tools/blender/models.py -- [--only house|tower] [--levels 11] [--samples 96] [--tex 1024]
 """
 import math
 import os
@@ -30,20 +30,19 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "game", "models")
 BAKE_DIR = os.path.join(ROOT, "tools", "blender", "bakes")
 ONLY = arg("--only", "")
-# Au-delà de 8 étages, la tour est une colonne : le jeu réutilise les trois derniers (Models.tower_body).
-FLOORS = arg("--floors", 11)
+# Les étages de la tour sont cuits en colonne, à LEVELS + 1 rayons de R_END à R0 : le jeu prend pour chaque
+# étage le plus proche, le pousse à son rayon et donne sa pente à la rampe (Models.tower_body).
+# Même nombre dans game/scripts/tower.gd.
+LEVELS = arg("--levels", 11)
 SAMPLES = arg("--samples", 96)
 TEX = arg("--tex", 1024)
 
-# La tour : mêmes nombres que game/scripts/tower.gd.
-# Trapue comme sur la maquette du désert (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg) : une maison y fait
-# environ un tiers de la largeur de la tour, et le quatrième tambour 60 % du premier. Un cône sur les cinq
-# premiers étages, puis une colonne qui ne s'affine plus.
+# La tour : mêmes nombres que game/scripts/tower.gd. Sa forme (une base large qui s'affine jusqu'au sommet,
+# quel que soit le nombre d'étages) est calculée dans le jeu (Tower.radius_at). Ici, chaque étage est cuit en
+# colonne, à un rayon donné (COLUMN).
 H = 1.7
-R0 = 3.6
-R_END = 1.45
-SLOPE = 0.46       # rayon perdu à chaque étage, sur le cône
-SOFT = 0.8         # en étages : la douceur du passage du cône à la colonne
+R0 = 4.8           # rayon de la base
+R_END = 1.45       # rayon du sommet
 TURN = 1.0 / 3.0   # tours de rampe par étage
 A0 = math.pi * 0.5
 STEPS = 18         # marches par étage
@@ -67,15 +66,26 @@ DOOR_A = 0.95      # angle de la porte (comme dans le jeu)
 LAMPS = {"window": 0.35, "door": 0.6, "torch": 0.02}
 
 
+COLUMN = [R0]
+
+
+def level_r(k):
+    """Rayon de l'étage cuit k (Tower.level_radius)."""
+    return R_END + (R0 - R_END) * k / LEVELS
+
+
 def radius_at(y):
-    """Un cône (SLOPE de rayon en moins par étage) qui se pose en douceur sur la colonne de rayon R_END."""
-    n = (R0 - R_END) / SLOPE
-    return R_END + SLOPE * SOFT * math.log1p(math.exp((n - y / H) / SOFT))
+    """Le rayon de la colonne en cours de cuisson : tous ses étages ont le même."""
+    return COLUMN[0]
+
+
+def seed(base):
+    """Le hasard d'une pièce : il change avec le rayon, pour que deux étages cuits ne se ressemblent pas."""
+    return random.Random(base + round(COLUMN[0] * 1000))
 
 
 def ramp_w(y):
-    """Largeur de la rampe (Tower.ramp_width), plus étroite en haut, où les tambours rétrécissent. Sur le cône,
-    elle tient presque sur la couronne de l'étage du dessous ; sur la colonne, elle dépasse un peu."""
+    """Largeur de la rampe (Tower.ramp_width), plus étroite en haut, où les tambours rétrécissent."""
     return 0.5 + 0.1 * radius_at(y)
 
 
@@ -660,7 +670,7 @@ def foot_outer(i, u):
 def band_covers(j, a, z_abs, R, margin=0.3):
     """La rampe de l'étage j (ou le pied à son bout) cache-t-elle le point du mur de rayon R à l'angle a,
     à la hauteur z_abs ?"""
-    if j < 0 or j >= FLOORS:
+    if j < 0:
         return False
     t = ((a - band_a0(j)) % math.tau) / (TURN * math.tau)
     z = z_abs - j * H
@@ -792,7 +802,7 @@ def door(M, r):
 
 def drum(i, M):
     r = radius_at(i * H)
-    rnd = random.Random(31 + i)
+    rnd = seed(31 + i)
     bm = bmesh.new()
     lathe(bm, [(r * f, z) for z, f in DRUM_PROFILE], 128, mat_top=1, wobble=wobble(i))
     wall = new_object(f"tambour_{i}", bm)
@@ -884,7 +894,7 @@ def band(i, M):
     parts = [body]
 
     # La couronne du parapet, en blocs de pierre blanche.
-    rnd = random.Random(57 + i)
+    rnd = seed(57 + i)
     bm = bmesh.new()
     L = span * (band_outer(i, 0.5) - PT * 0.5)
     n = max(2, round(L / 1.3))
@@ -1047,15 +1057,15 @@ def clock(h):
 def site_wall(k, M):
     """Le mur de l'étage k en chantier (k >= 1), comme sur la maquette : des briques en quinconce sur un arc,
     qui montent en marches bien nettes jusqu'à SITE_ROWS rangs, puis redescendent en escalier vers l'avant.
-    Il est toujours au même endroit vu de l'accueil (SITE_HOURS), sur le futur tambour : au rayon de l'étage
-    k, mais jamais sur la couronne du tambour k - 1 qui le porte. La rampe et son arrivée restent dehors, rien
-    ne se chevauche. Le jeu ne montre que les rangs déjà posés (Models.cut, selon l'avancée)."""
+    Il est toujours au même endroit vu de l'accueil (SITE_HOURS), sur le futur tambour : son bord extérieur au
+    rayon de la colonne moins 2 cm. Le jeu le pousse pour qu'il ne monte jamais sur la couronne du tambour qui le
+    porte (Models.site_wall) : la rampe et son arrivée restent dehors, rien ne se chevauche. Le jeu ne montre
+    que les rangs déjà posés (Models.cut, selon l'avancée)."""
     th = 0.3
 
     def rm(a):
-        """Le milieu du mur à l'angle a : le bord du futur tambour, ou l'intérieur de la couronne."""
-        ro = min(radius_at(k * H) - 0.02, drum_r(k - 1, a, H - 0.02) - CROWN_IN - 0.03)
-        return ro - th * 0.5
+        """Le milieu du mur à l'angle a."""
+        return radius_at(k * H) - 0.02 - th * 0.5
 
     pitch = BRICK_L + BRICK_GAP
     up = (SITE_ROWS - SITE_BASE + 1) // 2           # marches qui montent
@@ -1064,7 +1074,7 @@ def site_wall(k, M):
     n = max(round((a1 - a0) * rm((a0 + a1) * 0.5) / pitch), math.ceil(up - 1 + SITE_TOP_W + down))
     left = n - (up - 1) - SITE_TOP_W - down         # début de la première marche qui monte
     da = (a1 - a0) / n
-    rnd = random.Random(400 + k)
+    rnd = seed(400 + k)
     bms = [bmesh.new() for _ in range(3)]
     core = bmesh.new()
     for j in range(SITE_ROWS):
@@ -1237,35 +1247,55 @@ def scaffold(M):
     return ob
 
 
+def floor_piece(i, M, name):
+    """L'étage i de la colonne en cours, tambour et rampe en un objet."""
+    return join([drum(i, M), band(i, M)], name)
+
+
 def tower(M):
-    obs = [scaffold(M)]
-    for i in range(FLOORS):
-        # Un étage = un objet : le tambour et sa rampe ensemble.
-        obs.append(join([drum(i, M), band(i, M)], f"etage_{i}"))
+    """La tour en pièces : le chantier du sommet ; la base (l'étage 0, avec sa porte) et le bout de sa rampe ;
+    puis, à chaque rayon level_r(k), un étage cuit comme l'étage 2 d'une colonne, le bout de sa rampe et le
+    mur en chantier posé dessus. Chaque pièce est cuite entourée de ses voisins de colonne (pour les ombres
+    douces), qui ne sont pas exportés ; le bout de rampe et le mur, sans rien au-dessus, comme dans le jeu."""
+    keep = []
+
+    def cook(ob, size, around):
+        for o in bpy.data.objects:
+            if o.name != "sol":
+                o.hide_render = o is not ob and o not in around
+        bake(ob, size)
+        keep.append(ob)
+
+    def drop(obs):
+        for o in obs:
+            bpy.data.objects.remove(o, do_unlink=True)
+
     # Le chantier est construit à l'origine, au pied de la tour : on le cuit seul sur le sol.
-    for ob in obs[1:]:
-        ob.hide_render = True
-    bake(obs[0], TEX // 2)
-    for ob in obs[1:]:
+    cook(scaffold(M), TEX // 2, [])
+    COLUMN[0] = R0
+    base = floor_piece(0, M, "base")
+    above = floor_piece(1, M, "dessus")
+    cook(base, TEX, [above])
+    end = fin(0, M)
+    end.name = "base_fin"
+    cook(end, TEX // 4, [base])
+    drop([above])
+    for k in range(LEVELS + 1):
+        COLUMN[0] = level_r(k)
+        below = floor_piece(1, M, "dessous")
+        piece = floor_piece(2, M, f"niveau_{k}")
+        above = floor_piece(3, M, "dessus")
+        cook(piece, TEX // 2 if COLUMN[0] < FLOORS_SMALL_R else TEX, [below, above])
+        end = fin(2, M)
+        end.name = f"niveau_{k}_fin"
+        cook(end, TEX // 4, [below, piece])
+        wall = site_wall(3, M)
+        wall.name = f"mur_{k}"
+        cook(wall, TEX // 2, [below, piece])
+        drop([below, above])
+    for ob in keep:
         ob.hide_render = False
-    for k, ob in enumerate(obs[1:]):
-        bake(ob, TEX // 2 if radius_at(k * H) < FLOORS_SMALL_R else TEX)
-    # Les bouts de rampe et les murs en chantier, cuits chacun sans les étages du dessus : dans le jeu,
-    # il n'y a rien au-dessus. Le mur de l'étage k est posé sur le tambour k - 1.
-    fins = [fin(i, M) for i in range(FLOORS)]
-    walls = [site_wall(k, M) for k in range(1, FLOORS + 1)]
-    extra = fins + walls
-    obs[0].hide_render = True
-    for f in extra:
-        top = int(f.name.split("_")[1]) + (1 if f.name.startswith("fin") else 0)
-        for k, ob in enumerate(obs[1:]):
-            ob.hide_render = k >= top
-        for g in extra:
-            g.hide_render = g is not f
-        bake(f, TEX // 4 if f.name.startswith("fin") else TEX // 2)
-    for ob in obs + extra:
-        ob.hide_render = False
-    export(obs + extra, "tower")
+    export(keep, "tower")
 
 
 def main():
