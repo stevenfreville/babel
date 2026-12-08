@@ -95,13 +95,18 @@ func _ready() -> void:
 	fx = Fx.new()
 	add_child(fx)
 	fx.init_materials()
-	fx.set_kilns(view.kilns)
+	fx.set_kilns(view.kilns, view.kiln_top)
 	if view.temple_pos != Vector3.ZERO:
 		fx.add_brazier(view.temple_pos + Vector3(0.7, 2.75, 0.3))
 	fx.set_site(view.tower)
-	fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
+	if view.island:
+		# La poussière reste au-dessus de l'île, pas dans le vide au-dessus des nuages.
+		var r := view.island.radius * 0.7
+		fx.add_ambient(view.island.center + Vector3(0, 6, 0), Vector3(r, 6, r))
+	else:
+		fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
 	fx.add_fireflies(view.bank_points)
-	view.rebuilt.connect(func() -> void: fx.set_kilns(view.kilns))
+	view.rebuilt.connect(func() -> void: fx.set_kilns(view.kilns, view.kiln_top))
 	view.tower_changed.connect(_on_tower_changed)
 
 	_zone()

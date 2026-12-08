@@ -41,6 +41,7 @@ var shown_parcels := -1
 var groups: Array[Node] = []
 var growing: Array = []        ## [MultiMesh, index, Transform3D, ready_at]
 var kilns: Array[Vector3] = []
+var kiln_top := 1.75           ## hauteur de la cheminée du four, pour la fumée
 var temple_pos := Vector3.ZERO
 var bank_points := PackedVector3Array()
 var meshes := {}
@@ -68,8 +69,9 @@ func setup(p_sim: Sim, city_mat: ShaderMaterial, p_water: ShaderMaterial) -> voi
 			if m:
 				meshes[key] = m
 				break
+	kiln_top = (meshes["kiln"] as Mesh).get_aabb().end.y
 	if Island.ON:
-		island = Island.new(sim)
+		island = Island.new(sim.map)
 	_water()
 	_terrain_decor()
 	_scenery()
@@ -342,7 +344,10 @@ func _scenery() -> void:
 					xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
 				if absf(x) < 50.0:
 					for k in 2:
-						bank_points.append(p + Vector3(rng.randf_range(-2, 2), rng.randf_range(0.3, 1.8), rng.randf_range(-2, 2)))
+						var b := p + Vector3(rng.randf_range(-2, 2), rng.randf_range(0.3, 1.8), rng.randf_range(-2, 2))
+						# Sur l'île, pas de lucioles dans le vide au-dessus des nuages.
+						if not island or island.inside(b, 1.0):
+							bank_points.append(b)
 		x += rng.randf_range(1.8, 3.4)
 	if island:
 		# Des palmiers au bord de l'île, hors des cases constructibles et loin de l'eau.

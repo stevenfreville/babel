@@ -24,23 +24,25 @@ const LAYERS := [
 
 var radius := 25.0
 var center := Vector3.ZERO   ## le pied de la tour
-var sim: Sim
+## La carte : WorldMap (ancien jeu) ou KingdomMap (l'appli). Il lui faut seed_value, build_radius(),
+## river_offset(p) et river_bed(p).
+var map
 
 
-func _init(p_sim: Sim) -> void:
-	sim = p_sim
+func _init(p_map) -> void:
+	map = p_map
 	radius = compute_radius()
 
 
 ## L'île couvre le disque constructible, plus une demi-case et la marge. Renvoie le rayon.
 func compute_radius() -> float:
 	center = Vector3.ZERO
-	return sim.map.build_radius() + Defs.CELL * 0.5 + MARGIN
+	return map.build_radius() + Defs.CELL * 0.5 + MARGIN
 
 
 ## Rayon du bord dans la direction `a` : un cercle un peu bosselé, toujours le même pour une carte.
 func edge(a: float) -> float:
-	var s := float(sim.map.seed_value % 97)
+	var s := float(map.seed_value % 97)
 	return radius * (1.0 + 0.045 * sin(a * 3.0 + s) + 0.03 * sin(a * 7.0 + s * 1.7) + 0.015 * sin(a * 13.0 + s * 0.3))
 
 
@@ -61,7 +63,7 @@ func clamp_in(p: Vector3, inset := 0.0) -> Vector3:
 
 ## Creux du lit du ruisseau.
 func ground_y(p: Vector3) -> float:
-	return sim.map.river_bed(p)
+	return map.river_bed(p)
 
 
 ## Dessus de l'île : des anneaux autour du centre, couleurs du sol lissées entre les cases.
@@ -105,7 +107,7 @@ func top_mesh(color_at: Callable) -> ArrayMesh:
 func skirt_mesh() -> ArrayMesh:
 	var st := Geo.begin()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = sim.map.seed_value + 11
+	rng.seed = map.seed_value + 11
 	var rings: Array = []   # pour chaque couche, les points du tour
 	var top := PackedVector3Array()
 	for m in SEG:
@@ -157,8 +159,8 @@ func falls() -> Array:
 		var a1 := TAU * (m + 1) / SEG
 		var p0 := center + Vector3(cos(a0), 0, sin(a0)) * edge(a0)
 		var p1 := center + Vector3(cos(a1), 0, sin(a1)) * edge(a1)
-		var o0 := sim.map.river_offset(p0)
-		var o1 := sim.map.river_offset(p1)
+		var o0: float = map.river_offset(p0)
+		var o1: float = map.river_offset(p1)
 		if signf(o0) != signf(o1):
 			var k := o0 / (o0 - o1)
 			var p := p0.lerp(p1, k)

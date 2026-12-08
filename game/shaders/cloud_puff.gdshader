@@ -1,6 +1,7 @@
 // Boules de la mer de nuages : des disques toujours tournés vers la caméra, bords doux et
 // bosselés, base plate, éclairés par le haut. Posés en grand nombre, ils font un coton épais.
-// INSTANCE_CUSTOM.x : graine de chaque boule.
+// Un seul maillage (CloudSea) : les 4 sommets d'une boule sont à son centre, UV donne le coin,
+// UV2 la largeur et la hauteur, COLOR.r la graine.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 
@@ -26,12 +27,12 @@ float noise(vec2 p) {
 }
 
 void vertex() {
-	vec3 world = MODEL_MATRIX[3].xyz;
-	vec2 size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
-	v_seed = INSTANCE_CUSTOM.x;
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec2 size = UV2;
+	v_seed = COLOR.r;
 	float breath = 1.0 + 0.035 * sin(TIME * 0.25 + v_seed * 40.0);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(world, 1.0));
-	VERTEX.xy *= size * breath;
+	VERTEX = vec3(vec2(UV.x - 0.5, 0.5 - UV.y) * size * breath, 0.0);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	v_far = smoothstep(90.0, 420.0, length(world - CAMERA_POSITION_WORLD));
 }
