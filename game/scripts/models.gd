@@ -10,6 +10,7 @@ const SWAP := {"tower:chantier": ["echafaudage", "echafaudage"]}
 
 static var _cache := {}
 static var _shader: Shader
+static var _site_shader: Shader
 
 
 ## Le maillage de l'objet `node` du fichier models/`file`.glb, matières prêtes, ou null.
@@ -71,6 +72,31 @@ static func _append(out: ArrayMesh, m: ArrayMesh, dy: float) -> void:
 			arrays[Mesh.ARRAY_VERTEX] = v
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+
+
+## Le modèle coupé à `ratio` de sa hauteur (les murs d'un chantier, sans le toit). null si `m` n'est pas
+## un modèle : les formes faites en code n'ont pas de texture à reprendre.
+static func cut(m: Mesh, ratio: float) -> ArrayMesh:
+	if not is_model(m):
+		return null
+	var key := "cut:%d:%.2f" % [m.get_instance_id(), ratio]
+	if _cache.has(key):
+		return _cache[key]
+	if _site_shader == null:
+		_site_shader = load("res://shaders/clay_site.gdshader")
+	var aabb := m.get_aabb()
+	var out := (m as ArrayMesh).duplicate() as ArrayMesh
+	for s in out.get_surface_count():
+		var src := out.surface_get_material(s) as ShaderMaterial
+		var mat := ShaderMaterial.new()
+		mat.shader = _site_shader
+		if src:
+			mat.set_shader_parameter("albedo_tex", src.get_shader_parameter("albedo_tex"))
+		mat.set_shader_parameter("clip_y", aabb.position.y + aabb.size.y * ratio)
+		out.surface_set_material(s, mat)
+	out.set_meta("model", true)
+	_cache[key] = out
+	return out
 
 
 static func _clay(src: Material) -> ShaderMaterial:
