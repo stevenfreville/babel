@@ -40,16 +40,16 @@ func _init() -> void:
 		Color("#f8d0b4"), Color("#efa08c"), Color("#5d5288"), Color("#33427a")])
 	_sand.offsets = PackedFloat32Array([0.0, 0.2, 0.26, 0.33, 0.5, 0.67, 0.74, 0.8, 1.0])
 	_sand.colors = PackedColorArray([
-		Color("#22305a"), Color("#33406e"), Color("#ecb896"), Color("#ece0cf"), Color("#e9dfd0"),
-		Color("#eedac4"), Color("#e8a582"), Color("#4b4a7c"), Color("#22305a")])
+		Color("#2a4572"), Color("#30497a"), Color("#ecb896"), Color("#ece0cf"), Color("#e9dfd0"),
+		Color("#eedac4"), Color("#e8a582"), Color("#45507f"), Color("#2a4572")])
 	_sand_light.offsets = PackedFloat32Array([0.0, 0.22, 0.26, 0.32, 0.4, 0.6, 0.68, 0.74, 0.78, 1.0])
 	_sand_light.colors = PackedColorArray([
-		Color("#a8b8ff"), Color("#a8b8ff"), Color("#ffb889"), Color("#ffe8cc"), Color("#fff7ee"),
-		Color("#fff7ee"), Color("#ffe4c4"), Color("#ff9f6a"), Color("#a8b8ff"), Color("#a8b8ff")])
+		Color("#9cc0ff"), Color("#9cc0ff"), Color("#ffb889"), Color("#ffe8cc"), Color("#fff7ee"),
+		Color("#fff7ee"), Color("#ffe4c4"), Color("#ff9f6a"), Color("#9cc0ff"), Color("#9cc0ff")])
 	_sand_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_sand_amb.colors = PackedColorArray([
-		Color("#454c68"), Color("#4d5370"), Color("#c0aeb4"), Color("#e4e2dc"), Color("#e4e2dc"),
-		Color("#b8a0aa"), Color("#535978"), Color("#454c68")])
+		Color("#304674"), Color("#384c78"), Color("#c0aeb4"), Color("#e4e2dc"), Color("#e4e2dc"),
+		Color("#b8a0aa"), Color("#45527c"), Color("#304674")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
 		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#d8d2d6"), Color("#d8d2d6"),
@@ -85,9 +85,10 @@ func apply() -> void:
 	var ld := Basis.from_euler(sun.rotation) * Vector3.FORWARD
 	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
-	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * (0.5 if desert else 0.9) + moon_e * (0.25 if desert else 0.35))
+	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35))
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
-	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.25 if desert else 0.35)
+	# Au désert, une lune franche : les toits et le sable tournés vers elle s'éclairent, comme la maquette.
+	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.6 if desert else 0.35)
 	sun.light_color = _sand_light.sample(t) if desert else _light.sample(t)
 	var sky := _sky.sample(t)
 	if sky_mat:
@@ -106,6 +107,9 @@ func apply() -> void:
 	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
 	if desert:
 		env.ambient_light_energy = lerpf(0.55, 0.74, day)
+		# La nuit, la brume bleue de lune commence plus près : le lointain s'éclaire peu à peu, comme
+		# sur la maquette, et le premier plan reste sombre.
+		env.fog_depth_begin = lerpf(55.0, 30.0, night)
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 	RenderingServer.global_shader_parameter_set("night_blue", 1.0 if desert else 0.0)

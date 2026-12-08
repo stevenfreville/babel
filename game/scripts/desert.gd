@@ -17,6 +17,7 @@ const SAND_LIGHT := "#ebdbc5"
 const BANK := "#d1b48d"   ## sable mouillé au bord de l'eau
 const GAIN := 1.0         ## le sable reçoit plus de soleil que l'argile (light_gain de city.gdshader)
 const RELIEF := 0.7       ## force du modelé cuit dans les couleurs des dunes
+const NIGHT_DIM := 0.7    ## la nuit, le sable plus sombre que l'argile : les toits ressortent (maquette)
 
 var radius := 20.0        ## le sol de la ville : zone constructible et marge (caméra, palmiers)
 var center := Vector3.ZERO

@@ -225,6 +225,7 @@ func _island() -> void:
 		_ground = _add(island.top_mesh(), false)
 		var sand: ShaderMaterial = mat.duplicate()
 		sand.set_shader_parameter("light_gain", Desert.GAIN)
+		sand.set_shader_parameter("night_dim", Desert.NIGHT_DIM)
 		_ground.material_override = sand
 		_water = _add(island.water_mesh(bank_points), false)
 		_water.material_override = water_mat

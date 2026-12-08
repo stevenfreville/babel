@@ -119,9 +119,9 @@ void sky() {
 	float rim = smoothstep(moon_r * 0.55, moon_r, dm);
 	vec2 q = vec2(dot(EYEDIR - md, side), dot(EYEDIR - md, up)) / moon_r;
 	float maria = sin(q.x * 5.1 + 1.3) * sin(q.y * 4.3 - 0.7) * 0.5 + 0.5;
-	vec3 lit = mix(vec3(0.74, 0.85, 1.0), vec3(1.0, 1.0, 1.0), rim) * mix(0.88, 1.0, maria) * moon_bright;
+	vec3 lit = mix(vec3(0.66, 0.85, 1.0), vec3(0.95, 1.0, 1.0), rim) * mix(0.88, 1.0, maria) * moon_bright;
 	float halo = pow(max(d, 0.0), moon_halo_pow) * moon_halo;
-	c += (lit * moon + vec3(0.55, 0.65, 1.0) * (halo + disc * (1.0 - moon) * 0.05)) * night;
+	c += (lit * moon + vec3(0.42, 0.72, 1.0) * (halo + disc * (1.0 - moon) * 0.05)) * night;
 	// Le soleil, très doux, le jour.
 	if (LIGHT0_ENABLED) {
 		c += vec3(1.0, 0.9, 0.75) * pow(max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0), 60.0) * 0.4 * (1.0 - night);

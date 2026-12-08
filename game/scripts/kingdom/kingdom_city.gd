@@ -132,15 +132,19 @@ func _process(_delta: float) -> void:
 		if _debug_t > 2.0:
 			_debug_t = 0.0
 			_poll_debug()
+			if _debug.has("fps"):
+				print("[calamity] fps ", Engine.get_frames_per_second(), " heure ", snappedf(cycle.t, 0.01))
 	if _flash > 0.0:
 		_flash = maxf(_flash - _delta * 2.5, 0.0)
 		env.adjustment_brightness = 1.0 + _flash * 1.6
 
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
-## (no_sea no_fx no_life no_view no_tilt). adb shell "echo no_fx > <DEBUG_FILE>"
+## (no_sea no_fx no_life no_view no_tilt no_torch, hour=0.93 pour imposer l'heure, fps pour l'écrire
+## dans le journal toutes les 2 s). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
 var _debug := PackedStringArray()
+var _debug_hour := false   ## l'heure vient de DEBUG_FILE (hour=)
 var _debug_t := 0.0
 
 
@@ -152,6 +156,20 @@ func _poll_debug() -> void:
 	if f == _debug:
 		return
 	_debug = f
+	var hour := -1.0
+	for w in f:
+		if w.begins_with("hour="):
+			hour = fposmod(w.trim_prefix("hour=").to_float(), 1.0)
+	if hour >= 0.0:
+		_forced_t = hour
+	elif _debug_hour:
+		_forced_t = -1.0   # le mot hour= est parti : on rend l'heure du téléphone
+	_debug_hour = hour >= 0.0
+	if glows:
+		if f.has("no_torch"):
+			Glows.set_lights(PackedVector3Array(), [])
+		else:
+			Glows.set_lights(view.tower.torch_points(), view.kilns)
 	if sea:
 		sea.visible = not f.has("no_sea")
 	fx.visible = not f.has("no_fx")

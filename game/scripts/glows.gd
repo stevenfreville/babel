@@ -7,6 +7,9 @@ extends MeshInstance3D
 
 const TORCH := Color(1.0, 0.62, 0.26, 1.0)
 const KILN := Color(1.0, 0.45, 0.16, 1.0)
+const LIGHTS := 20        ## points de lumière chaude sur les murs (4 par globale torch_N)
+const TORCH_REACH := 3.8  ## portée de la lumière d'une torche, en mètres
+const KILN_REACH := 6.5   ## d'un four (au-delà de 5 m, le shader le traite en four)
 
 var _spots: Array = []   ## [position, taille, teinte, au sol]
 
@@ -20,6 +23,7 @@ func _init() -> void:
 
 ## Refait toutes les lueurs : les torches de la tour et les fours (leurs centres au sol).
 func rebuild(torches: PackedVector3Array, kilns: Array[Vector3]) -> void:
+	set_lights(torches, kilns)
 	_spots.clear()
 	for p in torches:
 		_spots.append([p + Vector3(0, 0.08, 0), 1.1, TORCH, false])
@@ -27,6 +31,24 @@ func rebuild(torches: PackedVector3Array, kilns: Array[Vector3]) -> void:
 		_spots.append([k + Vector3(0, 0.55, 0), 2.6, KILN, false])
 		_spots.append([k, 6.0, Color(KILN, 1.6), true])
 	_build()
+
+
+## La lumière chaude sur les murs et le sol (shaders/torch_light.gdshaderinc, globales torch_0 à
+## torch_4) : les fours d'abord, puis des torches réparties sur toute la hauteur de la tour.
+static func set_lights(torches: PackedVector3Array, kilns: Array[Vector3]) -> void:
+	var pts: Array[Vector4] = []
+	for k in kilns.slice(0, 4):
+		pts.append(Vector4(k.x, k.y + 0.6, k.z, KILN_REACH))
+	var n := torches.size()
+	var take := mini(n, LIGHTS - pts.size())
+	for i in take:
+		var p := torches[int(float(i) * n / take)]
+		pts.append(Vector4(p.x, p.y + 0.1, p.z, TORCH_REACH))
+	while pts.size() < LIGHTS:
+		pts.append(Vector4.ZERO)
+	for m in LIGHTS / 4:
+		RenderingServer.global_shader_parameter_set("torch_%d" % m,
+				Projection(pts[m * 4], pts[m * 4 + 1], pts[m * 4 + 2], pts[m * 4 + 3]))
 
 
 func _build() -> void:
