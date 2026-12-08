@@ -14,9 +14,14 @@ Réglages par texture :
   warm    : (da, db) ajoutés à a et b, pondérés par la clarté : réchauffe un blanc froid (le marbre).
   hues    : [(de, à, chroma)] : n'éteint que les teintes dans cet intervalle (degrés), pour un accent
             (les portes bleues, les palmes) sans toucher au reste ; passage doux sur 15°.
+Le script part de la texture d'origine, telle que Meshy l'a livrée, gardée dans git au commit BASE (juste avant
+la première retouche) : on peut changer un réglage et le relancer, les retouches ne s'additionnent pas.
+Une texture arrivée après BASE part du fichier du disque : l'ajouter à PALETTE une seule fois.
 Ensuite : Godot --headless --path game --import, puis une capture (res://kingdom.tscn -- --kshots=<dossier>).
 """
+import io
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -24,6 +29,8 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "game", "models")
+# Le dernier commit avant la première retouche (8 décembre) : les textures telles que Meshy les a livrées.
+BASE = "991ace9"
 
 # Mesures sur la capture de jour (Lab, saturation C) avant retouche : murs de terre 27 à 32, sable 40,
 # piles de planches et de briques 43 à 52, portes bleues 20 (mais seules teintes froides), marbre 12.
@@ -47,7 +54,8 @@ PALETTE = {
     "four_four": {"hues": [(15, 60, 0.6)]},
     # Le marbre blanc froid jurait avec le sable : ivoire, un peu moins éclatant.
     "carriere_carriere": {"warm": (1.5, 6.0), "light": 0.97},
-    "ruine-marbre_ruine_marbre": {"warm": (1.5, 6.0), "light": 0.97, "hues": [(190, 300, 0.5)]},
+    # La bande bleue du toit tombé et la coupe dorée criaient encore à 0,5 : bleu à 0,3, or à 0,6.
+    "ruine-marbre_ruine_marbre": {"warm": (1.5, 6.0), "light": 0.97, "hues": [(190, 300, 0.3), (80, 110, 0.6)]},
     "palais_palais": {"warm": (1.2, 5.0), "light": 0.98, "hues": [(190, 300, 0.3)]},  # bandeau bleu éteint comme sur sa ruine
 }
 
@@ -73,9 +81,15 @@ def to_rgb(lab):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 
+def original(name):
+    """La texture d'origine au commit BASE ; le fichier du disque si elle n'y était pas encore."""
+    r = subprocess.run(["git", "show", f"{BASE}:game/models/{name}.png"], cwd=ROOT, capture_output=True)
+    return io.BytesIO(r.stdout) if r.returncode == 0 else os.path.join(MODELS, name + ".png")
+
+
 def harmonize(name, chroma=1.0, light=1.0, warm=(0.0, 0.0), hues=()):
     path = os.path.join(MODELS, name + ".png")
-    im = Image.open(path)
+    im = Image.open(original(name))
     mode = im.mode
     rgb = np.asarray(im.convert("RGB")).astype(np.float64) / 255.0
     lab = to_lab(rgb)
