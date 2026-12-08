@@ -38,16 +38,19 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
   );
 }
 
-/** Une icône et un chiffre, sans fond. `tone` teinte les deux : loss quand il en manque, gain pour ce qu'on a gagné. */
-export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, accessibilityLabel }: {
-  icon: IconName; value: string | number; tone?: 'loss' | 'gain'; iconSize?: number; accessibilityLabel?: string;
+/**
+ * Une icône et un chiffre, sans fond. `tone` teinte les deux : loss quand il en manque, gain pour ce qu'on a gagné.
+ * `onCity` : posé directement sur la cité (la ligne des matières de l'accueil), le chiffre prend son halo.
+ */
+export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, accessibilityLabel }: {
+  icon: IconName; value: string | number; tone?: 'loss' | 'gain'; iconSize?: number; onCity?: boolean; accessibilityLabel?: string;
 }) {
   const s = useStyles();
   const c = useColors();
   return (
     <View style={s.stat} accessible accessibilityLabel={accessibilityLabel ?? String(value)}>
       <Icon name={icon} size={is} color={tone ? c[tone] : undefined} />
-      <T v="value" tone={tone ?? 'text'} numberOfLines={1}>{value}</T>
+      <T v="value" tone={tone ?? 'text'} onCity={onCity} numberOfLines={1}>{value}</T>
     </View>
   );
 }

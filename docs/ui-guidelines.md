@@ -1,8 +1,10 @@
 # Guide de l'interface
 
 Ce guide dit comment construire un écran de Calamity sans que l'interface parte dans tous les sens.
-Le style vient de la maquette choisie le 8 décembre (art/ui/ui-jour-nuit) : une pilule de verre fin en haut,
-des icônes au trait doré qui brillent un peu, un bouton crème pour l'action principale, et la cité bien visible.
+Le style vient de la maquette « Ligne et cadran », choisie le 8 décembre (art/ui/ui-raffinee, `gen5.py`) :
+rien posé dans du verre sur l'accueil, des chiffres en Jost avec un halo doux, des anneaux fins, des icônes au
+trait doré qui brillent un peu, un bouton principal doré tout à plat, et la cité bien visible.
+Tout est à plat : ni dégradé ni halo autour d'un bouton (Steven, 8 décembre). Seule l'icône garde sa lueur fine.
 
 Les pièces sont dans `app/src/ui/kit`, les valeurs dans `app/src/ui/theme.ts`.
 Pour tout voir d'un coup : panneau de test (bouton réglages), « Voir le kit ». La vitrine montre chaque pièce
@@ -34,14 +36,31 @@ montée : splash natif, puis l'écran de chargement identique (même fond, même
 un fondu sur la cité une fois le royaume dessiné. Les scènes et les bulles de l'ouverture attendent ce fondu.
 Si on retouche la tour, refaire `assets/splash-tour.png` avec `python app/scripts/splash-tour.py`.
 
+## L'accueil
+
+En haut, sur une ligne : le cadran de la Menace (`Gauge`, 64), la ligne des matières (bois, briques, et le
+marbre une fois débloqué) avec le petit chevron, et l'anneau des réglages à droite. Toucher le cadran ou la
+ligne ouvre le récap de la cité juste dessous. Sous cette ligne, le fil d'or du palier sur toute la largeur
+(`Progress hair`), son nom en capitales à gauche, les habitants à droite ; il ouvre le chemin des paliers.
+En bas, au centre, l'anneau « Bâtir » (`RingButton`, 76) avec le nombre de chantiers en file en haut à droite,
+et l'anneau recentrer à sa gauche quand la vue a bougé. Un voile crème le jour, bleu nuit la nuit, en haut et en bas
+suffit pour lire : pas de pilule.
+
+Bâtir n'est pas un panneau de verre : un voile monte du bas, et au milieu un choix à la fois. Le choix au
+centre est un grand anneau doré (84), ses voisins plus petits de chaque côté (56) ; on glisse pour passer
+de l'un à l'autre, on touche un voisin pour l'amener au centre, on touche le centre pour le lancer.
+Dessous : son nom, son prix et son gain, puis le bouton principal (« Reprendre » les chantiers en file,
+sinon « Bâtir » ou « Améliorer » le choix du centre).
+
 ## Les surfaces
 
 | Pièce | Où | Aspect |
 | --- | --- | --- |
-| `Pill` | posée sur la cité (barre du haut, palier, consigne) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
-| `Panel` | un encart posé sur la cité, sous la pilule qui l'ouvre (le récap de la cité) | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
+| `Pill` | posée sur la cité pour un message (calamité en vue, « Pendant ton absence », consigne) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
+| `Panel` | un encart posé sur la cité, sous ce qui l'ouvre (le récap de la cité) | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
 | `Sheet` | le panneau du bas, de bord à bord | verre dépoli un peu plus dense, filet doré en haut, lueur douce à l'intérieur |
 | `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 22 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
+| `Tip` | la bulle d'une première fois, dans le panneau de ce qu'on fait, jamais sur la cité | une carte au bord doré, une icône, une ou deux lignes ; elle ne revient pas, donc rien à fermer (`useFirstTime`) |
 
 Le verre est dépoli, comme sur la maquette : une teinte translucide (crème le jour, bleu nuit la nuit) posée
 sur la cité floutée fort. Pas de blanc plein. L'appli ne peut pas flouter la cité (Godot dessine dans une surface
@@ -57,36 +76,40 @@ des coins arrondis. Seul le bord de la surface dessine son contour.
 
 ## Le texte
 
-Une seule police, Quicksand. Sur Android, on change de graisse en changeant de police, jamais avec `fontWeight`.
-Comme la maquette, le texte reste fin : demi-gras pour les titres et les boutons, moyen pour le reste.
-Le gras est réservé aux intitulés en capitales. Huit tailles, avec `<T v="...">` :
+Une seule police, Jost (léger 300, normal 400, moyen 500, demi-gras 600). Sur Android, on change de graisse en
+changeant de police, jamais avec `fontWeight`. Le texte reste fin : normal pour le texte et les chiffres, moyen
+pour les noms et les intitulés en capitales espacées. Huit tailles, avec `<T v="...">` :
 
 | v | Taille | Pour |
 | --- | --- | --- |
 | `display` | 64, léger | le compte à rebours du focus |
-| `title` | 22, demi-gras | le titre d'un panneau, le gros « Bâtir » |
-| `heading` | 15, demi-gras | un nom dans une carte, un bouton secondaire, un choix |
-| `button` | 19, demi-gras | le libellé du bouton crème |
-| `value` | 17, moyen | un chiffre dans une pilule ou un badge |
-| `body` | 15, moyen | le texte courant, les consignes |
-| `caption` | 13, moyen | les précisions en dessous, les prix et les gains écrits |
-| `label` | 12, gras, capitales | l'intitulé d'une rangée (« DURÉE DU FOCUS ») |
+| `title` | 21, normal | le titre d'un panneau, le nom du choix au centre de Bâtir, le nombre du cadran |
+| `heading` | 15, moyen | un nom dans une carte, un bouton secondaire, un choix |
+| `button` | 13, moyen, capitales espacées | le libellé du bouton principal |
+| `value` | 18, normal | un chiffre sur la cité ou dans un badge |
+| `body` | 15, normal | le texte courant, les consignes |
+| `caption` | 13, normal | les précisions en dessous, les prix et les gains écrits |
+| `label` | 11, moyen, capitales espacées | un intitulé (« BOURG », « BÂTIR », « DURÉE DU FOCUS ») |
 
-Cinq teintes avec `tone` : `text`, `dim`, `gain` (jade), `loss` (braise), `cream` (sur le bouton crème).
-Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire partout).
+Les capitales espacées poussent le mot vers la gauche : on rend la même marge à gauche (`paddingLeft`) pour
+qu'il reste centré.
+
+Six teintes avec `tone` : `text`, `dim`, `accent` (l'or des icônes, le nom sous l'anneau Bâtir), `gain` (jade),
+`loss` (braise), `onPrimary` (sur le bouton principal).
+Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lire partout).
 
 ## Chiffres et badges
 
-- `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut. `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné.
+- `Stat` : une icône et un chiffre, sans fond. Dans la ligne du haut (avec `onCity`). `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné.
 - Toute quantité s'écrit en icône et en nombre, jamais en mot (Steven, 8 décembre) : « [bois] 40 », pas
   « 40 bois ». Le mot ne reste que pour la lecture vocale (`accessibilityLabel`).
 - `Amount` : une icône et un nombre en petit, sans fond. La pièce de base des lignes qui suivent.
 - `CostLine` : un prix, chaque matière en icône et nombre (en braise s'il en manque), puis la durée de focus au
   sablier (`focusMin`). Dans les tuiles de Bâtir et sous le nom d'un chantier.
 - `GainLine` : ce que rapporte un chantier, en jade : « [population] +5 », « [bois] +3/h » (`buildGain`).
-- La pilule du haut ouvre sur la Menace, pas sur le temps d'applis (Steven, 8 décembre) : le nuage à l'œil
-  (`menace`) et un nombre de 0 à 100, la part de la limite déjà scrollée (`menacePercent`). En braise à 100.
-  Ni minutes, ni « / limite ».
+- Le haut de l'accueil ouvre sur la Menace, pas sur le temps d'applis (Steven, 8 décembre) : le cadran
+  (`Gauge`) et un nombre de 0 à 100, la part de la limite déjà scrollée (`menacePercent`). Arc et nombre en
+  braise à 100. Ni minutes, ni « / limite ». Avec les trois matières, quatre chiffres : c'est le maximum.
 - `Badge` : une icône et un court texte dans une pilule de 32 de haut. `neutral` pour un coût ou une durée,
   `gain` pour ce qu'on gagne, `loss` pour ce qui manque. Toujours l'icône d'abord, puis le texte.
 - Une durée de focus à côté du sablier : le nombre de minutes seul, « 19 », « 90 » (`focusNum`), jamais
@@ -97,8 +120,8 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 - Une phrase d'aide tient sur une ligne et ne répète pas un chiffre déjà affiché au-dessus
   (« La maison sera finie pendant ce focus. »).
 - Un gain s'écrit avec son signe : « +5 », « +3/h ».
-- Le récap de la cité (`CityRecap`) : toucher la pilule du haut l'ouvre juste dessous, à la place de la pilule
-  du palier. Une rangée par matière (le stock, ce qui la produit en icône et nombre, le gain par heure en jade),
+- Le récap de la cité (`CityRecap`) : toucher le cadran ou la ligne du haut l'ouvre juste dessous, à la place
+  du fil du palier. Une rangée par matière (le stock, ce qui la produit en icône et nombre, le gain par heure en jade),
   puis les habitants et ce qui les loge, et une ligne courte sous chaque groupe. Rien d'autre.
 - Au retour dans l'appli après 30 min ou plus, une bulle sous le palier dit ce qui a poussé :
   « Pendant ton absence » puis les gains en jade (`Stat` avec `tone="gain"`). Elle passe après les autres bulles
@@ -106,15 +129,16 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 
 ## Les boutons
 
-- `PrimaryButton` : la pilule crème qui brille. Une seule par écran. 60 de haut, 70 avec `large` (accueil).
+- `PrimaryButton` : la pilule dorée à plat, libellé en capitales espacées (le bouton les met). Une seule par écran.
+  56 de haut, 64 avec `large` (l'écran du premier lancement). Ni dégradé ni halo.
   `sub` : une ligne en petit dessous, sans chiffre déjà affiché ailleurs (« Tes applis se bloquent », « 2 chantiers »).
   On ne met pas la durée dans le libellé.
-  Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un crème terni (brun la nuit),
+  Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un or terni,
   et jamais le même aspect qu'un bouton secondaire.
 - `SecondaryButton` : tout le reste (« Plus tard », « Arrêter »). 52 de haut. `tone="loss"` pour arrêter ou perdre.
-  `tall` : 60 de haut, à côté du bouton crème.
-- `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton crème
-  à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
+  `tall` : 56 de haut, à côté du bouton principal.
+- `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton
+  principal à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
 - `CalamityPill` : la petite pilule de la calamité, sous la pilule du palier : le même verre au bord de braise
   (`Pill tone="loss"`), la spirale, une ligne, puis dès le présage « · [sablier] 10 » en braise. Jamais le nom de
   la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead iconTone="loss"`).
@@ -122,8 +146,14 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
   centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
 - Une pilule qui ouvre un encart juste dessous porte le chevron (retourné quand l'encart est ouvert) ;
   une pilule qui ouvre un panneau porte la flèche.
-- `IconButton` : un disque de 48, jamais une icône seule à toucher. Son bord a la couleur de son icône :
-  le disque est d'une seule pièce.
+- `IconButton` : un anneau de 48, jamais une icône seule à toucher. Sur la cité, un filet fin et un aplat
+  léger (pas de verre) ; dans un panneau, la teinte des cartes.
+- `RingButton` : un grand anneau et son nom dessous en capitales (« BÂTIR »). `primary` filet et aplat dorés,
+  `plain` filet fin, `dashed` une amélioration ; `count` le petit nombre doré en haut à droite.
+- `Gauge` : le cadran de la Menace, anneau fin, arc doré depuis le haut, nombre au milieu.
+- `UpMark` : la marque des bâtiments qu'on peut améliorer, une petite flèche dorée sur un point de lumière.
+  La même que dans la cité (`game/ui/fleche-amelioration.png`, une seule image pour le jour et la nuit).
+- `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil).
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
 - `StepDisc` : un jalon du chemin des paliers. `done` disque doré coché, `here` le palier atteint (plus grand,
   il brille), `next` en pointillés avec un cadenas. Entre deux jalons, `Progress vertical`.

@@ -1,0 +1,181 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T15:10:00Z"
+  },
+  "title": "Calamity : UI raffinée, 3 propositions",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Aujourd’hui, accueil de jour"
+    },
+    "Aujourdhui-Batir.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Aujourd’hui, Bâtir de jour"
+    },
+    "Lumiere-Jour.dc.html": {
+      "x": 1140,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A, accueil de jour"
+    },
+    "Lumiere-Nuit.dc.html": {
+      "x": 1610,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A, accueil de nuit"
+    },
+    "Lumiere-Batir.dc.html": {
+      "x": 2080,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A, Bâtir de jour"
+    },
+    "Icone-Batir.dc.html": {
+      "x": 2750,
+      "y": 0,
+      "w": 1000,
+      "h": 780,
+      "title": "L’icône Bâtir, six pistes"
+    },
+    "R1-Jour.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "1, accueil de jour"
+    },
+    "R1-Nuit.dc.html": {
+      "x": 470,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "1, accueil de nuit"
+    },
+    "R1-Batir.dc.html": {
+      "x": 940,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "1, Bâtir de jour"
+    },
+    "R2-Jour.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "2, accueil de jour"
+    },
+    "R2-Nuit.dc.html": {
+      "x": 470,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "2, accueil de nuit"
+    },
+    "R2-Batir.dc.html": {
+      "x": 940,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "2, Bâtir de jour"
+    },
+    "R3-Jour.dc.html": {
+      "x": 0,
+      "y": 3900,
+      "w": 390,
+      "h": 844,
+      "title": "3, accueil de jour"
+    },
+    "R3-Nuit.dc.html": {
+      "x": 470,
+      "y": 3900,
+      "w": 390,
+      "h": 844,
+      "title": "3, accueil de nuit"
+    },
+    "R3-Batir.dc.html": {
+      "x": 940,
+      "y": 3900,
+      "w": 390,
+      "h": 844,
+      "title": "3, Bâtir de jour"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Aujourdhui-Batir.dc.html",
+    "Lumiere-Jour.dc.html",
+    "Lumiere-Nuit.dc.html",
+    "Lumiere-Batir.dc.html",
+    "Icone-Batir.dc.html",
+    "R1-Jour.dc.html",
+    "R1-Nuit.dc.html",
+    "R1-Batir.dc.html",
+    "R2-Jour.dc.html",
+    "R2-Nuit.dc.html",
+    "R2-Batir.dc.html",
+    "R3-Jour.dc.html",
+    "R3-Nuit.dc.html",
+    "R3-Batir.dc.html"
+  ],
+  "notes": {
+    "titre-auj": {
+      "x": 0,
+      "y": -300,
+      "text": "Aujourd’hui",
+      "kind": "title1",
+      "maxW": 860
+    },
+    "titre-a": {
+      "x": 1140,
+      "y": -300,
+      "text": "Itération 2 · Lumière (la base gardée)",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "titre-icone": {
+      "x": 2750,
+      "y": -300,
+      "text": "L’icône Bâtir : la 1, marteau et truelle",
+      "kind": "title1",
+      "maxW": 1000
+    },
+    "titre-r1": {
+      "x": 0,
+      "y": 1000,
+      "text": "1 · Ligne et cadran",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "titre-r2": {
+      "x": 0,
+      "y": 2300,
+      "text": "2 · Ligne simple",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "titre-r3": {
+      "x": 0,
+      "y": 3600,
+      "text": "3 · Colonne",
+      "kind": "title1",
+      "maxW": 1330
+    }
+  },
+  "designSystems": []
+}

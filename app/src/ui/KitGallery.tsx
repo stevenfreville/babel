@@ -6,8 +6,8 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Amount, Badge, BadgeRow, CalamityPill, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress,
-  SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
+  Amount, Badge, BadgeRow, CalamityPill, Card, Check, Choices, Gauge, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill,
+  PrimaryButton, Progress, RingButton, SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, Tip, UpMark,
 } from './kit';
 import { GlassOff } from './frost';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
@@ -77,7 +77,19 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <SecondaryButton label="Arrêter" tone="loss" onPress={() => {}} style={s.flex} />
             </View>
             <SecondaryButton label="Secondaire sur la cité" onPress={() => {}} />
-            <PrimaryButton label="Bâtir" large onPress={() => {}} style={s.build} />
+            <View style={s.row}>
+              <Gauge value={0.34} text={34} />
+              <Stat icon="bois" value={85} iconSize={iconSize.badge} onCity />
+              <Stat icon="briques" value={67} iconSize={iconSize.badge} onCity />
+              <Gauge value={1} text={100} tone="loss" />
+            </View>
+            <Progress hair value={0.41} />
+            <View style={s.rings}>
+              <RingButton icon="maison" tone="plain" d={56} accessibilityLabel="Anneau simple" />
+              <RingButton icon="batir" label="Bâtir" count={2} onPress={() => {}} accessibilityLabel="Bâtir" />
+              <RingButton icon="maisonBrique" tone="dashed" d={56} accessibilityLabel="Amélioration" />
+              <UpMark size={28} />
+            </View>
           </LinearGradient>
 
           <Sheet inline>
@@ -93,8 +105,8 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             <SectionLabel>Durée du focus</SectionLabel>
             <Choices options={[25, 60, 120].map((d) => ({ value: d, label: d < 60 ? `${d} min` : `${d / 60} h` }))} value={dur} onChange={setDur} />
             <View style={s.hint}>
-              <UpDisc />
-              <T v="caption" tone="dim" style={s.flex}>Le disque doré des améliorations.</T>
+              <UpMark />
+              <T v="caption" tone="dim" style={s.flex}>La marque des bâtiments à améliorer.</T>
             </View>
             <SectionLabel>Chemin des paliers</SectionLabel>
             <View style={s.steps}>
@@ -142,6 +154,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               onPress={() => setPicked(!picked)}
             />
             <ListRow icon="cloche" title="Rangée avec un badge" sub="Pour les calamités." right={<Badge icon="coche" text="Accordée" tone="gain" />} />
+            <Tip icon="chantier" text="La bulle d’une première fois : une ou deux lignes, une seule fois." />
 
             <SectionLabel>Textes</SectionLabel>
             {TYPES.filter((t) => t !== 'display').map((t) => (
@@ -179,7 +192,7 @@ const s = StyleSheet.create({
   bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
   time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  build: { alignSelf: 'center', width: 200 },
+  rings: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   steps: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepLine: { height: 40 },

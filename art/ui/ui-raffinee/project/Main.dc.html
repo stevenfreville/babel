@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Aujourd’hui, accueil de jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,system-ui,sans-serif}
+button{font:inherit;color:inherit;padding:0;margin:0;cursor:pointer;border:0;background:none}
+a{color:#C98424}a:hover{color:#3B2A1B}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;color:#3B2A1B;background:#1a1a22}
+.gl{background:rgba(255,250,241,.62);border:1px solid rgba(206,150,70,.55);backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);box-sizing:border-box}
+.pill{display:flex;align-items:center;border-radius:999px;box-sizing:border-box}
+.ic{fill:none;stroke:#C98424;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,190,90,.75));flex:none}
+.ic.g{stroke:#137A57;filter:none}.ic.l{stroke:#B8471B;filter:none}
+.ink{fill:none;stroke:#4A2E18;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.st{display:flex;align-items:center;gap:6px}.v{font-size:17px;font-weight:500;line-height:22px}
+.am{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:500;line-height:18px}
+.dim{color:#7A6550}.gn{color:#137A57}
+.bar{display:block;height:4px;border-radius:2px;background:rgba(120,90,50,.16);overflow:hidden}.bar span{display:block;height:4px;border-radius:2px;background:#C98424}
+.cream{background:linear-gradient(#FFF6E4,#F2D29A);box-shadow:0 0 24px rgba(230,170,80,.45);color:#4A2E18}
+.disc{border-radius:50%;display:flex;align-items:center;justify-content:center;border-color:rgba(201,132,36,.7)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(255,249,238,.8);border-top:1px solid rgba(214,160,80,.85);border-radius:30px 30px 0 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-sizing:border-box;padding:20px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.tile{flex:none;width:140px;min-height:150px;border-radius:22px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:rgba(255,255,255,.5);border:1px solid rgba(200,150,80,.3)}
+.tile.on{background:rgba(255,234,196,.95);border:1.5px solid #D49A45}.tile.up{border:1.5px dashed #D49A45}
+.nm{font-size:15px;font-weight:600;line-height:19px}
+.cnt{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;border-radius:11px;background:#3B2A1B;color:#FFF4DE;font-size:12px;font-weight:700;line-height:22px;text-align:center;box-sizing:border-box;padding:0 6px}
+</style>
+</helmet>
+<div class="ph">
+<img src="/_blob/1748f4327911216cf78558cfda6f24be" alt="La tour et la cité dans le désert, de jour" style="position: absolute; left: 0; top: 0px; width: 390px; height: 845px">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(255,247,234,.3) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 72%, rgba(255,247,234,.4) 100%)"></div>
+<button class="gl pill" aria-label="Voir ce que rapporte ta cité" style="position: absolute; left: 16px; right: 16px; top: 56px; height: 52px; padding: 0 16px 0 18px; gap: 16px">
+<span class="st" style="flex: 1"><svg class="ic" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M5.5 19A3.5 3.5 0 0 1 4.2 12.3A4 4 0 0 1 8.5 6.6A4.6 4.6 0 0 1 16.4 6.8A4 4 0 0 1 19.8 12.3A3.5 3.5 0 0 1 18.5 19zM7 13Q12 8.5 17 13Q12 17.5 7 13zM9.9 13a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0"></path></svg><span class="v">34</span></span>
+<span class="st"><svg class="ic" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M4.0 15.5a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0M6.3 15.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M5.4 12.7L14.2 6.1A3.5 3.5 0 0 1 18.4 11.7L9.6 18.3"></path></svg><span class="v">85</span></span>
+<span class="st"><svg class="ic" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M3 13.5h8.5v5.5H3zM12.5 13.5H21v5.5h-8.5zM7.5 7.5H16v6H7.5z"></path></svg><span class="v">67</span></span>
+<svg class="ic" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true" style="margin-left: -6px"><path d="M7 9.5l5 5 5-5"></path></svg>
+</button>
+<button class="gl pill" aria-label="Bourg, 162 habitants sur 250. Voir les paliers" style="position: absolute; left: 50%; transform: translateX(-50%); top: 120px; height: 54px; padding: 0 14px 0 16px; gap: 12px; white-space: nowrap">
+<svg class="ic" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M4 20V9l4-3 4 3 4-3 4 3v11M3 20h18M9 20v-4a3 3 0 0 1 6 0v4"></path></svg><span style="display: flex; flex-direction: column; gap: 5px; padding: 8px 0"><span style="display: flex; align-items: center; gap: 12px"><span class="v">Bourg</span><span class="am"><svg class="ic" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14.6 9a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M15.5 14.2c2.8-.3 5 1.6 5 4.8"></path></svg>162/250</span></span><span class="bar"><span style="width: 41%"></span></span></span><svg class="ic" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+</button>
+<button class="cream pill" aria-label="Bâtir, 2 chantiers" style="position: absolute; left: 95px; bottom: 40px; width: 200px; height: 70px; flex-direction: column; justify-content: center"><span style="font-size: 22px; font-weight: 600; line-height: 27px">Bâtir</span><span style="font-size: 13px; font-weight: 500; opacity: .75">2 chantiers</span></button>
+<button class="gl disc" aria-label="Réglages" style="position: absolute; right: 18px; bottom: 51px; width: 48px; height: 48px"><svg class="ic" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

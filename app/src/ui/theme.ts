@@ -17,13 +17,11 @@ export interface Palette {
   lossBg: string;
   lossBorder: string;
   /**
-   * le verre posé sur la cité : pilules, badges, boutons secondaires, disques. Translucide : Godot floute la
-   * cité dessous (ui/frost.ts), c'est du verre dépoli, pas du blanc (Steven, 8 décembre).
+   * le verre posé sur la cité : les bulles (calamité, absence), la consigne, le récap. Translucide : Godot floute
+   * la cité dessous (ui/frost.ts), c'est du verre dépoli, pas du blanc (Steven, 8 décembre).
    */
   glass: string;
   glassBorder: string;
-  /** le bord des disques (fermer, retour, réglages) : la couleur de leur icône, pour qu'ils soient d'une pièce */
-  discBorder: string;
   /** les panneaux du bas, du même verre dépoli, un peu plus dense, et leur filet doré */
   sheet: string;
   sheetEdge: string;
@@ -36,116 +34,127 @@ export interface Palette {
   /** le trait doré des icônes et sa lueur */
   icon: string;
   iconGlow: string;
-  /** le bouton crème, seule action principale d'un écran */
-  creamTop: string;
-  creamBottom: string;
-  creamText: string;
-  creamGlow: string;
+  /**
+   * Les anneaux posés sur la cité (réglages, recentrer, le cadran de la Menace) : un filet fin et un aplat
+   * léger, sans verre ni lueur. L'anneau principal (Bâtir, le choix au centre de Bâtir) : filet doré, aplat doré.
+   */
+  ring: string;
+  ringFill: string;
+  accentFill: string;
+  /** le bouton principal : un aplat doré, sans dégradé ni halo (Steven, 8 décembre), et son texte */
+  primary: string;
+  onPrimary: string;
   track: string;
-  /** l'ombre douce du texte posé directement sur la cité */
+  /** le halo du texte posé directement sur la cité */
   shade: string;
   /** le voile en haut et en bas de l'écran, pour lire par-dessus la cité */
   scrimTop: string;
   scrimBottom: string;
+  /** la teinte du voile de Bâtir, en « r, g, b » (le voile monte du bas, de transparent à presque plein) */
+  veilRgb: string;
 }
 
 export const NIGHT: Palette = {
   dark: true,
-  text: '#F3EBDD',
-  textDim: '#B4B0C8',
-  gain: '#6FE3B4',
-  gainBg: 'rgba(111, 227, 180, 0.12)',
-  gainBorder: 'rgba(111, 227, 180, 0.32)',
+  text: '#F4EDE2',
+  textDim: '#BDB6C9',
+  gain: '#7FE3BC',
+  gainBg: 'rgba(127, 227, 188, 0.12)',
+  gainBorder: 'rgba(127, 227, 188, 0.32)',
   loss: '#FF9A66',
   lossBg: 'rgba(255, 154, 102, 0.12)',
   lossBorder: 'rgba(255, 154, 102, 0.4)',
   glass: 'rgba(16, 20, 42, 0.58)',
-  glassBorder: 'rgba(232, 190, 130, 0.45)',
-  discBorder: 'rgba(234, 185, 122, 0.75)',
-  sheet: 'rgba(14, 17, 36, 0.76)',
-  sheetEdge: 'rgba(240, 200, 140, 0.7)',
+  glassBorder: 'rgba(232, 190, 130, 0.4)',
+  sheet: 'rgba(14, 17, 36, 0.8)',
+  sheetEdge: 'rgba(240, 200, 140, 0.55)',
   sheetGlow: 'rgba(255, 210, 140, 0.1)',
   card: 'rgba(255, 245, 225, 0.06)',
-  cardBorder: 'rgba(240, 225, 200, 0.16)',
-  cardOn: 'rgba(242, 200, 140, 0.12)',
-  cardOnBorder: '#F2D39A',
+  cardBorder: 'rgba(240, 225, 200, 0.14)',
+  cardOn: 'rgba(234, 185, 122, 0.15)',
+  cardOnBorder: '#EAB97A',
   icon: '#EAB97A',
   iconGlow: '#F2BE6E',
-  creamTop: '#F8E8CB',
-  creamBottom: '#E8C48E',
-  creamText: '#4A2E18',
-  creamGlow: 'rgba(255, 200, 130, 0.5)',
-  track: 'rgba(240, 230, 210, 0.16)',
-  shade: 'rgba(10, 12, 30, 0.9)',
-  scrimTop: 'rgba(12, 14, 32, 0.42)',
-  scrimBottom: 'rgba(12, 14, 32, 0.5)',
+  ring: 'rgba(244, 237, 226, 0.42)',
+  ringFill: 'rgba(8, 10, 26, 0.34)',
+  accentFill: 'rgba(234, 185, 122, 0.15)',
+  primary: '#EAB97A',
+  onPrimary: '#2A1D10',
+  track: 'rgba(244, 237, 226, 0.3)',
+  shade: 'rgba(6, 8, 22, 0.92)',
+  scrimTop: 'rgba(8, 10, 26, 0.55)',
+  scrimBottom: 'rgba(8, 10, 26, 0.5)',
+  veilRgb: '8, 10, 26',
 };
 
+// Le jour de la maquette retenue (art/ui/ui-raffinee, « Ligne et cadran ») : un brun plus profond pour le texte,
+// un or plus sombre qui se lit sur le sable clair, et un voile crème au lieu de pilules de verre.
 export const DAY: Palette = {
   dark: false,
-  text: '#3B2A1B',
-  textDim: '#7A6550',
-  gain: '#137A57',
-  gainBg: 'rgba(19, 122, 87, 0.08)',
-  gainBorder: 'rgba(19, 122, 87, 0.28)',
+  text: '#2E2216',
+  textDim: '#5E4E3B',
+  gain: '#1B7455',
+  gainBg: 'rgba(27, 116, 85, 0.08)',
+  gainBorder: 'rgba(27, 116, 85, 0.28)',
   loss: '#B8471B',
   lossBg: 'rgba(184, 71, 27, 0.08)',
   lossBorder: 'rgba(184, 71, 27, 0.3)',
-  glass: 'rgba(255, 250, 241, 0.62)',
-  glassBorder: 'rgba(206, 150, 70, 0.55)',
-  discBorder: 'rgba(201, 132, 36, 0.7)',
-  sheet: 'rgba(255, 249, 238, 0.8)',
-  sheetEdge: 'rgba(214, 160, 80, 0.85)',
+  glass: 'rgba(252, 241, 222, 0.58)',
+  glassBorder: 'rgba(176, 122, 52, 0.42)',
+  sheet: 'rgba(250, 239, 219, 0.84)',
+  sheetEdge: 'rgba(176, 122, 52, 0.5)',
   sheetGlow: 'rgba(255, 196, 110, 0.14)',
-  card: 'rgba(255, 255, 255, 0.5)',
-  cardBorder: 'rgba(200, 150, 80, 0.3)',
-  cardOn: 'rgba(255, 234, 196, 0.95)',
-  cardOnBorder: '#D49A45',
-  icon: '#C98424',
-  iconGlow: '#FFBE5A',
-  creamTop: '#FFF6E4',
-  creamBottom: '#F2D29A',
-  creamText: '#4A2E18',
-  creamGlow: 'rgba(230, 170, 80, 0.45)',
-  track: 'rgba(120, 90, 50, 0.16)',
-  shade: 'rgba(255, 248, 235, 0.95)',
-  scrimTop: 'rgba(255, 247, 234, 0.3)',
-  scrimBottom: 'rgba(255, 247, 234, 0.4)',
+  card: 'rgba(255, 250, 240, 0.5)',
+  cardBorder: 'rgba(176, 122, 52, 0.24)',
+  cardOn: 'rgba(168, 105, 30, 0.13)',
+  cardOnBorder: '#A8691E',
+  icon: '#A8691E',
+  iconGlow: '#FFBE64',
+  ring: 'rgba(46, 34, 22, 0.38)',
+  ringFill: 'rgba(255, 243, 224, 0.34)',
+  accentFill: 'rgba(168, 105, 30, 0.13)',
+  primary: '#A8691E',
+  onPrimary: '#FFF7EA',
+  track: 'rgba(46, 34, 22, 0.3)',
+  shade: 'rgba(255, 246, 228, 0.95)',
+  scrimTop: 'rgba(255, 243, 224, 0.6)',
+  scrimBottom: 'rgba(255, 243, 224, 0.5)',
+  veilRgb: '255, 243, 224',
 };
 
-/** Quicksand, la police ronde et légère de la maquette, chargée dans _layout.tsx.
+/** Jost, la police de la maquette retenue, chargée dans _layout.tsx.
  *  Sur Android, ne jamais mettre de fontWeight avec ces polices : changer de fontFamily. */
 export const font = {
-  light: 'Quicksand_300Light',
-  regular: 'Quicksand_400Regular',
-  medium: 'Quicksand_500Medium',
-  semi: 'Quicksand_600SemiBold',
-  bold: 'Quicksand_700Bold',
-  /** Quicksand s'arrête au gras (700) */
-  heavy: 'Quicksand_700Bold',
+  light: 'Jost_300Light',
+  regular: 'Jost_400Regular',
+  medium: 'Jost_500Medium',
+  semi: 'Jost_500Medium',
+  bold: 'Jost_600SemiBold',
+  /** le plus gras qu'on charge */
+  heavy: 'Jost_600SemiBold',
 };
 
 /**
- * Les huit tailles de texte. Rien d'autre. Comme la maquette : du demi-gras pour les titres et les boutons,
- * du moyen pour les chiffres et le texte, le gras seulement pour les intitulés en capitales.
+ * Les huit tailles de texte. Rien d'autre. Comme la maquette : du léger pour les grands chiffres, du normal
+ * pour le texte et les chiffres, du moyen pour les noms et les intitulés en capitales espacées.
  */
 export const type = {
   /** le compte à rebours du focus */
   display: { fontFamily: font.light, fontSize: 64, lineHeight: 72 },
-  /** le titre d'un panneau (« Bâtir », « La maison »), le gros « Bâtir » de l'accueil */
-  title: { fontFamily: font.semi, fontSize: 22, lineHeight: 27 },
+  /** le titre d'un panneau (« La maison »), le nom du choix au centre de Bâtir */
+  title: { fontFamily: font.regular, fontSize: 21, lineHeight: 27 },
   /** un nom dans une carte, le libellé d'un bouton secondaire ou d'un choix */
-  heading: { fontFamily: font.semi, fontSize: 15, lineHeight: 20 },
-  /** le libellé du bouton crème */
-  button: { fontFamily: font.semi, fontSize: 19, lineHeight: 23 },
-  /** un chiffre dans une pilule ou un badge */
-  value: { fontFamily: font.medium, fontSize: 17, lineHeight: 22 },
+  heading: { fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
+  /** le libellé du bouton principal, en capitales espacées (le bouton les met lui-même) */
+  button: { fontFamily: font.medium, fontSize: 13, lineHeight: 17, letterSpacing: 3.6 },
+  /** un chiffre sur la cité ou dans un badge */
+  value: { fontFamily: font.regular, fontSize: 18, lineHeight: 24 },
   /** le texte courant */
-  body: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
+  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
   /** les précisions, en dessous */
-  caption: { fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
-  /** l'intitulé d'une rangée, en capitales */
-  label: { fontFamily: font.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.3 },
+  caption: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  /** un intitulé en capitales espacées (« BOURG », « BÂTIR », « DURÉE DU FOCUS ») */
+  label: { fontFamily: font.medium, fontSize: 11, lineHeight: 15, letterSpacing: 3.3 },
 } as const;
 export type TypeName = keyof typeof type;
 
@@ -154,15 +163,20 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 
 /** Les hauteurs. Pilules, badges et boutons sont toujours arrondis à la moitié de leur hauteur. */
 export const size = {
-  /** la pilule du haut sur la cité */
+  /** l'ancienne pilule du haut (le récap de la cité s'ouvre à cette hauteur) */
   bar: 54,
-  /** bouton crème : dans un panneau, et le gros « Bâtir » de l'accueil */
-  primary: 60,
-  primaryLarge: 70,
+  /** bouton principal dans un panneau ; `large` pour l'écran du premier lancement */
+  primary: 56,
+  primaryLarge: 64,
   /** bouton secondaire, choix de durée */
   secondary: 52,
-  /** bouton rond (fermer, retour, réglages) */
+  /** anneau (fermer, retour, réglages, recentrer) */
   disc: 48,
+  /** le cadran de la Menace, en haut à gauche de l'accueil */
+  gauge: 64,
+  /** l'anneau Bâtir de l'accueil ; le choix au centre de Bâtir */
+  ring: 76,
+  ringBig: 84,
   /** badge */
   badge: 32,
   /** taille minimale d'une zone qu'on touche */

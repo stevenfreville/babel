@@ -62,7 +62,7 @@ export function TopBar({ text, icon, onBack, top, onLayout }: {
 
 /**
  * Le bas d'un panneau où l'on lance quelque chose : le bouton secondaire (« Plus tard ») et, à côté, à la
- * même hauteur, le bouton crème avec sa ligne dessous (« 25 min · tes applis se bloquent »).
+ * même hauteur, le bouton principal avec sa ligne dessous (« 25 min · tes applis se bloquent »).
  */
 export function ActionRow({ secondary, primary }: {
   secondary: { label: string; onPress: () => void };
@@ -175,6 +175,19 @@ export function ListRow({ icon, image, title, sub, subTone = 'dim', right, onPre
   );
 }
 
+/**
+ * La bulle d'une première fois, dans le panneau de ce qu'on est en train de faire (jamais sur la cité) :
+ * une carte dorée, une icône, une ou deux lignes. Elle ne revient pas : rien à fermer.
+ */
+export function Tip({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <Card selected style={s.tip} accessibilityLabel={text}>
+      <Icon name={icon} size={iconSize.bar} />
+      <T v="caption" style={s.tipText}>{text}</T>
+    </Card>
+  );
+}
+
 /** Le champ de recherche d'une liste, dans un panneau : la loupe, puis le texte. 48 de haut. */
 export function SearchField({ value, onChange, placeholder }: {
   value: string; onChange: (text: string) => void; placeholder: string;
@@ -211,6 +224,8 @@ const useFieldStyles = themed((c) => StyleSheet.create({
 const s = StyleSheet.create({
   listRow: { minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   listText: { flex: 1, gap: 1 },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  tipText: { flex: 1 },
   appIcon: { width: size.appIcon, height: size.appIcon, borderRadius: 10 },
   appIconEmpty: { alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },

@@ -8,5 +8,7 @@ export type { Tone } from './Text';
 export { Pill, Panel, Sheet, Card, useOnSheet } from './Surface';
 export { Badge, Stat } from './Badge';
 export type { BadgeTone } from './Badge';
-export { PrimaryButton, SecondaryButton, IconButton, Choices, UpDisc, StepDisc, Progress, Check } from './Button';
-export { SheetHead, SectionLabel, BadgeRow, TopBar, ActionRow, CalamityPill, Amount, CostLine, GainLine, ListRow, SearchField } from './Parts';
+export { PrimaryButton, SecondaryButton, IconButton, RingButton, Gauge, Choices, UpMark, StepDisc, Progress, Check } from './Button';
+export {
+  SheetHead, SectionLabel, BadgeRow, TopBar, ActionRow, CalamityPill, Amount, CostLine, GainLine, ListRow, SearchField, Tip,
+} from './Parts';

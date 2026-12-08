@@ -1,9 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import {
-  Quicksand_300Light, Quicksand_400Regular, Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold, useFonts,
-} from '@expo-google-fonts/quicksand';
+import { Jost_300Light, Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@expo-google-fonts/jost';
 import { ThemeContext, colors, useDayNight } from '@/ui/theme';
 
 // Le splash natif (la tour dorée sur la nuit, app.json) reste jusqu'à ce que l'écran de chargement, identique,
@@ -11,10 +9,8 @@ import { ThemeContext, colors, useDayNight } from '@/ui/theme';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  // Quicksand, la police de la maquette. Si elle ne se charge pas, on continue avec celle du système.
-  const [loaded, failed] = useFonts({
-    Quicksand_300Light, Quicksand_400Regular, Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold,
-  });
+  // Jost, la police de la maquette retenue. Si elle ne se charge pas, on continue avec celle du système.
+  const [loaded, failed] = useFonts({ Jost_300Light, Jost_400Regular, Jost_500Medium, Jost_600SemiBold });
   // Jour ou nuit, comme le ciel de la cité.
   const palette = useDayNight();
   if (!loaded && !failed) return null;

@@ -25,7 +25,8 @@ export const ICON_PATHS = {
   villa: 'M3 20h18M5 20v-9h14v9M3.5 11.5L12 5l8.5 6.5M10 20v-4h4v4M8 14h1.5M14.5 14h1.5',
   carriere: 'M2 13.5h6.5V16H11v2.5h6V16h2.5v-2.5H22M4 13.5V3.5h12M4 7L7.5 3.5M14.5 3.5V8.5a1.6 1.6 0 1 1-1.6 1.6',
   palais: 'M4 20h16M6 20v-6M10 20v-6M14 20v-6M18 20v-6M5 14h14M7 14a5 5 0 0 1 10 0M12 9V6',
-  batir: 'M14.5 4.5l5 5-2.5 2.5-5-5zM13.2 8.8L4.5 17.5l2 2 8.7-8.7',
+  /** le marteau et la truelle croisés (Steven, 8 décembre ; dessinés dans art/ui/ui-raffinee/icones_batir.py) */
+  batir: 'M14.83 2.67L21.33 9.17L18.86 11.65L13.2 5.99L13.2 4.29ZM15.61 8.39L5.64 18.36M3.87 3.87L6.2 4.08L8.25 4.72L9.88 5.64L10.66 6.84L10.23 8.25L9.38 9.38L8.25 10.23L6.84 10.66L5.64 9.88L4.72 8.25L4.08 6.2ZM9.45 9.45L12.42 12.42M11.65 13.2L13.2 11.65L19.14 17.59L17.59 19.14Z',
   batisseur: `${O(12, 9.5, 3)}M8.2 8a3.8 3.8 0 0 1 7.6 0M7.5 8h9M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6`,
   chantier: 'M7 20V4h12M7 8l4-4M17 4v5M15.5 9h3v3h-3zM4 20h6',
   ruine: 'M3 20h18M5 20v-8l2.5-1.5 1 2 2-2.5V20M14 20v-5l2 1 1.5-2 1.5 1V20',
@@ -53,6 +54,8 @@ export const ICON_PATHS = {
   fleche: 'M5 12h13M13 6l6 6-6 6',
   /** la pilule du haut ouvre le récap juste dessous (retourné quand il est ouvert) ; la flèche, elle, ouvre un panneau */
   chevron: 'M7 9.5l5 5 5-5',
+  /** la petite flèche des bâtiments qu'on peut améliorer, au-dessus de son point de lumière (UpMark) */
+  haut: 'M7 14.5l5-5 5 5',
   /** un téléphone : « Mes applis », et l'autorisation d'afficher Calamity par-dessus les applis */
   applis: 'M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3',
   loupe: `${O(10.5, 10.5, 6)}M15 15l5.5 5.5`,
@@ -69,13 +72,15 @@ export type IconName = keyof typeof ICON_PATHS;
  * Une icône au trait fin avec sa lueur (deux traits larges et pâles sous le trait net).
  * `color` remplace l'or du thème : jade pour un gain, braise pour un manque, gris pour un bâtiment verrouillé.
  */
-export function Icon({ name, size, color, style }: {
+export function Icon({ name, size, color, weight, style }: {
   name: IconName; size: number; color?: string; style?: StyleProp<ViewStyle>;
+  /** un trait plus épais que d'habitude (la petite flèche d'UpMark) */
+  weight?: number;
 }) {
   const c = useColors();
   const d = ICON_PATHS[name];
   const unit = 26 / size; // unités de la grille par pixel
-  const w = size >= 40 ? 1.2 : size >= 28 ? 1.35 : 1.5;
+  const w = weight ?? (size >= 40 ? 1.2 : size >= 28 ? 1.35 : 1.5);
   const glowPx = size < 20 ? 2.2 : 3;
   const glow = color ?? c.iconGlow;
   return (

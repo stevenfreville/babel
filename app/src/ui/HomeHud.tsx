@@ -1,12 +1,13 @@
-// L'accueil par-dessus la cité (maquette « A », choisie le 8 décembre) : une seule pilule de verre en haut
-// (la Menace de 0 à 100, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
-// des paliers), et en bas le bouton crème « Bâtir ».
-// Toucher la pilule du haut ouvre juste dessous le récap de la cité (CityRecap) : ce qui produit, combien par heure,
-// ce qui loge les habitants. Il prend la place de la pilule du palier, sans bouger le cadrage de la cité.
+// L'accueil par-dessus la cité (maquette « Ligne et cadran », art/ui/ui-raffinee, choisie le 8 décembre) : rien
+// n'est posé dans du verre. En haut, le cadran de la Menace (0 à 100) et la ligne des matières (bois, briques,
+// marbre), les réglages à droite ; dessous, le fil d'or du palier (« BOURG », les habitants), qui ouvre le chemin
+// des paliers. En bas, l'anneau « Bâtir » au centre.
+// Toucher le cadran ou la ligne ouvre juste dessous le récap de la cité (CityRecap) : ce qui produit, combien par
+// heure, ce qui loge les habitants. Il prend la place du fil du palier, sans bouger le cadrage de la cité.
 // Au retour dans l'appli, une bulle sous le palier dit ce qui a poussé : « Pendant ton absence +18 [bois] ».
 // Quand une calamité est en vue (docs/calamites.md), la petite pilule de braise se pose sous le palier, à la place
 // des bulles, qui descendent d'un cran ; on la touche pour ouvrir le panneau du présage.
-// Sous « Bâtir », les chantiers en file (« 2 chantiers · 1 h 10 ») ; on les reprend depuis Bâtir.
+// Sur l'anneau « Bâtir », le nombre de chantiers en file ; on les reprend depuis Bâtir.
 
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -16,15 +17,14 @@ import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Amount, CalamityPill, Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
+import { CalamityPill, Gauge, Icon, IconButton, Pill, Progress, RingButton, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
-import { GlassOff } from './frost';
 import { CityRecap } from './CityRecap';
 import { MAT_ICON, matName, plural } from './words';
 
-/** Sous la pilule du palier, la place des bulles (sous la marge du haut du téléphone). */
-const BUBBLE_TOP = 144;
+/** Sous le fil du palier, la place des bulles (sous la marge du haut du téléphone). */
+const BUBBLE_TOP = space.sm + size.gauge + size.tap + space.md;
 /** Où se posent les bulles (fin du focus, absence) : un cran plus bas quand la pilule de la calamité est là. */
 export function bubbleTop(insetTop: number, calamity: boolean): number {
   return insetTop + BUBBLE_TOP + (calamity ? size.tap + space.md : 0);
@@ -36,7 +36,7 @@ export interface CalamityLine { text: string; strikeIn: number | null }
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
- * `onRecenter` : la vue a été déplacée au doigt ; un disque à gauche de Bâtir la ramène sur la tour.
+ * `onRecenter` : la vue a été déplacée au doigt ; un anneau à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
  * `calamity` : une calamité en vue, la petite pilule de braise ; `onCalamity` ouvre le panneau du présage.
  */
@@ -68,56 +68,52 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
     go();
   };
 
+  const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
-      {/* Un voile léger en haut et en bas, pour lire par-dessus la cité sans la cacher. */}
+      {/* Un voile en haut et en bas, pour lire par-dessus la cité sans la cacher. */}
       <LinearGradient
         pointerEvents="none"
         colors={[c.scrimTop, 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', c.scrimBottom]}
-        locations={[0, 0.24, 0.72, 1]}
+        locations={[0, 0.26, 0.66, 1]}
         style={StyleSheet.absoluteFill}
       />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
-        <Pressable
-          onPress={() => setOpen(!recap)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: recap }}
-          accessibilityLabel={recap ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}
-          style={({ pressed }) => pressed && s.pressed}
-        >
-          <Pill style={s.bar}>
-            <View style={s.time}>
-              <Stat icon="menace" value={threat} tone={threat >= 100 ? 'loss' : undefined} accessibilityLabel={`Menace ${threat} sur 100`} />
+        <View style={s.row} pointerEvents="box-none">
+          <Pressable
+            onPress={() => setOpen(!recap)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: recap }}
+            accessibilityLabel={`Menace ${threat} sur 100, ${mats.map((m) => `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}`).join(', ')}. ${
+              recap ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`}
+            style={({ pressed }) => [s.stats, pressed && s.pressed]}
+          >
+            <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
+            <View style={s.mats}>
+              {mats.map((m) => <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} iconSize={iconSize.badge} onCity />)}
+              <Icon name="chevron" size={14} style={recap && s.flip} />
             </View>
-            <Stat icon="bois" value={res(kingdom.res.wood)} accessibilityLabel={`${res(kingdom.res.wood)} bois`} />
-            <Stat icon="briques" value={res(kingdom.res.brick)} accessibilityLabel={`${res(kingdom.res.brick)} briques`} />
-            {marble && <Stat icon="marbre" value={res(kingdom.res.marble)} accessibilityLabel={`${res(kingdom.res.marble)} marbre`} />}
-            <Icon name="chevron" size={iconSize.badge} style={[s.chevron, recap && s.flip]} />
-          </Pill>
-        </Pressable>
-        {/* Sous le récap ouvert, la pilule du palier reste en place (le cadrage de la cité ne bouge pas), cachée et sans verre. */}
-        <GlassOff off={recap}>
-          <View style={[s.tierWrap, recap && s.hidden]} pointerEvents={recap ? 'none' : 'box-none'}>
-            <Pressable
-              onPress={onTiers}
-              accessibilityRole="button"
-              accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
-              style={({ pressed }) => pressed && s.pressed}
-            >
-              <Pill style={s.tier}>
-                <Icon name="palier" size={iconSize.bar} />
-                <View style={s.tierText}>
-                  <View style={s.tierLine}>
-                    <T v="value" numberOfLines={1}>{tier.name}</T>
-                    <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
-                  </View>
-                  <Progress value={toNext} />
-                </View>
-                <Icon name="fleche" size={iconSize.badge} />
-              </Pill>
-            </Pressable>
+          </Pressable>
+          <IconButton glyph="reglages" label="Réglages" onPress={leave(onSettings)} />
+        </View>
+        {/* Sous le récap ouvert, le fil du palier garde sa place (le cadrage de la cité ne bouge pas), caché. */}
+        <Pressable
+          onPress={onTiers}
+          disabled={recap}
+          accessibilityRole="button"
+          accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
+          style={({ pressed }) => [s.tier, recap && s.hidden, pressed && s.pressed]}
+        >
+          <Progress hair value={toNext} />
+          <View style={s.tierLine}>
+            <T v="label" onCity numberOfLines={1}>{tier.name.toUpperCase()}</T>
+            <View style={s.pop}>
+              <Icon name="population" size={13} />
+              <T v="label" tone="dim" onCity style={s.popText}>{next ? `${pop} / ${next.pop}` : pop}</T>
+            </View>
           </View>
-        </GlassOff>
+        </Pressable>
       </View>
 
       {calamity && onCalamity && !recap && !bare && (
@@ -146,7 +142,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
       )}
 
       {recap && (
-        <View style={[s.recap, { top: insets.top + space.sm + size.bar + space.sm }]} pointerEvents="box-none">
+        <View style={[s.recap, { top: insets.top + space.sm + size.gauge + space.sm }]} pointerEvents="box-none">
           <CityRecap kingdom={kingdom} marble={marble} onClose={() => setOpen(false)} />
         </View>
       )}
@@ -156,26 +152,18 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
         pointerEvents={bare ? 'none' : 'box-none'}
         onLayout={band.onBottom}
       >
-        <View style={s.actions} pointerEvents="box-none">
-          <PrimaryButton
-            label="Bâtir"
-            sub={queued > 0 ? `${queued} ${plural(queued, 'chantier', 'chantiers')}` : undefined}
-            large
-            onPress={leave(onBuild)}
-            style={s.build}
-          />
-          {/* Caché sous un panneau sans être démonté : pas de verre sous le disque. */}
-          <GlassOff off={bare}>
-            {onRecenter && (
-              <View style={s.recenter}>
-                <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
-              </View>
-            )}
-            <View style={s.gear}>
-              <IconButton glyph="reglages" label="Réglages" onPress={leave(onSettings)} />
-            </View>
-          </GlassOff>
-        </View>
+        <RingButton
+          icon="batir"
+          label="Bâtir"
+          count={queued}
+          onPress={leave(onBuild)}
+          accessibilityLabel={queued > 0 ? `Bâtir, ${queued} ${plural(queued, 'chantier', 'chantiers')} en file` : 'Bâtir'}
+        />
+        {onRecenter && (
+          <View style={s.recenter}>
+            <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -183,25 +171,23 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
 
 const s = StyleSheet.create({
   hidden: { opacity: 0 },
-  top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.md },
-  bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
-  time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
-  // Le chevron colle aux chiffres : il dit que la pilule s'ouvre, sans prendre la place d'un chiffre.
-  chevron: { marginLeft: -space.sm },
+  top: { position: 'absolute', left: space.lg, right: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stats: { flexDirection: 'row', alignItems: 'center', gap: space.md + 2, flexShrink: 1 },
+  mats: { flexDirection: 'row', alignItems: 'center', gap: space.lg, flexShrink: 1 },
   flip: { transform: [{ rotate: '180deg' }] },
+  // Le fil du palier : toute la largeur, son nom à gauche, les habitants à droite. 48 de haut pour le doigt.
+  tier: { minHeight: size.tap, justifyContent: 'center', gap: space.sm - 1, paddingHorizontal: space.xs },
+  tierLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  popText: { letterSpacing: 1.5 },
   recap: { position: 'absolute', left: space.lg, right: space.lg },
   // À la place des bulles de l'appli (même hauteur), en deux lignes.
   away: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   awayPill: { flexDirection: 'column', paddingHorizontal: space.xxl, paddingVertical: space.sm + 2, gap: 2 },
   awayLine: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  bottom: { position: 'absolute', left: space.lg, right: space.lg, gap: space.lg },
-  tierWrap: { alignSelf: 'center', maxWidth: '100%' },
-  tier: { minHeight: size.tap + 6, paddingLeft: space.lg, paddingRight: space.md + 2, gap: space.md },
-  tierText: { flexShrink: 1, gap: 5, paddingVertical: space.sm },
-  tierLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  actions: { height: size.primaryLarge, alignItems: 'center', justifyContent: 'center' },
-  build: { width: 200 },
-  gear: { position: 'absolute', right: 2, top: (size.primaryLarge - size.disc) / 2 },
-  recenter: { position: 'absolute', left: 2, top: (size.primaryLarge - size.disc) / 2 },
+  bottom: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
+  // À gauche, à la hauteur du milieu de l'anneau Bâtir.
+  recenter: { position: 'absolute', left: 0, top: (size.ring - size.disc) / 2 },
   pressed: { opacity: 0.72 },
 });
