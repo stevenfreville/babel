@@ -64,20 +64,27 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 ## Chiffres et badges
 
 - `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut.
-- `CostLine` : un prix en toutes lettres, « 40 bois · 30 briques », ce qui manque en braise, avec une suite
-  facultative (« 25 min de focus »). Dans les tuiles de Bâtir et sous le nom d'un chantier, comme la maquette.
-  Le gain s'écrit dessous en jade (« +5 habitants », « +3 bois/h »).
+- Toute quantité s'écrit en icône et en nombre, jamais en mot (Steven, 8 décembre) : « [bois] 40 », pas
+  « 40 bois ». Le mot ne reste que pour la lecture vocale (`accessibilityLabel`).
+- `Amount` : une icône et un nombre en petit, sans fond. La pièce de base des lignes qui suivent.
+- `CostLine` : un prix, chaque matière en icône et nombre (en braise s'il en manque), puis la durée de focus au
+  sablier (`focusMin`). Dans les tuiles de Bâtir et sous le nom d'un chantier.
+- `GainLine` : ce que rapporte un chantier, en jade : « [population] +5 », « [bois] +3/h » (`buildGain`).
 - `Badge` : une icône et un court texte dans une pilule de 32 de haut. `neutral` pour un coût ou une durée,
   `gain` pour ce qu'on gagne, `loss` pour ce qui manque. Toujours l'icône d'abord, puis le texte.
-- Un temps restant s'écrit seul avec le sablier : « 19 min », jamais « 6 min sur 25 min ».
+- Une durée de focus à côté du sablier : le nombre de minutes seul, « 19 », « 90 » (`focusNum`), jamais
+  « 19 min de focus » ni « 6 min sur 25 min ». Dans une phrase, elle garde son unité (« encore 19 min »),
+  et les choix de durée aussi (« 25 min », « 1 h »).
   La pastille au-dessus du chantier dans la cité suit la même règle et le même dessin
   (`kingdom_view.gd`, section « Étiquette du chantier en cours », couleurs recopiées de theme.ts).
+- Une phrase d'aide tient sur une ligne et ne répète pas un chiffre déjà affiché au-dessus
+  (« La maison sera finie pendant ce focus. »).
 - Un gain s'écrit avec son signe : « +5 », « +3/h ».
 
 ## Les boutons
 
 - `PrimaryButton` : la pilule crème qui brille. Une seule par écran. 60 de haut, 70 avec `large` (accueil).
-  `sub` : une ligne en petit dessous (« 25 min · tes applis se bloquent », « 2 chantiers · 1 h 10 »).
+  `sub` : une ligne en petit dessous, sans chiffre déjà affiché ailleurs (« Tes applis se bloquent », « 2 chantiers »).
   On ne met pas la durée dans le libellé.
   Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un crème terni (brun la nuit),
   et jamais le même aspect qu'un bouton secondaire.

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
-import { Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, T } from './kit';
+import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, T } from './kit';
 import { iconSize, space } from './theme';
 import { MAT_ICON, aName, buildingIcon, tierName } from './words';
 
@@ -46,7 +46,7 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
             {tier > 0 && <T v="body" tone="dim">{TIERS[tier - 1]!.name}</T>}
             {tier > 0 && <Icon name="fleche" size={iconSize.badge} />}
             <T v="body">{TIERS[tier]!.name}</T>
-            <T v="caption" tone="dim">· {TIERS[tier]!.pop} habitants</T>
+            <Amount icon="population" text={TIERS[tier]!.pop} />
           </View>
           {done ? <T v="caption" tone="dim">{done}</T> : null}
         </View>
@@ -78,14 +78,17 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
                 <T v="heading" numberOfLines={1}>Plus de place</T>
                 <T v="caption" tone="dim" numberOfLines={1}>tout autour de la tour</T>
               </View>
-              <Badge text={`+${ring} cases`} />
+              <Badge icon="zone" text={`+${ring}`} accessibilityLabel={`${ring} cases de plus`} />
             </Card>
           )}
         </View>
 
         {next && (
           <View style={s.next}>
-            <T v="caption" tone="dim">Prochain palier : {next.name}, à {next.pop} habitants</T>
+            <View style={s.nextLine}>
+              <T v="caption" tone="dim">Prochain palier : {next.name}</T>
+              <Amount icon="population" text={next.pop} />
+            </View>
             <Progress value={toNext} />
           </View>
         )}
@@ -104,4 +107,5 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowText: { flex: 1, gap: 2 },
   next: { gap: space.sm },
+  nextLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

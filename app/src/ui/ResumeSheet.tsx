@@ -5,9 +5,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FOCUS_DURATIONS, Kingdom, previewFocus } from '@/rules';
-import { ActionRow, Badge, Choices, Progress, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { ActionRow, Amount, Badge, Choices, Progress, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
-import { headSite, minutes, plural, theName } from './words';
+import { focusNum, headSite, minutes, plural, theName } from './words';
 
 export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
   kingdom: Kingdom;
@@ -36,8 +36,7 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
   let hint: string;
   if (done > 1) hint = `${done} chantiers seront finis pendant ce focus.`;
   else if (done === 1) hint = `${the} sera ${fem ? 'finie' : 'fini'} pendant ce focus.`;
-  else hint = `Ce focus en fait une partie : il restera ${minutes(head.left - chosen)}.`;
-  hint += " Tu peux t'arrêter avant la fin, rien n'est perdu.";
+  else hint = 'Ce focus en fait une partie, rien ne se perd.';
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
@@ -45,14 +44,15 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
         <SheetHead
           icon={head.icon}
           title={the}
-          right={<Badge icon="temps" text={minutes(head.left)} accessibilityLabel={`encore ${minutes(head.left)}`} />}
+          right={<Badge icon="temps" text={focusNum(head.left)} accessibilityLabel={`encore ${minutes(head.left)}`} />}
         />
         <View style={s.progress}>
           <Progress value={1 - head.left / head.total} />
           {others > 0 && (
-            <T v="caption" tone="dim">
-              Puis {others} {plural(others, 'autre chantier', 'autres chantiers')} · {minutes(all)} de focus en tout
-            </T>
+            <View style={s.then} accessible accessibilityLabel={`Puis ${others} ${plural(others, 'autre chantier', 'autres chantiers')}, ${minutes(all - head.left)} de focus`}>
+              <T v="caption" tone="dim">Puis {others} {plural(others, 'autre chantier', 'autres chantiers')}</T>
+              <Amount icon="temps" text={focusNum(all - head.left)} />
+            </View>
           )}
         </View>
         <SectionLabel>Durée du focus</SectionLabel>
@@ -60,7 +60,7 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
         <T v="caption" tone="dim" style={s.hint}>{hint}</T>
         <ActionRow
           secondary={{ label: 'Retour', onPress: onClose }}
-          primary={{ label: 'Lancer le focus', sub: `${minutes(chosen)} · tes applis se bloquent`, onPress: () => onStart(chosen) }}
+          primary={{ label: 'Lancer le focus', sub: 'Tes applis se bloquent', onPress: () => onStart(chosen) }}
         />
       </Sheet>
     </View>
@@ -69,5 +69,6 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
 
 const s = StyleSheet.create({
   progress: { gap: space.sm },
-  hint: { minHeight: 36 },
+  then: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  hint: { minHeight: 20 },
 });

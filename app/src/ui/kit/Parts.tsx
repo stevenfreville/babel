@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Image, LayoutChangeEvent, StyleSheet, TextInput, View } from 'react-native';
 import { Cost, MATERIALS } from '@/rules';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
-import { MAT_ICON, matName } from '../words';
+import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
 import { IconButton, PrimaryButton, SecondaryButton } from './Button';
 import { Icon, IconName } from './Icon';
 import { Card, Pill } from './Surface';
@@ -73,24 +73,47 @@ export function ActionRow({ secondary, primary }: {
 }
 
 /**
- * Un prix : l'icône de chaque matière et son nombre, en braise s'il en manque, puis la suite (« 25 min de
- * focus »). L'icône plutôt que le mot, comme dans la barre du haut (Steven, 8 décembre).
+ * Une quantité : l'icône et le nombre, jamais le mot (Steven, 8 décembre). « [sablier] 20 », « [population] +7 ».
+ * `tone` teinte l'icône et le nombre ensemble : jade pour un gain, braise pour un manque.
  */
-export function CostLine({ cost, lack = {}, then, tone = 'dim', stack }: {
-  cost: Cost; lack?: Cost; then?: string; tone?: 'text' | 'dim'; stack?: boolean;
+export function Amount({ icon, text, tone = 'dim' }: {
+  icon: IconName; text: string | number; tone?: 'text' | 'dim' | 'gain' | 'loss';
 }) {
   const c = useColors();
-  const mats = MATERIALS.filter((m) => (cost[m] ?? 0) > 0);
-  const said = [...mats.map((m) => `${cost[m]} ${matName(m, cost[m]!)}`), ...(then != null ? [then] : [])];
+  const color = tone === 'loss' ? c.loss : tone === 'gain' ? c.gain : undefined;
   return (
-    <View style={stack ? s.costStack : s.costRow} accessible accessibilityLabel={said.join(', ')}>
-      {mats.map((m) => (
-        <View key={m} style={s.cost}>
-          <Icon name={MAT_ICON[m]} size={iconSize.badge} color={lack[m] != null ? c.loss : undefined} />
-          <T v="caption" tone={lack[m] != null ? 'loss' : tone}>{cost[m]}</T>
-        </View>
-      ))}
-      {then != null && <T v="caption" tone={tone}>{mats.length > 0 ? '· ' : ''}{then}</T>}
+    <View style={s.amount}>
+      <Icon name={icon} size={iconSize.badge} color={color} />
+      <T v="caption" tone={tone} numberOfLines={1}>{text}</T>
+    </View>
+  );
+}
+
+/**
+ * Un prix : chaque matière en icône et nombre (en braise s'il en manque), puis la durée de focus au sablier,
+ * en minutes seules (« 20 »). Sur une ligne qui passe à la ligne si besoin.
+ */
+export function CostLine({ cost, lack = {}, focusMin, tone = 'dim' }: {
+  cost: Cost; lack?: Cost; focusMin?: number; tone?: 'text' | 'dim';
+}) {
+  const mats = MATERIALS.filter((m) => (cost[m] ?? 0) > 0);
+  const said = [
+    ...mats.map((m) => `${cost[m]} ${matName(m, cost[m]!)}`),
+    ...(focusMin != null ? [`${minutes(focusMin)} de focus`] : []),
+  ];
+  return (
+    <View style={s.amounts} accessible accessibilityLabel={said.join(', ')}>
+      {mats.map((m) => <Amount key={m} icon={MAT_ICON[m]} text={cost[m]!} tone={lack[m] != null ? 'loss' : tone} />)}
+      {focusMin != null && <Amount icon="temps" text={focusNum(focusMin)} tone={tone} />}
+    </View>
+  );
+}
+
+/** Ce que rapporte un chantier, en jade : « [population] +7 », « [bois] +3/h ». */
+export function GainLine({ gain }: { gain: Gain }) {
+  return (
+    <View accessible accessibilityLabel={gain.said}>
+      <Amount icon={gain.icon} text={gain.text} tone="gain" />
     </View>
   );
 }
@@ -160,9 +183,8 @@ const s = StyleSheet.create({
   headText: { flex: 1, gap: 2 },
   label: { marginTop: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  costRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 2 },
-  costStack: { gap: 2 },
-  cost: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  amounts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
+  amount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   top: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', minHeight: size.disc },
   // La pilule reste au milieu de l'écran : elle laisse la place du disque des deux côtés.
   middle: { position: 'absolute', left: size.disc + space.sm, right: size.disc + space.sm, alignItems: 'center' },

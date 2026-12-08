@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
-import { Badge, BadgeRow, Card, IconButton, PrimaryButton, Progress, Sheet, SheetHead, StepDisc, T } from './kit';
+import { Amount, Badge, BadgeRow, Card, IconButton, PrimaryButton, Progress, Sheet, SheetHead, StepDisc, T } from './kit';
 import { space } from './theme';
 import { buildingIcon } from './words';
 
@@ -38,7 +38,11 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
       <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
         <SheetHead
           title="Tes paliers"
-          sub={next ? `${pop} habitants · prochain palier à ${next.pop}` : `${pop} habitants · tous les paliers sont atteints`}
+          sub={(
+            <View accessible accessibilityLabel={next ? `${pop} habitants, prochain palier à ${next.pop}` : `${pop} habitants, tous les paliers sont atteints`}>
+              <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
+            </View>
+          )}
           right={<IconButton glyph="close" label="Fermer les paliers" onPress={onClose} />}
         />
         <View style={s.path}>
@@ -59,24 +63,23 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
                 </View>
                 {state === 'here' ? (
                   <Card selected style={s.body}>
-                    <T v="heading">{tier.name} <T v="caption" tone="dim">· tu y es</T></T>
+                    <Head name={tier.name} pop={t === 0 ? null : tier.pop} note="tu y es" />
                     <T v="caption" tone="dim">{gains.join(' · ')}</T>
                   </Card>
                 ) : t === here + 1 ? (
                   // Le prochain palier, le but : ce qu'il débloque en badges, et combien d'habitants il manque.
                   <View style={[s.body, s.text]}>
-                    <T v="heading">{tier.name} <T v="caption" tone="dim">· {threshold.toLowerCase()}</T></T>
-                    <T v="caption" tone="dim">Encore {Math.max(0, tier.pop - pop)} habitants</T>
+                    <Head name={tier.name} pop={tier.pop} />
                     <View style={s.badges}>
                       <BadgeRow>
                         {types.map((type) => <Badge key={type} icon={buildingIcon(type)} text={BUILDINGS[type].name} />)}
-                        {ring > 0 && <Badge icon="zone" text={`+${ring} cases`} />}
+                        {ring > 0 && <Badge icon="zone" text={`+${ring}`} accessibilityLabel={`${ring} cases de plus`} />}
                       </BadgeRow>
                     </View>
                   </View>
                 ) : (
                   <View style={[s.body, s.text, state === 'next' && s.ahead]}>
-                    <T v="heading">{tier.name} <T v="caption" tone="dim">· {threshold.toLowerCase()}</T></T>
+                    <Head name={tier.name} pop={t === 0 ? null : tier.pop} />
                     <T v="caption" tone="dim">{gains.join(' · ')}</T>
                   </View>
                 )}
@@ -90,7 +93,19 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
   );
 }
 
+/** Le nom du palier, puis son seuil en icône (« [population] 100 ») et, s'il y a lieu, une note (« tu y es »). */
+function Head({ name, pop, note }: { name: string; pop: number | null; note?: string }) {
+  return (
+    <View style={s.head}>
+      <T v="heading">{name}</T>
+      {pop != null && <Amount icon="population" text={pop} />}
+      {note && <T v="caption" tone="dim">{note}</T>}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.md },
   path: { gap: GAP, marginBottom: space.xs },
   row: { flexDirection: 'row', gap: space.md },
   rail: { width: 44, alignItems: 'center' },

@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
 import { Kingdom, TIERS, population } from '@/rules';
 import { useMenace } from '@/kingdom/menace';
-import { Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
+import { Amount, Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
 import { GlassOff } from './frost';
@@ -33,7 +33,6 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   const next = TIERS[kingdom.tier + 1];
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
   const queued = kingdom.queue.length;
-  const left = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
   const tier = TIERS[kingdom.tier]!;
   const habitants = `${pop}${next ? `/${next.pop}` : ''} habitants`;
   // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
@@ -72,7 +71,10 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
           <Pill style={s.tier}>
             <Icon name="palier" size={iconSize.bar} />
             <View style={s.tierText}>
-              <T v="value" numberOfLines={1}>{tier.name} <T v="caption" tone="dim">· {habitants}</T></T>
+              <View style={s.tierLine}>
+                <T v="value" numberOfLines={1}>{tier.name}</T>
+                <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
+              </View>
               <Progress value={toNext} />
             </View>
             <Icon name="fleche" size={iconSize.badge} />
@@ -88,7 +90,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
         <View style={s.actions} pointerEvents="box-none">
           <PrimaryButton
             label="Bâtir"
-            sub={queued > 0 ? `${queued} ${plural(queued, 'chantier', 'chantiers')} · ${minutes(left)}` : undefined}
+            sub={queued > 0 ? `${queued} ${plural(queued, 'chantier', 'chantiers')}` : undefined}
             large
             onPress={onBuild}
             style={s.build}
@@ -120,6 +122,7 @@ const s = StyleSheet.create({
   tierWrap: { alignSelf: 'center', maxWidth: '100%' },
   tier: { minHeight: size.tap + 6, paddingLeft: space.lg, paddingRight: space.md + 2, gap: space.md },
   tierText: { flexShrink: 1, gap: 5, paddingVertical: space.sm },
+  tierLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   actions: { height: size.primaryLarge, alignItems: 'center', justifyContent: 'center' },
   build: { width: 200 },
   gear: { position: 'absolute', right: 2, top: (size.primaryLarge - size.disc) / 2 },

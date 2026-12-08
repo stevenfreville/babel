@@ -5,7 +5,7 @@
 import {
   BUILDINGS, BuildingState, BuildingType, Creek, Kingdom, creekOf, zoneRadius,
 } from '../rules';
-import { siteTag } from '../ui/words';
+import { focusNum } from '../ui/words';
 
 export interface CityBuilding {
   id: number;
@@ -48,7 +48,8 @@ export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
   // Une seule étiquette, sur le chantier en tête de file : c'est le seul que le focus fait avancer,
   // donc le seul qui peut être à moitié fait. Plusieurs étiquettes se chevauchaient.
   const head = k.queue[0];
-  const headTag = head && tags ? siteTag(head.minutesLeft, head.minutesTotal) : null;
+  // Le sablier et le nombre de minutes seul, « 19 » (Steven, 8 décembre).
+  const headTag = head && tags ? focusNum(head.minutesLeft) : null;
   const floorTag = head?.kind === 'floor' ? headTag : null;
   const tagId = head?.kind === 'building' ? head.id : null;
   return {

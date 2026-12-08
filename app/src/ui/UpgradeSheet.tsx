@@ -6,13 +6,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, FOCUS_DURATIONS, Kingdom, QUEUE_MAX, TIERS, building, missing, previewFocus,
+  BUILDINGS, FOCUS_DURATIONS, Kingdom, TIERS, building, missing, previewFocus,
   startUpgrade, upgradeError, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { ActionRow, Choices, CostLine, Icon, SecondaryButton, SectionLabel, Sheet, T, TopBar } from './kit';
+import { ActionRow, Choices, CostLine, GainLine, Icon, SecondaryButton, SectionLabel, Sheet, T, TopBar } from './kit';
 import { iconSize, space } from './theme';
-import { atTier, buildingIcon, costText, minutes, ownName, theName } from './words';
+import { atTier, buildGain, buildingIcon, minutes, ownName, theName } from './words';
 
 export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
@@ -51,7 +51,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
     return out;
   })();
 
-  const gain = BUILDINGS[to].pop - BUILDINGS[from].pop;
+  const gain = buildGain(to, from);
   const lack = up ? missing(kingdom, up.cost) : {};
   const tier = BUILDINGS[to].tier;
   const top = error === 'locked' ? `${atTier(tier)}, à ${TIERS[tier]!.pop} habitants` : `Améliorer ${ownName(from)}`;
@@ -60,24 +60,21 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   let hint: string;
   let hintLoss = false;
   if (error === 'cost') {
-    hint = `Il manque ${costText(lack)}. Tes ateliers les produisent pendant que tu fais autre chose.`;
+    hint = 'Il manque des matériaux : tes ateliers les produisent.';
     hintLoss = true;
   } else if (error === 'queueFull') {
-    hint = `${QUEUE_MAX} chantiers au plus. Lance un focus pour les finir, puis reviens.`;
+    hint = 'File pleine : lance un focus pour la vider.';
     hintLoss = true;
   } else if (error === 'locked') {
-    hint = 'Fais grandir ton royaume : chaque maison et chaque étage ajoutent des habitants.';
+    hint = 'Il faut plus d’habitants : bâtis des maisons et des étages.';
   } else if (error) {
     hint = 'Ce bâtiment ne peut pas être amélioré maintenant.';
     hintLoss = true;
   } else {
     const the = theName(to);
+    // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
     const finished = finishes?.get(chosen) ?? chosen >= total - 1e-6;
-    if (finished && total >= chosen - 0.5) hint = `${the} sera ${ready} à la fin du focus.`;
-    else if (finished) hint = `${the} sera ${ready} en ${minutes(total)}, le reste fait avancer la file.`;
-    else if (ahead > 0) hint = `${the} sera ${ready} après ${minutes(total)} de focus, file comprise.`;
-    else hint = `${the} sera ${ready} après ${minutes(total)} de focus en tout.`;
-    hint += ' Personne n’y loge pendant les travaux.';
+    hint = finished ? `${the} sera ${ready} pendant ce focus.` : `Il faudra un autre focus pour ${to === 'palace' ? 'le' : 'la'} finir.`;
   }
 
   return (
@@ -96,8 +93,10 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
           <Icon name={buildingIcon(to)} size={iconSize.hero} />
           <View style={s.names}>
             <T v="title" numberOfLines={1}>{BUILDINGS[to].name}</T>
-            {up && <CostLine cost={up.cost} lack={lack} then={`${minutes(up.focusMin)} de focus`} />}
-            <T v="caption" tone="gain">+{gain} habitants</T>
+            <View style={s.sub}>
+              {up && <CostLine cost={up.cost} lack={lack} focusMin={up.focusMin} />}
+              <GainLine gain={gain} />
+            </View>
           </View>
         </View>
 
@@ -113,7 +112,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
         ) : (
           <ActionRow
             secondary={{ label: 'Plus tard', onPress: () => onConfirm(null) }}
-            primary={{ label: 'Améliorer', sub: `${minutes(chosen)} · tes applis se bloquent`, onPress: () => onConfirm(chosen) }}
+            primary={{ label: 'Améliorer', sub: 'Tes applis se bloquent', onPress: () => onConfirm(chosen) }}
           />
         )}
       </Sheet>
@@ -125,4 +124,5 @@ const s = StyleSheet.create({
   what: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   from: { opacity: 0.6 },
   names: { flex: 1, marginLeft: space.xs, gap: 1 },
+  sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
 });

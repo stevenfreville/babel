@@ -1,7 +1,7 @@
 // Ce que l'interface écrit : durées, prix, gains, noms des bâtiments avec leur article.
 // Les chiffres viennent des règles (src/rules) ; ici on ne fait que les mettre en phrases.
 
-import { BUILDINGS, BuildingType, Cost, Kingdom, MATERIALS, Material, PlaceError, TIERS, building } from '../rules';
+import { BUILDINGS, BuildingType, Cost, FLOOR_POP, Kingdom, MATERIALS, Material, PlaceError, TIERS, building } from '../rules';
 import type { IconName } from './Glass';
 
 const MAT: Record<Material, { one: string; many: string }> = {
@@ -21,6 +21,28 @@ export function minutes(min: number): string {
   const h = Math.floor(m / 60);
   const r = m % 60;
   return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, '0')}`;
+}
+
+/**
+ * Une durée de focus à côté du sablier : le nombre de minutes seul, « 20 », « 90 » (Steven, 8 décembre :
+ * l'icône et le nombre, sans « min » ni « de focus »). Les phrases et les choix de durée gardent minutes().
+ */
+export function focusNum(min: number): string {
+  return String(Math.max(0, Math.ceil(min - 1e-9)));
+}
+
+/** Ce que rapporte un chantier, en icône et en nombre : « [population] +7 », « [bois] +3/h ». `said` pour l'oreille. */
+export interface Gain { icon: IconName; text: string; said: string }
+
+export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Gain {
+  if (type === 'floor') return { icon: 'population', text: `+${FLOOR_POP}`, said: `+${FLOOR_POP} habitants` };
+  const d = BUILDINGS[type];
+  if (d.makes) {
+    const n = d.makes.perHour;
+    return { icon: MAT_ICON[d.makes.material], text: `+${n}/h`, said: `+${n} ${matName(d.makes.material, n)} par heure` };
+  }
+  const n = d.pop - (from ? BUILDINGS[from].pop : 0);
+  return { icon: 'population', text: `+${n}`, said: `+${n} habitants` };
 }
 
 /** « 40 bois », « 40 bois, 30 briques ». */
@@ -132,9 +154,9 @@ export function placeErrorText(e: PlaceError): string {
 }
 
 /**
- * « 19 min » : le focus qu'il reste à faire sur un chantier, arrondi vers le haut. C'est le texte de l'étiquette
- * au sablier, au-dessus du chantier dans la cité (choix de Steven, 8 décembre : le temps restant seulement,
- * plus de « 6 min sur 25 min »). `_total` est gardé pour les appels existants.
+ * « 19 min » : le focus qu'il reste à faire sur un chantier, arrondi vers le haut, dans une phrase (« encore
+ * 19 min »). L'étiquette au sablier de la cité, elle, n'écrit que le nombre (focusNum, citySnapshot).
+ * `_total` est gardé pour les appels existants.
  */
 export function siteTag(left: number, _total?: number): string {
   return minutes(left);

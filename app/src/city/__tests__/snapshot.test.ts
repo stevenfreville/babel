@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILDINGS, BuildingType, Kingdom, applyCalamity, applyFocus, nearestFree, newKingdom, startBuild, startFloor, startUpgrade,
 } from '../../rules';
-import { siteTag } from '../../ui/words';
+import { focusNum, siteTag } from '../../ui/words';
 import { citySnapshot } from '../snapshot';
 
 const T0 = Date.UTC(2026, 11, 8, 8);
@@ -43,8 +43,11 @@ function sample(): Kingdom {
 
 describe('l’état de la cité', () => {
   it('dit le focus qu’il reste sur un chantier', () => {
+    expect(focusNum(30)).toBe('30');
+    expect(focusNum(0.4)).toBe('1');
+    expect(focusNum(90)).toBe('90');
+    // Dans une phrase, la durée garde son unité.
     expect(siteTag(30, 60)).toBe('30 min');
-    expect(siteTag(0.4, 25)).toBe('1 min');
     expect(siteTag(90, 90)).toBe('1 h 30');
   });
 
@@ -59,7 +62,7 @@ describe('l’état de la cité', () => {
     expect(sites.length).toBeGreaterThan(0);
     for (const b of sites) expect(b.progress).toBeGreaterThanOrEqual(0);
     // Une seule étiquette : le chantier en tête de file (la maison à moitié faite), pas l'étage qui attend.
-    expect(sites.filter((b) => b.tag).map((b) => b.tag)).toEqual(['13 min']);
+    expect(sites.filter((b) => b.tag).map((b) => b.tag)).toEqual(['13']);
     expect(s.floorTag).toBeNull();
     const palace = s.buildings.find((b) => b.type === 'palace');
     expect([palace?.w, palace?.d]).toEqual([2, 2]);

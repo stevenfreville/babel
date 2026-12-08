@@ -528,6 +528,8 @@ static func _yard(b: Dictionary) -> Rect2:
 
 ## Ce qu'il y a dans la cour, selon le bâtiment : des grumes et des planches à la scierie, des briques
 ## qui sèchent en rangs à la briqueterie, des blocs de marbre à la carrière. Sur un sol de terre battue.
+## Couleurs éteintes le 8 décembre (Steven : trop saturées) : bois et briques à la saturation des murs de
+## terre, voir tools/harmonize_texture.py pour les textures des modèles.
 func _yard_props(st: SurfaceTool, b: Dictionary) -> bool:
 	var r := _yard(b)
 	if r.size == Vector2.ZERO:
@@ -551,21 +553,21 @@ func _yard_props(st: SurfaceTool, b: Dictionary) -> bool:
 				for row in rows:
 					for k in rows - row:
 						var o := cx * ((k - (rows - row - 1) * 0.5) * 0.27) + Vector3(0, 0.13 + row * 0.22, 0)
-						var bark := Geo.col("#9c6a3c").darkened(rng.randf_range(0.0, 0.12))
-						Geo.box(st, at + o, Vector3(1.4, 0.24, 0.24) if along_x else Vector3(0.24, 0.24, 1.4), bark, 0.09, 0.0, Geo.col("#d9b07a"))
+						var bark := Geo.col("#8d6f56").darkened(rng.randf_range(0.0, 0.12))
+						Geo.box(st, at + o, Vector3(1.4, 0.24, 0.24) if along_x else Vector3(0.24, 0.24, 1.4), bark, 0.09, 0.0, Geo.col("#cfb28f"))
 			var planks := c + ax * long * 0.3
 			for k in 4:
-				Geo.box(st, planks + Vector3(0, 0.05 + k * 0.09, 0), Vector3(0.5, 0.07, 1.1), Geo.col("#c79a62"), 0.02, turn + 0.06 * k)
+				Geo.box(st, planks + Vector3(0, 0.05 + k * 0.09, 0), Vector3(0.5, 0.07, 1.1), Geo.col("#bb9d7c"), 0.02, turn + 0.06 * k)
 		"brickworks":
 			# Des briques crues qui sèchent en rangs, et une pile de briques cuites.
 			for row in 3:
 				for k in 5:
 					var o := cx * ((row - 1) * 0.5) + ax * ((k - 2) * 0.32 - long * 0.08)
-					var brick := Geo.col("#c47a52" if (row + k) % 3 else "#b9683f").darkened(rng.randf_range(0.0, 0.08))
+					var brick := Geo.col("#b18269" if (row + k) % 3 else "#a2725b").darkened(rng.randf_range(0.0, 0.08))
 					Geo.box(st, c + o + Vector3(0, 0.08, 0), Vector3(0.22, 0.14, 0.12) if along_x else Vector3(0.12, 0.14, 0.22), brick, 0.02)
 			var pile := c + ax * long * 0.33
 			for k in 3:
-				Geo.box(st, pile + Vector3(0, 0.12 + k * 0.2, 0), Vector3(0.62 - k * 0.08, 0.2, 0.46), Geo.col("#b5653e" if k % 2 else "#c27450"), 0.03, turn + 0.08 * k)
+				Geo.box(st, pile + Vector3(0, 0.12 + k * 0.2, 0), Vector3(0.62 - k * 0.08, 0.2, 0.46), Geo.col("#9e6f59" if k % 2 else "#ae7d66"), 0.03, turn + 0.08 * k)
 		"quarry":
 			# Des blocs de marbre ivoire empilés, quelques-uns posés à côté.
 			var marble := [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#f2ece0")]
@@ -706,10 +708,10 @@ func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int) -> void:
 	var side := 1.0 if id % 2 == 0 else -1.0
 	var planks := c + Vector3(side * o * 0.35, 0, -o * 0.3)
 	for k in 3:
-		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#b88550"), 0.02, 0.1 * k)
+		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#aa896a"), 0.02, 0.1 * k)
 	var bricks := c + Vector3(-side * o * 0.35, 0, o * 0.3)
 	for k in 2:
-		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#c47a52"), 0.03)
+		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03)
 
 
 ## Un échafaudage de bois autour d'un chantier, de côté `w` et de hauteur `h`. Le modèle Meshy
@@ -765,7 +767,7 @@ func _draw_ruins(ruins: Array) -> void:
 	var brick_xforms: Array[Transform3D] = []
 	var drawn := 0
 	var st := Geo.begin()
-	var bricks := [Geo.col("#c98d5e"), Geo.col("#a8724b"), Geo.col("#e2cdaa"), Geo.col("#b98a63")]
+	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
 	for r: Dictionary in ruins:
 		var dm := KingdomMap.dims(r)
 		var c := KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y)

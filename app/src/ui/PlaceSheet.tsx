@@ -7,13 +7,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, FLOOR_POP, FOCUS_DURATIONS, Kingdom, PlaceError, missing, nextFloor, previewFocus,
+  BUILDINGS, BuildingType, FOCUS_DURATIONS, Kingdom, PlaceError, missing, nextFloor, previewFocus,
   startBuild, startFloor,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { ActionRow, Choices, CostLine, SectionLabel, Sheet, SheetHead, T, TopBar } from './kit';
+import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, TopBar } from './kit';
 import { space } from './theme';
-import { buildingIcon, matName, minutes, placeErrorText, theName } from './words';
+import { buildGain, buildingIcon, minutes, placeErrorText, theName } from './words';
 
 export interface Pick {
   i: number;
@@ -40,10 +40,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   }, [rootH, barBottom, sheetTop, onBand]);
   const floor = nextFloor(kingdom);
   const isFloor = type === 'floor';
-  const makes = isFloor ? undefined : BUILDINGS[type].makes;
-  const gain = makes
-    ? `+${makes.perHour} ${matName(makes.material, makes.perHour)}/h`
-    : `+${isFloor ? FLOOR_POP : BUILDINGS[type].pop} habitants`;
+  const gain = buildGain(type);
   const spec = isFloor
     ? { name: `Étage ${floor.n}`, cost: floor.cost, focusMin: floor.focusMin }
     : { name: BUILDINGS[type].name, cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
@@ -81,11 +78,9 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   } else {
     const the = theName(type, floor.n);
     // Sans case choisie, pas d'aperçu exact : la file passe dans l'ordre, donc le temps total suffit.
+    // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
     const finished = finishes?.out.get(chosen) ?? chosen >= total - 1e-6;
-    if (finished && total >= chosen - 0.5) hint = `${the} sera ${done} à la fin du focus.`;
-    else if (finished) hint = `${the} est ${done} en ${minutes(total)}, le reste fait avancer la file.`;
-    else if (ahead > 0) hint = `${the} sera ${done} après ${minutes(total)} de focus, file comprise.`;
-    else hint = `${the} sera ${done} après ${minutes(total)} de focus en tout.`;
+    hint = finished ? `${the} sera ${done} pendant ce focus.` : `Il faudra un autre focus pour ${fem ? 'la' : 'le'} finir.`;
   }
   const top = isFloor ? 'Au sommet de la tour' : 'Touche une case libre';
   const canGo = ready && !(finishes && 'error' in finishes);
@@ -104,9 +99,9 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
           icon={isFloor ? 'etage' : buildingIcon(type)}
           title={spec.name}
           sub={(
-            <View>
-              <CostLine cost={spec.cost} lack={lack} then={`${minutes(spec.focusMin)} de focus`} />
-              <T v="caption" tone="gain">{gain}</T>
+            <View style={s.sub}>
+              <CostLine cost={spec.cost} lack={lack} focusMin={spec.focusMin} />
+              <GainLine gain={gain} />
             </View>
           )}
         />
@@ -117,7 +112,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
           secondary={canGo ? { label: 'Plus tard', onPress: () => onConfirm(null) } : { label: 'Retour', onPress: onBack }}
           primary={{
             label: 'Lancer le focus',
-            sub: `${minutes(chosen)} · tes applis se bloquent`,
+            sub: 'Tes applis se bloquent',
             disabled: !canGo,
             onPress: () => onConfirm(chosen),
           }}
@@ -128,5 +123,6 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
 }
 
 const s = StyleSheet.create({
-  hint: { minHeight: 36 },
+  sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
+  hint: { minHeight: 20 },
 });
