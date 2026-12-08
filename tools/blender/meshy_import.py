@@ -16,6 +16,7 @@ L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --k
 --leaf "#e8decb" (bois brun, cabane blanche dont la porte luit la nuit).
 L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --clay "#7d5334" (la cage fait
 2,1 m de côté, centrée sur l'origine ; le jeu l'étire à la taille du chantier).
+La maison de brique : --name maison-brique --fit 1.9 --clay "#ad624c" (terre cuite, comme l'image d'origine).
 """
 import math
 import os
