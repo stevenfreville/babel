@@ -6,10 +6,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { TIERS } from '@/rules';
-import { Progress, SecondaryButton, T } from './kit';
-import { space, useColors } from './theme';
+import { Progress, Scrim, SecondaryButton, T } from './kit';
+import { space } from './theme';
 import { capitalize, tierName } from './words';
 
 /** La fête dure le temps des gerbes (Fx.fete dans Godot), puis le bilan s'ouvre. */
@@ -21,7 +20,6 @@ export const FETE_MS = 5200;
  */
 export function FeteView({ tier, running, onDone }: { tier: number; running: boolean; onDone: () => void }) {
   const insets = useSafeAreaInsets();
-  const c = useColors();
   const [elapsed, setElapsed] = useState(0);
   const done = useRef(onDone);
   useEffect(() => {
@@ -44,15 +42,10 @@ export function FeteView({ tier, running, onDone }: { tier: number; running: boo
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <LinearGradient
-        pointerEvents="none"
-        colors={[c.scrimTop, 'rgba(0,0,0,0)']}
-        locations={[0, 0.35]}
-        style={StyleSheet.absoluteFill}
-      />
+      <Scrim top={0.35} bottom={null} />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.bar}>
-          <Progress value={elapsed / FETE_MS} style={s.progress} />
+          <Progress hair value={elapsed / FETE_MS} style={s.progress} />
           <SecondaryButton label="Passer" onPress={onDone} />
         </View>
         <View style={s.words} accessibilityLiveRegion="polite">

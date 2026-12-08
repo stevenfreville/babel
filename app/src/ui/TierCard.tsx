@@ -2,11 +2,10 @@
 // ce que le palier débloque, le prochain palier, et deux boutons. Le bouton crème mène tout droit au
 // premier bâtiment débloqué ; « Voir ma cité » ferme.
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
-import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, T, Tip } from './kit';
+import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, Sheet, SheetHead, T, Tip } from './kit';
 import { iconSize, space } from './theme';
 import { MAT_ICON, aName, buildingIcon, tierName } from './words';
 
@@ -22,11 +21,6 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const { types, ring } = tierUnlocks(tier);
   const next = TIERS[tier + 1];
@@ -40,19 +34,21 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
   const action = !first ? 'Bâtir' : from ? `Améliorer ${aName(from)}` : `Bâtir ${aName(first)}`;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
-        <View style={s.head}>
-          <SectionLabel>Nouveau palier</SectionLabel>
-          <T v="title">Ta cité devient {tierName(tier, 'un')}</T>
-          <View style={s.step}>
-            {tier > 0 && <T v="body" tone="dim">{TIERS[tier - 1]!.name}</T>}
-            {tier > 0 && <Icon name="fleche" size={iconSize.badge} />}
-            <T v="body">{TIERS[tier]!.name}</T>
-            <Amount icon="population" text={TIERS[tier]!.pop} />
-          </View>
-          {done ? <T v="caption" tone="dim">{done}</T> : null}
-        </View>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
+        <SheetHead
+          label="Nouveau palier"
+          title={`Ta cité devient ${tierName(tier, 'un')}`}
+          sub={(
+            <View style={s.step}>
+              {tier > 0 && <T v="body" tone="dim">{TIERS[tier - 1]!.name}</T>}
+              {tier > 0 && <Icon name="fleche" size={iconSize.badge} />}
+              <T v="body">{TIERS[tier]!.name}</T>
+              <Amount icon="population" text={TIERS[tier]!.pop} />
+            </View>
+          )}
+        />
+        {done ? <T v="caption" tone="dim" center>{done}</T> : null}
 
         <View style={s.list}>
           {types.map((type) => {
@@ -89,7 +85,7 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
         {firstTier && <Tip icon="population" text="Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant." />}
         {next && (
           <View style={s.next}>
-            <View style={s.nextLine}>
+            <View style={[s.nextLine, s.centered]}>
               <T v="caption" tone="dim">Prochain palier : {next.name}</T>
               <Amount icon="population" text={next.pop} />
             </View>
@@ -105,11 +101,11 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
 }
 
 const s = StyleSheet.create({
-  head: { gap: space.xs },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   list: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowText: { flex: 1, gap: 2 },
   next: { gap: space.sm },
   nextLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  centered: { justifyContent: 'center' },
 });

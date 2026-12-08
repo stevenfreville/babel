@@ -5,7 +5,6 @@
 // les ruines d'un seul geste. Le lendemain, « Reconstruire » : les bâtiments touchés en tête de file, puis le
 // focus. Toujours « Voir ma cité ».
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { calamityOfDay } from '@/rules';
 import { Struck, struckTally } from '@/kingdom/struck';
@@ -26,11 +25,6 @@ export function CalamityCard({ struck, prowling, over, hurt, onBlock, onRebuild,
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const last = struck.cals[struck.cals.length - 1]!;
   const kind = calamityOfDay(last.at);
@@ -42,17 +36,17 @@ export function CalamityCard({ struck, prowling, over, hurt, onBlock, onRebuild,
   const when = struckWhen(last.at);
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
         <SheetHead
           icon={CALAMITY_ICON[kind]}
-          iconTone="loss"
+          ring="loss"
           title={CALAMITY_NAME[kind]}
           sub={hits > 1 ? `${when}, ${hits} frappes` : when}
         />
 
         {r + d + p + floors + over > 0 && (
-          <BadgeRow>
+          <BadgeRow center>
             {r > 0 && <Badge icon="ruine" tone="loss" text={String(r)} accessibilityLabel={`${r} bâtiment${plural(r, '', 's')} en ruines`} />}
             {d > 0 && <Badge icon="solidite" tone="loss" text={String(d)} accessibilityLabel={`${d} bâtiment${plural(d, '', 's')} abîmé${plural(d, '', 's')}`} />}
             {p > 0 && <Badge icon="population" tone="loss" text={`−${p}`} accessibilityLabel={`${p} habitant${plural(p, '', 's')} perdu${plural(p, '', 's')}`} />}
@@ -60,7 +54,7 @@ export function CalamityCard({ struck, prowling, over, hurt, onBlock, onRebuild,
             {over > 0 && <Badge icon="applis" text={`+${minutes(over)}`} accessibilityLabel={`${minutes(over)} d’applis au-delà de ta limite`} />}
           </BadgeRow>
         )}
-        {r + d + floors === 0 && <T v="caption" tone="dim">Ta cité a tenu bon.</T>}
+        {r + d + floors === 0 && <T v="caption" tone="dim" center>Ta cité a tenu bon.</T>}
 
         {prowling ? (
           <PrimaryButton label="Bloquer 1 h" sub={hurt ? 'Elle s’éloigne, tes ruines se relèvent' : 'Elle s’éloigne'} onPress={onBlock} />

@@ -3,10 +3,9 @@
 // ce qui vient. Seul le prochain palier, le but, montre ses déblocages en badges ; les autres tiennent en
 // deux lignes, pour laisser voir la cité. Entre le palier atteint et le suivant, le trait se remplit.
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
-import { Amount, Badge, BadgeRow, Card, IconButton, PrimaryButton, Progress, Sheet, SheetHead, StepDisc, T } from './kit';
+import { Amount, Badge, BadgeRow, Card, PrimaryButton, Progress, Sheet, SheetHead, StepDisc, T } from './kit';
 import { space } from './theme';
 import { buildingIcon } from './words';
 
@@ -20,11 +19,6 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const pop = population(kingdom);
   const here = kingdom.tier;
@@ -34,16 +28,17 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
   const order = TIERS.map((_, t) => t).reverse();
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
         <SheetHead
-          title="Tes paliers"
+          label="Paliers"
+          onClose={onClose}
+          closeLabel="Fermer les paliers"
           sub={(
             <View accessible accessibilityLabel={next ? `${pop} habitants, prochain palier à ${next.pop}` : `${pop} habitants, tous les paliers sont atteints`}>
               <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
             </View>
           )}
-          right={<IconButton glyph="close" label="Fermer les paliers" onPress={onClose} />}
         />
         <View style={s.path}>
           {order.map((t) => {

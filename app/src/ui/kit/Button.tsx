@@ -1,9 +1,11 @@
 // Les boutons. Une seule action principale par écran, le reste en secondaire. Tout est à plat : ni dégradé
 // ni halo autour d'un bouton (Steven, 8 décembre) ; seule l'icône garde sa lueur fine.
 // - PrimaryButton : la pilule dorée, libellé en capitales espacées (« Reprendre », « Lancer le focus »).
-// - SecondaryButton : une pilule de verre sur la cité, une pilule de carte dans un panneau (« Plus tard »).
+// - SecondaryButton : sur la cité, un filet fin et un aplat léger comme les anneaux ; dans un panneau, une pilule
+//   de carte (« Plus tard »).
 // - IconButton : un anneau (fermer, retour, réglages), jamais une icône seule.
 // - RingButton : un grand anneau avec son nom dessous (« Bâtir » sur l'accueil, les choix de Bâtir).
+// - Ring : le même anneau, qu'on ne touche pas (en tête d'un panneau : le chantier, le bâtiment, la calamité).
 // - Gauge : le cadran de la Menace, un anneau fin et son arc doré.
 // - UpMark : la marque des bâtiments qu'on peut améliorer, une petite flèche sur un point de lumière.
 // - Choices : une rangée de choix (durées du focus), un seul choisi, bord doré.
@@ -14,7 +16,6 @@
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { iconSize, size, space, themed, useColors } from '../theme';
-import { useGlass } from '../frost';
 import { Icon, IconName } from './Icon';
 import { useOnSheet } from './Surface';
 import { T } from './Text';
@@ -49,11 +50,8 @@ export function SecondaryButton({ label, onPress, tone, tall, style }: {
 }) {
   const s = useStyles();
   const onSheet = useOnSheet();
-  const glass = useGlass({ pill: true, on: !onSheet });
   return (
     <Pressable
-     
-      onLayout={glass.onLayout}
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
@@ -91,17 +89,40 @@ export function IconButton({ glyph, label, onPress }: {
 }
 
 /**
- * Un grand anneau, son icône, et son nom dessous en capitales espacées (« BÂTIR »).
- * `tone` : `primary` filet et aplat dorés (l'action de l'écran, le choix au centre), `plain` le filet fin,
- * `dashed` une amélioration. `count` : un petit nombre doré en haut à droite (les chantiers en file).
- * `d` : le diamètre (size.ring par défaut). Sans `label`, l'anneau seul.
+ * La teinte d'un anneau : `primary` filet et aplat dorés (l'action de l'écran, le choix au centre), `plain` le filet
+ * fin, `dashed` une amélioration, `loss` filet et icône en braise (une calamité, un bâtiment abîmé).
  */
-export function RingButton({ icon, label, tone = 'primary', count, d = size.ring, iconPx, off, onPress, accessibilityLabel, style }: {
-  icon: IconName; label?: string; tone?: 'primary' | 'plain' | 'dashed'; count?: number; d?: number; iconPx?: number;
-  off?: boolean; onPress?: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
+export type RingTone = 'primary' | 'plain' | 'dashed' | 'loss';
+
+/**
+ * Un anneau et son icône, qu'on ne touche pas : en tête d'un panneau, ce dont il parle (le chantier, le bâtiment,
+ * la calamité). `d` : le diamètre (size.ringSmall par défaut). `count` : un petit nombre doré en haut à droite.
+ */
+export function Ring({ icon, tone = 'plain', d = size.ringSmall, iconPx, off, count }: {
+  icon: IconName; tone?: RingTone; d?: number; iconPx?: number; off?: boolean; count?: number;
 }) {
   const s = useStyles();
   const c = useColors();
+  const look = { primary: s.ringOn, plain: s.ring, dashed: s.ringDashed, loss: s.ringLoss }[tone];
+  const color = off ? c.textDim : tone === 'loss' ? c.loss : undefined;
+  return (
+    <View style={[s.bigRing, { width: d, height: d, borderRadius: d / 2 }, look, off && s.ringOff]}>
+      <Icon name={icon} size={iconPx ?? Math.round(d * 0.46)} color={color} />
+      {count != null && count > 0 && <T v="heading" tone="accent" onCity style={s.count}>{count}</T>}
+    </View>
+  );
+}
+
+/**
+ * Un grand anneau, son icône, et son nom dessous en capitales espacées (« BÂTIR »). `tone` : voir RingTone.
+ * `count` : un petit nombre doré en haut à droite (les chantiers en file).
+ * `d` : le diamètre (size.ring par défaut). Sans `label`, l'anneau seul.
+ */
+export function RingButton({ icon, label, tone = 'primary', count, d = size.ring, iconPx, off, onPress, accessibilityLabel, style }: {
+  icon: IconName; label?: string; tone?: RingTone; count?: number; d?: number; iconPx?: number;
+  off?: boolean; onPress?: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
+}) {
+  const s = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -110,15 +131,7 @@ export function RingButton({ icon, label, tone = 'primary', count, d = size.ring
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [s.ringWrap, pressed && s.pressed, style]}
     >
-      <View
-        style={[
-          s.bigRing, { width: d, height: d, borderRadius: d / 2 },
-          tone === 'primary' ? s.ringOn : tone === 'dashed' ? s.ringDashed : s.ring, off && s.ringOff,
-        ]}
-      >
-        <Icon name={icon} size={iconPx ?? Math.round(d * 0.46)} color={off ? c.textDim : undefined} />
-        {count != null && count > 0 && <T v="heading" tone="accent" onCity style={s.count}>{count}</T>}
-      </View>
+      <Ring icon={icon} tone={tone} d={d} iconPx={iconPx} off={off} count={count} />
       {label && <T v="label" tone={tone === 'primary' ? 'accent' : 'dim'} onCity style={s.ringLabel}>{label.toUpperCase()}</T>}
     </Pressable>
   );
@@ -179,8 +192,9 @@ export function Choices<V extends string | number>({ options, value, onChange }:
 const STEP = { here: 44, next: 40, done: 32 } as const;
 
 /**
- * Un jalon du chemin des paliers. `done` : un disque doré coché (palier franchi). `here` : le palier atteint,
- * plus grand, qui brille. `next` : à venir, en pointillés avec un cadenas.
+ * Un jalon du chemin des paliers, à plat comme les anneaux. `done` : l'anneau doré coché (palier franchi).
+ * `here` : le palier atteint, plus grand, en or plein comme le bouton principal. `next` : à venir, en pointillés
+ * avec un cadenas.
  */
 export function StepDisc({ state, icon = 'palier' }: { state: 'done' | 'here' | 'next'; icon?: IconName }) {
   const s = useStyles();
@@ -194,22 +208,30 @@ export function StepDisc({ state, icon = 'palier' }: { state: 'done' | 'here' | 
       </View>
     );
   }
+  if (state === 'done') {
+    return (
+      <View style={[s.bigRing, s.ringOn, box]}>
+        <Icon name="coche" size={iconSize.badge} />
+      </View>
+    );
+  }
   return (
-    <View style={[s.up, box, state === 'here' && s.stepHere]}>
-      <Icon name={state === 'here' ? icon : 'coche'} size={state === 'here' ? iconSize.bar + 2 : iconSize.badge} color="#3A2210" />
+    <View style={[s.bigRing, s.gold, box]}>
+      <Icon name={icon} size={iconSize.bar + 2} color={c.onPrimary} />
     </View>
   );
 }
 
-/** La coche d'une rangée qu'on choisit (Mes applis) : disque doré coché, ou anneau vide au filet doré. */
+/** La coche d'une rangée qu'on choisit (Mes applis) : disque d'or plein coché, ou anneau vide au filet doré. */
 export function Check({ on }: { on: boolean }) {
   const s = useStyles();
+  const c = useColors();
   const d = size.check;
   const box = { width: d, height: d, borderRadius: d / 2 };
   if (!on) return <View style={[s.checkOff, box]} />;
   return (
-    <View style={[s.up, box]}>
-      <Icon name="coche" size={iconSize.badge} color="#3A2210" />
+    <View style={[s.bigRing, s.gold, box]}>
+      <Icon name="coche" size={iconSize.badge} color={c.onPrimary} />
     </View>
   );
 }
@@ -272,7 +294,8 @@ const useStyles = themed((c) => StyleSheet.create({
   },
   tall: { height: size.primary, borderRadius: size.primary / 2, paddingHorizontal: space.xl },
   onSheet: { backgroundColor: c.card, borderColor: c.cardBorder },
-  onCity: { backgroundColor: c.glass, borderColor: c.glassBorder },
+  // Sur la cité, comme les anneaux : un aplat léger et un filet fin, pas de verre.
+  onCity: { backgroundColor: c.ringFill, borderColor: c.ring },
   lossEdge: { borderColor: c.lossBorder },
   disc: {
     width: size.disc, height: size.disc, borderRadius: size.disc / 2, borderWidth: 1,
@@ -282,6 +305,8 @@ const useStyles = themed((c) => StyleSheet.create({
   ring: { backgroundColor: c.ringFill, borderWidth: 1, borderStyle: 'solid', borderColor: c.ring },
   ringOn: { backgroundColor: c.accentFill, borderWidth: 1.5, borderStyle: 'solid', borderColor: c.icon },
   ringDashed: { backgroundColor: c.ringFill, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.icon },
+  ringLoss: { backgroundColor: c.lossBg, borderWidth: 1.5, borderStyle: 'solid', borderColor: c.loss },
+  gold: { backgroundColor: c.primary },
   ringOff: { opacity: 0.55 },
   ringWrap: { alignItems: 'center', gap: space.sm + 2 },
   bigRing: { alignItems: 'center', justifyContent: 'center' },
@@ -298,14 +323,9 @@ const useStyles = themed((c) => StyleSheet.create({
     backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,
   },
   choiceOn: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.cardOn },
-  up: {
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#EDBB60', borderWidth: 1.5, borderColor: '#FFF3D6',
-    boxShadow: '0 0 12px rgba(255, 205, 120, 0.8)',
-  },
   track: { height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
   trackV: { width: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden', justifyContent: 'flex-end' },
   fillV: { width: 4, borderRadius: 2, backgroundColor: c.icon },
-  stepHere: { boxShadow: '0 0 18px rgba(255, 205, 120, 0.9), 0 0 0 5px rgba(255, 215, 150, 0.2)' },
   checkOff: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.card },
   stepNext: {
     alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed',

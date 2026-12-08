@@ -1,7 +1,7 @@
 // Placer et lancer : on touche une case libre dans la cité (aucune n'est choisie d'avance),
 // on choisit la durée du focus, puis « Lancer le focus » ou « Plus tard » (le chantier attend dans la file).
 // Pour un étage, pas de case : il monte au sommet de la tour.
-// Comme la maquette : une petite pilule en haut, et un panneau court pour garder la cité visible.
+// Comme la maquette : une petite pilule en haut, et le panneau du kit, qui reprend l'anneau doré du choix de Bâtir.
 // Le tout premier chantier : une bulle dit que le focus bâtit (useFirstTime).
 
 import { useEffect, useState } from 'react';
@@ -100,18 +100,19 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <SheetHead
           icon={isFloor ? 'etage' : buildingIcon(type)}
+          ring="primary"
           title={spec.name}
           sub={(
-            <View style={s.sub}>
+            <>
               <CostLine cost={spec.cost} lack={lack} focusMin={spec.focusMin} />
               <GainLine gain={gain} />
-            </View>
+            </>
           )}
         />
         {firstSite && <Tip icon="chantier" text="Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard." />}
         <SectionLabel>Durée du focus</SectionLabel>
         <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
-        <T v="caption" tone={hintLoss ? 'loss' : 'dim'} style={s.hint}>{hint}</T>
+        <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center style={s.hint}>{hint}</T>
         <ActionRow
           secondary={canGo ? { label: 'Plus tard', onPress: () => onConfirm(null) } : { label: 'Retour', onPress: onBack }}
           primary={{
@@ -127,6 +128,5 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
 }
 
 const s = StyleSheet.create({
-  sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
   hint: { minHeight: 20 },
 });

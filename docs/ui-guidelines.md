@@ -52,20 +52,39 @@ de l'un à l'autre, on touche un voisin pour l'amener au centre, on touche le ce
 Dessous : son nom, son prix et son gain, puis le bouton principal (« Reprendre » les chantiers en file,
 sinon « Bâtir » ou « Améliorer » le choix du centre).
 
+## Les panneaux
+
+Tous les panneaux sont faits comme Bâtir (Steven, 8 décembre : « harmoniser toutes les UI ») : le `Sheet` du kit,
+un voile qui monte du bas, sans verre, sans bord ni filet doré, et une tête centrée (`SheetHead`) :
+
+- le nom du panneau en capitales espacées (« RÉGLAGES », « PALIERS »), l'anneau fermer dans le coin à droite ;
+  une ligne de pièces (les chantiers en file, les habitants) se range juste dessous ;
+- ou bien ce dont il parle : son icône dans un anneau de 56 (`ring` : `primary` le chantier qu'on lance,
+  `dashed` une amélioration, `loss` une calamité ou un bâtiment abîmé, `plain` sinon), son nom en `title`,
+  puis une ligne dessous (son prix et son gain, son état, une phrase).
+
+Le reste du panneau est centré aussi : intitulés (`SectionLabel`), phrases d'aide, rangées de badges
+(`BadgeRow center`). Les listes (rangées, choix de durée, boutons) prennent toute la largeur.
+Le panneau mesure lui-même sa hauteur (`onHeight`) pour que la cité se cadre au-dessus : rien à mesurer dans l'écran.
+
 ## Les surfaces
 
 | Pièce | Où | Aspect |
 | --- | --- | --- |
-| `Pill` | posée sur la cité pour un message (calamité en vue, « Pendant ton absence », consigne) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
+| `Pill` | posée sur la cité pour une consigne ou la calamité en vue (`TopBar`, `CalamityPill`, le focus) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
+| `Bubble` | une bulle sur la cité qui dit quelque chose un moment (« Pendant ton absence », un message) | la pilule, le contenu en colonne et centré |
 | `Panel` | un encart posé sur la cité, sous ce qui l'ouvre (le récap de la cité) | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
-| `Sheet` | le panneau du bas, de bord à bord | verre dépoli un peu plus dense, filet doré en haut, lueur douce à l'intérieur |
+| `Sheet` | le panneau du bas, de bord à bord (voir « Les panneaux ») | pas de verre : le voile qui monte du bas, transparent un peu au-dessus, presque plein dessous |
+| `Scrim` | le voile du haut et du bas de l'écran, sur la cité (accueil, focus, scènes) | la teinte du voile, en dégradé ; `strong` presque plein en bas, derrière le chrono |
 | `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 22 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
 | `Tip` | la bulle d'une première fois, dans le panneau de ce qu'on fait, jamais sur la cité | une carte au bord doré, une icône, une ou deux lignes ; elle ne revient pas, donc rien à fermer (`useFirstTime`) |
 
-Le verre est dépoli, comme sur la maquette : une teinte translucide (crème le jour, bleu nuit la nuit) posée
-sur la cité floutée fort. Pas de blanc plein. L'appli ne peut pas flouter la cité (Godot dessine dans une surface
-à part sur Android) : chaque pilule, badge, bouton secondaire, disque et panneau posé sur la cité envoie son
-rectangle à Godot (`ui/frost.ts`), qui floute dessous (`tiltshift.gdshader`, 16 rectangles au plus).
+Il ne reste du verre que pour les pilules, les bulles et l'encart du récap. Il est dépoli, comme sur la maquette :
+une teinte translucide (crème le jour, bleu nuit la nuit) posée sur la cité floutée fort. Pas de blanc plein.
+Les anneaux, les boutons secondaires et les badges posés sur la cité n'ont pas de verre : un aplat léger et un
+filet fin. L'appli ne peut pas flouter la cité (Godot dessine dans une surface à part sur Android) : chaque pilule
+et chaque encart envoie son rectangle à Godot (`ui/frost.ts`), qui floute dessous (`tiltshift.gdshader`,
+16 rectangles au plus).
 Le kit le fait tout seul. Un écran n'a rien à faire, sauf entourer de `GlassOff` ce qu'il cache sans le démonter
 (le bas de l'accueil sous un panneau) ou ce qui n'est pas sur la cité (une fenêtre par-dessus).
 Un panneau prévient ce qu'il contient : badges, boutons secondaires et disques y prennent la teinte des cartes,
@@ -135,13 +154,14 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
   On ne met pas la durée dans le libellé.
   Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un or terni,
   et jamais le même aspect qu'un bouton secondaire.
-- `SecondaryButton` : tout le reste (« Plus tard », « Arrêter »). 52 de haut. `tone="loss"` pour arrêter ou perdre.
-  `tall` : 56 de haut, à côté du bouton principal.
+- `SecondaryButton` : tout le reste (« Plus tard », « Arrêter », « Passer »). 52 de haut. `tone="loss"` pour arrêter
+  ou perdre. `tall` : 56 de haut, à côté du bouton principal. Sur la cité, comme un anneau (aplat léger, filet fin) ;
+  dans un panneau, la teinte des cartes.
 - `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton
   principal à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
 - `CalamityPill` : la petite pilule de la calamité, sous la pilule du palier : le même verre au bord de braise
   (`Pill tone="loss"`), la spirale, une ligne, puis dès le présage « · [sablier] 10 » en braise. Jamais le nom de
-  la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead iconTone="loss"`).
+  la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead ring="loss"`).
 - `TopBar` : en haut d'un écran où l'on choisit dans la cité, le disque retour à gauche et une petite pilule
   centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
 - Une pilule qui ouvre un encart juste dessous porte le chevron (retourné quand l'encart est ouvert) ;
@@ -149,27 +169,33 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
 - `IconButton` : un anneau de 48, jamais une icône seule à toucher. Sur la cité, un filet fin et un aplat
   léger (pas de verre) ; dans un panneau, la teinte des cartes.
 - `RingButton` : un grand anneau et son nom dessous en capitales (« BÂTIR »). `primary` filet et aplat dorés,
-  `plain` filet fin, `dashed` une amélioration ; `count` le petit nombre doré en haut à droite.
+  `plain` filet fin, `dashed` une amélioration, `loss` filet et icône en braise ; `count` le petit nombre doré en
+  haut à droite.
+- `Ring` : le même anneau, qu'on ne touche pas. En tête d'un panneau (56), par `SheetHead`.
 - `Gauge` : le cadran de la Menace, anneau fin, arc doré depuis le haut, nombre au milieu.
 - `UpMark` : la marque des bâtiments qu'on peut améliorer, une petite flèche dorée sur un point de lumière.
   La même que dans la cité (`game/ui/fleche-amelioration.png`, une seule image pour le jour et la nuit).
-- `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil).
+- `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil, le focus, les scènes).
+  La barre de 4 reste dans les panneaux (un chantier, le prochain palier).
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
-- `StepDisc` : un jalon du chemin des paliers. `done` disque doré coché, `here` le palier atteint (plus grand,
-  il brille), `next` en pointillés avec un cadenas. Entre deux jalons, `Progress vertical`.
+- `StepDisc` : un jalon du chemin des paliers, à plat. `done` l'anneau doré coché, `here` le palier atteint
+  (plus grand, en or plein comme le bouton principal), `next` en pointillés avec un cadenas.
+  Entre deux jalons, `Progress vertical`.
+- `Check` : la coche d'une rangée qu'on choisit, en or plein ; vide, un anneau au filet doré.
 - Toute zone qu'on touche fait au moins 48 de haut.
 
 ## Les icônes
 
 Toutes viennent de `ICON_PATHS` (kit/Icon.tsx), au trait fin sur une grille de 24, avec leur lueur.
-Quatre tailles : 18 dans un badge, 22 dans une pilule ou un disque, 34 dans une carte, 44 en tête de panneau.
+Quatre tailles : 18 dans un badge, 22 dans une pilule ou un disque, 30 dans une carte, 36 en grand.
+Dans un anneau, l'icône fait un peu moins de la moitié de l'anneau (26 dans l'anneau de 56 d'une tête de panneau).
 `color` seulement pour dire quelque chose : jade pour un gain, braise pour un manque, gris pour un bâtiment
 pas encore débloqué. Une nouvelle icône se dessine dans le même esprit (trait seul, pas de remplissage)
 et s'ajoute à la planche de la vitrine.
 
 ## Les espacements
 
-4, 8, 12, 16, 20, 24 (`space.xs` à `space.xxl`). Les panneaux ont 20 de marge sur les côtés
+4, 8, 12, 16, 20, 24 (`space.xs` à `space.xxl`). Les panneaux ont 24 de marge sur les côtés (comme Bâtir)
 et 12 entre leurs rangées. Les écrans gardent 16 de marge sur la cité.
 
 ## Avant de dire qu'un écran est fini

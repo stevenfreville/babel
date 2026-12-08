@@ -1,5 +1,5 @@
-// Bâtir (maquette « Ligne et cadran », art/ui/ui-raffinee, choisie le 8 décembre) : pas de panneau de verre,
-// un voile qui monte du bas, et au milieu un choix à la fois. Le choix au centre est un grand anneau doré,
+// Bâtir (maquette « Ligne et cadran », art/ui/ui-raffinee, choisie le 8 décembre) : le panneau du kit, un voile
+// qui monte du bas, et au milieu un choix à la fois. Le choix au centre est un grand anneau doré,
 // ses voisins plus petits de chaque côté ; on fait glisser pour passer de l'un à l'autre, on touche un voisin
 // pour l'amener au centre, on touche le centre pour le lancer. Dessous, son nom, son prix et ce qu'il rapporte.
 // L'ordre : l'étage suivant de la tour, les améliorations, les bâtiments débloqués, puis ceux du palier suivant,
@@ -8,24 +8,22 @@
 // Le bouton du bas reprend les chantiers en file quand il y en a (il n'y a pas de « Reprendre » sur l'accueil) ;
 // sinon il lance le choix du centre.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Animated, ScrollViewInstance, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   BUILDINGS, BUILD_MENU, BuildingType, Cost, Kingdom, TIERS, isUnlocked, missing,
   nextFloor, queueFull, upgradable, upgradeSpec,
 } from '@/rules';
-import { Amount, CostLine, GainLine, IconButton, IconName, PrimaryButton, RingButton, T, UpMark } from './kit';
-import { size, space, useColors } from './theme';
+import { Amount, CostLine, GainLine, IconName, PrimaryButton, RingButton, Sheet, SheetHead, T, UpMark } from './kit';
+import { size, space } from './theme';
 import { Gain, aName, atTier, buildGain, buildingIcon, focusNum, headSite, minutes, ownName, plural } from './words';
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** La place d'un choix dans la rangée : le centre fait size.ringBig, ses voisins SIDE (56 sur la maquette). */
+/** La place d'un choix dans la rangée : le centre fait size.ringBig, ses voisins size.ringSmall. */
 const SLOT = 112;
-const SIDE = 56 / size.ringBig;
+const SIDE = size.ringSmall / size.ringBig;
 
 /** Un choix de la rangée. `act` le lance ; absent, on ne peut pas (trop cher, file pleine, pas encore débloqué). */
 interface Choice {
@@ -56,17 +54,10 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
   /** hauteur du tiroir en dp, pour que la cité se cadre au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const c = useColors();
-  const insets = useSafeAreaInsets();
-  const [rootH, setRootH] = useState(0);
-  const [trayY, setTrayY] = useState(0);
   const [rowW, setRowW] = useState(0);
   const [at, setAt] = useState(0);
   const [scrollX] = useState(() => new Animated.Value(0));
   const row = useRef<ScrollViewInstance>(null);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && trayY > 0) onHeight(rootH - trayY);
-  }, [rootH, trayY, onHeight]);
 
   const full = queueFull(kingdom);
   const ready = upgradable(kingdom);
@@ -133,29 +124,19 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
   const pad = Math.max(0, (rowW - SLOT) / 2);
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      {/* Le voile monte du bas, de transparent à presque plein, un peu au-dessus du tiroir. */}
-      {trayY > 0 && (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[`rgba(${c.veilRgb}, 0)`, `rgba(${c.veilRgb}, 0.86)`, `rgba(${c.veilRgb}, 0.95)`]}
-          locations={[0, 0.24, 1]}
-          style={[s.veil, { top: trayY - VEIL_ABOVE }]}
-        />
-      )}
-      <View style={[s.tray, { paddingBottom: insets.bottom + space.xl }]} onLayout={(e) => setTrayY(e.nativeEvent.layout.y)}>
-        <View style={s.head}>
-          <T v="label" style={s.title}>BÂTIR</T>
-          {queued > 0 && (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
+        <SheetHead
+          label="Bâtir"
+          onClose={onClose}
+          closeLabel="Fermer Bâtir"
+          sub={queued > 0 ? (
             <View style={s.queue} accessible accessibilityLabel={`${queued} ${plural(queued, 'chantier', 'chantiers')} en file, ${minutes(left)} de focus`}>
               <Amount icon="chantier" text={queued} />
               <Amount icon="temps" text={focusNum(left)} />
             </View>
-          )}
-          <View style={s.close}>
-            <IconButton glyph="close" label="Fermer Bâtir" onPress={onClose} />
-          </View>
-        </View>
+          ) : undefined}
+        />
 
         {full ? (
           <T v="caption" tone="dim" center>File pleine : lance un focus pour la vider.</T>
@@ -237,24 +218,15 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
             onPress={() => pick.act?.()}
           />
         )}
-      </View>
+      </Sheet>
     </View>
   );
 }
 
-/** Le voile commence un peu au-dessus du tiroir, pour se fondre dans la cité. */
-const VEIL_ABOVE = 90;
-
 const s = StyleSheet.create({
-  veil: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  tray: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.xxl, gap: space.md },
-  head: { alignItems: 'center', justifyContent: 'center', minHeight: size.disc, gap: 2 },
-  // L'espacement des lettres pousse le mot à gauche : on rend la même marge de l'autre côté.
-  title: { paddingLeft: 3.3 },
   queue: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  close: { position: 'absolute', right: -space.xs, top: 0 },
   hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
-  // La rangée défile de bord à bord : on reprend la marge du tiroir.
+  // La rangée défile de bord à bord : on reprend la marge du panneau.
   rowWrap: { marginHorizontal: -space.xxl, height: size.ringBig },
   slot: { width: SLOT, height: size.ringBig, alignItems: 'center', justifyContent: 'center' },
   detail: { alignItems: 'center', gap: 3 },

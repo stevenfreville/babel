@@ -12,8 +12,8 @@ import {
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
-import { ActionRow, Choices, CostLine, GainLine, Icon, SecondaryButton, SectionLabel, Sheet, T, Tip, TopBar } from './kit';
-import { iconSize, space } from './theme';
+import { ActionRow, Choices, CostLine, GainLine, SecondaryButton, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
+import { space } from './theme';
 import { atTier, buildGain, buildingIcon, minutes, ownName, theName } from './words';
 
 export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
@@ -90,18 +90,18 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
-        <View style={s.what}>
-          <Icon name={buildingIcon(from)} size={iconSize.hero} style={s.from} />
-          <Icon name="fleche" size={iconSize.badge} />
-          <Icon name={buildingIcon(to)} size={iconSize.hero} />
-          <View style={s.names}>
-            <T v="title" numberOfLines={1}>{BUILDINGS[to].name}</T>
-            <View style={s.sub}>
+        {/* Ce qu'il devient, dans l'anneau en pointillés des améliorations de Bâtir. */}
+        <SheetHead
+          icon={buildingIcon(to)}
+          ring="dashed"
+          title={BUILDINGS[to].name}
+          sub={(
+            <>
               {up && <CostLine cost={up.cost} lack={lack} focusMin={up.focusMin} />}
               <GainLine gain={gain} />
-            </View>
-          </View>
-        </View>
+            </>
+          )}
+        />
 
         {!error && (
           <>
@@ -110,7 +110,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
             <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
           </>
         )}
-        <T v="caption" tone={hintLoss ? 'loss' : 'dim'}>{hint}</T>
+        <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
         {error ? (
           <SecondaryButton label="Retour" onPress={onBack} />
         ) : (
@@ -123,10 +123,3 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  what: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  from: { opacity: 0.6 },
-  names: { flex: 1, marginLeft: space.xs, gap: 1 },
-  sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
-});

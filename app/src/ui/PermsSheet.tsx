@@ -2,11 +2,10 @@
 // le bon réglage d'Android ; en revenant, la rangée passe à « Accordée » toute seule (usePermissions).
 // Au premier lancement (`onNext`), pas de croix : « Continuer » mène à la première maison, même s'il en manque.
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { askNotifications, openOverlay, openUsageAccess, Permissions } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
-import { Badge, IconButton, IconName, ListRow, PrimaryButton, Sheet, SheetHead } from './kit';
+import { Badge, IconName, ListRow, PrimaryButton, Sheet, SheetHead } from './kit';
 
 const ITEMS: { key: keyof Permissions; icon: IconName; title: string; why: string }[] = [
   { key: 'usage', icon: 'temps', title: 'Accès à l’usage', why: 'Pour compter le temps passé sur tes applis.' },
@@ -22,11 +21,6 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
   onNext?: () => void;
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const { perms, refresh } = usePermissions();
   const all = grantedCount(perms) === 3;
@@ -38,13 +32,12 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
   };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
         <SheetHead
-          icon="cadenas"
-          title="Autorisations"
+          label="Autorisations"
+          onClose={onNext ? undefined : onClose}
           sub={all ? 'Tout est en place.' : 'Calamity en a besoin pour compter et bloquer tes applis.'}
-          right={onNext ? undefined : <IconButton glyph="close" label="Fermer" onPress={onClose} />}
         />
         {ITEMS.map((it) => {
           const on = perms?.[it.key] ?? false;

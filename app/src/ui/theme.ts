@@ -22,10 +22,6 @@ export interface Palette {
    */
   glass: string;
   glassBorder: string;
-  /** les panneaux du bas, du même verre dépoli, un peu plus dense, et leur filet doré */
-  sheet: string;
-  sheetEdge: string;
-  sheetGlow: string;
   /** dans un panneau : cartes, badges, choix, boutons secondaires ; et l'état choisi */
   card: string;
   cardBorder: string;
@@ -50,9 +46,15 @@ export interface Palette {
   /** le voile en haut et en bas de l'écran, pour lire par-dessus la cité */
   scrimTop: string;
   scrimBottom: string;
-  /** la teinte du voile de Bâtir, en « r, g, b » (le voile monte du bas, de transparent à presque plein) */
+  /**
+   * la teinte des voiles, en « r, g, b » : celui des panneaux (il monte du bas, de transparent à presque plein)
+   * et ceux du haut et du bas de l'écran. Pour une opacité : veil(c, 0.9).
+   */
   veilRgb: string;
 }
+
+/** La teinte du voile à cette opacité (0 : transparent, sans virer au gris dans un dégradé). */
+export const veil = (c: Palette, alpha: number) => `rgba(${c.veilRgb}, ${alpha})`;
 
 export const NIGHT: Palette = {
   dark: true,
@@ -66,9 +68,6 @@ export const NIGHT: Palette = {
   lossBorder: 'rgba(255, 154, 102, 0.4)',
   glass: 'rgba(16, 20, 42, 0.58)',
   glassBorder: 'rgba(232, 190, 130, 0.4)',
-  sheet: 'rgba(14, 17, 36, 0.8)',
-  sheetEdge: 'rgba(240, 200, 140, 0.55)',
-  sheetGlow: 'rgba(255, 210, 140, 0.1)',
   card: 'rgba(255, 245, 225, 0.06)',
   cardBorder: 'rgba(240, 225, 200, 0.14)',
   cardOn: 'rgba(234, 185, 122, 0.15)',
@@ -101,9 +100,6 @@ export const DAY: Palette = {
   lossBorder: 'rgba(184, 71, 27, 0.3)',
   glass: 'rgba(252, 241, 222, 0.58)',
   glassBorder: 'rgba(176, 122, 52, 0.42)',
-  sheet: 'rgba(250, 239, 219, 0.84)',
-  sheetEdge: 'rgba(176, 122, 52, 0.5)',
-  sheetGlow: 'rgba(255, 196, 110, 0.14)',
   card: 'rgba(255, 250, 240, 0.5)',
   cardBorder: 'rgba(176, 122, 52, 0.24)',
   cardOn: 'rgba(168, 105, 30, 0.13)',
@@ -163,8 +159,6 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 
 /** Les hauteurs. Pilules, badges et boutons sont toujours arrondis à la moitié de leur hauteur. */
 export const size = {
-  /** l'ancienne pilule du haut (le récap de la cité s'ouvre à cette hauteur) */
-  bar: 54,
   /** bouton principal dans un panneau ; `large` pour l'écran du premier lancement */
   primary: 56,
   primaryLarge: 64,
@@ -174,6 +168,8 @@ export const size = {
   disc: 48,
   /** le cadran de la Menace, en haut à gauche de l'accueil */
   gauge: 64,
+  /** l'anneau en tête d'un panneau, les voisins du choix au centre de Bâtir */
+  ringSmall: 56,
   /** l'anneau Bâtir de l'accueil ; le choix au centre de Bâtir */
   ring: 76,
   ringBig: 84,
@@ -187,10 +183,10 @@ export const size = {
   check: 28,
 } as const;
 
-/** Les rayons des surfaces qui ne sont pas des pilules. */
-export const radius = { card: 22, sheet: 30 } as const;
+/** Le rayon des surfaces qui ne sont pas des pilules (cartes, encart du récap). */
+export const radius = { card: 22 } as const;
 
-/** Les tailles d'icône : dans un badge, dans une pilule, dans une carte, en tête de panneau. */
+/** Les tailles d'icône : dans un badge, dans une pilule ou un disque, dans une carte, en grand. */
 export const iconSize = { badge: 18, bar: 22, card: 30, hero: 36 } as const;
 
 export const ThemeContext = createContext<Palette>(NIGHT);

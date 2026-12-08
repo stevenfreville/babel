@@ -2,13 +2,12 @@
 // « Comment ça marche ». Mes applis, Autorisations et Comment ça marche s'ouvrent par-dessus et ramènent ici. Les outils de test restent au bout,
 // tant qu'ils existent (DEV_TOOLS).
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { guardAvailable } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
 import { LIMITS, setLimit, useSettings } from '@/kingdom/settings';
 import { DEV_TOOLS } from './DevMenu';
-import { Choices, IconButton, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { Choices, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { minutes, plural } from './words';
 
 export function SettingsSheet({ onApps, onPerms, onHow, onDev, onClose, onHeight }: {
@@ -20,11 +19,6 @@ export function SettingsSheet({ onApps, onPerms, onHow, onDev, onClose, onHeight
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const settings = useSettings();
   const { perms } = usePermissions();
@@ -32,9 +26,9 @@ export function SettingsSheet({ onApps, onPerms, onHow, onDev, onClose, onHeight
   const granted = grantedCount(perms);
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
-        <SheetHead icon="reglages" title="Réglages" right={<IconButton glyph="close" label="Fermer" onPress={onClose} />} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
+        <SheetHead label="Réglages" onClose={onClose} closeLabel="Fermer les réglages" />
         <ListRow
           icon="applis"
           title="Mes applis"
@@ -44,7 +38,7 @@ export function SettingsSheet({ onApps, onPerms, onHow, onDev, onClose, onHeight
         />
         <SectionLabel>Limite du jour</SectionLabel>
         <Choices options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))} value={settings.limit} onChange={setLimit} />
-        <T v="caption" tone="dim">Au-delà, une calamité approche de ta cité.</T>
+        <T v="caption" tone="dim" center>Au-delà, une calamité approche de ta cité.</T>
         {guardAvailable && (
           <ListRow
             icon="cadenas"

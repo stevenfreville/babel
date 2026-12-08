@@ -6,8 +6,9 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Amount, Badge, BadgeRow, CalamityPill, Card, Check, Choices, Gauge, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill,
-  PrimaryButton, Progress, RingButton, SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, Tip, UpMark,
+  ActionRow, Amount, Badge, BadgeRow, Bubble, CalamityPill, Card, Check, Choices, CostLine, GainLine, Gauge, ICON_PATHS, Icon,
+  IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress, Ring, RingButton, SearchField, SecondaryButton, SectionLabel,
+  Sheet, SheetHead, Stat, StepDisc, T, Tip, UpMark,
 } from './kit';
 import { GlassOff } from './frost';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
@@ -45,14 +46,15 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
 
           <LinearGradient colors={city} style={[s.city, s.pad]}>
             <SectionLabel>Sur la cité</SectionLabel>
-            <Pill style={s.bar}>
-              <View style={s.time}>
-                <Stat icon="menace" value={58} />
-              </View>
-              <Stat icon="bois" value={240} />
-              <Stat icon="briques" value={85} />
-              <Icon name="chevron" size={iconSize.badge} />
-            </Pill>
+            <View style={s.row}>
+              <Gauge value={0.34} text={34} />
+              <Stat icon="bois" value={85} iconSize={iconSize.badge} onCity />
+              <Stat icon="briques" value={67} iconSize={iconSize.badge} onCity />
+              <Icon name="chevron" size={14} />
+              <View style={s.flex} />
+              <IconButton glyph="reglages" label="Réglages" onPress={() => {}} />
+            </View>
+            <Progress hair value={0.41} />
             <Panel>
               <View style={s.row}>
                 <View style={s.flex}><Stat icon="bois" value={240} /></View>
@@ -63,6 +65,15 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             </Panel>
             <View style={s.center}>
               <CalamityPill text="Une calamité approche" strikeIn={10} onPress={() => {}} />
+            </View>
+            <View style={s.center}>
+              <Pill style={s.hintPill}>
+                <Icon name="case" size={iconSize.bar} />
+                <T v="body">Touche une case libre</T>
+              </Pill>
+            </View>
+            <View style={s.center}>
+              <Bubble text="La bulle d’un message, sous le palier." />
             </View>
             <T v="body" onCity center>Village · 64/100 habitants · 5 étages</T>
             <BadgeRow>
@@ -78,12 +89,9 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             </View>
             <SecondaryButton label="Secondaire sur la cité" onPress={() => {}} />
             <View style={s.row}>
-              <Gauge value={0.34} text={34} />
-              <Stat icon="bois" value={85} iconSize={iconSize.badge} onCity />
-              <Stat icon="briques" value={67} iconSize={iconSize.badge} onCity />
               <Gauge value={1} text={100} tone="loss" />
+              <IconButton glyph="recentrer" label="Recentrer" onPress={() => {}} />
             </View>
-            <Progress hair value={0.41} />
             <View style={s.rings}>
               <RingButton icon="maison" tone="plain" d={56} accessibilityLabel="Anneau simple" />
               <RingButton icon="batir" label="Bâtir" count={2} onPress={() => {}} accessibilityLabel="Bâtir" />
@@ -93,8 +101,21 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
           </LinearGradient>
 
           <Sheet inline>
-            <SheetHead icon="maison" title="Dans un panneau" sub="Titre, sous-titre et disque" right={<IconButton glyph="close" label="Fermer" onPress={() => {}} />} />
-            <SheetHead icon="calamite" iconTone="loss" title="Une calamité approche" sub="Encore 10 min d'applis et elle frappe." />
+            <SheetHead label="Dans un panneau" onClose={() => {}} sub={<Amount icon="chantier" text={2} />} />
+            <SheetHead
+              icon="maison"
+              ring="primary"
+              title="Maison"
+              sub={<><CostLine cost={{ wood: 40 }} focusMin={20} /><GainLine gain={{ icon: 'population', text: '+5', said: '5 habitants' }} /></>}
+            />
+            <SheetHead icon="calamite" ring="loss" title="Une calamité approche" sub="Encore 10 min d'applis et elle frappe." />
+            <View style={s.rings}>
+              <Ring icon="etage" tone="primary" />
+              <Ring icon="maisonBrique" tone="dashed" />
+              <Ring icon="scierie" />
+              <Ring icon="ruine" tone="loss" />
+              <Ring icon="villa" off />
+            </View>
             <BadgeRow>
               <Badge icon="bois" text="40" />
               <Badge icon="temps" text="25 min" />
@@ -116,9 +137,9 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <Progress vertical value={0.4} style={s.stepLine} />
               <StepDisc state="next" />
             </View>
-            <PrimaryButton label="Lancer le focus · 25 min" onPress={() => {}} />
+            <PrimaryButton label="Lancer le focus" sub="Tes applis se bloquent" onPress={() => {}} />
             <PrimaryButton label="Désactivé" disabled onPress={() => {}} />
-            <SecondaryButton label="Plus tard" onPress={() => {}} />
+            <ActionRow secondary={{ label: 'Plus tard', onPress: () => {} }} primary={{ label: 'Bâtir', onPress: () => {} }} />
 
             <SectionLabel>Cartes</SectionLabel>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.cardsScroll} contentContainerStyle={s.cards}>
@@ -189,8 +210,7 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center' },
   city: { marginTop: space.lg, paddingVertical: space.xl },
-  bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
-  time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  hintPill: { minHeight: size.disc, paddingHorizontal: space.xl, gap: space.sm + 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rings: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

@@ -1,15 +1,18 @@
-// Les surfaces : la pilule de verre posée sur la cité, le panneau du bas, la carte dans un panneau.
+// Les surfaces (maquette « Ligne et cadran », choisie le 8 décembre) : la pilule de verre posée sur la cité pour
+// un message, l'encart du récap, le panneau du bas, la carte dans un panneau, et les voiles qui font lire par-dessus
+// la cité. Le panneau du bas n'est plus du verre : c'est le voile de Bâtir, qui monte du bas, de transparent à presque
+// plein, sans bord ni filet. Tous les panneaux le partagent.
 // Un panneau dit à ce qu'il contient qu'il est un panneau (OnSheet) : badges, boutons secondaires et
-// disques prennent alors la teinte des cartes, et gardent celle du verre sur la cité. Personne ne choisit.
+// disques prennent alors la teinte des cartes, et gardent celle de la cité dessus. Personne ne choisit.
 // Pas de trait décoratif par-dessus une surface : seul le bord (border) dessine le contour.
-// Le verre est dépoli : chaque pilule et chaque panneau donne son rectangle à Godot, qui floute la cité
+// La pilule et l'encart sont en verre dépoli : ils donnent leur rectangle à Godot, qui floute la cité
 // dessous (../frost.ts). La teinte du thème, translucide, se pose par-dessus.
 
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { radius, space, themed, useColors } from '../theme';
+import { radius, space, themed, useColors, veil } from '../theme';
 import { useGlass } from '../frost';
 
 const OnSheet = createContext(false);
@@ -47,12 +50,18 @@ export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; child
   );
 }
 
+/** Le voile du panneau commence un peu au-dessus de lui, pour se fondre dans la cité. */
+const VEIL_ABOVE = 90;
+
 /**
- * Le panneau du bas, de bord à bord, en verre dépoli, avec son filet doré et une lueur douce à l'intérieur
- * du bord du haut. Il compte lui-même la marge du bas du téléphone. `onLayout` : pour mesurer où il commence.
+ * Le panneau du bas (Bâtir, Réglages, Placer…) : pas de verre, un voile qui monte du bas, de bord à bord,
+ * transparent un peu au-dessus du panneau, presque plein dessous. Il compte lui-même la marge du bas du téléphone.
+ * `onHeight` : sa hauteur, pour cadrer la cité au-dessus. `onLayout` : pour savoir où il commence.
+ * À poser dans une vue qui prend tout l'écran (StyleSheet.absoluteFill).
  */
-export function Sheet({ children, style, onLayout, inline, tall }: {
+export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: (e: LayoutChangeEvent) => void;
+  onHeight?: (h: number) => void;
   /** dans le flux plutôt que collé en bas de l'écran (la vitrine du kit) */
   inline?: boolean;
   /** monte presque jusqu'en haut de l'écran (une longue liste, comme Mes applis) ; le contenu prend la hauteur */
@@ -61,16 +70,62 @@ export function Sheet({ children, style, onLayout, inline, tall }: {
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const wrap = inline ? undefined : [s.sheetWrap, tall && { top: insets.top + space.lg }];
-  // Le verre déborde sous le bas de l'écran : seuls les coins du haut sont arrondis.
-  const glass = useGlass({ radius: radius.sheet, bleed: true, on: !inline });
+  const [h, setH] = useState(0);
+  const layout = (e: LayoutChangeEvent) => {
+    const height = e.nativeEvent.layout.height;
+    setH(height);
+    onHeight?.(height);
+    onLayout?.(e);
+  };
+  // Le voile est presque plein (0,86) dès le haut du panneau, un peu plus bas encore (0,95).
+  const full = h > 0 ? Math.min(1, (VEIL_ABOVE + space.xxl) / (h + VEIL_ABOVE)) : 0.3;
   return (
-    <View style={wrap} onLayout={(e) => { glass.onLayout(e); onLayout?.(e); }}>
-      <View style={[s.sheet, tall && s.tall, { paddingBottom: (inline ? 0 : insets.bottom) + space.xl }, style]}>
-        <LinearGradient pointerEvents="none" colors={[c.sheetGlow, 'rgba(0,0,0,0)']} style={s.sheetGlow} />
+    <>
+      {!inline && h > 0 && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]}
+          locations={[0, full, 1]}
+          style={[s.veil, { height: h + VEIL_ABOVE }]}
+        />
+      )}
+      <View
+        onLayout={layout}
+        style={[
+          inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg },
+          s.sheet, tall && s.tall, { paddingBottom: (inline ? 0 : insets.bottom) + space.xl }, style,
+        ]}
+      >
         <OnSheet.Provider value>{children}</OnSheet.Provider>
       </View>
-    </View>
+    </>
+  );
+}
+
+/**
+ * Le voile en haut et en bas de l'écran, pour lire par-dessus la cité sans la cacher (l'accueil, le focus, les
+ * scènes). `top` : jusqu'où il descend, en part de l'écran (null : pas de voile en haut). `bottom` : d'où il monte.
+ * `strong` : le bas presque plein, derrière un grand chiffre (le chrono du focus).
+ */
+export function Scrim({ top = 0.26, bottom = 0.66, strong }: { top?: number | null; bottom?: number | null; strong?: boolean }) {
+  const c = useColors();
+  const clear = veil(c, 0);
+  const colors: string[] = top != null ? [c.scrimTop, clear] : [clear];
+  const locations: number[] = top != null ? [0, top] : [0];
+  if (bottom != null) {
+    colors.push(clear, strong ? veil(c, 0.9) : c.scrimBottom);
+    locations.push(bottom, 1);
+  } else {
+    colors.push(clear);
+    locations.push(1);
+  }
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={colors as unknown as readonly [string, string, ...string[]]}
+      locations={locations as unknown as readonly [number, number, ...number[]]}
+      style={StyleSheet.absoluteFill}
+    />
   );
 }
 
@@ -112,15 +167,11 @@ const useStyles = themed((c) => StyleSheet.create({
     borderRadius: radius.card, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
     padding: space.lg, gap: space.xs,
   },
-  // bottom -1 : pas de liseré de cité sous le panneau quand la hauteur tombe entre deux pixels.
-  sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: -1 },
-  sheet: {
-    backgroundColor: c.sheet, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
-    borderTopWidth: 1, borderColor: c.sheetEdge, overflow: 'hidden',
-    paddingTop: space.xl, paddingHorizontal: space.xl, gap: space.md,
-  },
+  sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // bottom -1 : pas de liseré de cité sous le voile quand la hauteur tombe entre deux pixels.
+  veil: { position: 'absolute', left: 0, right: 0, bottom: -1 },
+  sheet: { paddingHorizontal: space.xxl, gap: space.md },
   tall: { flex: 1 },
-  sheetGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 28 },
   card: {
     borderRadius: radius.card, padding: space.md,
     backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,

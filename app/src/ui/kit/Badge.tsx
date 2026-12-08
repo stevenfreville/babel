@@ -8,7 +8,6 @@ import { iconSize, size, space, themed, useColors } from '../theme';
 import { Icon, IconName } from './Icon';
 import { T } from './Text';
 import { useOnSheet } from './Surface';
-import { useGlass } from '../frost';
 
 export type BadgeTone = 'neutral' | 'gain' | 'loss';
 
@@ -18,12 +17,9 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
   const s = useStyles();
   const c = useColors();
   const onSheet = useOnSheet();
-  const glass = useGlass({ pill: true, on: !onSheet });
   const color = tone === 'gain' ? c.gain : tone === 'loss' ? c.loss : undefined;
   return (
     <View
-     
-      onLayout={glass.onLayout}
       accessible
       accessibilityLabel={accessibilityLabel ?? text}
       style={[
@@ -61,10 +57,11 @@ const useStyles = themed((c) => StyleSheet.create({
     height: size.badge, borderRadius: size.badge / 2, paddingLeft: 9, paddingRight: space.md, borderWidth: 1,
   },
   noIcon: { paddingLeft: space.md },
-  // Sur la cité, toujours le même verre (un fond teinté laisserait voir la cité à travers) : seuls le bord
-  // et le texte prennent la couleur du gain ou du manque. Dans un panneau, opaque, le fond se teinte aussi.
+  // Sur la cité, comme les anneaux : un aplat léger et un filet fin, toujours le même (un fond teinté laisserait
+  // voir la cité à travers) ; seuls le bord et le texte prennent la couleur du gain ou du manque.
+  // Dans un panneau, le fond se teinte aussi.
   sheet: { backgroundColor: c.card, borderColor: c.cardBorder },
-  city: { backgroundColor: c.glass, borderColor: c.glassBorder },
+  city: { backgroundColor: c.ringFill, borderColor: c.ring },
   gain: { backgroundColor: c.gainBg, borderColor: c.gainBorder },
   loss: { backgroundColor: c.lossBg, borderColor: c.lossBorder },
   gainCity: { borderColor: c.gainBorder },

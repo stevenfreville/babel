@@ -13,7 +13,7 @@ import {
   repairMinutes, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { ActionRow, Amount, Badge, Choices, Progress, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { ActionRow, Amount, Choices, Progress, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { buildingIcon, focusNum, minutes, ownGain, stateText, theName } from './words';
 
@@ -87,31 +87,27 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
   }
 
   const hp = hpLeft(b);
-  const solid = b.state !== 'site' && (
-    <Badge
-      icon="solidite"
-      text={`${hp}/${def.hp}`}
-      tone={hurt ? 'loss' : 'neutral'}
-      accessibilityLabel={`Solidité ${hp} sur ${def.hp}`}
-    />
-  );
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <SheetHead
           icon={buildingIcon(b.type)}
-          iconTone={hurt ? 'loss' : undefined}
+          ring={hurt ? 'loss' : 'plain'}
           title={def.name}
           sub={(
-            <View style={s.sub}>
+            <>
               <T v="caption" tone={hurt ? 'loss' : 'dim'}>{stateText(b)}</T>
+              {b.state !== 'site' && (
+                <View accessible accessibilityLabel={`Solidité ${hp} sur ${def.hp}`}>
+                  <Amount icon="solidite" text={`${hp}/${def.hp}`} tone={hurt ? 'loss' : 'dim'} />
+                </View>
+              )}
               <View accessible accessibilityLabel={gain.said}>
                 <Amount icon={gain.icon} text={gain.text} tone={gain.full ? 'gain' : 'loss'} />
               </View>
-            </View>
+            </>
           )}
-          right={solid}
         />
 
         {work && (
@@ -126,7 +122,7 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
                 <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
               </>
             )}
-            <T v="caption" tone={hintLoss ? 'loss' : 'dim'}>{hint}</T>
+            <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
             {finishes ? (
               <ActionRow
                 secondary={{ label: 'Retour', onPress: onBack }}
@@ -151,7 +147,6 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
 }
 
 const s = StyleSheet.create({
-  sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
   work: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },
 });

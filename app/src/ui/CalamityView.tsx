@@ -6,10 +6,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CalamityResult, calamityOfDay } from '@/rules';
-import { Progress, SecondaryButton, T } from './kit';
-import { space, useColors } from './theme';
+import { Progress, Scrim, SecondaryButton, T } from './kit';
+import { space } from './theme';
 import { CALAMITY_NAME } from './words';
 
 /** Une seule frappe : le temps de la scène (Godot peut dire plus long, jusqu'à MAX_MS). */
@@ -29,7 +28,6 @@ export function CalamityView({ cals, play, onDone }: {
   onDone: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const c = useColors();
   // La tour en dernier (la frappe qui lui prend un étage), sinon dans l'ordre de la soirée.
   const order = useMemo(() => [...cals].sort((a, b) => Number(a.floorLost) - Number(b.floorLost)), [cals]);
   const n = order.length;
@@ -87,15 +85,10 @@ export function CalamityView({ cals, play, onDone }: {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <LinearGradient
-        pointerEvents="none"
-        colors={[c.scrimTop, 'rgba(0,0,0,0)']}
-        locations={[0, 0.35]}
-        style={StyleSheet.absoluteFill}
-      />
+      <Scrim top={0.35} bottom={null} />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.bar}>
-          <Progress value={elapsed / total} style={s.progress} />
+          <Progress hair value={elapsed / total} style={s.progress} />
           <SecondaryButton label="Passer" onPress={onDone} />
         </View>
         <View style={s.words} accessibilityLiveRegion="polite">

@@ -9,7 +9,7 @@ import { AppState, FlatList, StyleSheet, View } from 'react-native';
 import { InstalledApp, guardAvailable, installedApps, openUsageAccess } from '@/guard';
 import { usePermissions } from '@/guard/usePermissions';
 import { getSettings, toggleApp, useSettings } from '@/kingdom/settings';
-import { Check, IconButton, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
+import { Check, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { minutes, plural } from './words';
 
@@ -68,10 +68,9 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet tall>
         <SheetHead
-          icon="applis"
-          title="Mes applis"
+          label="Mes applis"
+          onClose={onNext ? undefined : onClose}
           sub="Elles attirent les calamités et se bloquent pendant le focus."
-          right={onNext ? undefined : <IconButton glyph="close" label="Fermer" onPress={onClose} />}
         />
         {perms && !perms.usage && (
           <ListRow
@@ -117,7 +116,8 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
 }
 
 const s = StyleSheet.create({
-  list: { flex: 1, marginHorizontal: -space.xl },
-  listContent: { gap: space.sm, paddingHorizontal: space.xl, paddingBottom: space.sm },
+  // La liste défile de bord à bord : on reprend la marge du panneau.
+  list: { flex: 1, marginHorizontal: -space.xxl },
+  listContent: { gap: space.sm, paddingHorizontal: space.xxl, paddingBottom: space.sm },
   empty: { marginTop: space.xxl, paddingHorizontal: space.xl },
 });

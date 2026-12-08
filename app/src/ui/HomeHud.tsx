@@ -12,13 +12,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { CalamityPill, Gauge, Icon, IconButton, Pill, Progress, RingButton, Stat, T } from './kit';
-import { iconSize, size, space, useColors } from './theme';
+import { Bubble, CalamityPill, Gauge, Icon, IconButton, Progress, RingButton, Scrim, Stat, T } from './kit';
+import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
 import { MAT_ICON, matName, plural } from './words';
@@ -46,7 +45,6 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   calamity?: CalamityLine | null; onCalamity?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const c = useColors();
   const band = useBand(onBand);
   const menace = useMenace();
   // La Menace, pas le temps : 100 à la limite, et elle n'en bouge plus jusqu'à minuit.
@@ -73,12 +71,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
       {/* Un voile en haut et en bas, pour lire par-dessus la cité sans la cacher. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[c.scrimTop, 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', c.scrimBottom]}
-        locations={[0, 0.26, 0.66, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      <Scrim />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
         <View style={s.row} pointerEvents="box-none">
           <Pressable
@@ -124,7 +117,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
 
       {away && !recap && !bare && (
         <View style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
-          <Pill style={s.awayPill}>
+          <Bubble>
             <T v="caption" tone="dim">Pendant ton absence</T>
             <View style={s.awayLine}>
               {MATERIALS.filter((m) => away[m]).map((m) => (
@@ -137,7 +130,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
                 />
               ))}
             </View>
-          </Pill>
+          </Bubble>
         </View>
       )}
 
@@ -184,7 +177,6 @@ const s = StyleSheet.create({
   recap: { position: 'absolute', left: space.lg, right: space.lg },
   // À la place des bulles de l'appli (même hauteur), en deux lignes.
   away: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
-  awayPill: { flexDirection: 'column', paddingHorizontal: space.xxl, paddingVertical: space.sm + 2, gap: 2 },
   awayLine: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   bottom: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   // À gauche, à la hauteur du milieu de l'anneau Bâtir.

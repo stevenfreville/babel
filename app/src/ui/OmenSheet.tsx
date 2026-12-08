@@ -4,7 +4,6 @@
 // bloquent et la calamité s'éloigne. Jamais son nom : on ne sait laquelle c'est qu'une fois qu'elle a frappé.
 // Le tout premier présage : une bulle dit que le scroll la rapproche et que le focus l'éloigne (useFirstTime).
 
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { MenacePhase } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
@@ -25,20 +24,15 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rootH, setRootH] = useState(0);
-  const [sheetY, setSheetY] = useState(0);
-  useEffect(() => {
-    if (onHeight && rootH > 0 && sheetY > 0) onHeight(rootH - sheetY);
-  }, [rootH, sheetY, onHeight]);
 
   const firstOmen = useFirstTime('presage');
   const again = phase === 'frappe' ? ' encore' : '';
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <Sheet onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Sheet onHeight={onHeight}>
         <SheetHead
           icon="calamite"
-          iconTone="loss"
+          ring="loss"
           title={omenTitle(phase)}
           sub={`Encore ${minutes(strikeIn)} d'applis et elle frappe${again}.`}
         />

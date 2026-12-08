@@ -5,39 +5,66 @@ import { Image, LayoutChangeEvent, Pressable, StyleSheet, TextInput, View } from
 import { Cost, MATERIALS } from '@/rules';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
 import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
-import { IconButton, PrimaryButton, SecondaryButton } from './Button';
+import { IconButton, PrimaryButton, Ring, RingTone, SecondaryButton } from './Button';
 import { Icon, IconName } from './Icon';
 import { Card, Pill } from './Surface';
 import { T, Tone } from './Text';
 
 /**
- * La tête d'un panneau : une icône (facultative), le titre, une ligne dessous, et à droite un bouton.
- * `iconTone="loss"` : l'icône en braise (le panneau du présage).
+ * La tête d'un panneau, centrée comme celle de Bâtir (maquette « Ligne et cadran ») :
+ * - `label` : le nom du panneau en capitales espacées (« RÉGLAGES »), avec l'anneau fermer à droite (`onClose`) ;
+ * - `icon` : ce dont il parle, dans un anneau (`ring` : primary le chantier qu'on lance, dashed une amélioration,
+ *   loss une calamité ou un bâtiment abîmé, plain sinon) ;
+ * - `title` : son nom (« La maison ») ; `sub` : une ligne dessous, un texte ou des pièces (prix, gain).
+ * Sans titre ni icône, une ligne de pièces (`sub` qui n'est pas un texte) se range sous le nom du panneau,
+ * comme les chantiers en file de Bâtir. Tout est facultatif sauf le reste du panneau.
  */
-export function SheetHead({ icon, iconTone, title, sub, right }: {
-  icon?: IconName; iconTone?: 'loss'; title: string; sub?: ReactNode; right?: ReactNode;
+export function SheetHead({ label, onClose, closeLabel = 'Fermer', icon, ring = 'plain', title, sub }: {
+  label?: string; onClose?: () => void; closeLabel?: string; icon?: IconName; ring?: RingTone; title?: string; sub?: ReactNode;
 }) {
-  const c = useColors();
+  const inRow = !title && !icon && sub != null && typeof sub !== 'string';
+  const line = sub == null || inRow ? null
+    : typeof sub === 'string' ? <T v="caption" tone="dim" center>{sub}</T> : <View style={s.center}>{sub}</View>;
   return (
     <View style={s.head}>
-      {icon && <Icon name={icon} size={iconSize.hero} color={iconTone === 'loss' ? c.loss : undefined} />}
-      <View style={s.headText}>
-        <T v="title" numberOfLines={1}>{title}</T>
-        {sub != null && (typeof sub === 'string' ? <T v="caption" tone="dim">{sub}</T> : sub)}
-      </View>
-      {right}
+      {(label || onClose) && (
+        <View style={[s.headTop, onClose && s.headClose]}>
+          {label && <T v="label" style={s.caps}>{label.toUpperCase()}</T>}
+          {inRow && <View style={s.center}>{sub}</View>}
+          {onClose && (
+            <View style={s.close}>
+              <IconButton glyph="close" label={closeLabel} onPress={onClose} />
+            </View>
+          )}
+        </View>
+      )}
+      {icon && <Ring icon={icon} tone={ring} />}
+      {title && <T v="title" center numberOfLines={2} style={icon && s.underRing}>{title}</T>}
+      {line}
     </View>
   );
 }
 
-/** L'intitulé d'une rangée (« DURÉE DU FOCUS »). */
+/** L'intitulé d'une rangée (« DURÉE DU FOCUS »), centré. */
 export function SectionLabel({ children }: { children: string }) {
-  return <T v="label" tone="dim" style={s.label}>{children.toUpperCase()}</T>;
+  return <T v="label" tone="dim" center style={s.label}>{children.toUpperCase()}</T>;
 }
 
-/** Une rangée de badges qui passe à la ligne si besoin. */
-export function BadgeRow({ children }: { children: ReactNode }) {
-  return <View style={s.row}>{children}</View>;
+/** Une rangée de badges qui passe à la ligne si besoin. `center` : centrée (sous une tête de panneau). */
+export function BadgeRow({ children, center }: { children: ReactNode; center?: boolean }) {
+  return <View style={[s.row, center && s.rowCenter]}>{children}</View>;
+}
+
+/**
+ * Une bulle posée sur la cité pour dire quelque chose un moment (« Pendant ton absence », un message) : la pilule
+ * de verre, le contenu en colonne et centré. `text` : une phrase seule.
+ */
+export function Bubble({ text, children }: { text?: string; children?: ReactNode }) {
+  return (
+    <Pill style={s.bubble}>
+      {text != null ? <T v="body" center style={s.bubbleText}>{text}</T> : children}
+    </Pill>
+  );
 }
 
 /**
@@ -228,10 +255,20 @@ const s = StyleSheet.create({
   tipText: { flex: 1 },
   appIcon: { width: size.appIcon, height: size.appIcon, borderRadius: 10 },
   appIconEmpty: { alignItems: 'center', justifyContent: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headText: { flex: 1, gap: 2 },
-  label: { marginTop: space.xs },
+  head: { alignItems: 'center', gap: 3 },
+  // Le nom du panneau et l'anneau fermer : 48 de haut, le nom au milieu, l'anneau dans le coin.
+  headTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  headClose: { minHeight: size.disc, paddingHorizontal: size.disc + space.xs },
+  // L'espacement des lettres pousse le mot à gauche : on rend la même marge de l'autre côté.
+  caps: { paddingLeft: 3.3 },
+  close: { position: 'absolute', right: -space.xs, top: 0 },
+  underRing: { marginTop: space.xs },
+  center: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.md, rowGap: 2 },
+  label: { marginTop: space.xs, paddingLeft: 3.3 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  rowCenter: { justifyContent: 'center' },
+  bubble: { flexDirection: 'column', paddingHorizontal: space.xxl, paddingVertical: space.sm + 2, gap: 2 },
+  bubbleText: { flexShrink: 1 },
   amounts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   top: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', minHeight: size.disc },

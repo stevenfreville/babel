@@ -1,19 +1,18 @@
 // Pendant le focus (maquette « A · Focus ») : la cité en gros plan sur le chantier (citySite), la pilule du
 // haut dit jusqu'à quand, une ligne courte dit quel chantier, le cadenas dit quelles applis sont bloquées,
-// et en bas le temps qui reste, en grand et léger, avec « Arrêter » en pilule neutre.
+// et en bas le temps qui reste, en grand et léger, le fil d'or qui avance, et « Arrêter » comme les anneaux.
 // Quand on ouvre une appli bloquée, Calamity revient ici et un panneau la nomme, avec « Retour » (le
 // chantier continue) et « Arrêter le chantier ».
 
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
 import { Kingdom, building } from '@/rules';
 import { FocusSession, focusEnd } from '@/kingdom/focus';
 import type { TrackedApp } from '@/kingdom/settings';
 import { Blocked, Permissions, openOverlay, openUsageAccess } from '@/guard';
-import { ActionRow, Badge, Icon, ListRow, Pill, Progress, SecondaryButton, Sheet, SheetHead, T } from './kit';
-import { iconSize, size, space, useColors } from './theme';
+import { ActionRow, Badge, Icon, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
+import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { minutes, ownName } from './words';
 
@@ -76,7 +75,6 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   guard?: FocusGuard | null;
 }) {
   const insets = useSafeAreaInsets();
-  const c = useColors();
   const band = useBand(onBand);
   const end = focusEnd(session);
   const left = end - now;
@@ -92,24 +90,17 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
     const name = ownName(building(kingdom, q.id)?.type ?? 'house');
     what = `${name.charAt(0).toUpperCase()}${name.slice(1)} ${q.repair ? 'en réparation' : q.rebuild ? 'se relève' : 'en chantier'}`;
   }
-  // Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit.
-  const veil = c.dark ? 'rgba(12, 14, 32, 0.9)' : 'rgba(255, 247, 234, 0.9)';
-
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={[c.scrimTop, 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', veil]}
-        locations={[0, 0.24, 0.55, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      {/* Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit. */}
+      <Scrim top={0.24} bottom={0.55} strong />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
         {/* Les gestes passent à la cité à travers la pilule et la ligne ; seul ce qui manque se touche. */}
         <View style={s.topText} pointerEvents="none">
           <Pill style={s.bar}>
             <Icon name="temps" size={iconSize.bar} />
-            <T v="value" numberOfLines={1} style={s.barText}>
-              Focus en cours<T v="value" tone="dim">{` · jusqu’à ${hour(end)}`}</T>
+            <T v="body" numberOfLines={1} style={s.barText}>
+              Focus en cours<T v="body" tone="dim">{` · jusqu’à ${hour(end)}`}</T>
             </T>
           </Pill>
           <T v="body" onCity center numberOfLines={2} style={s.what}>{what}</T>
@@ -131,7 +122,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
         <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
           <T v="display" onCity style={s.clock}>{clock(left)}</T>
           <T v="body" tone="dim" onCity>restantes sur {minutes(session.minutes)}</T>
-          <Progress value={done} width={220} style={s.progress} />
+          <Progress hair value={done} width={220} style={s.progress} />
           <SecondaryButton label="Arrêter le chantier" onPress={onStop} style={s.stop} />
         </View>
       )}
@@ -142,7 +133,8 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
 const s = StyleSheet.create({
   top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.md },
   topText: { gap: space.md },
-  bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.sm, justifyContent: 'center' },
+  // Comme la consigne des écrans où l'on choisit dans la cité (TopBar) : 48 de haut, une icône, une ligne.
+  bar: { alignSelf: 'center', minHeight: size.disc, paddingHorizontal: space.xl, gap: space.sm + 1 },
   barText: { flexShrink: 1 },
   what: { paddingHorizontal: space.md },
   // Le badge du kit se cale à gauche : on le centre sous la ligne du chantier.

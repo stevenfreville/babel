@@ -37,7 +37,7 @@ import { DevMenu } from '@/ui/DevMenu';
 import { FeteView } from '@/ui/FeteView';
 import { FocusView } from '@/ui/FocusView';
 import { LoadingView } from '@/ui/LoadingView';
-import { Pill, T } from '@/ui/kit';
+import { Bubble } from '@/ui/kit';
 import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
 import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
@@ -50,7 +50,7 @@ import { SettingsSheet } from '@/ui/SettingsSheet';
 import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
-import { colors, setCityNight } from '@/ui/theme';
+import { colors, setCityNight, space } from '@/ui/theme';
 import { headSite, siteTag, theName } from '@/ui/words';
 
 type Mode =
@@ -714,9 +714,7 @@ export default function Home() {
       {/* La bulle, sous la pilule du palier (elle a la hauteur d'un bouton). */}
       {toast && (
         <View style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]} pointerEvents="none">
-          <Pill style={styles.toast}>
-            <T v="body" center style={styles.toastText}>{toast}</T>
-          </Pill>
+          <Bubble text={toast} />
         </View>
       )}
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
@@ -731,8 +729,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
-  toastWrap: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
-  toast: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 24 },
-  toastText: { flexShrink: 1 },
+  toastWrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   error: { position: 'absolute', left: 12, right: 12, color: colors.ember, fontSize: 13 },
 });
