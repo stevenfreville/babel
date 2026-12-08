@@ -90,6 +90,8 @@ func _ready() -> void:
 
 	life = Life.new()
 	add_child(life)
+	# Les volées partent au loin derrière la ville, vers où regarde la vue d'accueil (dans la brume).
+	life.far_dir = Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW))
 	# Au désert, pas de lanternes sur les berges (portée 0) : les lucioles suffisent, comme sur la maquette.
 	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 0.0 if KingdomView.DESERT else 45.0, view.tower, Vector3.ZERO, city_mat, 0)
 

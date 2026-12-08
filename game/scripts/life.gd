@@ -13,9 +13,15 @@ var t := 0.0
 var night := 0.0
 var _last_night := -1.0
 var birds := 0
-var birds_node: MultiMeshInstance3D
-var birds_mm: MultiMesh
-var f_r1 := PackedFloat32Array()    ## grande boucle de la volée autour de la tour
+## Un nœud par oiseau, pas de MultiMesh : sur le Pixel (PowerVR), un MultiMesh refait à chaque image
+## reste figé ou se dessine de travers.
+var bird_nodes: Array[MeshInstance3D] = []
+var bird_mats: Array[ShaderMaterial] = []
+## Vers où les volées partent au loin (la vue d'accueil regarde par là) : elles passent derrière la
+## ville, dans la brume, plutôt que devant la caméra.
+var far_dir := Vector3(0, 0, -1)
+var f_c := PackedVector3Array()     ## centre de la grande boucle de la volée
+var f_r1 := PackedFloat32Array()    ## grande boucle de la volée
 var f_w1 := PackedFloat32Array()
 var f_r2 := PackedFloat32Array()    ## petite boucle qui la fait onduler
 var f_w2 := PackedFloat32Array()
@@ -143,7 +149,7 @@ func _shader(path: String) -> ShaderMaterial:
 	return m
 
 
-# --- Oiseaux : petites volées qui errent autour de la tour et s'y posent le soir -----
+# --- Oiseaux : petites volées qui errent autour de la tour et au loin, et s'y posent le soir -----
 
 func _birds() -> void:
 	var st := Geo.begin()
@@ -154,15 +160,23 @@ func _birds() -> void:
 		var root_back := Vector3(s * 0.04, 0, 0.1)
 		var tip := Vector3(s * 0.55, 0.02, 0.08)
 		Geo.tri(st, root_front, root_back, tip, dark, Vector3.UP)
+	var mesh := st.commit()
+	var shader: Shader = load("res://shaders/bird.gdshader")
 	for n in FLOCKS:
 		birds += n
-	birds_node = _multi(st.commit(), _shader("res://shaders/bird.gdshader"), birds)
-	birds_mm = birds_node.multimesh
 	var r := RandomNumberGenerator.new()
 	r.seed = 33
+	var side := far_dir.cross(Vector3.UP).normalized()
 	for f in FLOCKS.size():
+		# La première volée tourne autour de la tour ; les autres font de grandes boucles qui vont
+		# loin derrière la ville (jusqu'à une centaine de mètres) et reviennent sur ses côtés.
 		var r1 := r.randf_range(17.0, 27.0)
-		var w1 := r.randf_range(0.09, 0.13) * (1.0 if f % 2 == 0 else -1.0)
+		var c := Vector3.ZERO
+		if f > 0:
+			r1 = r.randf_range(22.0, 34.0)
+			c = far_dir.normalized() * r.randf_range(28.0, 55.0) + side * r.randf_range(-15.0, 15.0)
+		f_c.append(c)
+		var w1 := r.randf_range(0.09, 0.13) * (1.0 if f % 2 == 0 else -1.0) * 24.0 / maxf(r1, 24.0)
 		var w2 := r.randf_range(0.16, 0.24) * (1.0 if r.randf() < 0.5 else -1.0)
 		# La petite boucle reste plus lente que la grande : la volée ne fait jamais du sur-place.
 		var r2 := minf(r.randf_range(4.0, 7.0), 0.6 * r1 * absf(w1) / absf(w2))
@@ -183,7 +197,16 @@ func _birds() -> void:
 			b_thr.append(r.randf_range(0.2, 0.55))
 			b_home.append(0.0)
 	for i in birds:
-		birds_mm.set_instance_custom_data(i, Color(b_ph[i], 0, 0, 0))
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("phase", b_ph[i])
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.material_override = m
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		bird_nodes.append(node)
+		bird_mats.append(m)
 
 
 ## Places des oiseaux posés : sur la plus haute traverse de l'échafaudage du sommet, deux par travée.
@@ -212,14 +235,15 @@ func _perches(tower: Tower) -> void:
 		perches.append(p0.lerp(p1, 0.7))
 
 
-## Trajet de la tête d'une volée : une grande boucle autour de la tour, ondulée par une petite,
-## et dont le centre dérive lentement. Jamais à moins de 8 m de l'axe de la tour.
+## Trajet de la tête d'une volée : une grande boucle (autour de la tour, ou au loin derrière la
+## ville), ondulée par une petite, et dont le centre dérive lentement. Jamais à moins de 8 m de l'axe
+## de la tour.
 func _flock_pos(f: int, time: float) -> Vector3:
 	var ph := f_ph[f]
 	var a1 := f_w1[f] * time + ph
 	var a2 := f_w2[f] * time + ph * 2.3
-	var x := cos(a1) * f_r1[f] + cos(a2) * f_r2[f] + sin(time * 0.021 + ph) * 4.0
-	var z := sin(a1) * f_r1[f] + sin(a2) * f_r2[f] + cos(time * 0.017 + ph) * 4.0
+	var x := f_c[f].x + cos(a1) * f_r1[f] + cos(a2) * f_r2[f] + sin(time * 0.021 + ph) * 4.0
+	var z := f_c[f].z + sin(a1) * f_r1[f] + sin(a2) * f_r2[f] + cos(time * 0.017 + ph) * 4.0
 	var d := maxf(sqrt(x * x + z * z), 0.01)
 	var push := sqrt(d * d + 64.0) / d
 	return Vector3(x * push, f_h[f] + bird_lift + sin(time * 0.13 + ph) * 2.5, z * push)
@@ -267,11 +291,14 @@ func _bird(i: int, delta: float) -> void:
 	var basis := Basis.looking_at(fwd.normalized(), Vector3.UP) * Basis(Vector3.BACK, roll)
 	# Un oiseau qui frôle la caméra deviendrait une grosse tache noire : il s'efface.
 	var cam := get_viewport().get_camera_3d()
+	var near := 1.0
 	if cam:
-		var near := smoothstep(18.0, 32.0, cam.global_position.distance_to(p))
-		basis = basis.scaled(Vector3(near, near, near))
-	birds_mm.set_instance_transform(i, Transform3D(basis, p))
-	birds_mm.set_instance_custom_data(i, Color(ph, perched, 0, 0))
+		near = smoothstep(18.0, 32.0, cam.global_position.distance_to(p))
+	var node := bird_nodes[i]
+	node.visible = near > 0.02
+	if node.visible:
+		node.transform = Transform3D(basis.scaled(Vector3(near, near, near)), p)
+		bird_mats[i].set_shader_parameter("perched", perched)
 
 
 # --- Fleuve : barques, lanternes du quai et reflets ---------------------------------
