@@ -38,15 +38,15 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
   );
 }
 
-/** Une icône et un chiffre, sans fond. `tone` : loss quand il en manque. */
+/** Une icône et un chiffre, sans fond. `tone` teinte les deux : loss quand il en manque, gain pour ce qu'on a gagné. */
 export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, accessibilityLabel }: {
-  icon: IconName; value: string | number; tone?: 'loss'; iconSize?: number; accessibilityLabel?: string;
+  icon: IconName; value: string | number; tone?: 'loss' | 'gain'; iconSize?: number; accessibilityLabel?: string;
 }) {
   const s = useStyles();
   const c = useColors();
   return (
     <View style={s.stat} accessible accessibilityLabel={accessibilityLabel ?? String(value)}>
-      <Icon name={icon} size={is} color={tone ? c.loss : undefined} />
+      <Icon name={icon} size={is} color={tone ? c[tone] : undefined} />
       <T v="value" tone={tone ?? 'text'} numberOfLines={1}>{value}</T>
     </View>
   );

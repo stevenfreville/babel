@@ -5,7 +5,7 @@ export { Icon, ICON_PATHS } from './Icon';
 export type { IconName } from './Icon';
 export { T } from './Text';
 export type { Tone } from './Text';
-export { Pill, Sheet, Card, useOnSheet } from './Surface';
+export { Pill, Panel, Sheet, Card, useOnSheet } from './Surface';
 export { Badge, Stat } from './Badge';
 export type { BadgeTone } from './Badge';
 export { PrimaryButton, SecondaryButton, IconButton, Choices, UpDisc, StepDisc, Progress, Check } from './Button';

@@ -75,6 +75,16 @@ export function ratesPerHour(k: Kingdom): Record<Material, number> {
   return r;
 }
 
+/**
+ * Combien de chaque bâtiment est debout : ceux qui produisent et ceux qui logent (le récap de l'accueil).
+ * Comme pour la population et le revenu, les ruines et les chantiers ne comptent pas.
+ */
+export function standingCount(k: Kingdom): Record<BuildingType, number> {
+  const n = Object.fromEntries((Object.keys(BUILDINGS) as BuildingType[]).map((t) => [t, 0])) as Record<BuildingType, number>;
+  for (const b of k.buildings) if (b.state === 'built') n[b.type]++;
+  return n;
+}
+
 /** Le palier que donne une population (sans tenir compte de ce qui est déjà acquis). */
 export function tierForPop(pop: number): number {
   let t = 0;

@@ -39,6 +39,8 @@ export const ICON_PATHS = {
   fermer: 'M6 6l12 12M18 6L6 18',
   retour: 'M15 5l-7 7 7 7',
   fleche: 'M5 12h13M13 6l6 6-6 6',
+  /** la pilule du haut ouvre le récap juste dessous (retourné quand il est ouvert) ; la flèche, elle, ouvre un panneau */
+  chevron: 'M7 9.5l5 5 5-5',
   /** un téléphone : « Mes applis », et l'autorisation d'afficher Calamity par-dessus les applis */
   applis: 'M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3',
   loupe: `${O(10.5, 10.5, 6)}M15 15l5.5 5.5`,

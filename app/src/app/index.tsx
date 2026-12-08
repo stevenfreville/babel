@@ -12,6 +12,7 @@ import {
   startBuild, startFloor, startUpgrade, upgradable,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
+import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
 import { useSettings } from '@/kingdom/settings';
@@ -96,6 +97,8 @@ export default function Home() {
   const [fps, setFps] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Ce que la cité a produit pendant l'absence, montré au retour (HomeHud).
+  const [away, setAway] = useState<AwayGain | null>(null);
   // La cité que l'accueil ou le focus laisse visible : Godot y centre la tour.
   const [viewBand, setViewBand] = useState<Band | null>(null);
   // La hauteur du tiroir Bâtir : la cité se cadre au-dessus.
@@ -172,9 +175,15 @@ export default function Home() {
 
   // Revenu passif : on rattrape le temps à l'ouverture et chaque minute. Godot en pause en arrière-plan.
   useEffect(() => {
+    // Au retour, la bulle « Pendant ton absence » ; un second « active » sans départ ne l'efface pas.
+    const welcome = () => {
+      const gain = takeAwayGain(getKingdom());
+      if (gain) setAway(gain);
+    };
     const first = setTimeout(() => {
       finish();
       catchUp();
+      welcome();
     }, 0);
     const timer = setInterval(() => catchUp(), 60_000);
     const sub = AppState.addEventListener('change', (s) => {
@@ -182,7 +191,12 @@ export default function Home() {
         resumeCity();
         finish();
         catchUp();
-      } else pauseCity();
+        welcome();
+      } else {
+        pauseCity();
+        noteLeaving(getKingdom());
+        setAway(null);
+      }
     });
     return () => {
       clearTimeout(first);
@@ -250,6 +264,14 @@ export default function Home() {
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // La bulle de l'absence passe après les autres (fin du focus, calamité), à l'accueil seulement, puis s'en va.
+  const awayShown = away && !toast && mode.kind === 'home' && !focus ? away : null;
+  useEffect(() => {
+    if (!awayShown) return;
+    const t = setTimeout(() => setAway(null), 5000);
+    return () => clearTimeout(t);
+  }, [awayShown]);
 
   const goHome = useCallback(() => setMode(HOME), []);
   const toSettings = useCallback(() => setMode({ kind: 'settings' }), []);
@@ -391,6 +413,7 @@ export default function Home() {
           || mode.kind === 'settings' || mode.kind === 'perms') && (
           <HomeHud
             kingdom={kingdom}
+            away={awayShown}
             onBuild={() => setMode({ kind: 'build' })}
             onSettings={toSettings}
             onTiers={() => setMode({ kind: 'tiers' })}

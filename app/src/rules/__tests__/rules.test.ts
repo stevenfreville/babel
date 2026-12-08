@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
-  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
+  buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -21,6 +21,19 @@ describe('le royaume de départ', () => {
     expect(population(k)).toBe(10);
     expect(k.res).toEqual({ wood: 50, brick: 20, marble: 0 });
     expect(ratesPerHour(k)).toEqual({ wood: 3, brick: 2, marble: 0 });
+  });
+});
+
+describe('le récap de la cité', () => {
+  it('compte les bâtiments debout, sans les chantiers ni les ruines', () => {
+    const k = newKingdom(T0, 1);
+    k.buildings.push(
+      { id: k.nextId++, type: 'sawmill', i: 4, j: 4, state: 'site' },
+      { id: k.nextId++, type: 'house', i: 4, j: -4, state: 'ruin' },
+      { id: k.nextId++, type: 'villa', i: -4, j: 4, state: 'built' },
+    );
+    const n = standingCount(k);
+    expect(n).toMatchObject({ house: 2, sawmill: 1, brickworks: 1, villa: 1, brickHouse: 0, quarry: 0, palace: 0 });
   });
 });
 

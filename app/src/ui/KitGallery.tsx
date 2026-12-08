@@ -6,7 +6,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Badge, BadgeRow, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Pill, PrimaryButton, Progress,
+  Amount, Badge, BadgeRow, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress,
   SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
 } from './kit';
 import { GlassOff } from './frost';
@@ -52,7 +52,16 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               </View>
               <Stat icon="bois" value={240} />
               <Stat icon="briques" value={85} />
+              <Icon name="chevron" size={iconSize.badge} />
             </Pill>
+            <Panel>
+              <View style={s.row}>
+                <View style={s.flex}><Stat icon="bois" value={240} /></View>
+                <Amount icon="scierie" text={1} />
+                <T v="value" tone="gain">+3/h</T>
+              </View>
+              <T v="caption" tone="dim">Le récap, sous la pilule du haut.</T>
+            </Panel>
             <T v="body" onCity center>Village · 64/100 habitants · 5 étages</T>
             <BadgeRow>
               <Badge icon="temps" text="19 min" />

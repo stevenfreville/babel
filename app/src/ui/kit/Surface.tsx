@@ -30,6 +30,21 @@ export function Pill({ style, children, onLayout }: {
 }
 
 /**
+ * Un encart de verre posé sur la cité, qui s'ouvre sous la pilule qu'on touche (le récap de la cité).
+ * Arrondi comme une carte, contenu en colonne. Comme un panneau, il prévient ce qu'il contient : ses disques
+ * et ses badges prennent la teinte des cartes au lieu de poser du verre sur son verre.
+ */
+export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  const s = useStyles();
+  const glass = useGlass({ radius: radius.card, on: !useOnSheet() });
+  return (
+    <View onLayout={glass.onLayout} style={[s.panel, style]}>
+      <OnSheet.Provider value>{children}</OnSheet.Provider>
+    </View>
+  );
+}
+
+/**
  * Le panneau du bas, de bord à bord, en verre dépoli, avec son filet doré et une lueur douce à l'intérieur
  * du bord du haut. Il compte lui-même la marge du bas du téléphone. `onLayout` : pour mesurer où il commence.
  */
@@ -88,6 +103,10 @@ const useStyles = themed((c) => StyleSheet.create({
   pill: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 999,
     backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
+  },
+  panel: {
+    borderRadius: radius.card, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
+    padding: space.lg, gap: space.xs,
   },
   // bottom -1 : pas de liseré de cité sous le panneau quand la hauteur tombe entre deux pixels.
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: -1 },

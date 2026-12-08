@@ -1,28 +1,35 @@
 // L'accueil par-dessus la cité (maquette « A », choisie le 8 décembre) : une seule pilule de verre en haut
 // (temps d'applis, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
 // des paliers), et en bas le bouton crème « Bâtir ».
+// Toucher la pilule du haut ouvre juste dessous le récap de la cité (CityRecap) : ce qui produit, combien par heure,
+// ce qui loge les habitants. Il prend la place de la pilule du palier, sans bouger le cadrage de la cité.
+// Au retour dans l'appli, une bulle sous le palier dit ce qui a poussé : « Pendant ton absence +18 [bois] ».
 // Sous « Bâtir », les chantiers en file (« 2 chantiers · 1 h 10 ») ; on les reprend depuis Bâtir.
 
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
-import { Kingdom, TIERS, population } from '@/rules';
+import { Kingdom, MATERIALS, TIERS, population } from '@/rules';
+import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
 import { Amount, Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
 import { GlassOff } from './frost';
-import { minutes, plural } from './words';
+import { CityRecap } from './CityRecap';
+import { MAT_ICON, matName, minutes, plural } from './words';
 
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
  * `onRecenter` : la vue a été déplacée au doigt ; un disque à gauche de Bâtir la ramène sur la tour.
+ * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
  */
-export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter }: {
+export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away }: {
   kingdom: Kingdom; onBuild: () => void; onSettings: () => void; onTiers: () => void;
-  onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void;
+  onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void; away?: AwayGain | null;
 }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
@@ -38,6 +45,13 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
   const toNext = next ? (pop - tier.pop) / (next.pop - tier.pop) : 1;
   const res = (n: number) => Math.floor(n);
+  const [open, setOpen] = useState(false);
+  // Un panneau par-dessus (Bâtir, paliers, réglages) cache le récap, et le referme quand on l'ouvre d'ici.
+  const recap = open && !bare;
+  const leave = (go: () => void) => () => {
+    setOpen(false);
+    go();
+  };
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
@@ -49,38 +63,77 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
         style={StyleSheet.absoluteFill}
       />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
-        <Pill style={s.bar}>
-          <View
-            style={s.time}
-            accessible
-            accessibilityLabel={`${minutes(menace.minutes)} d'applis aujourd'hui, sur ${minutes(menace.limit)}`}
-          >
-            <Stat icon="temps" value={minutes(menace.minutes)} tone={over ? 'loss' : undefined} />
-            <T v="value" tone="dim" numberOfLines={1} style={s.of}>/ {minutes(menace.limit)}</T>
-          </View>
-          <Stat icon="bois" value={res(kingdom.res.wood)} accessibilityLabel={`${res(kingdom.res.wood)} bois`} />
-          <Stat icon="briques" value={res(kingdom.res.brick)} accessibilityLabel={`${res(kingdom.res.brick)} briques`} />
-          {marble && <Stat icon="marbre" value={res(kingdom.res.marble)} accessibilityLabel={`${res(kingdom.res.marble)} marbre`} />}
-        </Pill>
         <Pressable
-          onPress={onTiers}
+          onPress={() => setOpen(!recap)}
           accessibilityRole="button"
-          accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
-          style={({ pressed }) => [s.tierWrap, pressed && s.pressed]}
+          accessibilityState={{ expanded: recap }}
+          accessibilityLabel={recap ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}
+          style={({ pressed }) => pressed && s.pressed}
         >
-          <Pill style={s.tier}>
-            <Icon name="palier" size={iconSize.bar} />
-            <View style={s.tierText}>
-              <View style={s.tierLine}>
-                <T v="value" numberOfLines={1}>{tier.name}</T>
-                <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
-              </View>
-              <Progress value={toNext} />
+          <Pill style={s.bar}>
+            <View
+              style={s.time}
+              accessible
+              accessibilityLabel={`${minutes(menace.minutes)} d'applis aujourd'hui, sur ${minutes(menace.limit)}`}
+            >
+              <Stat icon="temps" value={minutes(menace.minutes)} tone={over ? 'loss' : undefined} />
+              <T v="value" tone="dim" numberOfLines={1} style={s.of}>/ {minutes(menace.limit)}</T>
             </View>
-            <Icon name="fleche" size={iconSize.badge} />
+            <Stat icon="bois" value={res(kingdom.res.wood)} accessibilityLabel={`${res(kingdom.res.wood)} bois`} />
+            <Stat icon="briques" value={res(kingdom.res.brick)} accessibilityLabel={`${res(kingdom.res.brick)} briques`} />
+            {marble && <Stat icon="marbre" value={res(kingdom.res.marble)} accessibilityLabel={`${res(kingdom.res.marble)} marbre`} />}
+            <Icon name="chevron" size={iconSize.badge} style={[s.chevron, recap && s.flip]} />
           </Pill>
         </Pressable>
+        {/* Sous le récap ouvert, la pilule du palier reste en place (le cadrage de la cité ne bouge pas), cachée et sans verre. */}
+        <GlassOff off={recap}>
+          <View style={[s.tierWrap, recap && s.hidden]} pointerEvents={recap ? 'none' : 'box-none'}>
+            <Pressable
+              onPress={onTiers}
+              accessibilityRole="button"
+              accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
+              style={({ pressed }) => pressed && s.pressed}
+            >
+              <Pill style={s.tier}>
+                <Icon name="palier" size={iconSize.bar} />
+                <View style={s.tierText}>
+                  <View style={s.tierLine}>
+                    <T v="value" numberOfLines={1}>{tier.name}</T>
+                    <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
+                  </View>
+                  <Progress value={toNext} />
+                </View>
+                <Icon name="fleche" size={iconSize.badge} />
+              </Pill>
+            </Pressable>
+          </View>
+        </GlassOff>
       </View>
+
+      {away && !recap && !bare && (
+        <View style={[s.away, { top: insets.top + 144 }]} pointerEvents="none">
+          <Pill style={s.awayPill}>
+            <T v="caption" tone="dim">Pendant ton absence</T>
+            <View style={s.awayLine}>
+              {MATERIALS.filter((m) => away[m]).map((m) => (
+                <Stat
+                  key={m}
+                  icon={MAT_ICON[m]}
+                  value={`+${away[m]}`}
+                  tone="gain"
+                  accessibilityLabel={`+${away[m]} ${matName(m, away[m]!)}`}
+                />
+              ))}
+            </View>
+          </Pill>
+        </View>
+      )}
+
+      {recap && (
+        <View style={[s.recap, { top: insets.top + space.sm + size.bar + space.sm }]} pointerEvents="box-none">
+          <CityRecap kingdom={kingdom} marble={marble} onClose={() => setOpen(false)} />
+        </View>
+      )}
 
       <View
         style={[s.bottom, { bottom: insets.bottom + space.xxl }, bare && s.hidden]}
@@ -92,7 +145,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
             label="Bâtir"
             sub={queued > 0 ? `${queued} ${plural(queued, 'chantier', 'chantiers')}` : undefined}
             large
-            onPress={onBuild}
+            onPress={leave(onBuild)}
             style={s.build}
           />
           {/* Caché sous un panneau sans être démonté : pas de verre sous le disque. */}
@@ -103,7 +156,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
               </View>
             )}
             <View style={s.gear}>
-              <IconButton glyph="reglages" label="Réglages" onPress={onSettings} />
+              <IconButton glyph="reglages" label="Réglages" onPress={leave(onSettings)} />
             </View>
           </GlassOff>
         </View>
@@ -118,6 +171,14 @@ const s = StyleSheet.create({
   bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
   time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
   of: { flexShrink: 1 },
+  // Le chevron colle aux chiffres : il dit que la pilule s'ouvre, sans prendre la place d'un chiffre.
+  chevron: { marginLeft: -space.sm },
+  flip: { transform: [{ rotate: '180deg' }] },
+  recap: { position: 'absolute', left: space.lg, right: space.lg },
+  // À la place des bulles de l'appli (même hauteur), en deux lignes.
+  away: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
+  awayPill: { flexDirection: 'column', paddingHorizontal: space.xxl, paddingVertical: space.sm + 2, gap: 2 },
+  awayLine: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   bottom: { position: 'absolute', left: space.lg, right: space.lg, gap: space.lg },
   tierWrap: { alignSelf: 'center', maxWidth: '100%' },
   tier: { minHeight: size.tap + 6, paddingLeft: space.lg, paddingRight: space.md + 2, gap: space.md },

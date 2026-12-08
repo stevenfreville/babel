@@ -26,6 +26,7 @@ Une pièce doit être vérifiée dans les deux thèmes avant d'être utilisée.
 | Pièce | Où | Aspect |
 | --- | --- | --- |
 | `Pill` | posée sur la cité (barre du haut, palier, consigne) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
+| `Panel` | un encart posé sur la cité, sous la pilule qui l'ouvre (le récap de la cité) | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
 | `Sheet` | le panneau du bas, de bord à bord | verre dépoli un peu plus dense, filet doré en haut, lueur douce à l'intérieur |
 | `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 22 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
 
@@ -63,7 +64,7 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 
 ## Chiffres et badges
 
-- `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut.
+- `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut. `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné.
 - Toute quantité s'écrit en icône et en nombre, jamais en mot (Steven, 8 décembre) : « [bois] 40 », pas
   « 40 bois ». Le mot ne reste que pour la lecture vocale (`accessibilityLabel`).
 - `Amount` : une icône et un nombre en petit, sans fond. La pièce de base des lignes qui suivent.
@@ -80,6 +81,12 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 - Une phrase d'aide tient sur une ligne et ne répète pas un chiffre déjà affiché au-dessus
   (« La maison sera finie pendant ce focus. »).
 - Un gain s'écrit avec son signe : « +5 », « +3/h ».
+- Le récap de la cité (`CityRecap`) : toucher la pilule du haut l'ouvre juste dessous, à la place de la pilule
+  du palier. Une rangée par matière (le stock, ce qui la produit en icône et nombre, le gain par heure en jade),
+  puis les habitants et ce qui les loge, et une ligne courte sous chaque groupe. Rien d'autre.
+- Au retour dans l'appli après 30 min ou plus, une bulle sous le palier dit ce qui a poussé :
+  « Pendant ton absence » puis les gains en jade (`Stat` avec `tone="gain"`). Elle passe après les autres bulles
+  (fin du focus, calamité), seulement à l'accueil, et s'en va au bout de 5 s (`kingdom/away.ts`).
 
 ## Les boutons
 
@@ -94,6 +101,8 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
   à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
 - `TopBar` : en haut d'un écran où l'on choisit dans la cité, le disque retour à gauche et une petite pilule
   centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
+- Une pilule qui ouvre un encart juste dessous porte le chevron (retourné quand l'encart est ouvert) ;
+  une pilule qui ouvre un panneau porte la flèche.
 - `IconButton` : un disque de 48, jamais une icône seule à toucher. Son bord a la couleur de son icône :
   le disque est d'une seule pièce.
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
