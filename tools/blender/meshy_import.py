@@ -12,6 +12,8 @@ Lancer :
       [--keep 1.2] [--leaf "#a3b464"]
 Le palmier : --name palmier --fit 2.7 --step 0 --keep 1.2 --clay "#a07452" --leaf "#a3b464"
 (tronc et feuillage recolorés chacun vers sa teinte).
+L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --keep 1.17 --clay "#7d5334"
+--leaf "#e8decb" (bois brun, cabane blanche dont la porte luit la nuit).
 """
 import math
 import os

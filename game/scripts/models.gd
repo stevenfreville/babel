@@ -5,6 +5,8 @@ extends RefCounted
 ## Un modèle absent : on garde la forme faite en code.
 
 const ON := true
+## Modèles Meshy (tools/blender/meshy_import.py) qui remplacent un objet de models.py quand ils existent.
+const SWAP := {"tower:chantier": ["echafaudage", "echafaudage"]}
 
 static var _cache := {}
 static var _shader: Shader
@@ -16,8 +18,10 @@ static func mesh(file: String, node: String) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var out: ArrayMesh = null
+	if SWAP.has(key):
+		out = mesh(SWAP[key][0], SWAP[key][1])
 	var path := "res://models/%s.glb" % file
-	if ON and ResourceLoader.exists(path):
+	if out == null and ON and ResourceLoader.exists(path):
 		var root: Node = (load(path) as PackedScene).instantiate()
 		var mi := root.find_child(node, true, false) as MeshInstance3D
 		if mi:
