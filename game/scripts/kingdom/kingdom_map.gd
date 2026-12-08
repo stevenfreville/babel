@@ -1,0 +1,91 @@
+class_name KingdomMap
+extends RefCounted
+## La carte de l'appli Calamity, lue dans l'état envoyé par TypeScript (app/src/city/snapshot.ts) :
+## la graine, le rayon de la zone constructible et le ruisseau. Les règles (où l'on peut bâtir)
+## restent dans TypeScript ; ici, seulement de quoi dessiner.
+## Les cases sont centrées sur la tour : la case (i, j) a son centre en (i x CELL, 0, j x CELL).
+
+const CELL := 2.5          ## taille d'une case, en mètres (CELL_M dans app/src/rules/creek.ts)
+const CREEK_HALF := 1.3    ## demi-largeur de l'eau, en mètres
+
+var seed_value := 0
+var radius := 5            ## rayon de la zone constructible, en cases
+## Le ruisseau (mêmes formules que creekOffset dans creek.ts).
+var r_p0 := Vector2(7.3, -5.3)
+var r_dir := Vector2(0.24, 0.97)
+var r_n := Vector2(-0.97, 0.24)
+var r_a := 0.7
+var r_f := 0.14
+var r_ph := 0.0
+
+
+func load_from(d: Dictionary) -> void:
+	seed_value = int(d.get("seed", 0))
+	radius = int(d.get("radius", 5))
+	var c: Dictionary = d.get("creek", {})
+	if not c.is_empty():
+		r_p0 = Vector2(c["px"], c["pz"])
+		r_dir = Vector2(c["dx"], c["dz"])
+		r_n = Vector2(c["nx"], c["nz"])
+		r_a = c["a"]
+		r_f = c["f"]
+		r_ph = c["ph"]
+
+
+static func cell_center(i: int, j: int) -> Vector3:
+	return Vector3(i * CELL, 0, j * CELL)
+
+
+## Centre d'un bâtiment de côté `size` dont la case d'origine (coin bas) est (i, j).
+static func footprint_center(i: int, j: int, size: int) -> Vector3:
+	var h := (size - 1) * 0.5
+	return Vector3((i + h) * CELL, 0, (j + h) * CELL)
+
+
+## Case d'origine d'un bâtiment de côté `size` posé au plus près du point `p`.
+static func origin_for(p: Vector3, size: int) -> Vector2i:
+	var h := (size - 1) * 0.5
+	return Vector2i(floori(p.x / CELL - h + 0.5), floori(p.z / CELL - h + 0.5))
+
+
+func in_zone(i: int, j: int) -> bool:
+	return i * i + j * j <= radius * radius
+
+
+## Rayon du disque des centres de cases constructibles, en mètres (l'île le couvre).
+func build_radius() -> float:
+	return radius * CELL
+
+
+# --- Ruisseau ------------------------------------------------------------------------------
+
+## Écart entre un point et la ligne médiane, en mètres.
+func river_offset(p: Vector3) -> float:
+	var q := Vector2(p.x, p.z) - r_p0
+	return q.dot(r_n) - r_a * sin(q.dot(r_dir) * r_f + r_ph)
+
+
+func river_point(s: float) -> Vector3:
+	var c := r_p0 + r_dir * s + r_n * (r_a * sin(s * r_f + r_ph))
+	return Vector3(c.x, 0, c.y)
+
+
+func river_normal(s: float) -> Vector3:
+	var t := r_dir + r_n * (r_a * r_f * cos(s * r_f + r_ph))
+	var n := Vector2(-t.y, t.x).normalized()
+	return Vector3(n.x, 0, n.y)
+
+
+## Creux du lit du ruisseau sous le sol, en un point.
+func river_bed(p: Vector3) -> float:
+	return -0.45 * (1.0 - smoothstep(CREEK_HALF * 0.5, CREEK_HALF + 0.4, absf(river_offset(p))))
+
+
+## Ligne médiane, assez longue pour traverser toute l'île.
+func river_line(half_len: float, step := 1.0) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var s := -half_len
+	while s <= half_len:
+		pts.append(river_point(s))
+		s += step
+	return pts

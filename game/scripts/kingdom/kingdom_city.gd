@@ -1,0 +1,453 @@
+extends Node3D
+## La cité de l'appli Calamity (scène kingdom.tscn). Elle dessine le royaume que l'appli lui envoie
+## (app/src/city/godot.ts appelle les fonctions rn_*) et renvoie les touchers. Pas de règles, pas
+## d'interface : tout ça vit dans l'appli React Native.
+##
+## Sur ordinateur, sans appli : un royaume d'exemple (kingdom_sample.json, écrit par les tests de l'appli).
+## Captures : Godot --path game res://kingdom.tscn -- --kshots=<dossier>
+
+const SAMPLE := "res://kingdom_sample.json"
+var sample := SAMPLE   ## « -- --sample=<fichier> » : un autre royaume d'exemple
+
+var env: Environment
+var sun: DirectionalLight3D
+var view: KingdomView
+var cam: GameCamera
+var cycle: DayCycle
+var tilt: ColorRect
+var sea: CloudSea
+var life: Life
+var fx: Fx
+var city_mat: ShaderMaterial
+var _tap_cb := Callable()
+var _got_state := false
+var _flash := 0.0
+var _place_band := Vector3.ZERO   ## rayon, haut, bas de la dernière vue de pose
+var _marks_json := "[]"             ## les flèches d'amélioration reçues, redessinées avec les bâtiments
+var _cam_tween: Tween               ## la caméra qui glisse vers un bâtiment (rn_focus)
+var shots_dir := ""
+
+
+func _ready() -> void:
+	Engine.max_fps = 60
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--kshots="):
+			shots_dir = arg.trim_prefix("--kshots=")
+		if arg.begins_with("--sample="):
+			sample = arg.trim_prefix("--sample=")
+	var parts := Look.environment(self)
+	env = parts[0]
+	sun = parts[1]
+
+	city_mat = ShaderMaterial.new()
+	city_mat.shader = load("res://shaders/city.gdshader")
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = load("res://shaders/water.gdshader")
+
+	view = KingdomView.new()
+	add_child(view)
+	view.setup(city_mat, water_mat)
+	# Un premier état, le temps que l'appli envoie le vrai : l'île de départ, vide.
+	view.draw_state({"seed": 1, "radius": 5, "floors": 0, "buildings": []})
+
+	var clouds := Clouds.new()
+	add_child(clouds)
+	clouds.build()
+	clouds.visible = false   # la mer de nuages les remplace sur l'île
+	_build_sea()
+
+	fx = Fx.new()
+	add_child(fx)
+	fx.init_materials()
+	fx.add_ambient(Vector3(0, 6, 0), Vector3(36, 6, 36))
+	fx.add_fireflies(view.bank_points)
+
+	life = Life.new()
+	add_child(life)
+	life.build_all(view.river_points(), KingdomMap.CREEK_HALF + 0.5, 0.6, 45.0, view.tower, Vector3.ZERO, city_mat, 0)
+
+	cam = GameCamera.new()
+	add_child(cam)
+	cam.cam.far = 900.0
+	cam.home = Vector3.ZERO
+	_home_camera()
+	cam.tapped.connect(_on_tap)
+
+	cycle = DayCycle.new()
+	cycle.sun = sun
+	cycle.env = env
+	cycle.sky_mat = parts[2]
+	cycle.sea = sea
+	cycle.speed = 0.0
+	add_child(cycle)
+	_sync_clock()
+	cycle.apply()
+
+	tilt = Look.tilt_shift(self)
+	_tilt_focus(_home_band.x + (1.0 - _home_band.x - _home_band.y) * 0.5)
+	(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
+	(tilt.material as ShaderMaterial).set_shader_parameter("top", 0.3)
+
+	view.rebuilt.connect(func() -> void: fx.set_kilns(view.kilns))
+	view.tower_changed.connect(_on_tower_changed)
+	view.island_changed.connect(_on_island_changed)
+	_on_tower_changed()
+
+	if OS.get_name() != "Android":
+		# Sur ordinateur, personne n'envoie d'état : le royaume d'exemple.
+		get_tree().create_timer(0.3).timeout.connect(_load_sample)
+
+
+func _process(_delta: float) -> void:
+	_sync_clock()
+	fx.update(cycle.night, cycle.day)
+	life.update_day(cycle.night, sun.light_color)
+	Look.tilt_for_distance(tilt, cam.dist)
+	tilt.visible = view.placing_size == 0 and not _debug.has("no_tilt")   # pas de flou sur la grille de pose
+	if OS.get_name() == "Android":
+		_debug_t += _delta
+		if _debug_t > 2.0:
+			_debug_t = 0.0
+			_poll_debug()
+	if _flash > 0.0:
+		_flash = maxf(_flash - _delta * 2.5, 0.0)
+		env.adjustment_brightness = 1.0 + _flash * 1.6
+
+
+## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
+## (no_sea no_fx no_life no_view no_tilt). adb shell "echo no_fx > <DEBUG_FILE>"
+const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
+var _debug := PackedStringArray()
+var _debug_t := 0.0
+
+
+func _poll_debug() -> void:
+	var txt := ""
+	if FileAccess.file_exists(DEBUG_FILE):
+		txt = FileAccess.get_file_as_string(DEBUG_FILE).strip_edges()
+	var f := txt.split(" ", false)
+	if f == _debug:
+		return
+	_debug = f
+	sea.visible = not f.has("no_sea")
+	fx.visible = not f.has("no_fx")
+	life.visible = not f.has("no_life")
+	view.visible = not f.has("no_view")
+	print("[calamity] debug: ", txt)
+
+
+## L'heure de la cité suit l'heure du téléphone.
+func _sync_clock() -> void:
+	if shots_dir != "":
+		return
+	var bias: float = float(Time.get_time_zone_from_system().get("bias", 0)) * 60.0
+	cycle.t = fposmod((Time.get_unix_time_from_system() + bias) / 86400.0, 1.0)
+
+
+## Vue d'accueil : la cité remplit la bande entre l'interface du haut et celle du bas, la tour au
+## milieu. Sur un téléphone en hauteur, l'île entière en largeur laisserait la moitié de l'écran au
+## ciel : on coupe un peu les bords de l'île (on glisse du doigt pour les voir) et on vise assez
+## près pour que la zone bâtie et la tour remplissent la hauteur.
+const HOME_PITCH := 46.0
+const HOME_FOV := 46.0
+const HOME_CROP := 0.55   ## part de la largeur de la zone (plus une case de marge) qu'on garde à l'écran
+var _home_band := Vector2(0.19, 0.12)   ## haut, bas : la part d'écran couverte par l'interface
+
+
+func _home_camera() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var top := _home_band.x
+	var band := clampf(1.0 - _home_band.x - _home_band.y, 0.2, 1.0)
+	var p := deg_to_rad(HOME_PITCH)
+	var tv := tan(deg_to_rad(HOME_FOV) * 0.5)
+	var th := tv * aspect
+	var half := (view.map.radius + 1.5) * KingdomMap.CELL   ## demi-largeur de la zone bâtie, plus une case
+	var h := view.tower.top_y()
+	# Ce qu'on veut voir, en hauteur dans l'image (vu de la cible au sol) : de l'avant de la zone au
+	# plus haut de la tour ou de l'arrière de la zone.
+	var lo := -half * sin(p)
+	var hi := maxf(h * cos(p), half * sin(p))
+	var d_height := (hi - lo) * 1.08 / (band * 2.0 * tv)
+	var d_width := 2.0 * half * HOME_CROP / (2.0 * th)
+	cam.pitch_near = HOME_PITCH
+	cam.pitch_far = HOME_PITCH - 14.0
+	cam.fov_near = HOME_FOV
+	cam.fov_far = HOME_FOV
+	cam.raise_far = 0.0
+	cam.yaw = 0.62   # HOME_YAW dans app/src/rules/creek.ts
+	cam.target = Vector3.ZERO
+	cam.dist = maxf(maxf(d_height, d_width), GameCamera.DIST_MIN)
+	cam.dist_max = cam.dist * 1.8
+	var r := view.island.radius
+	cam.bounds = Rect2(-r, -r, r * 2.0, r * 2.0)
+	# Le milieu de ce qu'on veut voir au milieu de la bande (même décalage que la vue de pose).
+	var middle := top + band * 0.5
+	cam.cam.v_offset = (hi + lo) * 0.5 - (1.0 - 2.0 * middle) * cam.dist * tv
+	_tilt_focus(middle)
+
+
+## La bande nette du flou tilt-shift suit la tour.
+func _tilt_focus(middle: float) -> void:
+	if tilt:
+		(tilt.material as ShaderMaterial).set_shader_parameter("focus", clampf(middle + 0.06, 0.3, 0.75))
+
+
+func _build_sea() -> void:
+	if sea:
+		sea.queue_free()
+	sea = CloudSea.new()
+	add_child(sea)
+	sea.build(view.island.radius, Vector3.ZERO)
+	if cycle:
+		cycle.sea = sea
+		cycle.apply()
+
+
+func _on_tower_changed() -> void:
+	if view.floor_site >= 0.0:
+		fx.set_site(view.tower)
+	if fx.site_dust:
+		fx.site_dust.emitting = view.floor_site >= 0.0
+	life.set_tower(view.tower)
+	var grew := not is_equal_approx(cam.tower_top, view.tower.top_y())
+	cam.tower_top = view.tower.top_y()
+	if grew and view.placing_size == 0:
+		_home_camera()   # la tour a changé de hauteur : on recadre
+
+
+func _on_island_changed() -> void:
+	if cam == null:
+		return
+	_build_sea()
+	if view.placing_size == 0:
+		_home_camera()
+
+
+func _on_tap(pos: Vector2) -> void:
+	if not _tap_cb.is_valid():
+		return
+	# Une flèche d'amélioration sous le doigt : c'est son bâtiment qu'on touche, même si elle flotte
+	# au-dessus d'une autre case.
+	var m := view.mark_at(cam.cam, pos)
+	if m.x != -9999:
+		_tap_cb.call(m.x, m.y)
+		return
+	var p := cam.ground_point(pos)
+	if p == Vector3.INF:
+		return
+	var c := KingdomMap.origin_for(p, maxi(view.placing_size, 1))
+	_tap_cb.call(c.x, c.y)
+
+
+func _load_sample() -> void:
+	if not _got_state and FileAccess.file_exists(sample):
+		rn_show(FileAccess.get_file_as_string(sample))
+	if shots_dir != "":
+		_shots()
+
+
+# --- Pont avec l'appli (app/src/city/godot.ts) ---------------------------------------------------
+## L'appli appelle ces fonctions sur le fil de Godot. Les objets passent en JSON.
+
+## Ce que l'appli lit chaque seconde pour savoir si la cité tourne.
+func rn_state() -> String:
+	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state})
+
+
+## Le royaume à dessiner (CitySnapshot).
+func rn_show(json: String) -> void:
+	var d = JSON.parse_string(json)
+	if d is Dictionary:
+		_got_state = true
+		view.draw_state(d)
+		_on_tower_changed()
+		if _marks_json != "[]":
+			_show_marks()   # les bâtiments ont pu bouger ou grandir : les flèches suivent leurs toits
+
+
+## Les flèches dorées au-dessus des bâtiments qu'on peut améliorer (voir showMarks) : [{id, i, j, size}].
+## "[]" les cache.
+func rn_marks(json: String) -> void:
+	if json == _marks_json:
+		return
+	_marks_json = json
+	_show_marks()
+
+
+func _show_marks() -> void:
+	var list = JSON.parse_string(_marks_json)
+	view.show_marks(list if list is Array else [])
+
+
+## Vue d'un bâtiment dont la fiche est ouverte : la caméra glisse vers lui et le pose au milieu de la
+## bande que l'interface laisse visible (top, bottom : 0 à 1), son emprise cerclée d'or et, si `type`
+## est donné, ce qu'il va devenir en transparence. size 0 enlève le cadre (rn_home ramène la vue).
+const FOCUS_SPAN := 4.5    ## cases visibles en largeur autour du bâtiment
+const FOCUS_PITCH := 44.0
+const FOCUS_FOV := 46.0
+
+func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "") -> void:
+	if size <= 0:
+		view.show_cursor(0, 0, 0, false)
+		return
+	view.show_cursor(i, j, size, true, type)
+	var vs := get_viewport().get_visible_rect().size
+	var aspect := vs.x / maxf(vs.y, 1.0)
+	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
+	var tv := tan(deg_to_rad(FOCUS_FOV) * 0.5)
+	var th := tv * aspect
+	var span := maxf(FOCUS_SPAN, size * 2.5) * KingdomMap.CELL
+	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), GameCamera.DIST_MIN)
+	var middle := top + band * 0.5
+	cam.pitch_near = FOCUS_PITCH
+	cam.pitch_far = FOCUS_PITCH
+	cam.fov_near = FOCUS_FOV
+	cam.fov_far = FOCUS_FOV
+	cam.raise_far = 0.0
+	var goal := KingdomMap.footprint_center(i, j, size) + Vector3(0, 1.0, 0)
+	if _cam_tween:
+		_cam_tween.kill()
+	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tween.tween_property(cam, "target", goal, 0.5)
+	_cam_tween.tween_property(cam, "dist", d, 0.5)
+	_cam_tween.tween_property(cam.cam, "v_offset", -(0.5 - middle) * 2.0 * d * tv, 0.5)
+	_tilt_focus(middle)
+
+
+## La grille de pose (voir showPlacement) ; size 0 la cache et ramène la vue d'accueil.
+## top et bottom : la part de l'écran cachée par l'interface en haut et en bas (0 à 1). La caméra
+## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
+## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
+func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4) -> void:
+	if _cam_tween:
+		_cam_tween.kill()
+	var was_placing := view.placing_size > 0
+	view.show_grid(size, radius, cells)
+	var band := Vector3(radius, top, bottom)
+	if size > 0 and (not was_placing or not band.is_equal_approx(_place_band)):
+		_place_band = band
+		_placing_camera(radius, top, bottom)
+	elif size == 0 and was_placing:
+		_place_band = Vector3.ZERO
+		_home_camera()
+
+
+func rn_cursor(i: int, j: int, size: int, ok: bool, type := "") -> void:
+	view.show_cursor(i, j, size, ok, type)
+
+
+## Chaque toucher sur la cité est renvoyé à l'appli, en case de la grille.
+func rn_on_tap(callback: Callable) -> void:
+	_tap_cb = callback
+
+
+## Une calamité sur la cité : pluie de feu, séisme ou foudre sur la tour.
+func rn_calamity(kind: String, ids_json: String, floor_lost: bool) -> void:
+	var ids = JSON.parse_string(ids_json)
+	var spots: Array[Vector3] = []
+	if ids is Array:
+		for id in ids:
+			if view.centers.has(int(id)):
+				spots.append(view.centers[int(id)])
+	match kind:
+		"fire":
+			cam.shake(0.5)
+		"quake":
+			cam.shake(1.4)
+		"lightning":
+			cam.shake(0.9)
+			_flash = 1.0
+	if spots.is_empty() and kind == "quake":
+		spots.append(Vector3(4, 0, 4))
+	for p in spots:
+		fx.burst_dust(p, KingdomMap.CELL * 0.8)
+	if floor_lost or kind == "lightning":
+		fx.burst_dust(Vector3(0, view.tower.top_y(), 0), 2.5)
+
+
+## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
+## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
+func rn_home(top := -1.0, bottom := -1.0) -> void:
+	if _cam_tween:
+		_cam_tween.kill()
+	if top >= 0.0 and bottom >= 0.0:
+		_home_band = Vector2(top, bottom)
+	_home_camera()
+
+
+## Vue de pose : plus haut et plus près, la tour au milieu de la bande visible entre l'interface du haut
+## et celle du bas. On cadre au plus PLACE_SPAN cases de large : au-delà, on glisse du doigt.
+const PLACE_SPAN := 9.0    ## environ 40 dp par case sur un téléphone de 412 dp de large
+const PLACE_PITCH := 52.0
+const PLACE_FOV := 50.0
+
+func _placing_camera(radius: int, top: float, bottom: float) -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
+	var span := minf(2.0 * radius + 1.0, PLACE_SPAN) * KingdomMap.CELL
+	var tv := tan(deg_to_rad(PLACE_FOV) * 0.5)
+	var th := tv * aspect
+	var d_width := span / (2.0 * th)
+	var d_height := span * sin(deg_to_rad(PLACE_PITCH)) / (band * 2.0 * tv)
+	cam.pitch_near = PLACE_PITCH
+	cam.pitch_far = PLACE_PITCH
+	cam.fov_near = PLACE_FOV
+	cam.fov_far = PLACE_FOV
+	cam.raise_far = 0.0
+	cam.target = Vector3.ZERO
+	cam.dist = clampf(maxf(d_width, d_height), GameCamera.DIST_MIN, cam.dist_max)
+	# La tour au milieu de la bande : on décale l'image vers le haut (ou le bas) sans tourner la caméra.
+	var middle := top + band * 0.5
+	cam.cam.v_offset = -(0.5 - middle) * 2.0 * cam.dist * tv
+
+
+# --- Captures (ordinateur) ----------------------------------------------------------------------
+
+func _shots() -> void:
+	DirAccess.make_dir_recursive_absolute(shots_dir)
+	for k in 30:
+		await get_tree().process_frame
+	for shot in [["jour", 0.34], ["nuit", 0.93]]:
+		cycle.t = shot[1]
+		cycle.apply()
+		for k in 20:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-%s.png" % shot[0]))
+	# La grille de pose d'une maison, avec la vue de pose (interface : 8 % en haut, 38 % en bas).
+	cycle.t = 0.34
+	cycle.apply()
+	var r := view.map.radius
+	var n := 2 * r + 1
+	var cells := ""
+	for j in n:
+		for i in n:
+			var ci := i - r
+			var cj := j - r
+			cells += ("o" if (ci + cj) % 3 != 0 else "x") if view.map.in_zone(ci, cj) else "."
+	rn_place(1, r, cells, 0.08, 0.38)
+	view.show_cursor(3, 3, 1, true, "house")
+	for k in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-grille.png"))
+	# Les flèches d'amélioration sur les maisons, puis la caméra sur l'une d'elles (fiche ouverte en bas).
+	rn_place(0, r, "")
+	rn_home(0.19, 0.12)
+	var marks: Array = []
+	var d = JSON.parse_string(FileAccess.get_file_as_string(sample))
+	for b in (d["buildings"] if d is Dictionary else []):
+		if b["type"] == "house" and b["state"] == "built":
+			marks.append(b)
+	rn_marks(JSON.stringify(marks))
+	for k in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-fleches.png"))
+	if not marks.is_empty():
+		var b: Dictionary = marks[0]
+		rn_marks("[]")
+		rn_focus(int(b["i"]), int(b["j"]), int(b["size"]), 0.1, 0.47, "brickHouse")
+		for k in 50:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-zoom.png"))
+	get_tree().quit()
