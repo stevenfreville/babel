@@ -33,6 +33,7 @@ const MODELS := {
 	"kiln": [["four", "four"]],
 	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
 	"palm": [["palmier", "palmier"]],
+	"warehouse": [["villa", "villa"]],  # l'entrepôt de l'ancien jeu prête sa place à la villa de la v1
 }
 
 var shown_version := -1

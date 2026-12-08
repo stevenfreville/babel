@@ -17,6 +17,8 @@ L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --k
 L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --clay "#7d5334" (la cage fait
 2,1 m de côté, centrée sur l'origine ; le jeu l'étire à la taille du chantier).
 La maison de brique : --name maison-brique --fit 1.9 --clay "#ad624c" (terre cuite, comme l'image d'origine).
+La villa : --name villa --fit 4.0 --keep 1.15 --tris 5000 --step 0.16 --shrink 2 (portes bleues et palmier gardés ;
+la cour a un sol mince, les blocs lumineux restent en retrait).
 """
 import math
 import os
@@ -43,6 +45,7 @@ SINK = arg("--sink", 0.06)       # enfoncé dans le sol, pour les terrains pas t
 KEEP = arg("--keep", 0.0)        # > 0 : les texels peu rouges (rouge / vert sous ce seuil, le feuillage)
                                  # gardent leur couleur, seul le reste (le tronc) est ramené à CLAY
 LEAF = arg("--leaf", "")         # avec --keep : teinte visée pour la partie gardée (le feuillage), vide = telle quelle
+SHRINK = arg("--shrink", 1)      # cases de retrait des blocs lumineux derrière les murs (2 : sols et murs minces)
 TOP = arg("--top", 0.0)          # > 0 : centré sur la partie au-dessus de cette fraction de la hauteur (la cage d'un
                                  # échafaudage, sans l'échelle qui dépasse en bas)
 
@@ -196,12 +199,14 @@ def cavity(ob):
                 inside[i, j, k] = front >= 12
     # Une case de retrait : là où le mur est mince (joints des briques, muret du toit), les blocs
     # perceraient la surface ; les petites poches disparaissent.
-    core = inside.copy()
-    core[0, :, :] = core[-1, :, :] = core[:, 0, :] = core[:, -1, :] = core[:, :, 0] = core[:, :, -1] = False
-    for ax in range(3):
-        for sh in (1, -1):
-            core &= np.roll(inside, sh, axis=ax)
-    inside = core
+    # --shrink répète ce retrait : sous un sol mince (la cour de la villa), une case ne suffit pas.
+    for _ in range(SHRINK):
+        core = inside.copy()
+        core[0, :, :] = core[-1, :, :] = core[:, 0, :] = core[:, -1, :] = core[:, :, 0] = core[:, :, -1] = False
+        for ax in range(3):
+            for sh in (1, -1):
+                core &= np.roll(inside, sh, axis=ax)
+        inside = core
     count = int(inside.sum())
     print(NAME, "vide intérieur", count, "cases de", STEP, "m")
     if count < 4:
