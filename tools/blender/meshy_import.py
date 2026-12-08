@@ -14,6 +14,8 @@ Le palmier : --name palmier --fit 2.7 --step 0 --keep 1.2 --clay "#a07452" --lea
 (tronc et feuillage recolorés chacun vers sa teinte).
 L'échafaudage du sommet : --name echafaudage --fit 2.6 --rot 55 --step 0.06 --keep 1.17 --clay "#7d5334"
 --leaf "#e8decb" (bois brun, cabane blanche dont la porte luit la nuit).
+L'échafaudage des chantiers : --name chantier --fit 2.38 --top 0.75 --step 0 --clay "#7d5334" (la cage fait
+2,1 m de côté, centrée sur l'origine ; le jeu l'étire à la taille du chantier).
 """
 import math
 import os
@@ -40,6 +42,8 @@ SINK = arg("--sink", 0.06)       # enfoncé dans le sol, pour les terrains pas t
 KEEP = arg("--keep", 0.0)        # > 0 : les texels peu rouges (rouge / vert sous ce seuil, le feuillage)
                                  # gardent leur couleur, seul le reste (le tronc) est ramené à CLAY
 LEAF = arg("--leaf", "")         # avec --keep : teinte visée pour la partie gardée (le feuillage), vide = telle quelle
+TOP = arg("--top", 0.0)          # > 0 : centré sur la partie au-dessus de cette fraction de la hauteur (la cage d'un
+                                 # échafaudage, sans l'échelle qui dépasse en bas)
 
 SRC = os.path.join(mdl.ROOT, "art", "ia-3d", "meshy", NAME + ".glb")
 
@@ -77,9 +81,11 @@ def import_model():
     co = np.array([v.co[:] for v in me.vertices])
     lo, hi = co.min(0), co.max(0)
     k = FIT / max(hi[0] - lo[0], hi[1] - lo[1])
+    up = co[co[:, 2] > lo[2] + TOP * (hi[2] - lo[2])] if TOP > 0 else co
+    mid = (up.min(0) + up.max(0)) / 2
     m = (Matrix.Rotation(math.radians(ROT), 4, "Z")
          @ Matrix.Diagonal((k, k, k, 1.0))
-         @ Matrix.Translation(Vector((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2] - SINK / k))))
+         @ Matrix.Translation(Vector((-mid[0], -mid[1], -lo[2] - SINK / k))))
     me.transform(m)
     print(NAME, "taille", np.round((hi - lo) * k, 2))
     return ob
