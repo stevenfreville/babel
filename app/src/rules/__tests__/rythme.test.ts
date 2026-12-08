@@ -11,8 +11,8 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 /** Paliers (jours) et tour au jour 42, d'après la simulation Python (avec l'amélioration sur place, 8 décembre). */
 const EXPECTED = {
   sage: { tiers: [7, 24, 42], floors42: 25 },
-  typique: { tiers: [7, 21, 42], floors42: 24 },
-  accro: { tiers: [7, 23, 55], floors42: 22 },
+  typique: { tiers: [7, 21, 40], floors42: 25 },
+  accro: { tiers: [7, 22, 45], floors42: 23 },
 } as const;
 
 describe.each(Object.keys(SCROLL) as (keyof typeof SCROLL)[])('profil %s', (profile) => {

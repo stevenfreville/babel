@@ -210,7 +210,7 @@ describe('les calamités', () => {
     expect(k.buildings.every((b) => b.state === 'built')).toBe(true);
   });
 
-  it('1 bâtiment par tranche de 100 habitants, fois le niveau', () => {
+  it('1 bâtiment par tranche de 150 habitants (au moins 1), fois le niveau', () => {
     const k = village();
     expect(population(k)).toBe(40);
     expect(ruinsFor(k, 1)).toBe(1);

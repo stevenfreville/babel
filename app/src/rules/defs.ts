@@ -72,7 +72,7 @@ export const QUEUE_MAX = 3;
 export const REBUILD_FOCUS = 0.5;
 
 /** Dégâts : 1 bâtiment par tranche de DAMAGE_PER habitants (au moins 1, au plus DAMAGE_CAP), fois le niveau. */
-export const DAMAGE_PER = 100;
+export const DAMAGE_PER = 150; // 100 avant l'amélioration sur place : le gros scrolleur ne s'en relevait plus (8 déc.)
 export const DAMAGE_CAP = 4;
 /** À partir de ce niveau, la tour perd aussi son dernier étage. */
 export const FLOOR_LOSS_LEVEL = 3;
