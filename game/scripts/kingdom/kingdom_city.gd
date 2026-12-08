@@ -133,6 +133,7 @@ func _process(_delta: float) -> void:
 	Look.tilt_for_distance(tilt, cam.dist)
 	tilt.visible = view.placing_size == 0 and not _debug.has("no_tilt")   # pas de flou sur la grille de pose
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
+	_back_blur()
 	if OS.get_name() == "Android":
 		_debug_t += _delta
 		if _debug_t > 2.0:
@@ -319,6 +320,37 @@ func _sky_line() -> float:
 	if c.is_position_behind(far):
 		return -1.0
 	return c.unproject_position(far).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+
+
+## Désert : le fond flou de la maquette. La plaine derrière la ville, le fleuve et les dunes se
+## brouillent, la tour reste nette jusqu'en haut de son échafaudage. Refait à chaque image : la caméra
+## tourne et zoome.
+const BACK_BLUR := 0.9      ## force du flou du fond (1 : autant que le bas de l'écran)
+const BACK_GAP := 2.0       ## le flou commence à cette distance derrière le dernier bâtiment, en mètres
+
+func _back_blur() -> void:
+	var m := tilt.material as ShaderMaterial
+	var c := cam.cam
+	var fwd := -c.global_basis.z
+	fwd.y = 0.0
+	if not KingdomView.DESERT or fwd.length() < 0.01:
+		m.set_shader_parameter("back", 0.0)
+		return
+	var size := get_viewport().get_visible_rect().size
+	var behind := fwd.normalized() * (maxf(view.built_r, KingdomView.PLAZA_R) + BACK_GAP)
+	m.set_shader_parameter("back", BACK_BLUR)
+	m.set_shader_parameter("back_line", c.unproject_position(behind).y / maxf(size.y, 1.0))
+	# La tour à l'écran : un cône du pied au haut de l'échafaudage, au ras des tambours (le shader
+	# adoucit le bord, plus large, il laissait une bande nette autour).
+	var right := c.global_basis.x
+	var top: float = view.tower.top_y()
+	for k in 2:
+		var y := 0.0 if k == 0 else top + 2.5
+		var r: float = view.tower.radius_at(minf(y, top)) + 0.4   # le parapet de la rampe
+		var a := c.unproject_position(Vector3(0, y, 0))
+		var b := c.unproject_position(Vector3(0, y, 0) + right * r)
+		m.set_shader_parameter("tower_base" if k == 0 else "tower_top",
+				Vector3(a.x / size.x, a.y / size.y, absf(b.x - a.x) / size.x))
 
 
 ## La bande nette du flou tilt-shift suit la tour.

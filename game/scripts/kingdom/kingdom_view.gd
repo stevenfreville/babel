@@ -36,6 +36,10 @@ var _skirt: MeshInstance3D
 var _falls: MeshInstance3D
 var _water: MeshInstance3D
 var _deco: Node3D               ## palmiers et leurs ombres
+var _palm_feet := PackedVector3Array()  ## pieds des palmiers : le décor du désert les évite
+var _decor: Node3D              ## désert : galets, herbe sèche, cactus, roseaux (DesertDecor)
+var _decor_free: Array[Rect2] = []  ## l'emprise des bâtiments, où le décor ne pousse pas
+var _decor_queued := false
 var _tower_body: MeshInstance3D
 var _site_wall: MeshInstance3D
 var _scaffold: MeshInstance3D
@@ -108,12 +112,7 @@ const PLAZA_IN := Tower.R0 + 1.05
 const PLAZA_R := 9.0
 
 func _paved_square(list: Array) -> ArrayMesh:
-	var rects: Array[Rect2] = []
-	for b: Dictionary in list:
-		var size := int(b["size"])
-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), size)
-		var h := size * CELL * 0.5 + 0.08
-		rects.append(Rect2(c.x - h, c.z - h, h * 2.0, h * 2.0))
+	var rects := _footprints(list, 0.08)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var st := Geo.begin()
@@ -161,6 +160,32 @@ func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: flo
 		Geo.quad(st, c[1], c[0], c[0] + up, c[1] + up, tone.darkened(0.12), -mid)
 		Geo.quad(st, c[0], c[3], c[3] + up, c[0] + up, tone.darkened(0.12), _polar(1.0, a0 - PI * 0.5))
 		Geo.quad(st, c[2], c[1], c[1] + up, c[2] + up, tone.darkened(0.12), _polar(1.0, a1 + PI * 0.5))
+
+
+## L'emprise au sol de chaque bâtiment, chantier ou ruine, élargie de `grow` mètres.
+static func _footprints(list: Array, grow: float) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for b: Dictionary in list:
+		var size := int(b["size"])
+		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), size)
+		var h := size * CELL * 0.5 + grow
+		rects.append(Rect2(c.x - h, c.z - h, h * 2.0, h * 2.0))
+	return rects
+
+
+## Le décor du désert est refait une fois, à la fin de l'image, quand le sol ou les bâtiments changent.
+func _queue_decor() -> void:
+	if DESERT and not _decor_queued:
+		_decor_queued = true
+		_build_decor.call_deferred()
+
+
+func _build_decor() -> void:
+	_decor_queued = false
+	if _decor:
+		_decor.queue_free()
+	_decor = DesertDecor.make(island, map, mat, _palm_feet, _decor_free)
+	add_child(_decor)
 
 
 static func _polar(r: float, a: float) -> Vector3:
@@ -227,12 +252,15 @@ func _island() -> void:
 		var sand: ShaderMaterial = mat.duplicate()
 		sand.set_shader_parameter("light_gain", Desert.GAIN)
 		sand.set_shader_parameter("night_dim", Desert.NIGHT_DIM)
+		sand.set_shader_parameter("ripple", 1.0)
+		sand.set_shader_parameter("ripple_dir", DesertDecor.wind())
 		_ground.material_override = sand
 		_water = _add(island.water_mesh(bank_points), false)
 		_water.material_override = water_mat
 		_deco = Node3D.new()
 		add_child(_deco)
 		_palms()
+		_queue_decor()
 		return
 	_ground = _add(island.top_mesh(_color_at), false)
 	_skirt = _add(island.skirt_mesh(), false)
@@ -385,6 +413,9 @@ func _palms() -> void:
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
 		if xf.size() >= wanted:
 			break
+	_palm_feet.clear()
+	for o: Transform3D in xf:
+		_palm_feet.append(o.origin)
 	if xf.is_empty():
 		return
 	var palms := _multi(meshes["palm"], xf)
@@ -541,6 +572,8 @@ func _buildings(list: Array) -> void:
 		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
 	if _plaza:
 		_plaza.mesh = _paved_square(list)
+		_decor_free = _footprints(list, 0.45)
+		_queue_decor()
 
 
 ## L'étape d'un chantier selon son avancée : 0 les fondations, 1 les murs, 2 le toit.

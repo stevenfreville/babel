@@ -1,0 +1,29 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "style": "Keep the camera, the framing, the composition and every object exactly where it is: the spiral clay tower with its scaffolding, the clay houses, the white marble quarry with its crane, the kiln, the sawmill, the palm trees, the river, the dunes, the sky and clouds. Remove only the small white '13 min' label on the left. Change only the sand ground in the city and in the foreground. Same soft clay 3D diorama style, warm mid-morning light and tilt-shift softness as the reference: soft rounded shapes, no sharp detail. No text, no interface, full-bleed, no phone frame.",
+  "jobs": [
+    {
+      "id": "a-sable-ride",
+      "refs": ["jeu-actuel.png"],
+      "prompt": "Edit this game screenshot. The sand ground is flat, plain and lifeless. Give it texture only, with no new objects: soft wind ripples drawn as long gentle curved lines across the sand, all running the same direction like real dune ripples; broad soft patches slightly lighter and slightly darker than the base sand so the ground is not one flat color; small smooth sand drifts piled against the foot of each building wall on the windward side; a faint trail of footprints leading from the city toward the river. Everything subtle and soft, in the same warm sand colors."
+    },
+    {
+      "id": "b-desert-seme",
+      "refs": ["jeu-actuel.png"],
+      "prompt": "Edit this game screenshot. The sand ground is flat, plain and empty. Keep the sand mostly plain, and add a sparse sprinkling of small natural desert details, laid with care and never touching or overlapping the buildings: little clusters of three or four rounded pebbles in pale grey and warm brown, a few low flat rocks half sunk in the sand, small tufts of dry golden grass, a few small round dusty green shrubs, and two or three patches of cracked dry clay. Fewer details far from the city, a little denser near the houses and along the river bank. Each detail casts a small soft round shadow."
+    },
+    {
+      "id": "c-sol-habite",
+      "refs": ["jeu-actuel.png"],
+      "prompt": "Edit this game screenshot. The sand ground is flat, plain and lifeless. Make it look lived in by the people of the city: soft paths of darker beaten earth leading from the paved circle around the tower to each building and one path going down to the river, with two faint cart ruts on the widest path; a few everyday objects neatly set by the house walls (clay jars, a woven basket, a small stack of bricks); a small square vegetable garden with green rows next to one house; green reeds and small grass patches along the river bank where the sand is wet. The rest of the sand stays soft and plain."
+    },
+    {
+      "id": "d-melange",
+      "refs": ["jeu-actuel.png"],
+      "prompt": "Edit this game screenshot. The sand ground is flat, plain and lifeless. Do three things only. One, sand texture: soft wind ripples drawn as long gentle curved lines across all the sand, all running the same direction like real dune ripples, clearly visible in the foreground and fading softly into the distance; plus very subtle broad patches only a little lighter or a little darker than the base sand, barely noticeable, no dark stains. The buildings stand on the sand exactly as now: no sand piled against their walls. Two, near the city only, a few small natural details, small compared to the houses (a pebble is smaller than a house door): little clusters of three small rounded pebbles in pale grey and warm brown, small tufts of dry golden grass, a few tiny round dusty green shrubs. Spread them loosely around the edge of the city, never touching a building, and leave the big foreground sand empty except for its ripples. Three, along the river bank, short clumps of green reeds at the water's edge. Do not add any building, path, garden, pot or other object."
+    }
+  ]
+}

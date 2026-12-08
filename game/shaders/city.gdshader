@@ -14,15 +14,61 @@ uniform float light_gain = 1.0;
 uniform float night_dim = 1.0;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.64, 0.3);
 uniform float lamp_energy = 1.8;
+// Le sable du désert seulement (0 ailleurs) : des rides de vent et de grandes taches à peine plus
+// claires ou plus sombres, comme sur la maquette du sol. ripple_dir : d'où souffle le vent (x, z).
+uniform float ripple = 0.0;
+uniform vec2 ripple_dir = vec2(1.0, 0.0);
+uniform float ripple_len = 0.85;     // écart entre deux rides, en mètres
 
 varying vec3 v_albedo;
 varying vec3 v_albedo_day;   // la couleur de jour : celle que les torches éclairent
 varying float v_lamp;
+varying vec2 v_ground;       // position au sol (x, z) pour les rides du sable
+varying vec3 v_sand;         // sable : décalage lent des rides, leur netteté, la tache (voir sand_slow)
 
 #include "res://shaders/torch_light.gdshaderinc"
 
 vec3 to_linear(vec3 c) {
 	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+
+float sand_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float sand_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(sand_hash(i), sand_hash(i + vec2(1.0, 0.0)), f.x),
+			mix(sand_hash(i + vec2(0.0, 1.0)), sand_hash(i + vec2(1.0, 1.0)), f.y), f.y);
+}
+
+// Ce qui change lentement sur le sable, calculé aux sommets (le sol est fin près de la ville) :
+// x, le décalage qui tord les rides ; y, leur netteté (presque effacées par endroits) ;
+// z, de grandes taches à peine plus claires ou plus sombres.
+vec3 sand_slow(vec2 g) {
+	vec2 w = normalize(ripple_dir);
+	float a = dot(g, w);
+	float b = dot(g, vec2(-w.y, w.x));
+	float warp = 1.1 * sin(b * 0.21 + 0.8 * sin(a * 0.09))
+			+ 0.45 * sin(b * 0.57 + a * 0.13 + 1.7)
+			+ 0.6 * (sand_noise(g * 0.18) - 0.5);
+	float strength = mix(0.45, 1.0, sand_noise(g * 0.06 + 3.1));
+	float patch = (sand_noise(g * 0.07) - 0.5) * 0.07 + (sand_noise(g * 0.023 + 7.3) - 0.5) * 0.05;
+	return vec3(warp, strength, patch);
+}
+
+// Les rides de vent, toutes dans le même sens : un flanc clair face au vent, un creux fin et plus
+// sombre derrière la crête. Elles s'effacent quand elles deviennent trop fines à l'écran (pas de moiré).
+float sand_shade(vec2 g, vec3 slow) {
+	float phase = dot(g, normalize(ripple_dir)) / ripple_len + slow.x;
+	float f = fract(phase);
+	float lee = smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.1, 0.38, f));
+	float stoss = smoothstep(0.45, 0.85, f) * (1.0 - smoothstep(0.88, 1.0, f));
+	float fade = 1.0 - smoothstep(0.12, 0.3, fwidth(phase));
+	float r = (stoss * 0.045 - lee * 0.085) * fade * slow.y;
+	return 1.0 + (r + slow.z) * ripple;
 }
 
 void vertex() {
@@ -33,10 +79,18 @@ void vertex() {
 	v_albedo_day = v_albedo;
 	float lum = dot(v_albedo, vec3(0.3, 0.55, 0.15));
 	v_albedo = mix(v_albedo, lum * vec3(0.8, 0.88, 1.0) * night_dim, night * night_blue);
+	v_ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	v_sand = vec3(0.0);
+	if (ripple > 0.0) {
+		v_sand = sand_slow(v_ground);
+	}
 }
 
 void fragment() {
 	ALBEDO = v_albedo;
+	if (ripple > 0.0) {
+		ALBEDO *= sand_shade(v_ground, v_sand);
+	}
 	EMISSION = lamp_color * lamp_energy * v_lamp;
 	if (night > 0.01) {
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
