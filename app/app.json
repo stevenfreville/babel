@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Calamity",
+    "slug": "calamity",
+    "scheme": "calamity",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.calamity"
+    },
+    "android": {
+      "package": "app.calamity",
+      "adaptiveIcon": {
+        "backgroundColor": "#1B1A2E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "@preeternal/react-native-godot",
+      "./plugins/withGodotAssets",
+      "./plugins/withCmake",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

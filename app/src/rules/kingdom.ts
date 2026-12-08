@@ -1,0 +1,184 @@
+// Le royaume : son état (un petit objet JSON, c'est aussi la sauvegarde) et ce qu'on en lit.
+// Les fonctions qui le changent sont dans actions.ts et time.ts. Elles modifient l'objet reçu :
+// l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
+
+import {
+  BUILDINGS, BuildingType, DAMAGE_CAP, DAMAGE_PER, FLOOR_POP, Material, START, TIERS,
+  TOWER_HALF, ZONE_MAX_FILL,
+} from './defs';
+import { Creek, creekOf, isCreek } from './creek';
+
+export type BuildingState = 'built' | 'site' | 'ruin';
+
+export interface Building {
+  id: number;
+  type: BuildingType;
+  /** case d'origine (coin le plus bas) ; la tour est au centre, en 0, 0 */
+  i: number;
+  j: number;
+  state: BuildingState;
+  /** bâtiment du socle de départ : il ne tombe jamais */
+  base?: true;
+}
+
+export type QueueItem =
+  | { kind: 'building'; id: number; minutesLeft: number; minutesTotal: number; rebuild: boolean; upgrade?: true }
+  | { kind: 'floor'; minutesLeft: number; minutesTotal: number };
+
+export interface Kingdom {
+  v: 1;
+  /** graine du royaume, mêlée à celle de chaque calamité */
+  seed: number;
+  createdAt: number;
+  /** heure (ms) jusqu'à laquelle le revenu passif est compté */
+  clock: number;
+  res: Record<Material, number>;
+  buildings: Building[];
+  floors: number;
+  /** palier atteint (index dans TIERS) : acquis pour de bon */
+  tier: number;
+  queue: QueueItem[];
+  nextId: number;
+  /** identifiants des faits déjà appliqués (les plus récents seulement) */
+  doneFacts: string[];
+}
+
+export function newKingdom(now: number, seed: number): Kingdom {
+  const k: Kingdom = {
+    v: 1, seed, createdAt: now, clock: now, res: { ...START.res }, buildings: [],
+    floors: 0, tier: 0, queue: [], nextId: 1, doneFacts: [],
+  };
+  for (const b of START.base) {
+    k.buildings.push({ id: k.nextId++, type: b.type, i: b.i, j: b.j, state: 'built', base: true });
+  }
+  return k;
+}
+
+export function building(k: Kingdom, id: number): Building | undefined {
+  return k.buildings.find((b) => b.id === id);
+}
+
+/** Habitants : les bâtiments debout et les étages de la tour. */
+export function population(k: Kingdom): number {
+  let pop = FLOOR_POP * k.floors;
+  for (const b of k.buildings) if (b.state === 'built') pop += BUILDINGS[b.type].pop;
+  return pop;
+}
+
+/** Revenu passif par heure. Les ruines et les chantiers ne produisent rien. */
+export function ratesPerHour(k: Kingdom): Record<Material, number> {
+  const r: Record<Material, number> = { wood: 0, brick: 0, marble: 0 };
+  for (const b of k.buildings) {
+    const makes = BUILDINGS[b.type].makes;
+    if (makes && b.state === 'built') r[makes.material] += makes.perHour;
+  }
+  return r;
+}
+
+/** Le palier que donne une population (sans tenir compte de ce qui est déjà acquis). */
+export function tierForPop(pop: number): number {
+  let t = 0;
+  while (t + 1 < TIERS.length && pop >= TIERS[t + 1]!.pop) t++;
+  return t;
+}
+
+/** Bâtiments qu'une calamité peut toucher : debout, hors socle. */
+export function damageable(k: Kingdom): Building[] {
+  return k.buildings.filter((b) => b.state === 'built' && !b.base);
+}
+
+/** Combien de bâtiments une calamité de ce niveau mettrait en ruines maintenant (pour le texte des notifications). */
+export function ruinsFor(k: Kingdom, level: number): number {
+  const per = Math.min(DAMAGE_CAP, Math.max(1, Math.floor(population(k) / DAMAGE_PER)));
+  return Math.min(per * level, damageable(k).length);
+}
+
+// --- La carte -------------------------------------------------------------------------------
+
+const key = (i: number, j: number) => `${i},${j}`;
+
+/** Les cases d'un bâtiment de côté `size` posé en (i, j). */
+export function footprint(i: number, j: number, size: number): [number, number][] {
+  const cells: [number, number][] = [];
+  for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) cells.push([i + di, j + dj]);
+  return cells;
+}
+
+/** Cases prises par les bâtiments, chantiers et ruines compris. */
+export function occupied(k: Kingdom): Set<string> {
+  const occ = new Set<string>();
+  for (const b of k.buildings) {
+    for (const [ci, cj] of footprint(b.i, b.j, BUILDINGS[b.type].size)) occ.add(key(ci, cj));
+  }
+  return occ;
+}
+
+/** Le bâtiment (ou le chantier, ou la ruine) qui couvre la case (i, j), s'il y en a un. */
+export function buildingAt(k: Kingdom, i: number, j: number): Building | undefined {
+  return k.buildings.find((b) => {
+    const size = BUILDINGS[b.type].size;
+    return i >= b.i && i < b.i + size && j >= b.j && j < b.j + size;
+  });
+}
+
+export function isTower(i: number, j: number): boolean {
+  return Math.abs(i) <= TOWER_HALF && Math.abs(j) <= TOWER_HALF;
+}
+
+/**
+ * Rayon de la zone constructible, en cases. Il grandit à chaque palier, puis de lui-même
+ * pour que les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL de la zone :
+ * il reste toujours de la place, et l'île s'étend avec le royaume.
+ */
+export function zoneRadius(k: Kingdom): number {
+  const tower = (2 * TOWER_HALF + 1) ** 2;
+  const used = occupied(k).size;
+  const needed = Math.sqrt((used / ZONE_MAX_FILL + tower) / Math.PI);
+  return Math.max(TIERS[k.tier]!.radius, Math.ceil(needed));
+}
+
+export function inZone(i: number, j: number, radius: number): boolean {
+  return i * i + j * j <= radius * radius;
+}
+
+export type PlaceError = 'outside' | 'tower' | 'water' | 'taken';
+
+/** Ce qu'il faut savoir pour tester une case : à calculer une fois quand on en teste beaucoup. */
+export function placeContext(k: Kingdom): { occ: Set<string>; radius: number; creek: Creek } {
+  return { occ: occupied(k), radius: zoneRadius(k), creek: creekOf(k.seed) };
+}
+
+/** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */
+export function placeError(k: Kingdom, type: BuildingType, i: number, j: number, ctx = placeContext(k)): PlaceError | null {
+  for (const [ci, cj] of footprint(i, j, BUILDINGS[type].size)) {
+    if (isTower(ci, cj)) return 'tower';
+    if (!inZone(ci, cj, ctx.radius)) return 'outside';
+    if (isCreek(ctx.creek, ci, cj)) return 'water';
+    if (ctx.occ.has(key(ci, cj))) return 'taken';
+  }
+  return null;
+}
+
+const cellsByRadius = new Map<number, [number, number][]>();
+
+/** Les cases de la zone, de la plus proche de la tour à la plus lointaine. */
+export function cellsNearFirst(radius: number): [number, number][] {
+  let cells = cellsByRadius.get(radius);
+  if (!cells) {
+    const list: [number, number, number][] = [];
+    for (let j = -radius; j <= radius; j++) {
+      for (let i = -radius; i <= radius; i++) if (inZone(i, j, radius)) list.push([i, j, i * i + j * j]);
+    }
+    list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+    cells = list.map(([i, j]) => [i, j] as [number, number]);
+    cellsByRadius.set(radius, cells);
+  }
+  return cells;
+}
+
+/** La case libre la plus proche de la tour pour ce type (le joueur place lui-même ; ceci sert aux tests et au debug). */
+export function nearestFree(k: Kingdom, type: BuildingType): { i: number; j: number } | null {
+  const ctx = placeContext(k);
+  for (const [i, j] of cellsNearFirst(ctx.radius)) if (placeError(k, type, i, j, ctx) === null) return { i, j };
+  return null;
+}

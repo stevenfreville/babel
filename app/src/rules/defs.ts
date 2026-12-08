@@ -1,0 +1,111 @@
+// Les chiffres du jeu, au même endroit pour les régler facilement.
+// Ils viennent de docs/temps-ecran.md (section « Rythme ») et sont vérifiés par
+// tools/rythme-sim.py et par les tests de rythme (rules/__tests__/rythme.test.ts).
+
+export type Material = 'wood' | 'brick' | 'marble';
+export const MATERIALS: readonly Material[] = ['wood', 'brick', 'marble'];
+export type Cost = Partial<Record<Material, number>>;
+
+export type BuildingType = 'house' | 'sawmill' | 'brickworks' | 'brickHouse' | 'villa' | 'quarry' | 'palace';
+
+export interface BuildingDef {
+  name: string;
+  cost: Cost;
+  /** minutes de focus pour le bâtir */
+  focusMin: number;
+  /** habitants logés */
+  pop: number;
+  /** revenu passif */
+  makes?: { material: Material; perHour: number };
+  /** palier minimum (index dans TIERS) */
+  tier: number;
+  /** côté en cases */
+  size: number;
+  /**
+   * Ne se construit pas : on l'obtient en améliorant ce bâtiment, sur place.
+   * L'amélioration coûte la différence de prix et de focus entre les deux.
+   */
+  upgradeOf?: BuildingType;
+}
+
+export const BUILDINGS: Record<BuildingType, BuildingDef> = {
+  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, size: 1 },
+  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, size: 1 },
+  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, size: 1 },
+  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, size: 1, upgradeOf: 'house' },
+  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, size: 2 },
+  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, size: 2 },
+  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, size: 2, upgradeOf: 'villa' },
+};
+
+/** Ce que devient un bâtiment quand on l'améliore (Maison → Maison de brique, Villa → Palais). */
+export const UPGRADE: Partial<Record<BuildingType, BuildingType>> = Object.fromEntries(
+  (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].upgradeOf).map((t) => [BUILDINGS[t].upgradeOf!, t]),
+);
+
+/** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
+export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'villa', 'quarry'];
+
+/** Paliers du royaume : habitants pour l'atteindre, rayon de la zone constructible (en cases). */
+export const TIERS = [
+  { name: 'Village', pop: 0, radius: 5 },
+  { name: 'Bourg', pop: 100, radius: 7 },
+  { name: 'Ville', pop: 250, radius: 9 },
+  { name: 'Empire', pop: 500, radius: 11 },
+] as const;
+
+/** La zone grandit aussi d'elle-même pour que les bâtiments n'en couvrent jamais plus que cette part. */
+export const ZONE_MAX_FILL = 0.6;
+/** La tour occupe les cases de -TOWER_HALF à +TOWER_HALF autour du centre. */
+export const TOWER_HALF = 2;
+
+/** Chaque étage loge des habitants. */
+export const FLOOR_POP = 5;
+/** Prix et focus de l'étage n (le premier est l'étage 1). */
+export function floorSpec(n: number): { cost: Cost; focusMin: number } {
+  return { cost: { brick: 20 + 10 * n }, focusMin: 30 + 5 * n };
+}
+
+/** Chantiers en file, au plus. */
+export const QUEUE_MAX = 3;
+/** Reconstruire une ruine : aucun matériau, seulement cette part du focus. */
+export const REBUILD_FOCUS = 0.5;
+
+/** Dégâts : 1 bâtiment par tranche de DAMAGE_PER habitants (au moins 1, au plus DAMAGE_CAP), fois le niveau. */
+export const DAMAGE_PER = 100;
+export const DAMAGE_CAP = 4;
+/** À partir de ce niveau, la tour perd aussi son dernier étage. */
+export const FLOOR_LOSS_LEVEL = 3;
+
+/** Le royaume de départ. Ces quatre bâtiments forment le socle : ils ne tombent jamais. */
+export const START = {
+  res: { wood: 50, brick: 20, marble: 0 } as Record<Material, number>,
+  base: [
+    // À gauche et devant la tour, vus depuis l'accueil, et toujours hors du ruisseau (test dans rules.test.ts).
+    { type: 'house', i: -3, j: -1 },
+    { type: 'house', i: -3, j: 1 },
+    { type: 'sawmill', i: -1, j: 3 },
+    { type: 'brickworks', i: 1, j: -3 },
+  ] as { type: BuildingType; i: number; j: number }[],
+};
+
+/** Durées de focus proposées, en minutes. */
+export const FOCUS_DURATIONS = [25, 60, 120] as const;
+
+/** Le scroll : seuils en minutes d'applis suivies dans la journée (pas en minutes d'horloge). */
+export const MENACE = {
+  /** part de la limite où le ciel commence à s'assombrir */
+  skyDark: 0.5,
+  /** minutes au-delà de la limite avant la calamité de niveau 1 */
+  firstCalamityAfter: 10,
+  /** puis une calamité d'un niveau de plus toutes les N minutes */
+  calamityEvery: 30,
+  /** le bouton « Bloquer 1 h » */
+  blockMinutes: 60,
+} as const;
+
+/** Les calamités : le type ne change que la mise en scène. */
+export type CalamityKind = 'fire' | 'quake' | 'lightning';
+export function calamityKind(level: number): CalamityKind {
+  return level <= 1 ? 'fire' : level === 2 ? 'quake' : 'lightning';
+}

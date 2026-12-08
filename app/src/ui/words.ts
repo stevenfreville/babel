@@ -1,0 +1,96 @@
+// Ce que l'interface écrit : durées, prix, gains, noms des bâtiments avec leur article.
+// Les chiffres viennent des règles (src/rules) ; ici on ne fait que les mettre en phrases.
+
+import { BUILDINGS, BuildingType, Cost, MATERIALS, Material, PlaceError, TIERS } from '@/rules';
+import type { IconName } from './Glass';
+
+const MAT: Record<Material, { one: string; many: string }> = {
+  wood: { one: 'bois', many: 'bois' },
+  brick: { one: 'brique', many: 'briques' },
+  marble: { one: 'marbre', many: 'marbre' },
+};
+
+export function matName(m: Material, n: number): string {
+  return n > 1 ? MAT[m].many : MAT[m].one;
+}
+
+/** « 25 min », « 1 h », « 1 h 05 ». */
+export function minutes(min: number): string {
+  const m = Math.max(0, Math.ceil(min - 1e-9));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, '0')}`;
+}
+
+/** « 40 bois », « 40 bois, 30 briques ». */
+export function costText(cost: Cost): string {
+  const parts = MATERIALS.filter((m) => (cost[m] ?? 0) > 0).map((m) => `${cost[m]} ${matName(m, cost[m]!)}`);
+  return parts.length ? parts.join(', ') : 'gratuit';
+}
+
+/** Ce que rapporte un bâtiment, une fois debout. */
+export function gainText(type: BuildingType): string {
+  const d = BUILDINGS[type];
+  if (d.makes) return `+${d.makes.perHour} ${matName(d.makes.material, d.makes.perHour)} par heure`;
+  return `+${d.pop} habitants`;
+}
+
+/** Avec l'article : « ta maison », « ton palais ». */
+const OWN: Record<BuildingType, string> = {
+  house: 'ta maison',
+  sawmill: 'ta scierie',
+  brickworks: 'ta briqueterie',
+  brickHouse: 'ta maison de brique',
+  villa: 'ta villa',
+  quarry: 'ta carrière',
+  palace: 'ton palais',
+};
+
+export function ownName(type: BuildingType | 'floor', floor?: number): string {
+  return type === 'floor' ? `l'étage ${floor}` : OWN[type];
+}
+
+/** « La maison », « Le palais » : en début de phrase. */
+export function theName(type: BuildingType | 'floor', floor?: number): string {
+  if (type === 'floor') return `L'étage ${floor}`;
+  const own = OWN[type];
+  return own.startsWith('ton ') ? `Le ${own.slice(4)}` : `La ${own.slice(3)}`;
+}
+
+/** Icône d'un bâtiment (planche art/ui/planches/planche-v1.jpg pour ceux de la v1). */
+const ICON: Record<BuildingType, IconName> = {
+  house: 'maison',
+  sawmill: 'scierie',
+  brickworks: 'briqueterie',
+  brickHouse: 'maisonBrique',
+  villa: 'villa',
+  quarry: 'carriere',
+  palace: 'palais',
+};
+
+export function buildingIcon(type: BuildingType): IconName {
+  return ICON[type];
+}
+
+export const MAT_ICON: Record<Material, IconName> = { wood: 'bois', brick: 'briques', marble: 'marbre' };
+
+/** « Au Bourg », « À la Ville », « À l'Empire ». */
+export function atTier(tier: number): string {
+  const name = TIERS[tier]!.name;
+  if (name === 'Bourg') return 'Au Bourg';
+  if (name === 'Ville') return 'À la Ville';
+  if (name === 'Empire') return "À l'Empire";
+  return `Au ${name}`;
+}
+
+export function placeErrorText(e: PlaceError): string {
+  switch (e) {
+    case 'taken': return 'Cette case est déjà prise.';
+    case 'tower': return 'Cette place revient à la tour.';
+    case 'outside': return 'Hors de la zone où l’on bâtit.';
+    case 'water': return 'Dans le ruisseau : choisis une case sur la terre.';
+  }
+}
+
+export const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);

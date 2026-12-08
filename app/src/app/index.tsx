@@ -1,0 +1,333 @@
+// Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
+// d'un chantier, l'amélioration d'un bâtiment, le focus en cours, ou le panneau Dev. Une seule vue Godot
+// reste montée en dessous. À l'accueil et dans Bâtir, des flèches dorées montrent ce qu'on peut améliorer :
+// toucher un bâtiment ouvre sa fiche.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RTNGodotView } from '@preeternal/react-native-godot';
+import {
+  BuildingType, Kingdom, Report, UPGRADE, building, buildingAt, placeError, previewFocus, startBuild, startFloor,
+  startUpgrade, upgradable,
+} from '@/rules';
+import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
+import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
+import {
+  Band, cityHome, cityPaused, cityState, listenTaps, pauseCity, resumeCity, showBuilding, showCursor, showKingdom, showMarks,
+  showPlacement, startCity,
+} from '@/city/godot';
+import { BuildSheet } from '@/ui/BuildSheet';
+import { DevMenu } from '@/ui/DevMenu';
+import { FocusView } from '@/ui/FocusView';
+import { Glass } from '@/ui/Glass';
+import { HomeHud } from '@/ui/HomeHud';
+import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
+import { UpgradeSheet } from '@/ui/UpgradeSheet';
+import { colors, font } from '@/ui/theme';
+import { theName } from '@/ui/words';
+
+type Mode =
+  | { kind: 'home' }
+  | { kind: 'build' }
+  | { kind: 'place'; type: BuildingType | 'floor' }
+  /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir */
+  | { kind: 'upgrade'; id: number; back: 'home' | 'build' }
+  | { kind: 'dev' };
+
+const HOME: Mode = { kind: 'home' };
+
+/** Ce que le focus a terminé, en une phrase pour la bulle. */
+function doneText(r: Report, k: Kingdom): string | null {
+  const parts: string[] = [];
+  for (const d of r.done) {
+    if (d.kind === 'floor') parts.push(`${theName('floor', d.floors)} est bâti.`);
+    else if (d.upgrade) {
+      const type = building(k, d.id)?.type ?? 'brickHouse';
+      parts.push(`${theName(type)} est ${type === 'palace' ? 'prêt' : 'prête'}.`);
+    } else {
+      const type = building(k, d.id)?.type ?? 'house';
+      const fem = type !== 'palace';
+      parts.push(`${theName(type)} est ${d.rebuild ? 'relevé' : 'debout'}${d.rebuild && fem ? 'e' : ''}.`);
+    }
+  }
+  if (r.tierUps.length) parts.push('Ton royaume passe un palier !');
+  if (parts.length > 2) return `${r.done.length} chantiers terminés.${r.tierUps.length ? ' Ton royaume passe un palier !' : ''}`;
+  return parts.length ? parts.join(' ') : null;
+}
+
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const kingdom = useKingdom();
+  const focus = useFocus();
+  const [mode, setMode] = useState<Mode>(HOME);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [ready, setReady] = useState(false);
+  const [fps, setFps] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  // La cité que l'accueil ou le focus laisse visible : Godot y centre la tour.
+  const [viewBand, setViewBand] = useState<Band | null>(null);
+  // La hauteur du tiroir Bâtir : la cité se cadre au-dessus.
+  const [trayH, setTrayH] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const listening = useRef(false);
+  // Le mode courant pour les rappels de Godot et du bouton retour, mis à jour après chaque rendu.
+  const modeRef = useRef(mode);
+  const focusRef = useRef(focus);
+  useEffect(() => {
+    modeRef.current = mode;
+    focusRef.current = focus;
+  }, [mode, focus]);
+
+  // Un toucher sur la cité. Pendant la pose : la case choisie, jade si elle convient, braise sinon.
+  // À l'accueil et dans Bâtir : un bâtiment qui peut monter d'un cran ouvre sa fiche d'amélioration
+  // (même trop cher ou pas encore débloqué : la fiche dit pourquoi).
+  const onTap = useCallback((i: number, j: number) => {
+    const m = modeRef.current;
+    if (m.kind === 'place' && m.type !== 'floor') {
+      const err = placeError(getKingdom(), m.type, i, j);
+      setPick({ i, j, err });
+      showCursor(m.type, i, j, err === null);
+      return;
+    }
+    if ((m.kind === 'home' || m.kind === 'build') && !focusRef.current) {
+      const b = buildingAt(getKingdom(), i, j);
+      if (b && b.state === 'built' && UPGRADE[b.type]) setMode({ kind: 'upgrade', id: b.id, back: m.kind });
+    }
+  }, []);
+
+  // Démarrage de Godot, puis un coup d'œil chaque seconde : la cité est prête quand elle répond.
+  useEffect(() => {
+    startCity()
+      .then((ok) => { if (!ok) setError('La cité ne démarre pas (voir adb logcat)'); })
+      .catch((e) => setError(String(e)));
+    const timer = setInterval(() => {
+      if (cityPaused()) return;
+      cityState()
+        .then((json) => {
+          if (!json) return;
+          setFps((JSON.parse(json) as { fps: number }).fps);
+          setReady(true);
+          if (!listening.current) {
+            listening.current = true;
+            listenTaps(onTap).catch((e) => setError(String(e)));
+          }
+        })
+        .catch((e) => setError(String(e)));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [onTap]);
+
+  const finish = useCallback(() => {
+    const r = finishFocusIfDone();
+    if (r) {
+      const text = doneText(r, getKingdom());
+      setToast(text ?? 'Focus terminé.');
+    }
+  }, []);
+
+  // Revenu passif : on rattrape le temps à l'ouverture et chaque minute. Godot en pause en arrière-plan.
+  useEffect(() => {
+    const first = setTimeout(() => {
+      finish();
+      catchUp();
+    }, 0);
+    const timer = setInterval(() => catchUp(), 60_000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        resumeCity();
+        finish();
+        catchUp();
+      } else pauseCity();
+    });
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [finish]);
+
+  // Pendant le focus : l'horloge chaque seconde, et la fin du focus dès qu'elle arrive.
+  useEffect(() => {
+    if (!focus) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      finish();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [focus, finish]);
+
+  // Le royaume montré : pendant un focus, les chantiers avancent déjà (par quart de minute).
+  const step = focus ? Math.floor(focusElapsed(focus, now) * 4) / 4 : 0;
+  const shown = useMemo(() => (focus ? previewFocus(kingdom, step).kingdom : kingdom), [kingdom, focus, step]);
+
+  useEffect(() => {
+    if (ready) showKingdom(shown);
+  }, [shown, ready]);
+
+  // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
+  // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
+  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build');
+  const bandTop = viewBand?.top ?? 0;
+  const bandBottom = (mode.kind === 'build' && !focus && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
+  useEffect(() => {
+    if (ready && bandTop > 0 && bandBottom > 0 && (homeView || focus)) cityHome({ top: bandTop, bottom: bandBottom });
+  }, [ready, bandTop, bandBottom, homeView, focus]);
+
+  // Les flèches dorées : à l'accueil et dans Bâtir, sur ce qu'on peut améliorer tout de suite.
+  const marksOn = !focus && (mode.kind === 'home' || mode.kind === 'build');
+  useEffect(() => {
+    if (ready) showMarks(marksOn ? upgradable(kingdom) : []);
+  }, [ready, marksOn, kingdom]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const goHome = useCallback(() => setMode(HOME), []);
+
+  const pickType = (type: BuildingType | 'floor') => {
+    setPick(null);
+    setMode({ kind: 'place', type });
+    showPlacement(type, getKingdom());
+  };
+
+  // Une fois le panneau de pose mesuré : la caméra cadre la zone dans la cité qui reste visible.
+  const onBand = useCallback((band: Band) => {
+    const m = modeRef.current;
+    if (m.kind === 'place') showPlacement(m.type, getKingdom(), band);
+  }, []);
+
+  const backToBuild = useCallback(() => {
+    showPlacement(null, getKingdom());
+    setPick(null);
+    setMode({ kind: 'build' });
+  }, []);
+
+  const confirm = (minutes: number | null) => {
+    if (mode.kind !== 'place') return;
+    const type = mode.type;
+    const r = update((k) => (type === 'floor' ? startFloor(k) : pick ? startBuild(k, type, pick.i, pick.j) : null));
+    if (!r?.ok) {
+      setToast('Ce chantier ne peut pas être lancé.');
+      return;
+    }
+    showPlacement(null, getKingdom());
+    setPick(null);
+    setMode(HOME);
+    if (minutes != null) startFocus(minutes);
+    else setToast('Le chantier attend ton prochain focus.');
+  };
+
+  // La fiche d'amélioration, une fois mesurée : la caméra va sur le bâtiment, cerclé d'or. Pas de fantôme du
+  // bâtiment suivant : posé sur l'ancien, il brouillait tout (la fiche montre déjà avant et après).
+  const onUpgradeBand = useCallback((band: Band) => {
+    const m = modeRef.current;
+    if (m.kind !== 'upgrade') return;
+    const b = building(getKingdom(), m.id);
+    if (b) showBuilding(b, band);
+  }, []);
+
+  const closeUpgrade = useCallback(() => {
+    const m = modeRef.current;
+    showBuilding(null);
+    setMode(m.kind === 'upgrade' ? { kind: m.back } : HOME);
+  }, []);
+
+  const confirmUpgrade = (minutes: number | null) => {
+    if (mode.kind !== 'upgrade') return;
+    const id = mode.id;
+    const r = update((k) => startUpgrade(k, id));
+    if (!r.ok) {
+      setToast('Cette amélioration ne peut pas être lancée.');
+      return;
+    }
+    showBuilding(null);
+    setMode(HOME);
+    if (minutes != null) startFocus(minutes);
+    else setToast('L’amélioration attend ton prochain focus.');
+  };
+
+  const stop = () => {
+    const r = stopFocus();
+    setToast(r ? (doneText(r, getKingdom()) ?? 'Focus arrêté. Le chantier reprendra au prochain.') : null);
+  };
+
+  // Bouton retour d'Android : on remonte d'un cran.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const m = modeRef.current;
+      if (m.kind === 'place') backToBuild();
+      else if (m.kind === 'upgrade') closeUpgrade();
+      else if (m.kind === 'build' || m.kind === 'dev') goHome();
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }, [backToBuild, closeUpgrade, goHome]);
+
+  return (
+    <View style={styles.root}>
+      <RTNGodotView style={StyleSheet.absoluteFill} />
+
+      {focus ? (
+        <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand} />
+      ) : (
+        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build') && (
+          <HomeHud
+            kingdom={kingdom}
+            onBuild={() => setMode({ kind: 'build' })}
+            onSettings={() => setMode({ kind: 'dev' })}
+            onBand={setViewBand}
+            bare={mode.kind === 'build'}
+          />
+        )
+      )}
+      {!focus && mode.kind === 'build' && (
+        <BuildSheet
+          kingdom={kingdom}
+          onPick={pickType}
+          onUpgrade={(id) => setMode({ kind: 'upgrade', id, back: 'build' })}
+          onClose={goHome}
+          onHeight={setTrayH}
+        />
+      )}
+      {!focus && mode.kind === 'upgrade' && (
+        <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
+      )}
+      {!focus && mode.kind === 'place' && (
+        <PlaceSheet
+          key={mode.type}
+          kingdom={kingdom}
+          type={mode.type}
+          pick={pick}
+          onBack={backToBuild}
+          onConfirm={confirm}
+          onBand={onBand}
+        />
+      )}
+
+      {toast && (
+        <View style={[styles.toastWrap, { top: insets.top + 124 }]} pointerEvents="none">
+          <Glass radius={22} style={styles.toast}>
+            <Text style={styles.toastText}>{toast}</Text>
+          </Glass>
+        </View>
+      )}
+      {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
+
+      <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.night },
+  toastWrap: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  toast: { paddingHorizontal: 18, paddingVertical: 11 },
+  toastText: { color: colors.text, fontFamily: font.bold, fontSize: 15, textAlign: 'center' },
+  error: { position: 'absolute', left: 12, right: 12, color: colors.ember, fontSize: 13 },
+});

@@ -1,0 +1,76 @@
+// L'état envoyé à Godot. Avec WRITE_SAMPLE=1, ce test écrit aussi game/kingdom_sample.json et kingdom_start.json :
+// les royaumes que la cité montre quand on la lance sur ordinateur, sans l'appli.
+
+import { describe, expect, it } from 'vitest';
+import {
+  BUILDINGS, BuildingType, Kingdom, applyCalamity, applyFocus, nearestFree, newKingdom, startBuild, startFloor, startUpgrade,
+} from '../../rules';
+import { citySnapshot } from '../snapshot';
+
+const T0 = Date.UTC(2026, 11, 8, 8);
+
+/** Un royaume de quelques semaines : maisons, une villa, un palais, une tour de 7 étages, un chantier, une ruine. */
+function sample(): Kingdom {
+  const k = newKingdom(T0, 20261207);
+  k.res = { wood: 1e5, brick: 1e5, marble: 1e5 };
+  k.tier = 3;
+  // Maison de brique et palais s'obtiennent en améliorant : on bâtit d'abord la maison ou la villa, au même endroit.
+  const build = (type: BuildingType) => {
+    const first = BUILDINGS[type].upgradeOf ?? type;
+    const at = nearestFree(k, first)!;
+    const r = startBuild(k, first, at.i, at.j);
+    applyFocus(k, 1000);
+    if (first !== type && r.ok) {
+      startUpgrade(k, r.id!);
+      applyFocus(k, 1000);
+    }
+  };
+  for (let n = 0; n < 7; n++) {
+    startFloor(k);
+    applyFocus(k, 1000);
+  }
+  for (const t of ['house', 'house', 'sawmill', 'house', 'brickHouse', 'house', 'brickworks', 'villa', 'house',
+    'brickHouse', 'quarry', 'house', 'palace', 'house'] as BuildingType[]) build(t);
+  // Un chantier à moitié et l'étage suivant entamé, puis une pluie de feu.
+  const at = nearestFree(k, 'house')!;
+  startBuild(k, 'house', at.i, at.j);
+  startFloor(k);
+  applyFocus(k, 12);
+  applyCalamity(k, 1, 'sample', T0);
+  return k;
+}
+
+describe('l’état de la cité', () => {
+  it('donne les bâtiments, les chantiers avec leur avancée, la tour et le ruisseau', async () => {
+    const k = sample();
+    const s = citySnapshot(k);
+    expect(s.floors).toBe(7);
+    expect(s.radius).toBeGreaterThanOrEqual(11);
+    expect(s.creek.a).toBeGreaterThan(0);
+    expect(s.buildings.length).toBe(k.buildings.length);
+    const sites = s.buildings.filter((b) => b.state === 'site');
+    expect(sites.length).toBeGreaterThan(0);
+    for (const b of sites) expect(b.progress).toBeGreaterThanOrEqual(0);
+    expect(s.buildings.find((b) => b.type === 'palace')?.size).toBe(2);
+    expect(s.buildings.filter((b) => b.state === 'built' && b.type === 'house').length).toBeGreaterThan(3);
+    expect(s.buildings.some((b) => b.state === 'ruin')).toBe(true);
+    // Sans les types de Node dans l'appli : on passe par globalThis et un import par nom.
+    const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+    if (env?.WRITE_SAMPLE) {
+      const fsName = 'node:fs';
+      const fs = (await import(/* @vite-ignore */ fsName)) as { writeFileSync(path: string, data: string): void };
+      fs.writeFileSync('../game/kingdom_sample.json', JSON.stringify(s, null, 1));
+      // Et le royaume du premier lancement (Godot --path game res://kingdom.tscn -- --sample=res://kingdom_start.json).
+      fs.writeFileSync('../game/kingdom_start.json', JSON.stringify(citySnapshot(newKingdom(T0, 20261207)), null, 1));
+    }
+  });
+
+  it('montre l’étage en chantier', () => {
+    const k = newKingdom(T0, 1);
+    k.res.brick = 100;
+    expect(citySnapshot(k).floorSite).toBe(null);
+    startFloor(k);
+    applyFocus(k, 7);
+    expect(citySnapshot(k).floorSite).toBeCloseTo(0.2);
+  });
+});

@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest';
+import {
+  Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
+  START, cellsNearFirst, creekOf, isCreek, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
+  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec,
+} from '../index';
+
+const HOUR = 3_600_000;
+const T0 = Date.UTC(2026, 11, 8, 8);
+
+function rich(k: Kingdom): Kingdom {
+  k.res = { wood: 10_000, brick: 10_000, marble: 10_000 };
+  return k;
+}
+
+describe('le royaume de départ', () => {
+  it('a 2 maisons, une scierie, une briqueterie, 10 habitants, 50 bois et 20 briques', () => {
+    const k = newKingdom(T0, 1);
+    expect(k.buildings.map((b) => b.type).sort()).toEqual(['brickworks', 'house', 'house', 'sawmill']);
+    expect(k.buildings.every((b) => b.base)).toBe(true);
+    expect(population(k)).toBe(10);
+    expect(k.res).toEqual({ wood: 50, brick: 20, marble: 0 });
+    expect(ratesPerHour(k)).toEqual({ wood: 3, brick: 2, marble: 0 });
+  });
+});
+
+describe('lancer un chantier', () => {
+  it('paie tout de suite, et le bâtiment attend le focus', () => {
+    const k = newKingdom(T0, 1);
+    const r = startBuild(k, 'house', 0, 3);
+    expect(r.ok).toBe(true);
+    expect(k.res.wood).toBe(10);
+    expect(population(k)).toBe(10);
+    applyFocus(k, 24);
+    expect(population(k)).toBe(10);
+    applyFocus(k, 1);
+    expect(population(k)).toBe(15);
+  });
+
+  it('refuse ce qui manque, ce qui est verrouillé, une file pleine, une case prise ou hors zone', () => {
+    const k = newKingdom(T0, 1);
+    expect(startBuild(k, 'sawmill', 0, 3)).toEqual({ ok: true, id: 5 });
+    expect(startBuild(k, 'house', 0, 4)).toEqual({ ok: false, error: 'cost' });
+    rich(k);
+    expect(startBuild(k, 'villa', 0, 4)).toEqual({ ok: false, error: 'locked' });
+    expect(startBuild(k, 'house', 0, 3)).toEqual({ ok: false, error: 'taken' });
+    expect(startBuild(k, 'house', 1, 1)).toEqual({ ok: false, error: 'tower' });
+    expect(startBuild(k, 'house', 4, 4)).toEqual({ ok: false, error: 'outside' });
+    expect(startBuild(k, 'house', 0, -3).ok).toBe(true);
+    expect(startFloor(k).ok).toBe(true);
+    expect(startBuild(k, 'house', 3, 3)).toEqual({ ok: false, error: 'queueFull' });
+  });
+
+  it("l'étage n coûte 20 + 10 n briques et 30 + 5 n minutes", () => {
+    const k = rich(newKingdom(T0, 1));
+    startFloor(k);
+    startFloor(k);
+    expect(k.res.brick).toBe(10_000 - 30 - 40);
+    expect(k.queue.map((q) => q.minutesTotal)).toEqual([35, 40]);
+    applyFocus(k, 75);
+    expect(k.floors).toBe(2);
+    expect(population(k)).toBe(20);
+  });
+
+  it('les grands bâtiments prennent 2 x 2 cases', () => {
+    const k = rich(newKingdom(T0, 1));
+    k.tier = 2;
+    expect(startBuild(k, 'villa', -5, 2).ok).toBe(true);
+    expect(placeError(k, 'house', -4, 3)).toBe('taken');
+    expect(placeError(k, 'house', -3, 3)).toBe(null);
+  });
+
+  it('pas dans le ruisseau', () => {
+    const k = rich(newKingdom(T0, 1));
+    const creek = creekOf(k.seed);
+    const wet = cellsNearFirst(5).find(([i, j]) => isCreek(creek, i, j))!;
+    expect(wet).toBeDefined();
+    expect(placeError(k, 'house', wet[0], wet[1])).toBe('water');
+    expect(startBuild(k, 'house', wet[0], wet[1])).toEqual({ ok: false, error: 'water' });
+  });
+
+  it('le socle de départ est toujours au sec, quelle que soit la graine', () => {
+    for (let seed = 0; seed < 3000; seed++) {
+      const creek = creekOf(seed * 104_729);
+      for (const b of START.base) expect(isCreek(creek, b.i, b.j), `graine ${seed}, ${b.type}`).toBe(false);
+    }
+  });
+});
+
+describe('améliorer sur place', () => {
+  it('maison → maison de brique, villa → palais, pour la différence de prix et de focus', () => {
+    expect(upgradeSpec('house')).toEqual({ to: 'brickHouse', cost: { brick: 30 }, focusMin: 20 });
+    expect(upgradeSpec('villa')).toEqual({ to: 'palace', cost: { brick: 20, marble: 60 }, focusMin: 30 });
+    expect(upgradeSpec('brickHouse')).toBe(null);
+    expect(upgradeSpec('sawmill')).toBe(null);
+  });
+
+  it('la maison de brique et le palais ne se construisent pas directement', () => {
+    const k = rich(newKingdom(T0, 1));
+    k.tier = 3;
+    expect(startBuild(k, 'brickHouse', 0, 3)).toEqual({ ok: false, error: 'upgradeOnly' });
+    expect(startBuild(k, 'palace', -5, 2)).toEqual({ ok: false, error: 'upgradeOnly' });
+  });
+
+  it('attend le Bourg, paie la différence, et la maison passe en chantier jusqu’à la fin du focus', () => {
+    const k = newKingdom(T0, 1);
+    const house = k.buildings.find((b) => b.type === 'house')!;
+    expect(upgradeError(k, house.id)).toBe('locked');
+    k.tier = 1;
+    k.res.brick = 29;
+    expect(upgradeError(k, house.id)).toBe('cost');
+    k.res.brick = 30;
+    expect(upgradeError(k, house.id)).toBe(null);
+    expect(startUpgrade(k, house.id)).toEqual({ ok: true, id: house.id });
+    expect(k.res.brick).toBe(0);
+    expect(house).toMatchObject({ type: 'brickHouse', state: 'site', base: true, i: -3, j: -1 });
+    // Pendant les travaux : elle ne loge personne et aucune calamité ne la touche.
+    expect(population(k)).toBe(5);
+    expect(damageable(k).some((b) => b.id === house.id)).toBe(false);
+    const report = applyFocus(k, 20);
+    expect(report.done).toEqual([{ kind: 'building', id: house.id, rebuild: false, upgrade: true }]);
+    expect(house.state).toBe('built');
+    expect(population(k)).toBe(17);
+    expect(upgradeError(k, house.id)).toBe('top');
+  });
+
+  it('les flèches : les bâtiments améliorables maintenant, et le bâtiment sous une case', () => {
+    const k = newKingdom(T0, 1);
+    expect(upgradable(k)).toEqual([]);
+    k.tier = 1;
+    k.res.brick = 30;
+    expect(upgradable(k).map((b) => b.type)).toEqual(['house', 'house']);
+    expect(buildingAt(k, -3, -1)?.type).toBe('house');
+    expect(buildingAt(k, 0, 0)).toBeUndefined();
+    k.res = { wood: 1e4, brick: 1e4, marble: 1e4 };
+    k.tier = 2;
+    const r = startBuild(k, 'villa', -5, 2);
+    expect(buildingAt(k, -4, 3)?.id).toBe(r.ok ? r.id : -1);
+  });
+
+  it('refuse un chantier, une ruine, un bâtiment sans suite et une file pleine', () => {
+    const k = rich(newKingdom(T0, 1));
+    k.tier = 1;
+    const sawmill = k.buildings.find((b) => b.type === 'sawmill')!;
+    expect(upgradeError(k, sawmill.id)).toBe('top');
+    const r = startBuild(k, 'house', 0, 3);
+    expect(upgradeError(k, r.ok ? r.id! : 0)).toBe('notBuilt');
+    expect(upgradeError(k, 999)).toBe('notBuilt');
+    const [a, b] = k.buildings.filter((x) => x.type === 'house' && x.state === 'built');
+    expect(startUpgrade(k, a!.id).ok).toBe(true);
+    expect(startFloor(k).ok).toBe(true);
+    expect(startUpgrade(k, b!.id)).toEqual({ ok: false, error: 'queueFull' });
+  });
+});
+
+describe('le focus', () => {
+  it('fait avancer la file dans l’ordre et garde la progression entre deux sessions', () => {
+    const k = rich(newKingdom(T0, 1));
+    startBuild(k, 'house', 0, 3);
+    startBuild(k, 'house', 0, -3);
+    applyFocus(k, 30);
+    expect(population(k)).toBe(15);
+    expect(k.queue[0]?.minutesLeft).toBe(20);
+    applyFocus(k, 20);
+    expect(population(k)).toBe(20);
+  });
+
+  it('compte les minutes perdues quand la file est vide', () => {
+    const k = newKingdom(T0, 1);
+    expect(applyFocus(k, 25).wasted).toBe(25);
+  });
+
+  it('annonce les paliers atteints, et un palier reste acquis', () => {
+    const k = rich(newKingdom(T0, 1));
+    for (let n = 0; n < 18; n++) {
+      startFloor(k);
+      applyFocus(k, 1000);
+    }
+    expect(population(k)).toBe(100);
+    expect(k.tier).toBe(1);
+    applyCalamity(k, 3, 'c1', T0);
+    expect(population(k)).toBeLessThan(100);
+    expect(k.tier).toBe(1);
+  });
+
+  it("l'aperçu ne change rien au royaume", () => {
+    const k = rich(newKingdom(T0, 1));
+    startBuild(k, 'house', 0, 3);
+    const { kingdom } = previewFocus(k, 25);
+    expect(population(kingdom)).toBe(15);
+    expect(population(k)).toBe(10);
+  });
+});
+
+describe('les calamités', () => {
+  function village(): Kingdom {
+    const k = rich(newKingdom(T0, 7));
+    for (let n = 0; n < 6; n++) {
+      const at = nearestFree(k, 'house')!;
+      startBuild(k, 'house', at.i, at.j);
+      applyFocus(k, 25);
+    }
+    return k;
+  }
+
+  it('ne touchent jamais le socle', () => {
+    const k = rich(newKingdom(T0, 1));
+    const r = applyCalamity(k, 2, 'c1', T0);
+    expect(r.ruined).toEqual([]);
+    expect(k.buildings.every((b) => b.state === 'built')).toBe(true);
+  });
+
+  it('1 bâtiment par tranche de 100 habitants, fois le niveau', () => {
+    const k = village();
+    expect(population(k)).toBe(40);
+    expect(ruinsFor(k, 1)).toBe(1);
+    expect(ruinsFor(k, 2)).toBe(2);
+    expect(applyCalamity(k, 2, 'c1', T0).ruined).toHaveLength(2);
+    expect(population(k)).toBe(30);
+  });
+
+  it('dès le niveau 3, la tour perd son dernier étage, jamais plus', () => {
+    const k = village();
+    startFloor(k);
+    applyFocus(k, 100);
+    expect(k.floors).toBe(1);
+    expect(applyCalamity(k, 3, 'c1', T0).floorLost).toBe(true);
+    expect(k.floors).toBe(0);
+    expect(applyCalamity(k, 3, 'c2', T0).floorLost).toBe(false);
+    expect(k.floors).toBe(0);
+  });
+
+  it('une ruine se relève sur place sans matériaux, avec la moitié du focus', () => {
+    const k = village();
+    const [ruined] = applyCalamity(k, 1, 'c1', T0).ruined;
+    const wood = k.res.wood;
+    expect(startRebuild(k, ruined!.id).ok).toBe(true);
+    expect(k.res.wood).toBe(wood);
+    expect(k.queue[0]?.minutesTotal).toBe(12.5);
+    applyFocus(k, 12.5);
+    expect(k.buildings.find((b) => b.id === ruined!.id)?.state).toBe('built');
+  });
+
+  it('le focus relève les ruines même sans les avoir choisies', () => {
+    const k = village();
+    applyCalamity(k, 2, 'c1', T0);
+    applyFocus(k, 60);
+    expect(k.buildings.every((b) => b.state === 'built')).toBe(true);
+  });
+
+  it('donnent toujours les mêmes ruines pour le même fait', () => {
+    const a = village();
+    const b = village();
+    expect(applyCalamity(a, 2, 'soir-1', T0).ruined).toEqual(applyCalamity(b, 2, 'soir-1', T0).ruined);
+  });
+});
+
+describe('advance : rejouer les faits du natif', () => {
+  it('compte le revenu passif, sans plafond', () => {
+    const k = newKingdom(T0, 1);
+    advance(k, [], T0 + 10 * HOUR);
+    expect(k.res.wood).toBeCloseTo(80);
+    expect(k.res.brick).toBeCloseTo(40);
+  });
+
+  it('applique chaque fait une seule fois, dans l’ordre du temps', () => {
+    const k = rich(newKingdom(T0, 1));
+    startBuild(k, 'house', 0, 3);
+    const facts: Fact[] = [
+      { kind: 'calamity', id: 'c1', at: T0 + 5 * HOUR, level: 1 },
+      { kind: 'focus', id: 'f1', start: T0 + HOUR, end: T0 + HOUR + 25 * 60_000, stopped: false },
+    ];
+    const r1 = advance(k, facts, T0 + 6 * HOUR);
+    expect(r1.done).toHaveLength(1);
+    expect(r1.calamities).toHaveLength(1);
+    expect(r1.calamities[0]?.ruined).toHaveLength(1);
+    const r2 = advance(k, facts, T0 + 7 * HOUR);
+    expect(r2.done).toHaveLength(0);
+    expect(r2.calamities).toHaveLength(0);
+  });
+
+  it('garde pour plus tard un fait daté dans le futur', () => {
+    const k = newKingdom(T0, 1);
+    const facts: Fact[] = [{ kind: 'calamity', id: 'c1', at: T0 + 2 * HOUR, level: 1 }];
+    expect(advance(k, facts, T0 + HOUR).calamities).toHaveLength(0);
+    expect(advance(k, facts, T0 + 3 * HOUR).calamities).toHaveLength(1);
+  });
+
+  it('une session arrêtée compte quand même ses minutes', () => {
+    const k = rich(newKingdom(T0, 1));
+    startBuild(k, 'house', 0, 3);
+    advance(k, [{ kind: 'focus', id: 'f1', start: T0, end: T0 + 10 * 60_000, stopped: true }], T0 + HOUR);
+    expect(k.queue[0]?.minutesLeft).toBe(15);
+  });
+});
+
+describe('la zone constructible', () => {
+  it('grandit à chaque palier, puis avec le royaume', () => {
+    const k = newKingdom(T0, 1);
+    expect(zoneRadius(k)).toBe(5);
+    k.tier = 3;
+    expect(zoneRadius(k)).toBe(11);
+  });
+});

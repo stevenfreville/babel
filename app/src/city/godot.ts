@@ -1,0 +1,176 @@
+// Le seul endroit qui parle à Godot. Si on change de lib (le fork n'a qu'un mainteneur),
+// c'est ce fichier qu'on réécrit, le reste de l'appli ne bouge pas.
+//
+// Les fonctions marquées 'worklet' tournent sur le fil de Godot : elles ne voient pas les
+// variables du fil JavaScript, sauf celles qu'on leur passe.
+
+import { Dimensions } from 'react-native';
+import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
+import { scheduleOnRN } from 'react-native-worklets';
+import {
+  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, calamityKind, cellsNearFirst, placeContext, placeError,
+} from '@/rules';
+import { citySnapshot } from './snapshot';
+
+/**
+ * Android : la cité exportée est dans les assets, sous /main (plugins/withGodotAssets.js).
+ * La scène de l'appli est kingdom.tscn ; la scène principale du projet reste l'ancien jeu (captures, démo).
+ */
+const ARGS = [
+  '--path', '/main',
+  '--scene', 'res://kingdom.tscn',
+  '--display-driver', 'embedded',
+  '--rendering-driver', 'opengl3',
+  '--rendering-method', 'gl_compatibility',
+];
+
+/** Le nœud « Game » de la cité, ou null tant que la scène n'est pas chargée. */
+function gameNode() {
+  'worklet';
+  if (RTNGodot.getInstance() == null) return null;
+  const tree = RTNGodot.API().Engine.get_main_loop();
+  if (!tree) return null;
+  return tree.get_root().find_child('Game', true, false);
+}
+
+export function startCity(): Promise<boolean> {
+  return runOnGodotThread(() => {
+    'worklet';
+    if (RTNGodot.getInstance() != null) return true;
+    return RTNGodot.createInstance(ARGS) != null;
+  });
+}
+
+/** L'état de la cité côté Godot (JSON), ou null si elle n'est pas prête. */
+export function cityState(): Promise<string | null> {
+  return runOnGodotThread(() => {
+    'worklet';
+    const game = gameNode();
+    return game ? String(game.rn_state()) : null;
+  });
+}
+
+/** Appelle `name` sur le nœud Game avec des arguments simples. false si la cité n'est pas prête. */
+function call(name: string, args: (string | number | boolean)[]): Promise<boolean> {
+  return runOnGodotThread(() => {
+    'worklet';
+    const game = gameNode();
+    if (!game) return false;
+    // Même appel que game.rn_show(...) : la lib résout les méthodes par leur nom.
+    game[name](...args);
+    return true;
+  });
+}
+
+/** Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom. */
+export function showKingdom(k: Kingdom): Promise<boolean> {
+  return call('rn_show', [JSON.stringify(citySnapshot(k))]);
+}
+
+/** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
+export interface Band {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Montre la grille pour poser un bâtiment : jade là où il tient (règle placeError), sombre ailleurs dans la zone.
+ * La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
+ * null (ou 'floor') cache la grille et le curseur, et ramène la vue d'accueil.
+ */
+export function showPlacement(type: BuildingType | 'floor' | null, k: Kingdom, band: Band = { top: 70, bottom: 350 }): Promise<boolean> {
+  if (type === null || type === 'floor') return call('rn_place', [0, 0, '', 0, 0]);
+  const h = Math.max(1, Dimensions.get('window').height);
+  const ctx = placeContext(k);
+  const size = BUILDINGS[type].size;
+  const r = ctx.radius;
+  const n = 2 * r + 1;
+  // Une lettre par case de la zone : 'o' fait partie d'un emplacement possible, 'x' non, '.' hors zone.
+  const cells = new Array<string>(n * n).fill('.');
+  for (const [i, j] of cellsNearFirst(r)) {
+    const at = (j + r) * n + (i + r);
+    if (cells[at] === '.') cells[at] = 'x';
+    if (placeError(k, type, i, j, ctx) !== null) continue;
+    for (let dj = 0; dj < size; dj++) {
+      for (let di = 0; di < size; di++) {
+        const ci = i + di + r, cj = j + dj + r;
+        if (ci < n && cj < n) cells[cj * n + ci] = 'o';
+      }
+    }
+  }
+  return call('rn_place', [size, r, cells.join(''), band.top / h, band.bottom / h]);
+}
+
+/** L'emprise du bâtiment sur la case (i, j) : filet doré et bâtiment fantôme s'il tient, filet braise sinon. */
+export function showCursor(type: BuildingType, i: number, j: number, ok: boolean): Promise<boolean> {
+  return call('rn_cursor', [i, j, BUILDINGS[type].size, ok, type]);
+}
+
+/**
+ * Les touchers sur la cité remontent à l'appli, en case de la grille : la case d'origine pour la taille
+ * du bâtiment en cours de pose, sinon la case touchée. Renvoie false si la cité n'est pas encore prête.
+ */
+export function listenTaps(onTap: (i: number, j: number) => void): Promise<boolean> {
+  return runOnGodotThread(() => {
+    'worklet';
+    const game = gameNode();
+    if (!game) return false;
+    game.rn_on_tap((i: number, j: number) => {
+      'worklet';
+      scheduleOnRN(onTap, i, j);
+    });
+    return true;
+  });
+}
+
+/**
+ * Les flèches dorées au-dessus des bâtiments qu'on peut améliorer (rules : upgradable).
+ * Toucher une flèche renvoie la case de son bâtiment par listenTaps. [] les cache.
+ */
+export function showMarks(list: readonly Building[]): Promise<boolean> {
+  const marks = list.map((b) => ({ id: b.id, i: b.i, j: b.j, size: BUILDINGS[b.type].size }));
+  return call('rn_marks', [JSON.stringify(marks)]);
+}
+
+/**
+ * La caméra glisse vers un bâtiment et le cadre dans la bande que l'interface laisse visible, son emprise
+ * cerclée d'or et, avec `ghost`, ce qu'il va devenir en transparence. null enlève le cadre ; cityHome
+ * ramène ensuite la vue d'accueil.
+ */
+export function showBuilding(b: Building | null, band: Band = { top: 80, bottom: 420 }, ghost?: BuildingType): Promise<boolean> {
+  if (!b) return call('rn_focus', [0, 0, 0]);
+  const h = Math.max(1, Dimensions.get('window').height);
+  return call('rn_focus', [b.i, b.j, BUILDINGS[b.type].size, band.top / h, band.bottom / h, ghost ?? '']);
+}
+
+/** La calamité sur la cité : secousse, poussière sur les bâtiments touchés, foudre sur la tour. */
+export function playCalamity(r: CalamityResult): Promise<boolean> {
+  return call('rn_calamity', [calamityKind(r.level), JSON.stringify(r.ruined.map((b) => b.id)), r.floorLost]);
+}
+
+/** Un séisme tout de suite (test du pont, garde pour le panneau Dev). */
+export function quake(): Promise<boolean> {
+  return call('rn_calamity', ['quake', '[]', false]);
+}
+
+/**
+ * Revient sur la tour, vue d'accueil : la cité remplit la bande entre l'interface du haut et celle du
+ * bas (en px, comme pour showPlacement). Sans bande : la dernière reçue (au départ, celle de l'accueil).
+ */
+export function cityHome(band?: Band): Promise<boolean> {
+  if (!band) return call('rn_home', []);
+  const h = Dimensions.get('window').height;
+  return call('rn_home', [band.top / h, band.bottom / h]);
+}
+
+export function pauseCity(): void {
+  RTNGodot.pause();
+}
+
+export function resumeCity(): void {
+  RTNGodot.resume();
+}
+
+export function cityPaused(): boolean {
+  return RTNGodot.is_paused();
+}
