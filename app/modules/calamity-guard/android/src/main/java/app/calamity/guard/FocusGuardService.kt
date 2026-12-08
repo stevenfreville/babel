@@ -1,5 +1,6 @@
 package app.calamity.guard
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,12 +24,15 @@ import java.util.Calendar
  * Calamity revient devant, sur l'écran du focus, qui dit quelle appli attend. Pas d'écran natif par-dessus
  * l'appli comme dans Unfried : l'écran de blocage est l'appli elle-même.
  *
- * Le service ne tourne que pendant un focus, avec sa notification (« Chantier en cours », le compte à
- * rebours). Il lit le journal d'Android chaque seconde, écran allumé, depuis le début du focus : un focus
+ * Le service tourne pendant chaque focus, avec sa notification (« Chantier en cours », le compte à
+ * rebours). S'il y a des applis suivies, il lit le journal d'Android chaque seconde, écran allumé, depuis le
+ * début du focus : un focus
  * se lance toujours dans Calamity, donc toute appli bloquée ouverte ensuite y laisse une ouverture
- * (ACTIVITY_RESUMED). Chaque ouverture n'est traitée qu'une fois. Il s'arrête seul à la fin du focus.
+ * (ACTIVITY_RESUMED). Chaque ouverture n'est traitée qu'une fois. Il s'arrête seul à la fin du focus, et
+ * si Calamity n'est pas à l'écran, il prévient que le chantier est fini (lot 2, « Ta maison est debout »).
  *
  * Revenir devant depuis l'arrière-plan demande l'autorisation de superposition (Android l'accepte alors).
+ * Le bouton « Bloquer 1 h » des notifications de l'orage démarre aussi ce service (Storm.onBlockHour).
  */
 class FocusGuardService : Service() {
   private val handler = Handler(Looper.getMainLooper())
@@ -45,13 +49,17 @@ class FocusGuardService : Service() {
   private val tick = object : Runnable {
     override fun run() {
       if (!running) return
+      val ctx = this@FocusGuardService
       val now = System.currentTimeMillis()
-      if (GuardStore.focusEnd(this@FocusGuardService) <= now) {
+      val end = GuardStore.focusEnd(ctx)
+      if (end <= now) {
+        // Arrêté depuis l'appli, la fin est effacée (0) : rien à dire.
+        if (end > 0L) finished(end)
         stopSelf()
         return
       }
       try {
-        poll(now)
+        if (GuardStore.tracked(ctx).isNotEmpty() && hasUsageAccess(ctx)) poll(now)
       } catch (e: Exception) {
         Log.w(TAG, "poll: ${e.message}")
       }
@@ -63,6 +71,8 @@ class FocusGuardService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    // « Bloquer 1 h » touché sur une notification de l'orage : le focus d'une heure commence ici.
+    if (intent?.action == Storm.ACTION_BLOCK_HOUR) Storm.onBlockHour(this, intent.getIntExtra(Storm.EXTRA_LEVEL, 0))
     val start = GuardStore.focusStart(this)
     val end = GuardStore.focusEnd(this)
     if (end <= System.currentTimeMillis()) {
@@ -142,6 +152,40 @@ class FocusGuardService : Service() {
     CalamityGuardModule.emitBlocked(pkg, name, now)
   }
 
+  /**
+   * Le focus est arrivé au bout. Calamity à l'écran fait sa bulle ou sa fête elle-même ; sinon, une
+   * notification dit ce que le focus a fini, avec le texte écrit par l'appli à son lancement.
+   */
+  private fun finished(end: Long) {
+    val me = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(me)
+    if (me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+    val (title, text) = GuardStore.focusDone(this, end) ?: (DONE_TITLE to DONE_TEXT)
+    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val channel = NotificationChannel(DONE_CHANNEL, "Focus fini", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        description = "Ce que ton focus a bâti, quand il finit appli fermée"
+      }
+      nm.createNotificationChannel(channel)
+    }
+    val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
+      PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, DONE_CHANNEL) else Notification.Builder(this)
+    b.setSmallIcon(R.drawable.calamity_focus)
+      .setContentTitle(title)
+      .setContentText(text)
+      .setAutoCancel(true)
+      .setWhen(end)
+      .setShowWhen(true)
+    if (open != null) b.setContentIntent(open)
+    try {
+      nm.notify(DONE_NOTIFICATION_ID, b.build())
+    } catch (e: SecurityException) {
+      Log.w(TAG, "notification de fin refusée: ${e.message}")
+    }
+  }
+
   private fun notification(end: Long): Notification {
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -157,7 +201,7 @@ class FocusGuardService : Service() {
     val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
     b.setSmallIcon(R.drawable.calamity_focus)
       .setContentTitle("Chantier en cours")
-      .setContentText("Tes applis rouvrent à ${hour(end)}.")
+      .setContentText(if (GuardStore.tracked(this).isNotEmpty()) "Tes applis rouvrent à ${hour(end)}." else "Il finit à ${hour(end)}.")
       .setOngoing(true)
       .setWhen(end)
       .setShowWhen(true)
@@ -178,6 +222,11 @@ class FocusGuardService : Service() {
     private const val TAG = "CalamityFocus"
     private const val CHANNEL = "focus"
     private const val NOTIFICATION_ID = 4210
+    private const val DONE_CHANNEL = "fin"
+    private const val DONE_NOTIFICATION_ID = 4213
+    /** la fin d'un focus lancé hors de l'appli (« Bloquer 1 h »), sans texte écrit par l'appli */
+    private const val DONE_TITLE = "Ton focus est fini"
+    private const val DONE_TEXT = "Tes applis sont rouvertes."
     /** ACTIVITY_RESUMED (Android 10), qui vaut MOVE_TO_FOREGROUND avant */
     private const val RESUMED = 1
     private const val POLL_MS = 1_000L

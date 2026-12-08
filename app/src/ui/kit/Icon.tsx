@@ -28,9 +28,21 @@ export const ICON_PATHS = {
   batir: 'M14.5 4.5l5 5-2.5 2.5-5-5zM13.2 8.8L4.5 17.5l2 2 8.7-8.7',
   batisseur: `${O(12, 9.5, 3)}M8.2 8a3.8 3.8 0 0 1 7.6 0M7.5 8h9M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6`,
   chantier: 'M7 20V4h12M7 8l4-4M17 4v5M15.5 9h3v3h-3zM4 20h6',
-  menace: 'M7 15.5a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 7a3.8 3.8 0 0 1 .5 7.5M12.8 11.5l-2.3 4h3l-2.3 4',
   ruine: 'M3 20h18M5 20v-8l2.5-1.5 1 2 2-2.5V20M14 20v-5l2 1 1.5-2 1.5 1V20',
-  orage: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
+  /** la solidité d'un bâtiment (sa fiche) : un écu */
+  solidite: 'M12 3l7 2.8v5.4c0 4.4-2.9 7.9-7 9.8-4.1-1.9-7-5.4-7-9.8V5.8zM12 7.5v9',
+  /**
+   * Une calamité qu'on ne connaît pas encore : une spirale, toujours en braise. Avant qu'elle frappe, c'est la
+   * seule icône (docs/calamites.md, « La règle des mots ») ; les cinq suivantes n'apparaissent qu'après.
+   */
+  calamite: 'M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 7.5-7.5',
+  /** la Menace du jour, de 0 à 100 (la pilule du haut) : un nuage qui regarde la cité, l'ancien œil peint redessiné au trait */
+  menace: `M5.5 19A3.5 3.5 0 0 1 4.2 12.3A4 4 0 0 1 8.5 6.6A4.6 4.6 0 0 1 16.4 6.8A4 4 0 0 1 19.8 12.3A3.5 3.5 0 0 1 18.5 19zM7 13Q12 8.5 17 13Q12 17.5 7 13z${O(12, 13, 2.1)}`,
+  feu: 'M12 21c-3.5 0-5.5-2.4-5.5-5.3 0-3.2 2.6-4.6 3.3-7.7 1.9 1.3 2.6 3 2.6 4.4.8-.7 1.3-1.8 1.4-3 1.7 1.6 3.7 3.7 3.7 6.3 0 2.9-2 5.3-5.5 5.3zM17.5 3l-1.6 2.6M20.5 5l-1.6 2.6',
+  sable: 'M3 8h10a2.5 2.5 0 1 0-2.5-2.5M3 12h14a2.5 2.5 0 1 1-2.5 2.5M3 16h6M12 16h2M3 20h9',
+  seisme: 'M3 20h18M3 13h4l2-4 3 8 2.5-6 1.5 2H21',
+  crue: 'M3 9c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0M3 14c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0M3 19c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0',
+  foudre: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
   palier: 'M4 20V9l4-3 4 3 4-3 4 3v11M3 20h18M9 20v-4a3 3 0 0 1 6 0v4',
   zone: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   coche: 'M5 12.5l4.5 4.5L19 7.5',

@@ -3,7 +3,7 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, FLOOR_POP, Material, START, TIERS,
+  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, FLOOR_POP, Material, START, TIERS,
   TOWER_HALF, ZONE_MAX_FILL,
 } from './defs';
 import { Creek, creekOf, isCreek } from './creek';
@@ -19,6 +19,8 @@ export interface Building {
   state: BuildingState;
   /** points de solidité perdus sous les calamités (absent : intact) ; il tombe en ruines à BUILDINGS[type].hp */
   damage?: number;
+  /** la calamité qui l'a abattu : sa ruine en garde la trace (noircie, ensablée, fendue, boueuse) jusqu'à ce qu'il soit relevé */
+  struck?: CalamityKind;
   /** bâtiment du socle de départ : il ne tombe jamais */
   base?: true;
 }

@@ -1,6 +1,5 @@
 package app.calamity.guard
 
-import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -10,8 +9,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
-import android.os.Build
-import android.os.Process
 import android.provider.Settings
 import app.calamity.guard.usage.DefaultOracleClock
 import app.calamity.guard.usage.OracleHolder
@@ -25,8 +22,8 @@ import java.lang.ref.WeakReference
 /**
  * Le pont natif de Calamity sur Android : la liste des applis qu'on peut suivre, les trois autorisations
  * (accès à l'usage, superposition, notifications), le temps du jour sur les applis suivies (le compteur
- * d'Unfried, dans usage/) et le blocage pendant un focus (FocusGuardService). Les calamités viendront ici
- * à l'étape 4 du lot 1.
+ * d'Unfried, dans usage/), le blocage pendant un focus (FocusGuardService) et l'orage appli fermée
+ * (Storm, StormJob : présage, calamités, « Bloquer 1 h »).
  */
 class CalamityGuardModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -117,6 +114,14 @@ class CalamityGuardModule : Module() {
       FocusGuardService.start(ctx)
     }
 
+    /**
+     * Ce que dira la notification si le focus qui finit à `end` se termine appli fermée
+     * (« Ta maison est debout », « Tes applis sont rouvertes. »).
+     */
+    AsyncFunction("setFocusDone") { end: Double, title: String, text: String ->
+      GuardStore.setFocusDone(context(), end.toLong(), title, text)
+    }
+
     /** Le focus est fini ou arrêté : plus rien n'est bloqué. */
     AsyncFunction("stopFocusGuard") {
       val ctx = context()
@@ -127,6 +132,26 @@ class CalamityGuardModule : Module() {
     /** La dernière appli bloquée, si l'appli ne l'a pas encore montrée : { pkg, name, at } ou null. */
     AsyncFunction("takeBlocked") {
       GuardStore.takeBlocked(context())
+    }
+
+    /**
+     * Les réglages de l'orage (JSON : limit, first, every, block, ruins par niveau, floors, floorLevel), poussés
+     * à chaque changement, et la vérification toutes les 15 min programmée.
+     */
+    AsyncFunction("setWatch") { json: String ->
+      val ctx = context()
+      GuardStore.setWatch(ctx, json)
+      StormJob.schedule(ctx)
+    }
+
+    /** Les calamités notées appli fermée et le focus « Bloquer 1 h » à adopter (JSON), puis le natif les oublie. */
+    AsyncFunction("takeStorm") {
+      GuardStore.takeStorm(context())
+    }
+
+    /** Panneau de test : la vérification de l'orage tout de suite, sans attendre Android. */
+    AsyncFunction("checkStormNow") {
+      Storm.check(context())
     }
 
     AsyncFunction("permissions") {
@@ -186,17 +211,6 @@ class CalamityGuardModule : Module() {
     } catch (_: Exception) {
       emptyMap()
     }
-  }
-
-  private fun hasUsageAccess(ctx: Context): Boolean {
-    val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
-    } else {
-      @Suppress("DEPRECATION")
-      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
-    }
-    return mode == AppOpsManager.MODE_ALLOWED
   }
 
   /** Ouvre un écran des réglages, sur Calamity si le téléphone le permet, sinon sur la liste entière. */

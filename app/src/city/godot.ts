@@ -9,7 +9,7 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, calamityKind, cellsNearFirst, placeContext, placeError,
+  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, MenacePhase, calamityOfDay, cellsNearFirst, placeContext, placeError,
 } from '@/rules';
 import { citySnapshot } from './snapshot';
 
@@ -175,10 +175,14 @@ export function showBuilding(b: Building | null, band: Band = { top: 80, bottom:
   return call('rn_focus', [b.i, b.j, w, band.top / h, band.bottom / h, ghost ?? '', d]);
 }
 
-/** La calamité sur la cité : secousse, poussière sur les bâtiments touchés, foudre sur la tour. */
+/**
+ * La calamité sur la cité : celle du soir (calamityOfDay) se dévoile et frappe les bâtiments touchés (pluie de
+ * feu, séisme, tempête de sable ou crue, game/scripts/strike.gd), puis la foudre tombe sur la tour quand elle
+ * perd un étage. Godot joue la scène seul, en 3 à 6 s.
+ */
 export function playCalamity(r: CalamityResult): Promise<boolean> {
   const hit = [...r.ruined, ...r.damaged].map((b) => b.id);
-  return call('rn_calamity', [calamityKind(r.level), JSON.stringify(hit), r.floorLost]);
+  return call('rn_calamity', [calamityOfDay(r.at), JSON.stringify(hit), r.floorLost]);
 }
 
 /**
@@ -227,9 +231,14 @@ export function cityHour(t: number | null): Promise<boolean> {
   return call('rn_hour', [t ?? -1]);
 }
 
-/** L'orage du scroll sur la cité : 0 ciel normal, 1 plein orage (menaceLevel). Le ciel y glisse en 3 s. */
-export function cityMenace(level: number): Promise<boolean> {
-  return call('rn_menace', [level]);
+/**
+ * La calamité qui vient, sur la cité : `sky` assombrit le ciel (0 normal, 1 au plus sombre, menaceLevel), et la
+ * masse sombre est à `approach` de l'horizon (0 absente, 1 au-dessus de la cité), dans la phase `phase`
+ * (menacePhase, docs/calamites.md). Le ciel y glisse en 3 s. Après une frappe, la masse garde l'allure de la
+ * calamité du soir : on ne la voit qu'une fois qu'elle a frappé.
+ */
+export function cityMenace(sky: number, approach: number, phase: MenacePhase): Promise<boolean> {
+  return call('rn_menace', [sky, approach, phase, phase === 'frappe' ? calamityOfDay(Date.now()) : '']);
 }
 
 /**

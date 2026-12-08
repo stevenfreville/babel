@@ -7,6 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#141A33",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.calamity"
@@ -26,7 +27,15 @@
       "@preeternal/react-native-godot",
       "./plugins/withGodotAssets",
       "./plugins/withCmake",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#141A33",
+          "image": "./assets/splash-tour.png",
+          "imageWidth": 150
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

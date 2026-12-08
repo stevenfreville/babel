@@ -1,7 +1,10 @@
 // Ce que l'interface écrit : durées, prix, gains, noms des bâtiments avec leur article.
 // Les chiffres viennent des règles (src/rules) ; ici on ne fait que les mettre en phrases.
 
-import { BUILDINGS, BuildingType, Cost, FLOOR_POP, Kingdom, MATERIALS, Material, PlaceError, TIERS, building } from '../rules';
+import {
+  BUILDINGS, Building, BuildingType, CalamityKind, Cost, DAMAGED_SHARE, FLOOR_POP, Kingdom, MATERIALS, Material,
+  PlaceError, Report, TIERS, building, hpLeft, isDamaged, popOf,
+} from '../rules';
 import type { IconName } from './Glass';
 
 const MAT: Record<Material, { one: string; many: string }> = {
@@ -45,6 +48,37 @@ export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Ga
   return { icon: 'population', text: `+${n}`, said: `+${n} habitants` };
 }
 
+/**
+ * Ce que rapporte un bâtiment tel qu'il est (sa fiche) : « [population] 5 », « [bois] +1,5/h ».
+ * `full` faux quand il rapporte moins qu'intact (abîmé : moitié moins ; en ruines ou en chantier : rien).
+ */
+export function ownGain(b: Building): Gain & { full: boolean } {
+  const d = BUILDINGS[b.type];
+  const share = b.state !== 'built' ? 0 : isDamaged(b) ? DAMAGED_SHARE : 1;
+  if (d.makes) {
+    const n = Math.round(d.makes.perHour * share * 10) / 10;
+    const text = n > 0 ? `+${String(n).replace('.', ',')}/h` : '0/h';
+    return { icon: MAT_ICON[d.makes.material], text, said: `${text.replace('/h', '')} ${matName(d.makes.material, n)} par heure`, full: share === 1 };
+  }
+  const n = popOf(b);
+  return { icon: 'population', text: String(n), said: `${n} habitants`, full: share === 1 };
+}
+
+/** Plus de la moitié de sa solidité perdue : très abîmé (Godot lui arrache un bout de toit). */
+export function badlyDamaged(b: Building): boolean {
+  return isDamaged(b) && hpLeft(b) / BUILDINGS[b.type].hp < 0.5;
+}
+
+/** L'état d'un bâtiment, accordé : « En bon état », « Abîmée », « Très abîmé », « En ruines », « En chantier ». */
+export function stateText(b: Building): string {
+  const e = b.type === 'palace' ? '' : 'e';
+  if (b.state === 'ruin') return 'En ruines';
+  if (b.state === 'site') return 'En chantier';
+  if (badlyDamaged(b)) return `Très abîmé${e}`;
+  if (isDamaged(b)) return `Abîmé${e}`;
+  return 'En bon état';
+}
+
 /** « 40 bois », « 40 bois, 30 briques ». */
 export function costText(cost: Cost): string {
   const parts = MATERIALS.filter((m) => (cost[m] ?? 0) > 0).map((m) => `${cost[m]} ${matName(m, cost[m]!)}`);
@@ -78,6 +112,25 @@ export function theName(type: BuildingType | 'floor', floor?: number): string {
   if (type === 'floor') return `L'étage ${floor}`;
   const own = OWN[type];
   return own.startsWith('ton ') ? `Le ${own.slice(4)}` : `La ${own.slice(3)}`;
+}
+
+/**
+ * La notification d'un focus fini appli fermée (lot 2) : ce qu'il a fini en titre (« Ta maison est debout »,
+ * « 3 chantiers terminés », sinon « Ton focus est fini »), et ce que ça change en texte.
+ */
+export function focusDoneNote(r: Report, k: Kingdom, tracked: boolean): { title: string; text: string } {
+  const text = tracked ? 'Tes applis sont rouvertes.' : 'Viens voir ta cité.';
+  const [d] = r.done;
+  if (r.done.length > 1) return { title: `${r.done.length} chantiers terminés`, text };
+  if (!d) return { title: 'Ton focus est fini', text };
+  if (d.kind === 'floor') return { title: `${capitalize(ownName('floor', d.floors))} est bâti`, text };
+  const type = building(k, d.id)?.type ?? 'house';
+  const masc = type === 'palace';
+  const what = d.upgrade ? (masc ? 'prêt' : 'prête')
+    : d.repair ? (masc ? 'réparé' : 'réparée')
+      : d.rebuild ? (masc ? 'relevé' : 'relevée')
+        : 'debout';
+  return { title: `${capitalize(ownName(type))} est ${what}`, text };
 }
 
 /** Avec un article indéfini : « une villa », « un palais ». */
@@ -163,3 +216,23 @@ export function siteTag(left: number, _total?: number): string {
 }
 
 export const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+
+/** Le nom d'une calamité : seulement dans l'appli, une fois qu'elle a frappé (docs/calamites.md). */
+export const CALAMITY_NAME: Record<CalamityKind, string> = {
+  fire: 'La pluie de feu', sand: 'La tempête de sable', quake: 'Le séisme', flood: 'La crue',
+};
+
+/** L'icône d'une calamité, à côté de son nom (scène rejouée, carte). */
+export const CALAMITY_ICON: Record<CalamityKind, IconName> = {
+  fire: 'feu', sand: 'sable', quake: 'seisme', flood: 'crue',
+};
+
+/** Quand elle a frappé, vu d'aujourd'hui : « Aujourd'hui », « Hier », « Il y a 3 jours ». */
+export function struckWhen(at: number, now = Date.now()): string {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  };
+  const n = day(now) - day(at);
+  return n <= 0 ? 'Aujourd’hui' : n === 1 ? 'Hier' : `Il y a ${n} jours`;
+}

@@ -8,6 +8,13 @@ Les pièces sont dans `app/src/ui/kit`, les valeurs dans `app/src/ui/theme.ts`.
 Pour tout voir d'un coup : panneau de test (bouton réglages), « Voir le kit ». La vitrine montre chaque pièce
 sur la cité et dans un panneau, de jour comme de nuit.
 
+## La première règle : cinématique et épuré
+
+L'appli se regarde comme un plan de film. Dans la vue par défaut, la cité se suffit à elle-même : pas de
+chiffres, de barres ni de points flottant au-dessus des bâtiments. L'état d'un bâtiment se lit sur le modèle
+lui-même (au moins trois états : en bonne santé, abîmé, détruit). Le détail (solidité, ce qu'il rapporte,
+sa réparation) vient quand on tape sur le bâtiment.
+
 ## La règle d'or
 
 Un écran ne prend jamais une couleur, une taille de texte ou une hauteur à la main. Il assemble des pièces du kit.
@@ -20,6 +27,12 @@ L'interface suit l'heure du téléphone, avec la même courbe que le ciel de la 
 `DayCycle.apply()` côté Godot). Chaque pièce lit la palette du moment avec `useColors()`.
 Pour une feuille de styles qui dépend des couleurs : `themed((c) => StyleSheet.create({...}))`.
 Une pièce doit être vérifiée dans les deux thèmes avant d'être utilisée.
+
+L'écran de chargement est la seule exception : toujours de nuit (`ui/LoadingView.tsx`), parce qu'il prend la
+suite du splash natif, qui ne connaît pas l'heure. On ne voit jamais Godot démarrer ni l'interface à moitié
+montée : splash natif, puis l'écran de chargement identique (même fond, même tour à 150 dp au centre), puis
+un fondu sur la cité une fois le royaume dessiné. Les scènes et les bulles de l'ouverture attendent ce fondu.
+Si on retouche la tour, refaire `assets/splash-tour.png` avec `python app/scripts/splash-tour.py`.
 
 ## Les surfaces
 
@@ -71,6 +84,9 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 - `CostLine` : un prix, chaque matière en icône et nombre (en braise s'il en manque), puis la durée de focus au
   sablier (`focusMin`). Dans les tuiles de Bâtir et sous le nom d'un chantier.
 - `GainLine` : ce que rapporte un chantier, en jade : « [population] +5 », « [bois] +3/h » (`buildGain`).
+- La pilule du haut ouvre sur la Menace, pas sur le temps d'applis (Steven, 8 décembre) : le nuage à l'œil
+  (`menace`) et un nombre de 0 à 100, la part de la limite déjà scrollée (`menacePercent`). En braise à 100.
+  Ni minutes, ni « / limite ».
 - `Badge` : une icône et un court texte dans une pilule de 32 de haut. `neutral` pour un coût ou une durée,
   `gain` pour ce qu'on gagne, `loss` pour ce qui manque. Toujours l'icône d'abord, puis le texte.
 - Une durée de focus à côté du sablier : le nombre de minutes seul, « 19 », « 90 » (`focusNum`), jamais
@@ -99,6 +115,9 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
   `tall` : 60 de haut, à côté du bouton crème.
 - `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton crème
   à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
+- `CalamityPill` : la petite pilule de la calamité, sous la pilule du palier : le même verre au bord de braise
+  (`Pill tone="loss"`), la spirale, une ligne, puis dès le présage « · [sablier] 10 » en braise. Jamais le nom de
+  la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead iconTone="loss"`).
 - `TopBar` : en haut d'un écran où l'on choisit dans la cité, le disque retour à gauche et une petite pilule
   centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
 - Une pilule qui ouvre un encart juste dessous porte le chevron (retourné quand l'encart est ouvert) ;

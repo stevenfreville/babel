@@ -57,14 +57,25 @@ interface Native {
   openNotificationSettings(): void;
   startFocusGuard(start: number, end: number): Promise<void>;
   stopFocusGuard(): Promise<void>;
+  setFocusDone(end: number, title: string, text: string): Promise<void>;
   takeBlocked(): Promise<Blocked | null>;
   addListener(event: 'onBlocked', listener: (b: Blocked) => void): { remove(): void };
+  setWatch(json: string): Promise<void>;
+  takeStorm(): Promise<string>;
+  checkStormNow(): Promise<string>;
 }
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('CalamityGuard') : null;
 
 /** Vrai si le module natif est là (Android, version compilée avec lui). */
 export const guardAvailable = native != null;
+
+/** Vrai si le module sait bloquer (une version installée avant l'étape 3 ne sait que compter). */
+const canBlock = typeof native?.startFocusGuard === 'function';
+/** Vrai si le module connaît l'orage (étape 4). */
+const canStorm = typeof native?.setWatch === 'function';
+/** Vrai si le module sait prévenir de la fin d'un focus appli fermée (lot 2). */
+const canFinish = typeof native?.setFocusDone === 'function';
 
 export function installedApps(): Promise<InstalledApp[]> {
   return native ? native.installedApps() : Promise.resolve([]);
@@ -86,16 +97,21 @@ export function usageToday(): Promise<UsageToday | null> {
 
 /** Bloque les applis suivies jusqu'à `end` : Calamity revient devant si on en ouvre une. Appli ouverte seulement. */
 export function startFocusGuard(start: number, end: number): Promise<void> {
-  return native ? native.startFocusGuard(start, end) : Promise.resolve();
+  return canBlock && native ? native.startFocusGuard(start, end) : Promise.resolve();
 }
 
 export function stopFocusGuard(): Promise<void> {
-  return native ? native.stopFocusGuard() : Promise.resolve();
+  return canBlock && native ? native.stopFocusGuard() : Promise.resolve();
+}
+
+/** Ce que dira la notification si le focus qui finit à `end` se termine appli fermée. */
+export function setFocusDone(end: number, title: string, text: string): Promise<void> {
+  return canFinish && native ? native.setFocusDone(end, title, text) : Promise.resolve();
 }
 
 /** La dernière appli bloquée pas encore montrée, et le natif l'oublie. */
 export function takeBlocked(): Promise<Blocked | null> {
-  return native ? native.takeBlocked() : Promise.resolve(null);
+  return canBlock && native ? native.takeBlocked() : Promise.resolve(null);
 }
 
 /** Appelé à chaque appli bloquée, appli en marche. Renvoie de quoi arrêter d'écouter. */
@@ -103,6 +119,55 @@ export function onBlocked(listener: (b: Blocked) => void): () => void {
   if (!native) return () => {};
   const sub = native.addListener('onBlocked', listener);
   return () => sub.remove();
+}
+
+/** Ce que le natif doit savoir pour l'orage appli fermée : la limite, les seuils, les dégâts par niveau. */
+export interface Watch {
+  /** la limite du jour, en minutes d'applis */
+  limit: number;
+  /** minutes au-delà de la limite avant la calamité de niveau 1 */
+  first: number;
+  /** puis une calamité d'un niveau de plus toutes les N minutes */
+  every: number;
+  /** les minutes de « Bloquer 1 h » */
+  block: number;
+  /** bâtiments touchés aux niveaux 1, 2, 3… (le dernier vaut pour les niveaux au-delà) */
+  hits: number[];
+  /** étages de la tour (la foudre en prend un dès `floorLevel`) */
+  floors: number;
+  floorLevel: number;
+  /** part de la limite où la calamité approche : la notification silencieuse (MENACE.omen) */
+  omen: number;
+}
+
+/** Une calamité notée par le natif, appli fermée : un fait que les règles rejouent. */
+export interface StormFact {
+  kind: 'calamity';
+  id: string;
+  at: number;
+  level: number;
+}
+
+/** Ce que l'orage a laissé appli fermée : les calamités, et le focus « Bloquer 1 h » lancé d'une notification. */
+export interface StormNews {
+  facts: StormFact[];
+  focus: { id: string; start: number; minutes: number } | null;
+}
+
+/** Pousse les réglages de l'orage et programme la vérification toutes les 15 min. */
+export function setWatch(w: Watch): Promise<void> {
+  return canStorm && native ? native.setWatch(JSON.stringify(w)) : Promise.resolve();
+}
+
+/** Les nouvelles de l'orage depuis la dernière fois ; le natif les oublie. */
+export async function takeStorm(): Promise<StormNews | null> {
+  if (!canStorm || !native) return null;
+  return JSON.parse(await native.takeStorm()) as StormNews;
+}
+
+/** Panneau de test : la vérification de l'orage tout de suite ; dit ce qui s'est passé. */
+export function checkStormNow(): Promise<string> {
+  return canStorm && native ? native.checkStormNow() : Promise.resolve('module sans orage');
 }
 
 const NONE: Permissions = { usage: false, overlay: false, notifications: false };

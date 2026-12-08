@@ -1,35 +1,45 @@
 // Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
-// d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le focus en cours,
-// les réglages (et leurs Mes applis, Autorisations), ou le panneau Dev. Une seule vue Godot reste montée en dessous. À l'accueil et dans Bâtir, des flèches
-// dorées montrent ce qu'on peut améliorer : toucher un bâtiment ouvre sa fiche.
+// d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le panneau du présage
+// (une calamité en vue), le retour après une frappe (la scène rejouée, puis sa carte), le focus en cours,
+// les réglages (et leurs Mes applis, Autorisations), ou le panneau Dev. Une seule vue Godot reste montée en dessous.
+// À l'ouverture, l'écran de chargement couvre tout jusqu'à ce que la cité soit dessinée (LoadingView).
+// L'accueil est cinématique et épuré (docs/ui-guidelines.md, la première règle) : rien ne flotte au-dessus des
+// bâtiments. Toucher un bâtiment ouvre sa fiche ; les flèches dorées et le sablier du chantier sont dans Bâtir.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BUILDINGS, BuildingType, Kingdom, Report, UPGRADE, building, buildingAt, missing, placeError, previewFocus, queueFull,
-  startBuild, startFloor, startUpgrade, upgradable,
+  BUILDINGS, BuildingType, Kingdom, MENACE, Report, building, buildingAt, missing, placeError, previewFocus, putFirst, queueFull,
+  MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
+import { Struck, stillHurt, takeStruck, useStruck } from '@/kingdom/struck';
 import { useSettings } from '@/kingdom/settings';
 import { guardAvailable } from '@/guard';
 import { dismissBlocked, useBlocked, useFocusGuard } from '@/guard/focusGuard';
 import { usePermissions } from '@/guard/usePermissions';
+import { useStorm } from '@/guard/storm';
 import {
-  Band, cityHome, cityMenace, cityPaused, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { AppsSheet } from '@/ui/AppsSheet';
 import { BuildSheet } from '@/ui/BuildSheet';
+import { BuildingSheet } from '@/ui/BuildingSheet';
+import { CalamityCard } from '@/ui/CalamityCard';
+import { CalamityView } from '@/ui/CalamityView';
 import { DevMenu } from '@/ui/DevMenu';
 import { FeteView } from '@/ui/FeteView';
 import { FocusView } from '@/ui/FocusView';
+import { LoadingView } from '@/ui/LoadingView';
 import { Pill, T } from '@/ui/kit';
-import { HomeHud } from '@/ui/HomeHud';
+import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
+import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
 import { PermsSheet } from '@/ui/PermsSheet';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
@@ -45,14 +55,20 @@ type Mode =
   | { kind: 'home' }
   | { kind: 'build' }
   | { kind: 'place'; type: BuildingType | 'floor' }
-  /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir */
-  | { kind: 'upgrade'; id: number; back: 'home' | 'build' }
+  /** la fiche d'un bâtiment touché dans la cité : son état, et ce qu'on peut y faire ; `back` : là où revenir */
+  | { kind: 'detail'; id: number; back: 'home' | 'build' }
+  /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir, `fromDetail` : ouverte depuis sa fiche */
+  | { kind: 'upgrade'; id: number; back: 'home' | 'build'; fromDetail?: true }
   /** reprendre le chantier en tête de file : durée du focus, puis on lance */
   | { kind: 'resume' }
   /** le chemin des paliers, ouvert depuis la pilule du palier */
   | { kind: 'tiers' }
   /** un palier atteint : la fête sur la cité (show), puis son bilan (card). `id` : une fête par passage. */
   | { kind: 'fete'; id: number; tier: number; phase: 'show' | 'card'; done: string | null }
+  /** une calamité a frappé pendant l'absence : la scène rejouée (show), puis sa carte (card) */
+  | { kind: 'calamity'; id: number; struck: Struck; phase: 'show' | 'card' }
+  /** le panneau du présage : une calamité en vue, « Bloquer 1 h » ou « Plus tard » */
+  | { kind: 'omen' }
   /** les réglages, et ce qu'ils ouvrent par-dessus (on y revient) */
   | { kind: 'settings' }
   | { kind: 'apps' }
@@ -60,6 +76,11 @@ type Mode =
   | { kind: 'dev' };
 
 const HOME: Mode = { kind: 'home' };
+
+/** Après le premier dessin du royaume, le temps que Godot compile ses shaders, cadre la vue et floute le verre. */
+const SETTLE_MS = 600;
+/** Si la cité ne dit jamais qu'elle est dessinée, l'écran de chargement s'en va quand même. */
+const LOAD_CAP_MS = 20_000;
 
 /** Ce que le focus a terminé, en une phrase pour la bulle (un palier atteint a sa fête, pas une phrase). */
 function doneText(r: Report, k: Kingdom): string | null {
@@ -80,6 +101,24 @@ function doneText(r: Report, k: Kingdom): string | null {
   return parts.length ? parts.join(' ') : null;
 }
 
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+
+/** Elle rôde encore : la dernière frappe est d'aujourd'hui et le scroll du jour est toujours au-delà du seuil. */
+function prowling(struck: Struck, phase: MenacePhase): boolean {
+  return phase === 'frappe' && sameDay(struck.cals[struck.cals.length - 1]!.at, Date.now());
+}
+
+/**
+ * Les minutes d'applis au-delà de la limite : au moins le seuil de la plus forte frappe ; le jour même, le
+ * compteur du moment s'il dit plus.
+ */
+function overLimit(struck: Struck, nowOver: number): number {
+  const top = Math.max(...struck.cals.map((c) => c.level));
+  const at = MENACE.firstCalamityAfter + MENACE.calamityEvery * (top - 1);
+  const today = sameDay(struck.cals[struck.cals.length - 1]!.at, Date.now());
+  return Math.round(today ? Math.max(at, nowOver) : at);
+}
+
 export default function Home() {
   const insets = useSafeAreaInsets();
   const kingdom = useKingdom();
@@ -90,11 +129,19 @@ export default function Home() {
   // Pendant un focus, les applis suivies sont bloquées : ouvrir l'une d'elles ramène ici (étape 3 du lot 1).
   useFocusGuard();
   const blocked = useBlocked();
-  const { apps } = useSettings();
+  const blockedRef = useRef(blocked);
+  useEffect(() => {
+    blockedRef.current = blocked;
+  }, [blocked]);
+  const { apps, limit } = useSettings();
   const { perms } = usePermissions();
   const [mode, setMode] = useState<Mode>(HOME);
   const [pick, setPick] = useState<Pick | null>(null);
+  // ready : Godot répond (on peut lui parler). loaded : le royaume est dessiné et posé, l'écran de chargement
+  // s'efface ; les scènes de l'ouverture (frappe rejouée, présage, fête) et les bulles attendent ce moment.
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadGone, setLoadGone] = useState(false);
   const [fps, setFps] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -123,8 +170,8 @@ export default function Home() {
   }, [mode, focus]);
 
   // Un toucher sur la cité. Pendant la pose : la case choisie, jade si elle convient, braise sinon.
-  // À l'accueil et dans Bâtir : un bâtiment qui peut monter d'un cran ouvre sa fiche d'amélioration
-  // (même trop cher ou pas encore débloqué : la fiche dit pourquoi).
+  // À l'accueil et dans Bâtir : un bâtiment (ruine et chantier compris) ouvre sa fiche. Fiche ouverte,
+  // toucher un autre bâtiment passe à la sienne.
   const onTap = useCallback((i: number, j: number) => {
     const m = modeRef.current;
     if (m.kind === 'place' && m.type !== 'floor') {
@@ -133,23 +180,26 @@ export default function Home() {
       showCursor(m.type, i, j, err === null);
       return;
     }
-    if ((m.kind === 'home' || m.kind === 'build') && !focusRef.current) {
+    if ((m.kind === 'home' || m.kind === 'build' || m.kind === 'detail') && !focusRef.current) {
       const b = buildingAt(getKingdom(), i, j);
-      if (b && b.state === 'built' && UPGRADE[b.type]) setMode({ kind: 'upgrade', id: b.id, back: m.kind });
+      if (b) setMode({ kind: 'detail', id: b.id, back: m.kind === 'detail' ? m.back : m.kind });
     }
   }, []);
 
-  // Démarrage de Godot, puis un coup d'œil chaque seconde : la cité est prête quand elle répond.
+  // Démarrage de Godot, puis un coup d'œil régulier : la cité est prête quand elle répond, chargée quand
+  // elle a dessiné le royaume (son « ready »). Toutes les 250 ms au chargement, puis chaque seconde.
   useEffect(() => {
     startCity()
       .then((ok) => { if (!ok) setError('La cité ne démarre pas (voir adb logcat)'); })
       .catch((e) => setError(String(e)));
-    const timer = setInterval(() => {
+    let drawn = false;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
       if (cityPaused()) return;
       cityState()
         .then((json) => {
           if (!json) return;
-          const st = JSON.parse(json) as { fps: number; night?: number; glass?: number };
+          const st = JSON.parse(json) as { fps: number; ready?: boolean; night?: number; glass?: number };
           setFps(st.fps);
           checkGlass(st.glass);
           if (typeof st.night === 'number') setCityNight(st.night > 0.5);
@@ -159,10 +209,22 @@ export default function Home() {
             listenTaps(onTap).catch((e) => setError(String(e)));
             listenCamera(setCamMoved).catch((e) => setError(String(e)));
           }
+          if (st.ready && !drawn) {
+            drawn = true;
+            settle = setTimeout(() => setLoaded(true), SETTLE_MS);
+            clearInterval(timer);
+            timer = setInterval(tick, 1000);
+          }
         })
         .catch((e) => setError(String(e)));
-    }, 1000);
-    return () => clearInterval(timer);
+    };
+    let timer = setInterval(tick, 250);
+    const cap = setTimeout(() => setLoaded(true), LOAD_CAP_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(settle);
+      clearTimeout(cap);
+    };
   }, [onTap]);
 
   const finish = useCallback(() => {
@@ -173,6 +235,13 @@ export default function Home() {
       else setToast(text ?? 'Focus terminé.');
     }
   }, []);
+
+  // L'orage appli fermée (étape 4 du lot 1) : les calamités notées par le natif se rejouent à l'ouverture,
+  // et un « Bloquer 1 h » lancé d'une notification devient le focus en cours.
+  useStorm(kingdom, limit, finish);
+
+  // Chaque retour dans l'appli (0 : l'ouverture) : le panneau du présage s'ouvre une fois par retour.
+  const [awake, setAwake] = useState(0);
 
   // Revenu passif : on rattrape le temps à l'ouverture et chaque minute. Godot en pause en arrière-plan.
   useEffect(() => {
@@ -193,6 +262,7 @@ export default function Home() {
         finish();
         catchUp();
         welcome();
+        setAwake((n) => n + 1);
       } else {
         pauseCity();
         noteLeaving(getKingdom());
@@ -220,18 +290,42 @@ export default function Home() {
   const step = focus ? Math.floor(focusElapsed(focus, now) * 4) / 4 : 0;
   const shown = useMemo(() => (focus ? previewFocus(kingdom, step).kingdom : kingdom), [kingdom, focus, step]);
 
+  // Le sablier au-dessus du chantier en tête de file : seulement dans Bâtir (et Reprendre) ; l'accueil reste nu.
+  const tagsOn = !focus && (mode.kind === 'build' || mode.kind === 'resume');
   useEffect(() => {
-    if (ready) showKingdom(shown, !focus);
-  }, [shown, ready, focus]);
+    if (ready) showKingdom(shown, tagsOn);
+  }, [shown, ready, tagsOn]);
+
+  // La calamité qui vient avec le scroll (docs/calamites.md) : la petite pilule dès qu'elle approche (aux trois
+  // quarts de la limite), avec les minutes avant la frappe dès le présage. Jamais son nom. Le panneau du présage
+  // ne reste ouvert que tant qu'elle est en vue (à minuit, elle part).
+  const { phase, approach, strikeIn } = menacePhase(menace.minutes, menace.limit);
+  const inSight = phase === 'approche' || phase === 'presage' || phase === 'frappe';
+  const calamity: CalamityLine | null = inSight
+    ? { text: omenTitle(phase), strikeIn: phase === 'approche' ? null : strikeIn }
+    : null;
+  const omenOpen = mode.kind === 'omen' && inSight;
+
+  // Le retour après une frappe (lot 2) : dès que l'accueil est libre (cité prête, pas de focus, rien d'ouvert),
+  // la scène rejouée puis la carte. Une fête en cours passe d'abord.
+  const pendingStruck = useStruck();
+  useEffect(() => {
+    if (!pendingStruck || !loaded || focus || mode.kind !== 'home') return;
+    const t = setTimeout(() => {
+      const struck = takeStruck();
+      if (struck) setMode({ kind: 'calamity', id: Date.now(), struck, phase: 'show' });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pendingStruck, loaded, focus, mode.kind]);
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
   const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms';
   const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
-    || mode.kind === 'tiers' || mode.kind === 'fete' || settingsOpen);
+    || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || settingsOpen);
   const bandTop = viewBand?.top ?? 0;
-  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || settingsOpen
-    || (mode.kind === 'fete' && mode.phase === 'card')) && !focus;
+  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen
+    || settingsOpen || ((mode.kind === 'fete' || mode.kind === 'calamity') && mode.phase === 'card')) && !focus;
   const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
   // Pendant le focus, gros plan sur le chantier en tête de file ; il suit la file quand un chantier finit.
   const head = focus ? shown.queue[0] : undefined;
@@ -248,26 +342,35 @@ export default function Home() {
     else if (homeView || focus) cityHome(band);
   }, [ready, bandTop, bandBottom, homeView, focus, siteFloor, siteI, siteJ, siteW, siteD]);
 
-  // L'orage du scroll dans le ciel de la cité.
+  // La calamité qui vient avec le scroll : le ciel qui s'assombrit, et la masse qui marche vers la cité.
   const storm = menaceLevel(menace.minutes, menace.limit);
   useEffect(() => {
-    if (ready) void cityMenace(storm);
-  }, [ready, storm]);
+    if (ready) void cityMenace(storm, approach, phase);
+  }, [ready, storm, approach, phase]);
 
-  // Les flèches dorées : à l'accueil et dans Bâtir, sur ce qu'on peut améliorer tout de suite.
-  const marksOn = !focus && (mode.kind === 'home' || mode.kind === 'build');
+  // Au présage, le panneau s'ouvre tout seul en revenant dans l'appli, une fois par retour, à l'accueil seulement.
+  const omenSeen = useRef(-1);
+  useEffect(() => {
+    if (!loaded || focus || phase !== 'presage' || mode.kind !== 'home' || omenSeen.current === awake) return;
+    omenSeen.current = awake;
+    setMode({ kind: 'omen' });
+  }, [loaded, focus, phase, mode.kind, awake]);
+
+  // Les flèches dorées : dans Bâtir seulement, sur ce qu'on peut améliorer tout de suite (l'accueil reste nu).
+  const marksOn = !focus && mode.kind === 'build';
   useEffect(() => {
     if (ready) showMarks(marksOn ? upgradable(kingdom) : []);
   }, [ready, marksOn, kingdom]);
 
+  // Les bulles attendent la fin du chargement : leur temps ne compte qu'une fois visibles.
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || !loaded) return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast, loaded]);
 
   // La bulle de l'absence passe après les autres (fin du focus, calamité), à l'accueil seulement, puis s'en va.
-  const awayShown = away && !toast && mode.kind === 'home' && !focus ? away : null;
+  const awayShown = away && loaded && !toast && mode.kind === 'home' && !focus ? away : null;
   useEffect(() => {
     if (!awayShown) return;
     const t = setTimeout(() => setAway(null), 5000);
@@ -275,6 +378,7 @@ export default function Home() {
   }, [awayShown]);
 
   const goHome = useCallback(() => setMode(HOME), []);
+  const onLoadGone = useCallback(() => setLoadGone(true), []);
   const toSettings = useCallback(() => setMode({ kind: 'settings' }), []);
 
   // Un palier de plus (fin d'un focus, ou le panneau Dev) : la cité fait la fête. Le palier ne redescend
@@ -290,13 +394,14 @@ export default function Home() {
 
   // La fête se lance dans la cité dès qu'elle est prête (à l'ouverture de l'appli, Godot démarre encore).
   useEffect(() => {
-    if (mode.kind !== 'fete' || mode.phase !== 'show' || !ready || focus || feteLaunched.current === mode.id) return;
+    if (mode.kind !== 'fete' || mode.phase !== 'show' || !loaded || focus || feteLaunched.current === mode.id) return;
     const id = mode.id;
     feteLaunched.current = id;
     playFete().then(() => setFeteRunning(id));
-  }, [mode, ready, focus]);
+  }, [mode, loaded, focus]);
 
   const toFeteCard = useCallback(() => setMode((m) => (m.kind === 'fete' ? { ...m, phase: 'card' } : m)), []);
+  const toCalamityCard = useCallback(() => setMode((m) => (m.kind === 'calamity' ? { ...m, phase: 'card' } : m)), []);
 
   const pickType = (type: BuildingType | 'floor') => {
     setPick(null);
@@ -342,9 +447,41 @@ export default function Home() {
 
   const closeUpgrade = useCallback(() => {
     const m = modeRef.current;
+    if (m.kind === 'upgrade' && m.fromDetail) {
+      setMode({ kind: 'detail', id: m.id, back: m.back });
+      return;
+    }
     showBuilding(null);
     setMode(m.kind === 'upgrade' ? { kind: m.back } : HOME);
   }, []);
+
+  // La fiche d'un bâtiment, une fois mesurée : la caméra va sur lui, cerclé d'or.
+  const onDetailBand = useCallback((band: Band) => {
+    const m = modeRef.current;
+    if (m.kind !== 'detail') return;
+    const b = building(getKingdom(), m.id);
+    if (b) showBuilding(b, band);
+  }, []);
+
+  const closeDetail = useCallback(() => {
+    const m = modeRef.current;
+    showBuilding(null);
+    setMode(m.kind === 'detail' ? { kind: m.back } : HOME);
+  }, []);
+
+  // « Réparer », « Relever » ou « Lancer le focus » : ce bâtiment passe en tête de file, puis le focus.
+  const startDetail = (minutes: number) => {
+    if (mode.kind !== 'detail') return;
+    const id = mode.id;
+    const r = update((k) => putFirst(k, id));
+    if (!r.ok) {
+      setToast('File pleine : lance un focus pour la vider.');
+      return;
+    }
+    showBuilding(null);
+    setMode(HOME);
+    startFocus(minutes);
+  };
 
   const confirmUpgrade = (minutes: number | null) => {
     if (mode.kind !== 'upgrade') return;
@@ -380,6 +517,27 @@ export default function Home() {
     else setMode({ kind: 'build' });
   };
 
+  // « Bloquer 1 h » du panneau du présage : un focus d'une heure, comme celui des notifications.
+  const block = () => {
+    setMode(HOME);
+    startFocus(MENACE.blockMinutes);
+  };
+
+  // La carte d'une calamité : les bâtiments touchés passent en tête de file, la première ruine devant.
+  // « Bloquer 1 h » lance tout de suite le focus qui les relève ; « Reconstruire » ouvre Reprendre.
+  const hurtFirst = (struck: Struck) => {
+    const ids = stillHurt(getKingdom(), struck.cals);
+    if (ids.length) update((k) => { for (const id of [...ids].reverse()) putFirst(k, id); });
+  };
+  const calamityBlock = () => {
+    if (mode.kind === 'calamity') hurtFirst(mode.struck);
+    block();
+  };
+  const rebuild = () => {
+    if (mode.kind === 'calamity') hurtFirst(mode.struck);
+    setMode(headSite(getKingdom()) ? { kind: 'resume' } : { kind: 'build' });
+  };
+
   const resume = (focusMin: number) => {
     setMode(HOME);
     startFocus(focusMin);
@@ -389,17 +547,20 @@ export default function Home() {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const m = modeRef.current;
-      if (m.kind === 'place') backToBuild();
+      if (blockedRef.current) dismissBlocked(); // le panneau de l'appli bloquée : comme « Retour »
+      else if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
+      else if (m.kind === 'detail') closeDetail();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
+      else if (m.kind === 'calamity' && m.phase === 'show') toCalamityCard();
       else if (m.kind === 'apps' || m.kind === 'perms') toSettings();
-      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete'
-        || m.kind === 'settings') goHome();
+      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete' || m.kind === 'omen'
+        || m.kind === 'calamity' || m.kind === 'settings') goHome();
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeUpgrade, goHome, toFeteCard, toSettings]);
+  }, [backToBuild, closeDetail, closeUpgrade, goHome, toCalamityCard, toFeteCard, toSettings]);
 
   return (
     <View style={styles.root}>
@@ -411,7 +572,7 @@ export default function Home() {
       ) : (
         // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
         (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
-          || mode.kind === 'settings' || mode.kind === 'perms') && (
+          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms') && (
           <HomeHud
             kingdom={kingdom}
             away={awayShown}
@@ -419,10 +580,15 @@ export default function Home() {
             onSettings={toSettings}
             onTiers={() => setMode({ kind: 'tiers' })}
             onBand={setViewBand}
-            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || settingsOpen}
+            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen || settingsOpen}
             onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
+            calamity={calamity}
+            onCalamity={() => setMode({ kind: 'omen' })}
           />
         )
+      )}
+      {!focus && omenOpen && (
+        <OmenSheet phase={phase} strikeIn={strikeIn ?? 0} onBlock={block} onClose={goHome} onHeight={setTrayH} />
       )}
       {!focus && mode.kind === 'build' && (
         <BuildSheet
@@ -443,6 +609,21 @@ export default function Home() {
       {!focus && mode.kind === 'fete' && mode.phase === 'card' && (
         <TierCard kingdom={kingdom} tier={mode.tier} done={mode.done} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
       )}
+      {!focus && mode.kind === 'calamity' && mode.phase === 'show' && (
+        <CalamityView key={mode.id} cals={mode.struck.cals} play={playCalamity} onDone={toCalamityCard} />
+      )}
+      {!focus && mode.kind === 'calamity' && mode.phase === 'card' && (
+        <CalamityCard
+          struck={mode.struck}
+          prowling={prowling(mode.struck, phase)}
+          over={overLimit(mode.struck, menace.minutes - menace.limit)}
+          hurt={stillHurt(kingdom, mode.struck.cals).length > 0}
+          onBlock={calamityBlock}
+          onRebuild={rebuild}
+          onClose={goHome}
+          onHeight={setTrayH}
+        />
+      )}
       {!focus && mode.kind === 'tiers' && (
         <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
       )}
@@ -457,6 +638,17 @@ export default function Home() {
       )}
       {!focus && mode.kind === 'apps' && <AppsSheet onClose={toSettings} />}
       {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'detail' && (
+        <BuildingSheet
+          key={mode.id}
+          kingdom={kingdom}
+          id={mode.id}
+          onBack={closeDetail}
+          onUpgrade={() => setMode({ kind: 'upgrade', id: mode.id, back: mode.back, fromDetail: true })}
+          onStart={startDetail}
+          onBand={onDetailBand}
+        />
+      )}
       {!focus && mode.kind === 'upgrade' && (
         <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
       )}
@@ -474,7 +666,7 @@ export default function Home() {
 
       {/* La bulle, sous la pilule du palier (elle a la hauteur d'un bouton). */}
       {toast && (
-        <View style={[styles.toastWrap, { top: insets.top + 144 }]} pointerEvents="none">
+        <View style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]} pointerEvents="none">
           <Pill style={styles.toast}>
             <T v="body" center style={styles.toastText}>{toast}</T>
           </Pill>
@@ -483,6 +675,9 @@ export default function Home() {
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
 
       <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} />
+
+      {/* Une erreur au démarrage : l'écran de chargement s'en va pour la laisser lire. */}
+      {!loadGone && <LoadingView done={loaded || !!error} onGone={onLoadGone} />}
     </View>
   );
 }

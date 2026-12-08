@@ -1,4 +1,4 @@
-// Mes applis : une seule liste, les applis qui comptent pour l'orage et qui se bloquent pendant le focus.
+// Mes applis : une seule liste, les applis qui attirent les calamités et qui se bloquent pendant le focus.
 // Les plus utilisées de la semaine en tête (c'est là que sont les applis de scroll), celles déjà suivies avant
 // tout. L'ordre est fixé à l'ouverture : une rangée ne saute pas sous le doigt quand on la coche.
 // Chaque toucher est gardé tout de suite ; le bouton crème ne fait que refermer.
@@ -69,7 +69,7 @@ export function AppsSheet({ onClose }: { onClose: () => void }) {
         <SheetHead
           icon="applis"
           title="Mes applis"
-          sub="Elles comptent pour l’orage et se bloquent pendant le focus."
+          sub="Elles attirent les calamités et se bloquent pendant le focus."
           right={<IconButton glyph="close" label="Fermer" onPress={onClose} />}
         />
         {perms && !perms.usage && (

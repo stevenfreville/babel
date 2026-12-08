@@ -9,6 +9,8 @@
   <!-- Le service du focus, qui garde les applis bloquées jusqu'à la fin du chantier. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <!-- La vérification de l'orage reprend après un redémarrage du téléphone. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <!-- Voir les applis qu'on peut lancer (la liste « Mes applis »), sans demander toutes les applis. -->
   <queries>
@@ -27,5 +29,9 @@
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         android:value="Bloque les applis choisies par l'utilisateur pendant une session de focus qu'il a lancée" />
     </service>
+    <service
+      android:name="app.calamity.guard.StormJob"
+      android:exported="false"
+      android:permission="android.permission.BIND_JOB_SERVICE" />
   </application>
 </manifest>

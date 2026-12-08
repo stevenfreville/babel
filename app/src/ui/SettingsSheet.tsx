@@ -43,7 +43,7 @@ export function SettingsSheet({ onApps, onPerms, onDev, onClose, onHeight }: {
         />
         <SectionLabel>Limite du jour</SectionLabel>
         <Choices options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))} value={settings.limit} onChange={setLimit} />
-        <T v="caption" tone="dim">Au-delà, un orage se forme au-dessus de ta cité.</T>
+        <T v="caption" tone="dim">Au-delà, une calamité approche de ta cité.</T>
         {guardAvailable && (
           <ListRow
             icon="cadenas"

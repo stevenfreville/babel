@@ -102,15 +102,16 @@ Calamités était conçu comme un vrai jeu : des sessions de 2 à 5 minutes plus
   - **La fête, le miroir de la calamité :** le scroll a son orage rejoué, le focus a sa fête. À la première ouverture après un palier, la cité fait la fête (3 à 5 secondes, on peut passer) : des lanternes montent des maisons, des feux éclatent au-dessus de la tour. Puis une carte au même format que celle des calamités : « Ta cité devient une ville », ce qui se débloque, le prochain palier, et deux boutons « Bâtir une villa » et « Voir ma cité ». Pas de particules sur le Pixel : lanternes et feux sont animés à la main dans Godot. Fait le 8 décembre : `Fx.fete` dans `game/scripts/fx.gd` (des émetteurs joués une fois par la carte graphique, comme la poussière des séismes ; colorés et ajoutés à la lumière la nuit, peints en couleurs franches le jour), `rn_fete` / `playFete`, et côté appli `FeteView` (5 s, « Passer ») puis `TierCard`. La fête part dès que le palier monte (fin d'un focus, ou « Palier +1 » du panneau de test) ; la bulle « Ton royaume passe un palier ! » a disparu, ce que le focus a fini passe dans le bilan. Le bouton crème mène tout droit à la pose du bâtiment débloqué s'il est payable, sinon à Bâtir.
   - **Le chemin des paliers :** la ligne du palier de l'accueil devient un bouton avec une petite jauge (« Ville · 252/500 habitants »). Elle ouvre les quatre paliers empilés du bas vers le haut, comme la tour : ce qui est atteint, ce que chacun débloque, ce qui vient. Fait le 8 décembre (`app/src/ui/TiersSheet.tsx`) : seul le prochain palier montre ses déblocages en badges, les autres tiennent en deux lignes pour laisser voir la cité. La pilule ne montre plus le nombre d'étages.
   - Remarque : le Bourg (100 habitants) ne débloque que la maison de brique, c'est le palier le plus maigre et le premier que tout le monde voit.
-- **Les notifications** (7 décembre), sur le ton du conteur avec une consigne claire :
+- **Les notifications** (7 décembre, revues le 8 : jamais le nom de la calamité, voir `docs/calamites.md`), sur le ton du conteur avec une consigne claire :
 
 | Moment | Texte |
 |---|---|
-| Présage (limite atteinte) | Un orage se forme au-dessus de ta cité. Lâche tes applis dans les 10 min pour l'éloigner. |
-| Calamité, niveau 1 | La pluie de feu s'abat sur ta cité : 2 bâtiments en ruines. Lâche tes applis avant que le sol ne tremble. |
-| Calamité, niveau 2 | Un séisme secoue ta cité : 4 bâtiments en ruines. Dans 30 min, la foudre visera ta tour. |
-| Calamité, niveau 3 et plus | La foudre frappe ta tour : elle perd son dernier étage. L'orage ne faiblit pas, lâche tes applis. |
-| Orage éloigné | L'orage s'éloigne de ta cité. Il reviendra si tu retournes sur tes applis. |
+| Trois quarts de la limite (silencieuse, canal « Les signes ») | Quelque chose se lève à l'horizon de ta cité. Encore 15 min d'applis avant ta limite. |
+| Présage (limite atteinte) | Une calamité approche de ta cité. Lâche tes applis dans les 10 min pour l'éloigner. |
+| Calamité, niveau 1 | Une calamité frappe ta cité. 2 bâtiments touchés. Elle reviendra plus forte si tu continues. |
+| Calamité, niveau 2 | La calamité frappe encore. 4 bâtiments touchés. Dans 30 min d'applis, elle visera ta tour. |
+| Calamité, niveau 3 et plus | La calamité frappe ta tour. Elle perd son dernier étage. Elle ne faiblit pas, lâche tes applis. |
+| Calamité éloignée | La calamité s'éloigne de ta cité. Elle reviendra si tu retournes sur tes applis. |
 | Chantier terminé | Ta maison est debout : +5 habitants. (Pour un étage : « Ta tour gagne un étage, elle en compte 6. ») |
 
 Le présage et les calamités portent un bouton « Bloquer 1 h ».

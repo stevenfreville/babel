@@ -6,7 +6,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Amount, Badge, BadgeRow, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress,
+  Amount, Badge, BadgeRow, CalamityPill, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress,
   SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
 } from './kit';
 import { GlassOff } from './frost';
@@ -47,8 +47,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             <SectionLabel>Sur la cité</SectionLabel>
             <Pill style={s.bar}>
               <View style={s.time}>
-                <Stat icon="temps" value="52 min" />
-                <T v="value" tone="dim">/ 1 h 30</T>
+                <Stat icon="menace" value={58} />
               </View>
               <Stat icon="bois" value={240} />
               <Stat icon="briques" value={85} />
@@ -62,6 +61,9 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               </View>
               <T v="caption" tone="dim">Le récap, sous la pilule du haut.</T>
             </Panel>
+            <View style={s.center}>
+              <CalamityPill text="Une calamité approche" strikeIn={10} onPress={() => {}} />
+            </View>
             <T v="body" onCity center>Village · 64/100 habitants · 5 étages</T>
             <BadgeRow>
               <Badge icon="temps" text="19 min" />
@@ -80,6 +82,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
 
           <Sheet inline>
             <SheetHead icon="maison" title="Dans un panneau" sub="Titre, sous-titre et disque" right={<IconButton glyph="close" label="Fermer" onPress={() => {}} />} />
+            <SheetHead icon="calamite" iconTone="loss" title="Une calamité approche" sub="Encore 10 min d'applis et elle frappe." />
             <BadgeRow>
               <Badge icon="bois" text="40" />
               <Badge icon="temps" text="25 min" />
@@ -138,7 +141,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               right={<Check on={picked} />}
               onPress={() => setPicked(!picked)}
             />
-            <ListRow icon="cloche" title="Rangée avec un badge" sub="Pour l’orage et les calamités." right={<Badge icon="coche" text="Accordée" tone="gain" />} />
+            <ListRow icon="cloche" title="Rangée avec un badge" sub="Pour les calamités." right={<Badge icon="coche" text="Accordée" tone="gain" />} />
 
             <SectionLabel>Textes</SectionLabel>
             {TYPES.filter((t) => t !== 'display').map((t) => (
@@ -171,6 +174,7 @@ const s = StyleSheet.create({
   pad: { paddingHorizontal: space.xl, gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
+  center: { alignItems: 'center' },
   city: { marginTop: space.lg, paddingVertical: space.xl },
   bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
   time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },

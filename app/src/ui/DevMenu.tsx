@@ -5,10 +5,13 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Fact, Report, TIERS } from '@/rules';
-import { catchUp, resetKingdom, update } from '@/kingdom/store';
+import { FLOOR_LOSS_LEVEL, Fact, MENACE, Report, TIERS, calamityOfDay, menacePhase, population } from '@/rules';
+import { catchUp, getKingdom, resetKingdom, update } from '@/kingdom/store';
+import { noteStruck } from '@/kingdom/struck';
 import { cityHour, cityPaused, pauseCity, playCalamity, quake, resumeCity } from '@/city/godot';
-import { addScrollMinutes, resetScroll } from '@/kingdom/menace';
+import { addScrollMinutes, getMenace, resetScroll, setScrollMinutes } from '@/kingdom/menace';
+import { checkStormNow } from '@/guard';
+import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { KitGallery } from '@/ui/KitGallery';
 
@@ -18,6 +21,25 @@ const HOUR = 3_600_000;
 const BTN = 48;
 
 const s = (n: number) => (n > 1 ? 's' : '');
+
+/** Les seuils des phases (docs/calamites.md), en minutes selon la limite. */
+const PHASES: [string, (limit: number) => number][] = [
+  ['Calme', () => 0],
+  ['Ombre', (l) => l * MENACE.skyDark],
+  ['Approche', (l) => l * MENACE.omen],
+  ['Présage', (l) => l],
+  ['Frappe', (l) => l + MENACE.firstCalamityAfter],
+  ['Tour', (l) => l + MENACE.firstCalamityAfter + (FLOOR_LOSS_LEVEL - 1) * MENACE.calamityEvery],
+];
+
+/** Le scroll du jour passe au seuil d'une phase. La calamité ne frappe pas pour autant : le natif seul la note. */
+function jumpTo(label: string, at: (limit: number) => number): string {
+  const { limit } = getMenace();
+  const n = Math.ceil(at(limit));
+  setScrollMinutes(n);
+  const p = menacePhase(n, limit);
+  return `${label} : ${n} min sur ${limit}, avancée ${p.approach.toFixed(2)}, ce soir ${calamityOfDay(Date.now())}`;
+}
 
 function tierText(r: Report): string {
   return r.tierUps.length ? ', palier atteint !' : '';
@@ -30,6 +52,31 @@ function focus(minutes: number): string {
   const n = r.done.length;
   const wasted = Math.round(r.wasted);
   return `Focus ${minutes} min : ${n} chantier${s(n)} fini${s(n)}${wasted > 0 ? `, ${wasted} min perdues` : ''}${tierText(r)}`;
+}
+
+/** La vérification que le natif fait toutes les 15 min, tout de suite, puis ce qu'elle a noté est rejoué. */
+async function stormNow(): Promise<string> {
+  const what = await checkStormNow();
+  const n = await pullStorm(() => {});
+  return `Orage : ${what}${n ? ` · ${n} frappe${s(n)}, racontée${s(n)} en fermant le panneau` : ''}`;
+}
+
+/**
+ * Le retour après une frappe (lot 2), sans attendre le natif : des calamités notées comme s'il les avait vues,
+ * racontées par l'accueil en fermant le panneau. `yesterday` : niveaux 1 à 3 hier soir (« Reconstruire »),
+ * sinon une frappe maintenant (« Bloquer 1 h » tant qu'elle rôde).
+ */
+function struckReturn(yesterday: boolean): string {
+  const now = Date.now();
+  const eve = new Date(now - 24 * HOUR);
+  eve.setHours(21, 0, 0, 0);
+  const facts: Fact[] = yesterday
+    ? [1, 2, 3].map((level) => ({ kind: 'calamity', id: `dev-struck-${now}-${level}`, at: eve.getTime() + (level - 1) * 30 * 60_000, level }))
+    : [{ kind: 'calamity', id: `dev-struck-${now}`, at: now, level: 1 }];
+  const before = population(getKingdom());
+  const r = catchUp(facts, now);
+  noteStruck(r.calamities, before - population(getKingdom()));
+  return `${r.calamities.length} frappe${s(r.calamities.length)}, racontée${s(r.calamities.length)} en fermant le panneau`;
 }
 
 function calamity(level: number): string {
@@ -158,6 +205,23 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
         <Btn text="+15 min" onPress={() => { addScrollMinutes(15); setNote('15 min de scroll en plus'); }} />
         <Btn text="Remettre à 0" onPress={() => { resetScroll(); setNote('Scroll remis à zéro'); }} />
       </Row>
+      <Row label="Phase de la calamité (le scroll saute au seuil)">
+        {PHASES.slice(0, 3).map(([label, at]) => (
+          <Btn key={label} text={label} onPress={() => setNote(jumpTo(label, at))} />
+        ))}
+      </Row>
+      <Row label="">
+        {PHASES.slice(3).map(([label, at]) => (
+          <Btn key={label} text={label} onPress={() => setNote(jumpTo(label, at))} />
+        ))}
+      </Row>
+      <Row label="Retour après une frappe (en fermant le panneau)">
+        <Btn text="Ce soir" onPress={() => setNote(struckReturn(false))} />
+        <Btn text="Hier soir ×3" onPress={() => setNote(struckReturn(true))} />
+      </Row>
+      <Row label="Orage (vrai compteur, sans attendre les 15 min)">
+        <Btn text="Vérifier maintenant" onPress={() => { stormNow().then(setNote, (e) => setNote(String(e))); }} />
+      </Row>
       <Row label="Royaume">
         <Btn text="+100 de chaque" onPress={() => setNote(addResources())} />
         <Btn text="+1 h" onPress={() => setNote(skipHour())} />
@@ -173,7 +237,7 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <View style={styles.row}>{children}</View>
     </View>
   );

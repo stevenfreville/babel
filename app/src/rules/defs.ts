@@ -113,8 +113,10 @@ export const FOCUS_DURATIONS = [25, 60, 120] as const;
 
 /** Le scroll : seuils en minutes d'applis suivies dans la journée (pas en minutes d'horloge). */
 export const MENACE = {
-  /** part de la limite où le ciel commence à s'assombrir */
+  /** part de la limite où le ciel commence à s'assombrir, et où une ombre naît à l'horizon */
   skyDark: 0.5,
+  /** part de la limite où la calamité approche (notification silencieuse) */
+  omen: 0.75,
   /** minutes au-delà de la limite avant la calamité de niveau 1 */
   firstCalamityAfter: 10,
   /** puis une calamité d'un niveau de plus toutes les N minutes */
@@ -123,8 +125,9 @@ export const MENACE = {
   blockMinutes: 60,
 } as const;
 
-/** Les calamités : le type ne change que la mise en scène. */
-export type CalamityKind = 'fire' | 'quake' | 'lightning';
-export function calamityKind(level: number): CalamityKind {
-  return level <= 1 ? 'fire' : level === 2 ? 'quake' : 'lightning';
-}
+/**
+ * Les calamités (docs/calamites.md) : une par soir, tirée au hasard (calamityOfDay), jamais la même que la
+ * veille. Le type ne change que la mise en scène. Dès FLOOR_LOSS_LEVEL, la foudre s'y ajoute et vise la tour.
+ */
+export const CALAMITY_KINDS = ['fire', 'sand', 'quake', 'flood'] as const;
+export type CalamityKind = (typeof CALAMITY_KINDS)[number];

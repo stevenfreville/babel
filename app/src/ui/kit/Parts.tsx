@@ -1,7 +1,7 @@
 // Les assemblages qui reviennent d'un écran à l'autre, pour qu'ils soient partout les mêmes.
 
 import type { ReactNode } from 'react';
-import { Image, LayoutChangeEvent, StyleSheet, TextInput, View } from 'react-native';
+import { Image, LayoutChangeEvent, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Cost, MATERIALS } from '@/rules';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
 import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
@@ -10,13 +10,17 @@ import { Icon, IconName } from './Icon';
 import { Card, Pill } from './Surface';
 import { T, Tone } from './Text';
 
-/** La tête d'un panneau : une icône (facultative), le titre, une ligne dessous, et à droite un bouton. */
-export function SheetHead({ icon, title, sub, right }: {
-  icon?: IconName; title: string; sub?: ReactNode; right?: ReactNode;
+/**
+ * La tête d'un panneau : une icône (facultative), le titre, une ligne dessous, et à droite un bouton.
+ * `iconTone="loss"` : l'icône en braise (le panneau du présage).
+ */
+export function SheetHead({ icon, iconTone, title, sub, right }: {
+  icon?: IconName; iconTone?: 'loss'; title: string; sub?: ReactNode; right?: ReactNode;
 }) {
+  const c = useColors();
   return (
     <View style={s.head}>
-      {icon && <Icon name={icon} size={iconSize.hero} />}
+      {icon && <Icon name={icon} size={iconSize.hero} color={iconTone === 'loss' ? c.loss : undefined} />}
       <View style={s.headText}>
         <T v="title" numberOfLines={1}>{title}</T>
         {sub != null && (typeof sub === 'string' ? <T v="caption" tone="dim">{sub}</T> : sub)}
@@ -69,6 +73,36 @@ export function ActionRow({ secondary, primary }: {
       <SecondaryButton tall label={secondary.label} onPress={secondary.onPress} />
       <PrimaryButton {...primary} style={s.grow} />
     </View>
+  );
+}
+
+/**
+ * La petite pilule de la calamité, sous la pilule du palier (docs/calamites.md) : le verre au bord de braise, la
+ * spirale, une ligne (« Une calamité approche »), puis dès le présage les minutes d'applis avant la frappe au
+ * sablier (« 10 »). Jamais le nom de la calamité. On la touche : le panneau du présage.
+ */
+export function CalamityPill({ text, strikeIn, onPress }: { text: string; strikeIn?: number | null; onPress: () => void }) {
+  const c = useColors();
+  const count = strikeIn != null ? focusNum(strikeIn) : null;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count != null ? `${text}, elle frappe dans ${minutes(strikeIn!)} d'applis` : text}
+      style={({ pressed }) => pressed && s.pressed}
+    >
+      <Pill tone="loss" style={s.calPill}>
+        <Icon name="calamite" size={iconSize.bar} color={c.loss} />
+        <T v="heading" numberOfLines={1} style={s.calText}>{text}</T>
+        {count != null && <T v="heading" tone="dim">·</T>}
+        {count != null && (
+          <View style={s.amount}>
+            <Icon name="temps" size={iconSize.badge} color={c.loss} />
+            <T v="heading" tone="loss">{count}</T>
+          </View>
+        )}
+      </Pill>
+    </Pressable>
   );
 }
 
@@ -190,6 +224,9 @@ const s = StyleSheet.create({
   middle: { position: 'absolute', left: size.disc + space.sm, right: size.disc + space.sm, alignItems: 'center' },
   hintPill: { minHeight: size.disc, paddingHorizontal: space.xl, paddingVertical: space.xs, gap: space.sm + 1 },
   hintText: { flexShrink: 1 },
+  calPill: { minHeight: size.tap, paddingLeft: space.md + 1, paddingRight: space.lg, gap: space.sm },
+  calText: { flexShrink: 1 },
+  pressed: { opacity: 0.72 },
   actions: { flexDirection: 'row', gap: space.sm + 2 },
   grow: { flex: 1, paddingHorizontal: space.md },
 });

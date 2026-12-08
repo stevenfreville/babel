@@ -16,14 +16,17 @@ const OnSheet = createContext(false);
 /** Vrai dans un panneau du bas, faux sur la cité. */
 export const useOnSheet = () => useContext(OnSheet);
 
-/** La pilule de verre sur la cité, toujours arrondie à moitié de sa hauteur. Contenu en ligne, centré en hauteur. */
-export function Pill({ style, children, onLayout }: {
-  style?: StyleProp<ViewStyle>; children?: ReactNode; onLayout?: (e: LayoutChangeEvent) => void;
+/**
+ * La pilule de verre sur la cité, toujours arrondie à moitié de sa hauteur. Contenu en ligne, centré en hauteur.
+ * `tone="loss"` : le même verre au bord de braise (la petite pilule de la calamité).
+ */
+export function Pill({ style, children, onLayout, tone }: {
+  style?: StyleProp<ViewStyle>; children?: ReactNode; onLayout?: (e: LayoutChangeEvent) => void; tone?: 'loss';
 }) {
   const s = useStyles();
   const glass = useGlass({ pill: true, on: !useOnSheet() });
   return (
-    <View onLayout={(e) => { glass.onLayout(e); onLayout?.(e); }} style={[s.pill, style]}>
+    <View onLayout={(e) => { glass.onLayout(e); onLayout?.(e); }} style={[s.pill, tone === 'loss' && s.pillLoss, style]}>
       {children}
     </View>
   );
@@ -104,6 +107,7 @@ const useStyles = themed((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', borderRadius: 999,
     backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
   },
+  pillLoss: { borderColor: c.lossBorder },
   panel: {
     borderRadius: radius.card, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
     padding: space.lg, gap: space.xs,

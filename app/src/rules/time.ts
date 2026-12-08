@@ -1,7 +1,8 @@
 // Ce qui fait avancer le royaume : le temps (revenu passif), le focus (chantiers), le scroll (calamités).
 // Le natif note des faits pendant que l'appli est fermée ; advance() les rejoue dans l'ordre à l'ouverture.
 
-import { BUILDINGS, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
+import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
+import { calamityOfDay } from './phases';
 import {
   Building, Kingdom, building, damageable, hitsPerLevel, hpLeft, population, ratesPerHour, tierForPop,
 } from './kingdom';
@@ -110,6 +111,7 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
         if (b) {
           b.state = 'built';
           delete b.damage;
+          delete b.struck;
         }
         report.done.push({ kind: 'building', id: q.id, rebuild: q.rebuild, upgrade: q.upgrade === true, repair: q.repair === true });
       }
@@ -121,11 +123,11 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
 }
 
 /**
- * Un coup sur un bâtiment debout : il perd `lost` points de solidité, et tombe en ruines à 0.
- * Sa réparation déjà en file s'allonge d'autant (le travail fait reste fait) et devient une reconstruction
- * s'il tombe. Rend vrai s'il est tombé.
+ * Un coup de la calamité `kind` sur un bâtiment debout : il perd `lost` points de solidité, et tombe en ruines
+ * à 0, en gardant la trace de ce qui l'a abattu. Sa réparation déjà en file s'allonge d'autant (le travail fait
+ * reste fait) et devient une reconstruction s'il tombe. Rend vrai s'il est tombé.
  */
-function strike(k: Kingdom, b: Building, lost: number): boolean {
+function strike(k: Kingdom, b: Building, lost: number, kind: CalamityKind): boolean {
   const hp = BUILDINGS[b.type].hp;
   b.damage = Math.min(hp, (b.damage ?? 0) + lost);
   const fell = b.damage >= hp;
@@ -139,7 +141,10 @@ function strike(k: Kingdom, b: Building, lost: number): boolean {
       q.rebuild = true;
     }
   }
-  if (fell) b.state = q ? 'site' : 'ruin';
+  if (fell) {
+    b.state = q ? 'site' : 'ruin';
+    b.struck = kind;
+  }
   return fell;
 }
 
@@ -153,10 +158,11 @@ export function applyCalamity(k: Kingdom, level: number, factId: string, at: num
   const pool = damageable(k);
   const rand = rng(hash(`${k.seed}:${factId}`));
   const result: CalamityResult = { factId, at, level, ruined: [], damaged: [], floorLost: false };
+  const kind = calamityOfDay(at);
   for (let n = hits; n > 0 && pool.length > 0; n--) {
     const [b] = pool.splice(Math.floor(rand() * pool.length), 1);
     const lost = 1 + Math.floor(rand() * most);
-    if (strike(k, b!, lost)) result.ruined.push({ id: b!.id, type: b!.type });
+    if (strike(k, b!, lost, kind)) result.ruined.push({ id: b!.id, type: b!.type });
     else result.damaged.push({ id: b!.id, type: b!.type, hpLeft: hpLeft(b!) });
   }
   if (level >= FLOOR_LOSS_LEVEL && k.floors > 0) {

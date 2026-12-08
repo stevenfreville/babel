@@ -4,4 +4,5 @@ export * from './kingdom';
 export * from './creek';
 export * from './actions';
 export * from './time';
+export * from './phases';
 export { hash, rng } from './rng';

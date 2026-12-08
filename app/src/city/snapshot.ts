@@ -3,7 +3,7 @@
 // étages, ruisseau, taille de l'île) et renvoie les touchers.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, Creek, Kingdom, creekOf, hpLeft, isDamaged, zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Kingdom, creekOf, hpLeft, isDamaged, zoneRadius,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -23,6 +23,8 @@ export interface CityBuilding {
   /** abîmé par une calamité : les points de solidité qu'il lui reste, sur `hpMax` (absents s'il est intact) */
   hp?: number;
   hpMax?: number;
+  /** une ruine : la calamité qui l'a abattue, dont elle garde la trace */
+  struck?: CalamityKind;
 }
 
 export interface CitySnapshot {
@@ -72,6 +74,7 @@ export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
         out.hp = hpLeft(b);
         out.hpMax = BUILDINGS[b.type].hp;
       }
+      if (b.state === 'ruin' && b.struck) out.struck = b.struck;
       return out;
     }),
   };

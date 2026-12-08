@@ -1,9 +1,11 @@
 // L'accueil par-dessus la cité (maquette « A », choisie le 8 décembre) : une seule pilule de verre en haut
-// (temps d'applis, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
+// (la Menace de 0 à 100, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
 // des paliers), et en bas le bouton crème « Bâtir ».
 // Toucher la pilule du haut ouvre juste dessous le récap de la cité (CityRecap) : ce qui produit, combien par heure,
 // ce qui loge les habitants. Il prend la place de la pilule du palier, sans bouger le cadrage de la cité.
 // Au retour dans l'appli, une bulle sous le palier dit ce qui a poussé : « Pendant ton absence +18 [bois] ».
+// Quand une calamité est en vue (docs/calamites.md), la petite pilule de braise se pose sous le palier, à la place
+// des bulles, qui descendent d'un cran ; on la touche pour ouvrir le panneau du présage.
 // Sous « Bâtir », les chantiers en file (« 2 chantiers · 1 h 10 ») ; on les reprend depuis Bâtir.
 
 import { useState } from 'react';
@@ -11,31 +13,44 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
-import { Kingdom, MATERIALS, TIERS, population } from '@/rules';
+import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Amount, Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
+import { Amount, CalamityPill, Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
 import { GlassOff } from './frost';
 import { CityRecap } from './CityRecap';
-import { MAT_ICON, matName, minutes, plural } from './words';
+import { MAT_ICON, matName, plural } from './words';
+
+/** Sous la pilule du palier, la place des bulles (sous la marge du haut du téléphone). */
+const BUBBLE_TOP = 144;
+/** Où se posent les bulles (fin du focus, absence) : un cran plus bas quand la pilule de la calamité est là. */
+export function bubbleTop(insetTop: number, calamity: boolean): number {
+  return insetTop + BUBBLE_TOP + (calamity ? size.tap + space.md : 0);
+}
+
+/** La petite pilule de la calamité : sa ligne, et les minutes avant la frappe dès le présage (null avant). */
+export interface CalamityLine { text: string; strikeIn: number | null }
 
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
  * `onRecenter` : la vue a été déplacée au doigt ; un disque à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
+ * `calamity` : une calamité en vue, la petite pilule de braise ; `onCalamity` ouvre le panneau du présage.
  */
-export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away }: {
+export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away, calamity, onCalamity }: {
   kingdom: Kingdom; onBuild: () => void; onSettings: () => void; onTiers: () => void;
   onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void; away?: AwayGain | null;
+  calamity?: CalamityLine | null; onCalamity?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
   const band = useBand(onBand);
   const menace = useMenace();
-  const over = menace.minutes > menace.limit;
+  // La Menace, pas le temps : 100 à la limite, et elle n'en bouge plus jusqu'à minuit.
+  const threat = menacePercent(menace.minutes, menace.limit);
   const pop = population(kingdom);
   const next = TIERS[kingdom.tier + 1];
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
@@ -71,13 +86,8 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
           style={({ pressed }) => pressed && s.pressed}
         >
           <Pill style={s.bar}>
-            <View
-              style={s.time}
-              accessible
-              accessibilityLabel={`${minutes(menace.minutes)} d'applis aujourd'hui, sur ${minutes(menace.limit)}`}
-            >
-              <Stat icon="temps" value={minutes(menace.minutes)} tone={over ? 'loss' : undefined} />
-              <T v="value" tone="dim" numberOfLines={1} style={s.of}>/ {minutes(menace.limit)}</T>
+            <View style={s.time}>
+              <Stat icon="menace" value={threat} tone={threat >= 100 ? 'loss' : undefined} accessibilityLabel={`Menace ${threat} sur 100`} />
             </View>
             <Stat icon="bois" value={res(kingdom.res.wood)} accessibilityLabel={`${res(kingdom.res.wood)} bois`} />
             <Stat icon="briques" value={res(kingdom.res.brick)} accessibilityLabel={`${res(kingdom.res.brick)} briques`} />
@@ -110,8 +120,14 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
         </GlassOff>
       </View>
 
+      {calamity && onCalamity && !recap && !bare && (
+        <View style={[s.away, { top: bubbleTop(insets.top, false) }]} pointerEvents="box-none">
+          <CalamityPill text={calamity.text} strikeIn={calamity.strikeIn} onPress={leave(onCalamity)} />
+        </View>
+      )}
+
       {away && !recap && !bare && (
-        <View style={[s.away, { top: insets.top + 144 }]} pointerEvents="none">
+        <View style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
           <Pill style={s.awayPill}>
             <T v="caption" tone="dim">Pendant ton absence</T>
             <View style={s.awayLine}>
@@ -170,7 +186,6 @@ const s = StyleSheet.create({
   top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.md },
   bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.lg },
   time: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
-  of: { flexShrink: 1 },
   // Le chevron colle aux chiffres : il dit que la pilule s'ouvre, sans prendre la place d'un chiffre.
   chevron: { marginLeft: -space.sm },
   flip: { transform: [{ rotate: '180deg' }] },

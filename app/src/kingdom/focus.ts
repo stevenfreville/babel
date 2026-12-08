@@ -58,6 +58,16 @@ function commit(f: FocusSession, end: number, stopped: boolean): Report {
   return catchUp([fact], Math.max(end, Date.now()));
 }
 
+/**
+ * Un focus lancé hors de l'appli (« Bloquer 1 h » sur une notification de l'orage) : il devient le focus en
+ * cours, sauf s'il y en a déjà un. S'il est déjà fini, finishFocusIfDone l'applique ensuite.
+ */
+export function adoptFocus(f: FocusSession): boolean {
+  if (session) return false;
+  set(f);
+  return true;
+}
+
 /** Arrête le focus : le temps déjà fait compte, rien n'est perdu. */
 export function stopFocus(now = Date.now()): Report | null {
   const f = session;

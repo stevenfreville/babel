@@ -51,7 +51,7 @@ export interface FocusGuard {
 /** Sous la ligne du chantier : ce qui est bloqué, ou ce qui manque pour bloquer (à toucher pour le régler). */
 function LockLine({ guard }: { guard: FocusGuard }) {
   const { apps, perms } = guard;
-  if (!apps.length) return <Badge icon="cadenas" text="Aucune appli bloquée" />;
+  if (!apps.length) return <View style={s.center}><Badge icon="cadenas" text="Aucune appli bloquée" /></View>;
   if (perms && !perms.usage) {
     return (
       <ListRow icon="cadenas" title="Rien n’est bloqué" sub="Autorise l’accès à l’usage" subTone="loss"
@@ -64,7 +64,7 @@ function LockLine({ guard }: { guard: FocusGuard }) {
         onPress={openOverlay} />
     );
   }
-  return <Badge icon="cadenas" text={lockedText(apps)} />;
+  return <View style={s.center}><Badge icon="cadenas" text={lockedText(apps)} /></View>;
 }
 
 /**
@@ -115,7 +115,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
           <T v="body" onCity center numberOfLines={2} style={s.what}>{what}</T>
         </View>
         {guard && !blocked && (
-          <View style={s.lock} pointerEvents="box-none"><LockLine guard={guard} /></View>
+          <View pointerEvents="box-none"><LockLine guard={guard} /></View>
         )}
       </View>
       {blocked ? (
@@ -145,7 +145,8 @@ const s = StyleSheet.create({
   bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.sm, justifyContent: 'center' },
   barText: { flexShrink: 1 },
   what: { paddingHorizontal: space.md },
-  lock: { alignItems: 'center' },
+  // Le badge du kit se cale à gauche : on le centre sous la ligne du chantier.
+  center: { alignSelf: 'center' },
   bottom: { position: 'absolute', left: space.xxl, right: space.xxl, alignItems: 'center', gap: 2 },
   clock: { fontVariant: ['tabular-nums'], letterSpacing: 1 },
   progress: { marginTop: space.md, marginBottom: space.lg },

@@ -2,6 +2,8 @@ package app.calamity.guard
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Ce que le natif garde entre deux lancements, dans un simple stockage clé-valeur (à la place de la base
@@ -21,6 +23,13 @@ object GuardStore {
   private const val BLOCKED_PKG = "blocked_pkg"
   private const val BLOCKED_NAME = "blocked_name"
   private const val BLOCKED_AT = "blocked_at"
+  private const val WATCH = "watch"
+  private const val STORM_DAY = "storm_day"
+  private const val FACTS = "facts"
+  private const val NATIVE_FOCUS = "native_focus"
+  private const val DONE_END = "done_end"
+  private const val DONE_TITLE = "done_title"
+  private const val DONE_TEXT = "done_text"
   const val ORACLE = "oracle"
 
   fun prefs(ctx: Context): SharedPreferences =
@@ -48,8 +57,99 @@ object GuardStore {
     prefs(ctx).edit().putLong(FOCUS_START, start).putLong(FOCUS_END, end).apply()
   }
 
+  /**
+   * Ce que dira la notification de fin du focus qui finit à `end` (« Ta maison est debout »), écrit par l'appli
+   * qui connaît les règles. Gardé avec sa fin : un autre focus (« Bloquer 1 h ») ne reprend pas ce texte-là.
+   */
+  fun setFocusDone(ctx: Context, end: Long, title: String, text: String) {
+    prefs(ctx).edit().putLong(DONE_END, end).putString(DONE_TITLE, title).putString(DONE_TEXT, text).apply()
+  }
+
+  /** Le texte de fin du focus qui finit à `end`, s'il a été écrit pour lui : (titre, texte). */
+  fun focusDone(ctx: Context, end: Long): Pair<String, String>? {
+    val p = prefs(ctx)
+    if (p.getLong(DONE_END, 0L) != end) return null
+    val title = p.getString(DONE_TITLE, null) ?: return null
+    return title to (p.getString(DONE_TEXT, null) ?: "")
+  }
+
   fun clearFocus(ctx: Context) {
-    prefs(ctx).edit().remove(FOCUS_START).remove(FOCUS_END).apply()
+    prefs(ctx).edit().remove(FOCUS_START).remove(FOCUS_END).remove(NATIVE_FOCUS)
+      .remove(DONE_END).remove(DONE_TITLE).remove(DONE_TEXT).apply()
+  }
+
+  /** Un focus lancé par « Bloquer 1 h », appli fermée : l'appli l'adopte à son ouverture. */
+  fun setNativeFocus(ctx: Context, id: String, start: Long, minutes: Int) {
+    val o = JSONObject().put("id", id).put("start", start.toDouble()).put("minutes", minutes)
+    prefs(ctx).edit().putString(NATIVE_FOCUS, o.toString()).apply()
+  }
+
+  // --- L'orage -------------------------------------------------------------------------------------
+
+  /** Les réglages de l'orage poussés par l'appli (JSON, lu par Storm). */
+  fun watch(ctx: Context): String? = prefs(ctx).getString(WATCH, null)
+
+  fun setWatch(ctx: Context, json: String) {
+    prefs(ctx).edit().putString(WATCH, json).apply()
+  }
+
+  /** Où en est l'orage aujourd'hui ; un autre jour repart de zéro (la remise à zéro de minuit). */
+  class StormDay(
+    val date: String,
+    var presage: Boolean = false,
+    /** la notification silencieuse des trois quarts est partie */
+    var omen: Boolean = false,
+    var level: Int = 0,
+    var calm: Boolean = false,
+    var away: Boolean = false,
+    var lastMinutes: Double = 0.0,
+    var lastGrowMs: Long = 0L,
+  )
+
+  fun stormDay(ctx: Context, today: String): StormDay {
+    val json = prefs(ctx).getString(STORM_DAY, null) ?: return StormDay(today)
+    return try {
+      val o = JSONObject(json)
+      if (o.getString("date") != today) return StormDay(today)
+      StormDay(
+        date = today,
+        presage = o.optBoolean("presage"),
+        omen = o.optBoolean("omen"),
+        level = o.optInt("level"),
+        calm = o.optBoolean("calm"),
+        away = o.optBoolean("away"),
+        lastMinutes = o.optDouble("lastMinutes", 0.0),
+        lastGrowMs = o.optLong("lastGrowMs", 0L),
+      )
+    } catch (_: Exception) {
+      StormDay(today)
+    }
+  }
+
+  fun setStormDay(ctx: Context, d: StormDay) {
+    val o = JSONObject()
+      .put("date", d.date).put("presage", d.presage).put("omen", d.omen).put("level", d.level).put("calm", d.calm)
+      .put("away", d.away).put("lastMinutes", d.lastMinutes).put("lastGrowMs", d.lastGrowMs)
+    prefs(ctx).edit().putString(STORM_DAY, o.toString()).apply()
+  }
+
+  /** Un fait pour l'appli (une calamité), gardé jusqu'à ce qu'elle le prenne. */
+  @Synchronized
+  fun addFact(ctx: Context, fact: JSONObject) {
+    val list = try { JSONArray(prefs(ctx).getString(FACTS, "[]")) } catch (_: Exception) { JSONArray() }
+    for (i in 0 until list.length()) if (list.getJSONObject(i).optString("id") == fact.optString("id")) return
+    list.put(fact)
+    prefs(ctx).edit().putString(FACTS, list.toString()).commit()
+  }
+
+  /** Les faits pas encore rejoués et le focus « Bloquer 1 h » à adopter (JSON), puis on les oublie. */
+  @Synchronized
+  fun takeStorm(ctx: Context): String {
+    val p = prefs(ctx)
+    val facts = p.getString(FACTS, "[]") ?: "[]"
+    val focus = p.getString(NATIVE_FOCUS, null)
+    p.edit().remove(FACTS).remove(NATIVE_FOCUS).commit()
+    return "{\"facts\":$facts,\"focus\":${focus ?: "null"}}"
   }
 
   /** La dernière appli bloquée, que l'appli affiche en revenant au premier plan. */

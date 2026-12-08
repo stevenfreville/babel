@@ -13,7 +13,7 @@ const ITEMS: { key: keyof Permissions; icon: IconName; title: string; why: strin
     key: 'overlay', icon: 'applis', title: 'Par-dessus les applis',
     why: 'Pour te ramener à ta cité si tu ouvres une appli bloquée pendant un focus.',
   },
-  { key: 'notifications', icon: 'cloche', title: 'Notifications', why: 'Pour l’orage, les calamités et tes chantiers finis.' },
+  { key: 'notifications', icon: 'cloche', title: 'Notifications', why: 'Pour les calamités qui approchent et tes chantiers finis.' },
 ];
 
 export function PermsSheet({ onClose, onHeight }: { onClose: () => void; onHeight?: (h: number) => void }) {

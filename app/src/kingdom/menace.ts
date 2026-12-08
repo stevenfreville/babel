@@ -93,6 +93,12 @@ export function resetScroll(): void {
   publish();
 }
 
+/** Panneau de test : le compteur affiché passe à `n` minutes, pour sauter d'une phase de la calamité à l'autre. */
+export function setScrollMinutes(n: number): void {
+  extra = n - real;
+  publish();
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
