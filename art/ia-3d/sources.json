@@ -63,6 +63,24 @@
         "../styles/c-ile-nuages-planche.jpg"
       ],
       "prompt": "Single isolated game asset for an image-to-3D tool: the marble palace from the first reference image (it is the game icon), redrawn as a clean 3D model in the soft clay style of the second and third reference images, so it sits well next to the villa of the second image, with the same square footprint as that villa. Keep its look exactly: a low stepped base of white marble with soft pale grey veins; on it a square white marble hall surrounded on all four sides by a colonnade of thick round columns, four columns per side counting the corners; a dark doorway opening in the hall wall behind the front columns; above the columns a thick flat marble roof slab with a band of glossy deep blue glazed bricks running all around its edge; on the roof a smaller square marble drum carrying a smooth golden dome with a short golden spike on top. Thick chunky columns with space between them, big simple shapes, rounded soft edges, no statues, no stairs details, no plants, no people. Same three-quarter view from above as the references. The whole palace fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the third reference, a faint soft shadow under it only, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style, matte clay-like materials except the slightly shiny gold dome and blue bricks, soft ambient light."
+    },
+    {
+      "id": "ruine-brique",
+      "refs": [
+        "ruine.png",
+        "maison-brique.png",
+        "../styles/c-ile-nuages-planche.jpg"
+      ],
+      "prompt": "Single isolated game asset for an image-to-3D tool: the ruin of the brick house of the second reference image, collapsed the same way as the mud ruin of the first reference image and drawn in the same soft clay style, with the same square footprint as that house. The walls are muted brown terracotta fired bricks with soft visible brick courses, the same brick colour as the second image. The back left wall and the back right wall still stand, about as tall as the house's ground floor, with jagged broken tops and one small square window hole. The front walls have mostly fallen: low jagged stubs with an empty doorway gap. The upper floor is gone. A broken piece of the thin pale stone band rests on top of the back wall. Big chunky fallen brick pieces lie on the floor inside and a few lie just outside in front. Chunky simple shapes, rounded soft edges, no tiny debris, no plants, no people, no fire, no smoke. Same three-quarter view from above as the references. The whole ruin fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the last reference, a faint soft shadow under it only, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style, matte clay-like materials, soft ambient light."
+    },
+    {
+      "id": "ruine-marbre",
+      "refs": [
+        "palais.png",
+        "ruine.png",
+        "../styles/c-ile-nuages-planche.jpg"
+      ],
+      "prompt": "Single isolated game asset for an image-to-3D tool: the ruin of the marble palace of the first reference image, collapsed like the mud ruin of the second reference image and drawn in the same soft clay style, with the same square footprint as the palace. Keep the low stepped base of soft ivory marble with pale grey veins. On it, three columns still stand at different heights with broken jagged tops, the other columns are short broken stumps. Two thick fallen column drums lie on their side on the base. A big broken slab of the flat roof leans against the standing columns, with a piece of the deep blue glazed brick band still on its edge. The golden dome lies on the base, broken open, tilted on its side. A low broken corner of the hall wall remains at the back. A few big chunky ivory marble blocks are scattered on the base and just outside it. Chunky simple shapes, thick parts, rounded soft edges, no tiny debris, no plants, no people, no fire, no smoke. Same three-quarter view from above as the references. The whole ruin fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the last reference, a faint soft shadow under it only, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style, matte clay-like materials, soft ambient light."
     }
   ]
 }
