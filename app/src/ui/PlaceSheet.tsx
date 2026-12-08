@@ -2,6 +2,7 @@
 // on choisit la durée du focus, puis « Lancer le focus » ou « Plus tard » (le chantier attend dans la file).
 // Pour un étage, pas de case : il monte au sommet de la tour.
 // Comme la maquette : une petite pilule en haut, et un panneau court pour garder la cité visible.
+// Le tout premier chantier : une bulle dit que le focus bâtit (useFirstTime).
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,7 +12,8 @@ import {
   startBuild, startFloor,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, TopBar } from './kit';
+import { useFirstTime } from '@/kingdom/settings';
+import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
 import { buildGain, buildingIcon, minutes, placeErrorText, theName } from './words';
 
@@ -31,6 +33,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   onBand: (band: Band) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const firstSite = useFirstTime('chantier');
   // Mesures pour cadrer la zone dans la cité visible entre la barre du haut et le panneau.
   const [rootH, setRootH] = useState(0);
   const [barBottom, setBarBottom] = useState(0);
@@ -105,6 +108,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
             </View>
           )}
         />
+        {firstSite && <Tip icon="chantier" text="Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard." />}
         <SectionLabel>Durée du focus</SectionLabel>
         <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} style={s.hint}>{hint}</T>

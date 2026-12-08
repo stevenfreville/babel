@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
-import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, T } from './kit';
+import { useFirstTime } from '@/kingdom/settings';
+import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, T, Tip } from './kit';
 import { iconSize, space } from './theme';
 import { MAT_ICON, aName, buildingIcon, tierName } from './words';
 
@@ -29,6 +30,8 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
 
   const { types, ring } = tierUnlocks(tier);
   const next = TIERS[tier + 1];
+  // Le tout premier palier : une bulle dit que les paliers suivent les habitants.
+  const firstTier = useFirstTime('palier', next != null);
   const pop = population(kingdom);
   const toNext = next ? (pop - TIERS[tier]!.pop) / (next.pop - TIERS[tier]!.pop) : 1;
   // Le bouton crème : un bâtiment qu'on construit d'abord, sinon une amélioration (elle part de Bâtir).
@@ -83,6 +86,7 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
           )}
         </View>
 
+        {firstTier && <Tip icon="population" text="Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant." />}
         {next && (
           <View style={s.next}>
             <View style={s.nextLine}>

@@ -75,9 +75,23 @@ Test : une vraie journée sur le Pixel, avec ses vraies applis.
 
 ### Lot 3 : comprendre l'appli
 
+Choix de Steven le 8 décembre : tutoriel C (les premières fois guidées, plus « Comment ça marche » dans Réglages) ; premier lancement en deux temps, la promesse en plein écran sur la cité, puis chaque étape dans un tiroir du kit, la cité au-dessus ; la promesse : « Le focus bâtit ta cité. Le scroll la détruit. »
+
 1. **Le premier lancement** (déjà décidé) : la promesse en une phrase, les applis, la limite, les autorisations, puis on pose sa première maison et on propose un focus de 25 min, avec « Plus tard ».
 2. **Le tutoriel** (à trancher, voir plus bas).
 3. **Relire chaque texte** avec un regard neuf : faire tester à 2 ou 3 personnes sans rien leur expliquer, noter où elles bloquent.
+
+Où on en est (8 décembre) : le premier lancement est écrit et vérifié sur le Pixel (Outils de test, « 1er lancement ») : la promesse en plein écran (ui/IntroView.tsx), puis Mes applis, la limite (LimitSheet), les Autorisations, chacun avec « Continuer » à la place de la croix, puis la pose de la première maison, 25 min proposées sur un royaume neuf, « Plus tard » dès qu'une case est choisie. Il ne s'ouvre que sur un royaume tout neuf (rien que le socle, rien en file) ; un joueur qui avait déjà une cité est marqué « fait » sans le voir (`introDone` dans settings.json). Sans le module natif (hors Android), on passe de la promesse à la maison. Deux explications des Autorisations raccourcies pour ne plus être coupées.
+
+Le tutoriel C est écrit (texte A choisi par Steven le 8 décembre). « Comment ça marche » dans Réglages (ui/HowSheet.tsx) : « Le temps donne · Ta cité produit, même appli fermée. », « Le focus bâtit · Un chantier avance pendant que tes applis sont bloquées. », « Le scroll détruit · Au-delà de ta limite, une calamité approche. » Les bulles des premières fois sont une pièce du kit (`Tip`, une carte dorée dans le panneau, jamais sur la cité), chacune une seule fois (`useFirstTime`, liste `seen` dans settings.json) :
+- premier chantier (pose) : « Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard. »
+- première amélioration : « Il s’améliore sur place : tu ne paies que la différence. »
+- premier présage : « Le scroll détruit : chaque minute d’applis la rapproche, un focus l’éloigne. »
+- premier palier : « Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant. »
+
+« 1er lancement » dans les Outils de test remet aussi les bulles à zéro. Vérifié sur le Pixel le 8 décembre : la page, la bulle du premier chantier et celle de la première amélioration (une seule fois chacune, elles ne reviennent pas). Les bulles du présage et du palier ne sont pas vues sur le téléphone : il faudrait monter la menace ou passer un palier sur la cité de Steven (même pièce et même code que les deux autres).
+
+Reste : la relecture des textes par 2 ou 3 personnes qui ne connaissent pas l'appli.
 
 ### Lot 4 : réglages et avis
 
@@ -114,7 +128,7 @@ Test : une vraie journée sur le Pixel, avec ses vraies applis.
 **Le tutoriel**
 - **A. Des premières fois guidées.** Une bulle la première fois qu'on fait chaque chose (premier chantier, première amélioration, premier présage, premier palier), puis plus rien. Rien à lire d'avance.
 - **B. Cinq cartes au début.** Vite fait, mais lu en diagonale et oublié.
-- **C. A, plus une page « Comment ça marche » dans Réglages** (recommandé) : les trois gestes en trois lignes (le temps donne, le focus bâtit, le scroll détruit), pour qui veut relire.
+- **C. A, plus une page « Comment ça marche » dans Réglages** (recommandé, choisi par Steven le 8 décembre) : les trois gestes en trois lignes (le temps donne, le focus bâtit, le scroll détruit), pour qui veut relire.
 
 **Donner son avis**
 - **A. Un petit formulaire dans l'appli** (recommandé) : une note, un texte, une capture facultative, envoyés à PostHog. Le plus simple pour l'utilisateur, et tout arrive au même endroit que les statistiques.

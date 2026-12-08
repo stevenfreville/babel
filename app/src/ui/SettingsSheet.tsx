@@ -1,5 +1,5 @@
-// Réglages, ouvert par le disque de l'accueil : les applis suivies, la limite du jour, les autorisations.
-// Mes applis et Autorisations s'ouvrent par-dessus et ramènent ici. Les outils de test restent au bout,
+// Réglages, ouvert par le disque de l'accueil : les applis suivies, la limite du jour, les autorisations, et
+// « Comment ça marche ». Mes applis, Autorisations et Comment ça marche s'ouvrent par-dessus et ramènent ici. Les outils de test restent au bout,
 // tant qu'ils existent (DEV_TOOLS).
 
 import { useEffect, useState } from 'react';
@@ -11,9 +11,10 @@ import { DEV_TOOLS } from './DevMenu';
 import { Choices, IconButton, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { minutes, plural } from './words';
 
-export function SettingsSheet({ onApps, onPerms, onDev, onClose, onHeight }: {
+export function SettingsSheet({ onApps, onPerms, onHow, onDev, onClose, onHeight }: {
   onApps: () => void;
   onPerms: () => void;
+  onHow: () => void;
   onDev: () => void;
   onClose: () => void;
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
@@ -53,6 +54,7 @@ export function SettingsSheet({ onApps, onPerms, onDev, onClose, onHeight }: {
             onPress={onPerms}
           />
         )}
+        <ListRow icon="tour" title="Comment ça marche" sub="Le temps, le focus, le scroll" onPress={onHow} />
         {DEV_TOOLS && <SecondaryButton label="Outils de test" onPress={onDev} />}
       </Sheet>
     </View>

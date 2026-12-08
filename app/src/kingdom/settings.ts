@@ -1,7 +1,8 @@
-// Les réglages du joueur : les applis suivies (comptées pour l'orage, bloquées pendant le focus) et la
-// limite du jour. Gardés dans un fichier, à part du royaume : ce sont des choix, pas l'état du jeu.
+// Les réglages du joueur : les applis suivies (comptées pour l'orage, bloquées pendant le focus), la
+// limite du jour, le premier lancement déjà fait et les premières fois déjà expliquées. Gardés dans un fichier,
+// à part du royaume : ce sont des choix, pas l'état du jeu.
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
 
 export interface TrackedApp {
@@ -14,7 +15,14 @@ export interface Settings {
   apps: TrackedApp[];
   /** la limite du jour, en minutes d'applis suivies */
   limit: number;
+  /** le premier lancement est fait (lot 3) : la promesse, les applis, la limite, les autorisations */
+  introDone?: boolean;
+  /** les premières fois déjà expliquées par une bulle (tutoriel C) */
+  seen?: FirstTime[];
 }
+
+/** Les premières fois qu'une bulle explique, une seule fois chacune (lot 3, tutoriel C). */
+export type FirstTime = 'chantier' | 'amelioration' | 'presage' | 'palier';
 
 /** Les limites qu'on peut choisir, en minutes. */
 export const LIMITS = [30, 60, 90, 120] as const;
@@ -64,6 +72,34 @@ export function toggleApp(app: TrackedApp): void {
   const on = settings.apps.some((a) => a.pkg === app.pkg);
   const apps = on ? settings.apps.filter((a) => a.pkg !== app.pkg) : [...settings.apps, app];
   publish({ ...settings, apps });
+}
+
+/** Le premier lancement est fini : il ne reviendra pas. */
+export function finishIntro(): void {
+  if (!settings.introDone) publish({ ...settings, introDone: true });
+}
+
+/** Panneau de test : revoir le premier lancement, et les bulles des premières fois. */
+export function replayIntro(): void {
+  const { introDone: _done, seen: _seen, ...rest } = settings;
+  publish(rest);
+}
+
+function markSeen(key: FirstTime): void {
+  if (!settings.seen?.includes(key)) publish({ ...settings, seen: [...(settings.seen ?? []), key] });
+}
+
+/**
+ * La bulle d'une première fois : vraie tant que ce panneau reste ouvert, si on ne l'avait encore jamais vue.
+ * Elle compte comme vue dès qu'elle s'affiche (`when`) ; on ne la reverra plus.
+ */
+export function useFirstTime(key: FirstTime, when = true): boolean {
+  const [first] = useState(() => !settings.seen?.includes(key));
+  const show = first && when;
+  useEffect(() => {
+    if (show) markSeen(key);
+  }, [show, key]);
+  return show;
 }
 
 export function subscribeSettings(listener: () => void): () => void {

@@ -118,7 +118,11 @@ function skipHour(): string {
   return `1 h de revenu ajoutée${tierText(r)}`;
 }
 
-export function DevMenu({ fps, open, onClose }: { fps: number | null; open: boolean; onClose: () => void }) {
+export function DevMenu({ fps, open, onClose, onIntro }: {
+  fps: number | null; open: boolean; onClose: () => void;
+  /** revoir le premier lancement, sur le royaume tel qu'il est */
+  onIntro: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const [wasOpen, setWasOpen] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -227,8 +231,9 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
         <Btn text="+1 h" onPress={() => setNote(skipHour())} />
         <Btn text={confirmReset ? 'Sûr ?' : 'Recommencer'} danger onPress={reset} />
       </Row>
-      <Row label="Palier">
+      <Row label="Palier, premier lancement">
         <Btn text="Palier +1" onPress={() => setNote(nextTier())} />
+        <Btn text="1er lancement" onPress={onIntro} />
       </Row>
     </View>
   );

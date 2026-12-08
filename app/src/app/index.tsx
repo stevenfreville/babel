@@ -19,7 +19,7 @@ import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
 import { Struck, stillHurt, takeStruck, useStruck } from '@/kingdom/struck';
-import { useSettings } from '@/kingdom/settings';
+import { finishIntro, getSettings, replayIntro, useSettings } from '@/kingdom/settings';
 import { guardAvailable } from '@/guard';
 import { dismissBlocked, useBlocked, useFocusGuard } from '@/guard/focusGuard';
 import { usePermissions } from '@/guard/usePermissions';
@@ -41,6 +41,8 @@ import { Pill, T } from '@/ui/kit';
 import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
 import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
+import { HowSheet } from '@/ui/HowSheet';
+import { LimitSheet, PromiseView } from '@/ui/IntroView';
 import { PermsSheet } from '@/ui/PermsSheet';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
 import { ResumeSheet } from '@/ui/ResumeSheet';
@@ -73,9 +75,20 @@ type Mode =
   | { kind: 'settings' }
   | { kind: 'apps' }
   | { kind: 'perms' }
-  | { kind: 'dev' };
+  | { kind: 'how' }
+  | { kind: 'dev' }
+  /** le premier lancement (lot 3) : la promesse en plein écran, puis les applis, la limite, les autorisations */
+  | { kind: 'intro'; step: IntroStep };
+
+type IntroStep = 'promise' | 'apps' | 'limit' | 'perms';
 
 const HOME: Mode = { kind: 'home' };
+const INTRO: Mode = { kind: 'intro', step: 'promise' };
+
+/** Un royaume tout neuf : rien que le socle, rien en file, aucun focus ni calamité encore. */
+function freshKingdom(k: Kingdom): boolean {
+  return k.queue.length === 0 && k.doneFacts.length === 0 && k.buildings.every((b) => b.base);
+}
 
 /** Après le premier dessin du royaume, le temps que Godot compile ses shaders, cadre la vue et floute le verre. */
 const SETTLE_MS = 600;
@@ -135,7 +148,11 @@ export default function Home() {
   }, [blocked]);
   const { apps, limit } = useSettings();
   const { perms } = usePermissions();
-  const [mode, setMode] = useState<Mode>(HOME);
+  // Le premier lancement, sur un royaume tout neuf ; un joueur qui avait déjà une cité ne le voit pas.
+  const [mode, setMode] = useState<Mode>(() => (!getSettings().introDone && freshKingdom(getKingdom()) ? INTRO : HOME));
+  useEffect(() => {
+    if (!getSettings().introDone && !freshKingdom(getKingdom())) finishIntro();
+  }, []);
   const [pick, setPick] = useState<Pick | null>(null);
   // ready : Godot répond (on peut lui parler). loaded : le royaume est dessiné et posé, l'écran de chargement
   // s'efface ; les scènes de l'ouverture (frappe rejouée, présage, fête) et les bulles attendent ce moment.
@@ -320,13 +337,16 @@ export default function Home() {
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
-  const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms';
+  const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms' || mode.kind === 'how';
   const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
-    || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || settingsOpen);
-  const bandTop = viewBand?.top ?? 0;
+    || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || mode.kind === 'intro'
+    || settingsOpen);
+  // Au premier lancement, l'accueil n'a pas encore mesuré sa bande : une bande par défaut sous la barre d'état.
+  const bandTop = viewBand?.top ?? insets.top + 16;
   const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen
-    || settingsOpen || ((mode.kind === 'fete' || mode.kind === 'calamity') && mode.phase === 'card')) && !focus;
-  const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
+    || settingsOpen || ((mode.kind === 'fete' || mode.kind === 'calamity') && mode.phase === 'card')
+    || (mode.kind === 'intro' && mode.step !== 'promise')) && !focus;
+  const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? insets.bottom + 120;
   // Pendant le focus, gros plan sur le chantier en tête de file ; il suit la file quand un chantier finit.
   const head = focus ? shown.queue[0] : undefined;
   const headB = head?.kind === 'building' ? building(shown, head.id) : undefined;
@@ -408,6 +428,22 @@ export default function Home() {
     setMode({ kind: 'place', type });
     showPlacement(type, getKingdom());
   };
+
+  // Le premier lancement, étape par étape. Sans le module natif (pas Android), pas d'applis à choisir :
+  // de la promesse, on passe tout droit à la première maison, à poser avec un focus de 25 min proposé.
+  const introNext = (step: IntroStep | 'house') => {
+    if (step === 'house' || (step === 'apps' && !guardAvailable)) {
+      finishIntro();
+      pickType('house');
+    } else setMode({ kind: 'intro', step });
+  };
+  const introBack = useCallback(() => {
+    const m = modeRef.current;
+    if (m.kind !== 'intro' || m.step === 'promise') return false;
+    const back: Record<IntroStep, IntroStep> = { promise: 'promise', apps: 'promise', limit: 'apps', perms: 'limit' };
+    setMode({ kind: 'intro', step: back[m.step] });
+    return true;
+  }, []);
 
   // Une fois le panneau de pose mesuré : la caméra cadre la zone dans la cité qui reste visible.
   const onBand = useCallback((band: Band) => {
@@ -548,19 +584,20 @@ export default function Home() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const m = modeRef.current;
       if (blockedRef.current) dismissBlocked(); // le panneau de l'appli bloquée : comme « Retour »
+      else if (m.kind === 'intro') return introBack();
       else if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
       else if (m.kind === 'detail') closeDetail();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
       else if (m.kind === 'calamity' && m.phase === 'show') toCalamityCard();
-      else if (m.kind === 'apps' || m.kind === 'perms') toSettings();
+      else if (m.kind === 'apps' || m.kind === 'perms' || m.kind === 'how') toSettings();
       else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete' || m.kind === 'omen'
         || m.kind === 'calamity' || m.kind === 'settings') goHome();
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeDetail, closeUpgrade, goHome, toCalamityCard, toFeteCard, toSettings]);
+  }, [backToBuild, closeDetail, closeUpgrade, goHome, introBack, toCalamityCard, toFeteCard, toSettings]);
 
   return (
     <View style={styles.root}>
@@ -572,7 +609,7 @@ export default function Home() {
       ) : (
         // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
         (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
-          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms') && (
+          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how') && (
           <HomeHud
             kingdom={kingdom}
             away={awayShown}
@@ -631,13 +668,23 @@ export default function Home() {
         <SettingsSheet
           onApps={() => setMode({ kind: 'apps' })}
           onPerms={() => setMode({ kind: 'perms' })}
+          onHow={() => setMode({ kind: 'how' })}
           onDev={() => setMode({ kind: 'dev' })}
           onClose={goHome}
           onHeight={setTrayH}
         />
       )}
       {!focus && mode.kind === 'apps' && <AppsSheet onClose={toSettings} />}
+      {!focus && mode.kind === 'intro' && mode.step === 'promise' && <PromiseView onStart={() => introNext('apps')} />}
+      {!focus && mode.kind === 'intro' && mode.step === 'apps' && (
+        <AppsSheet onClose={() => introNext('limit')} onNext={() => introNext('limit')} />
+      )}
+      {!focus && mode.kind === 'intro' && mode.step === 'limit' && <LimitSheet onNext={() => introNext('perms')} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'intro' && mode.step === 'perms' && (
+        <PermsSheet onClose={() => introNext('house')} onNext={() => introNext('house')} onHeight={setTrayH} />
+      )}
       {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'how' && <HowSheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'detail' && (
         <BuildingSheet
           key={mode.id}
@@ -674,7 +721,7 @@ export default function Home() {
       )}
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
 
-      <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} />
+      <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} onIntro={() => { replayIntro(); setMode(INTRO); }} />
 
       {/* Une erreur au démarrage : l'écran de chargement s'en va pour la laisser lire. */}
       {!loadGone && <LoadingView done={loaded || !!error} onGone={onLoadGone} />}

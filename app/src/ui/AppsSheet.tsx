@@ -2,6 +2,7 @@
 // Les plus utilisées de la semaine en tête (c'est là que sont les applis de scroll), celles déjà suivies avant
 // tout. L'ordre est fixé à l'ouverture : une rangée ne saute pas sous le doigt quand on la coche.
 // Chaque toucher est gardé tout de suite ; le bouton crème ne fait que refermer.
+// Au premier lancement (`onNext`), pas de croix : « Continuer » mène à l'étape suivante.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, StyleSheet, View } from 'react-native';
@@ -27,7 +28,7 @@ function order(apps: InstalledApp[]): InstalledApp[] {
     Number(chosen.has(b.pkg)) - Number(chosen.has(a.pkg)) || b.weekMs - a.weekMs || a.name.localeCompare(b.name));
 }
 
-export function AppsSheet({ onClose }: { onClose: () => void }) {
+export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: () => void }) {
   const settings = useSettings();
   const { perms } = usePermissions();
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
@@ -70,7 +71,7 @@ export function AppsSheet({ onClose }: { onClose: () => void }) {
           icon="applis"
           title="Mes applis"
           sub="Elles attirent les calamités et se bloquent pendant le focus."
-          right={<IconButton glyph="close" label="Fermer" onPress={onClose} />}
+          right={onNext ? undefined : <IconButton glyph="close" label="Fermer" onPress={onClose} />}
         />
         {perms && !perms.usage && (
           <ListRow
@@ -106,9 +107,9 @@ export function AppsSheet({ onClose }: { onClose: () => void }) {
           }}
         />
         <PrimaryButton
-          label="C’est fait"
+          label={onNext ? 'Continuer' : 'C’est fait'}
           sub={n ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}` : 'Aucune appli suivie pour l’instant'}
-          onPress={onClose}
+          onPress={onNext ?? onClose}
         />
       </Sheet>
     </View>

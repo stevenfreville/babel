@@ -1,6 +1,7 @@
 // Améliorer un bâtiment sur place : on l'a touché dans la cité (ou sa tuile dans Bâtir), la caméra est
 // venue sur lui. Ce qu'il devient, ce que ça coûte (la différence), la durée du focus, puis
 // « Améliorer » qui lance le focus, ou « Plus tard » (le chantier attend dans la file).
+// La toute première amélioration : une bulle dit qu'on ne paie que la différence (useFirstTime).
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +11,8 @@ import {
   startUpgrade, upgradeError, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { ActionRow, Choices, CostLine, GainLine, Icon, SecondaryButton, SectionLabel, Sheet, T, TopBar } from './kit';
+import { useFirstTime } from '@/kingdom/settings';
+import { ActionRow, Choices, CostLine, GainLine, Icon, SecondaryButton, SectionLabel, Sheet, T, Tip, TopBar } from './kit';
 import { iconSize, space } from './theme';
 import { atTier, buildGain, buildingIcon, minutes, ownName, theName } from './words';
 
@@ -35,6 +37,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   const up = upgradeSpec(from);
   const to = up?.to ?? 'brickHouse';
   const error = upgradeError(kingdom, id);
+  const firstUp = useFirstTime('amelioration', !error);
   const ahead = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
   const total = ahead + (up?.focusMin ?? 0);
   const [chosen, setChosen] = useState<number>(() => FOCUS_DURATIONS.find((d) => d >= total) ?? FOCUS_DURATIONS.at(-1)!);
@@ -102,6 +105,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
 
         {!error && (
           <>
+            {firstUp && <Tip icon="batir" text="Il s’améliore sur place : tu ne paies que la différence." />}
             <SectionLabel>Durée du focus</SectionLabel>
             <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
           </>

@@ -1,22 +1,27 @@
 // Autorisations : une rangée par autorisation, ce qu'elle permet en une phrase. Toucher une rangée ouvre
 // le bon réglage d'Android ; en revenant, la rangée passe à « Accordée » toute seule (usePermissions).
+// Au premier lancement (`onNext`), pas de croix : « Continuer » mène à la première maison, même s'il en manque.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { askNotifications, openOverlay, openUsageAccess, Permissions } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
-import { Badge, IconButton, IconName, ListRow, Sheet, SheetHead } from './kit';
+import { Badge, IconButton, IconName, ListRow, PrimaryButton, Sheet, SheetHead } from './kit';
 
 const ITEMS: { key: keyof Permissions; icon: IconName; title: string; why: string }[] = [
   { key: 'usage', icon: 'temps', title: 'Accès à l’usage', why: 'Pour compter le temps passé sur tes applis.' },
   {
     key: 'overlay', icon: 'applis', title: 'Par-dessus les applis',
-    why: 'Pour te ramener à ta cité si tu ouvres une appli bloquée pendant un focus.',
+    why: 'Pour te ramener à ta cité pendant un focus.',
   },
-  { key: 'notifications', icon: 'cloche', title: 'Notifications', why: 'Pour les calamités qui approchent et tes chantiers finis.' },
+  { key: 'notifications', icon: 'cloche', title: 'Notifications', why: 'Pour les calamités et tes chantiers finis.' },
 ];
 
-export function PermsSheet({ onClose, onHeight }: { onClose: () => void; onHeight?: (h: number) => void }) {
+export function PermsSheet({ onClose, onNext, onHeight }: {
+  onClose: () => void;
+  onNext?: () => void;
+  onHeight?: (h: number) => void;
+}) {
   const [rootH, setRootH] = useState(0);
   const [sheetY, setSheetY] = useState(0);
   useEffect(() => {
@@ -39,7 +44,7 @@ export function PermsSheet({ onClose, onHeight }: { onClose: () => void; onHeigh
           icon="cadenas"
           title="Autorisations"
           sub={all ? 'Tout est en place.' : 'Calamity en a besoin pour compter et bloquer tes applis.'}
-          right={<IconButton glyph="close" label="Fermer" onPress={onClose} />}
+          right={onNext ? undefined : <IconButton glyph="close" label="Fermer" onPress={onClose} />}
         />
         {ITEMS.map((it) => {
           const on = perms?.[it.key] ?? false;
@@ -54,6 +59,7 @@ export function PermsSheet({ onClose, onHeight }: { onClose: () => void; onHeigh
             />
           );
         })}
+        {onNext && <PrimaryButton label="Continuer" sub={all ? undefined : 'Tu pourras y revenir dans Réglages'} onPress={onNext} />}
       </Sheet>
     </View>
   );
