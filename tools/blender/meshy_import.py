@@ -83,6 +83,15 @@ def import_model():
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     me = ob.data
+    # Le glTF coupe les sommets le long des coutures de la texture : la coque de Meshy est fermée, mais
+    # l'allègement écarterait ces coutures et la nuit les lampes du vide perceraient par des points et des
+    # fentes. On ressoude d'abord (les UV, rangés par coin de face, ne bougent pas).
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    print(NAME, "bords ouverts", sum(1 for e in bm.edges if e.is_boundary))
+    bm.to_mesh(me)
+    bm.free()
     # Échelle du jeu, centré, posé au sol (un peu enfoncé).
     co = np.array([v.co[:] for v in me.vertices])
     lo, hi = co.min(0), co.max(0)
