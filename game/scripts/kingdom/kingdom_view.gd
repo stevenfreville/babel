@@ -108,7 +108,8 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 	_make_cursor()
 
 
-## Désert : la place pavée de la maquette, du pied du socle (rayon 6 m dans models.py) jusqu'au rebord.
+## Désert : la place pavée de la maquette, du pied du socle (R0 + 1 m dans models.py) jusqu'au rebord.
+## Des dalles couleur de sable, à peine plus claires que lui, comme sur la maquette (pas de blanc).
 ## Les dalles sont posées en rangs concentriques, chacune dans sa part d'anneau, avec un joint régulier :
 ## elles ne se touchent jamais. Aucune dalle sous un bâtiment, un chantier ou une ruine.
 const PLAZA_IN := Tower.R0 + 1.05
@@ -129,9 +130,9 @@ func _paved_square(list: Array) -> ArrayMesh:
 	var step := span / courses
 	for k in courses:
 		var r0 := PLAZA_IN + step * k
-		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#f3ece1"), rects, rng)
+		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#ecd9bf"), rects, rng)
 	# Le rebord : de longues pierres un peu plus hautes.
-	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e9dfcd"), rects, rng)
+	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e6d0b2"), rects, rng)
 	return st.commit()
 
 

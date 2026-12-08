@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duci7thei8ieh"
+uid="uid://cpgnpq1kghigf"
 path="res://.godot/imported/tower_fin_3.png-feda6d4b5c0c6eebc24f9c84286fa7fc.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "18ff7c9131792036c7eb2c720a5cc84c"
 }
 
 [deps]
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

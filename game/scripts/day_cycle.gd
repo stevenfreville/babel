@@ -15,6 +15,11 @@ var sea: CloudSea
 ## gauche de la vue d'accueil (`home_yaw`), ombres plus légères, nuit bleu profond éclairée par la lune.
 var desert := false
 var home_yaw := 0.0
+## Désert, le jour : un soleil franc, à peine jaune, et une ambiance plus faible, mauve, comme la maquette
+## (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg, mesurée) : les faces à l'ombre y sont terre cuite, nettement
+## plus sombres que le côté au soleil, pas grises, et les ombres sur le sable tirent sur le mauve.
+var desert_sun := 1.4
+var desert_amb := 0.48
 ## L'orage du scroll (appli Calamity) : 0 ciel normal, 1 plein orage. Il glisse vers `storm_target`
 ## en quelques secondes. Couleurs grises et douces, jamais vives : le ciel se voile, le soleil faiblit,
 ## les ombres s'estompent.
@@ -59,11 +64,11 @@ func _init() -> void:
 		Color("#eedac4"), Color("#e8a582"), Color("#45507f"), Color("#2a4572")])
 	_sand_light.offsets = PackedFloat32Array([0.0, 0.22, 0.26, 0.32, 0.4, 0.6, 0.68, 0.74, 0.78, 1.0])
 	_sand_light.colors = PackedColorArray([
-		Color("#9cc0ff"), Color("#9cc0ff"), Color("#ffb889"), Color("#ffe8cc"), Color("#fff7ee"),
-		Color("#fff7ee"), Color("#ffe4c4"), Color("#ff9f6a"), Color("#9cc0ff"), Color("#9cc0ff")])
+		Color("#9cc0ff"), Color("#9cc0ff"), Color("#ffb889"), Color("#efdec0"), Color("#eaeed8"),
+		Color("#eaeed8"), Color("#efdfb7"), Color("#ff9f6a"), Color("#9cc0ff"), Color("#9cc0ff")])
 	_sand_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_sand_amb.colors = PackedColorArray([
-		Color("#304674"), Color("#384c78"), Color("#c0aeb4"), Color("#e4e2dc"), Color("#e4e2dc"),
+		Color("#304674"), Color("#384c78"), Color("#c0aeb4"), Color("#e6bec4"), Color("#e6bec4"),
 		Color("#b8a0aa"), Color("#45527c"), Color("#304674")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
@@ -106,7 +111,9 @@ func apply() -> void:
 			(sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35)) * (1.0 - storm * 0.6))
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)) * clear)
 	# Au désert, une lune franche : les toits et le sable tournés vers elle s'éclairent, comme la maquette.
-	sun.light_energy = (sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.6 if desert else 0.35)) * (1.0 - storm * 0.45)
+	# Au désert, l'orage rend le soleil voilé d'avant (0,95) et son ambiance (0,74) : le ciel gris reste doux.
+	var sun_day := (lerpf(desert_sun, 0.95, storm) if desert else 0.95) if sky_mat else 0.7
+	sun.light_energy = (sun_e * sun_day + moon_e * (0.6 if desert else 0.35)) * (1.0 - storm * 0.45)
 	sun.light_color = _sand_light.sample(t) if desert else _light.sample(t)
 	var sky := _sky.sample(t)
 	if sky_mat:
@@ -128,7 +135,7 @@ func apply() -> void:
 	# Île : rendu sans courbe de tons, une ambiance plus faible le jour pour ne pas brûler l'argile claire.
 	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
 	if desert:
-		env.ambient_light_energy = lerpf(0.55, 0.74, day)
+		env.ambient_light_energy = lerpf(0.55, lerpf(desert_amb, 0.74, storm), day)
 	env.ambient_light_energy *= 1.0 - storm * 0.15
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)

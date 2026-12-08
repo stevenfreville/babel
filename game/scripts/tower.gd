@@ -4,13 +4,14 @@ extends RefCounted
 ## des bandes de briques émaillées et un dernier étage en chantier.
 ## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
-## Proportions de la planche art/styles/c-ile-nuages-planche.jpg : un vrai cône sur les sept premiers
-## étages (le septième fait 40 % du premier), puis une colonne qui ne s'affine plus, comme sur les
-## maquettes mois et an. Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
-const H := 2.0            ## hauteur d'un étage
-const R0 := 5.0           ## rayon du premier étage
-const R_END := 1.65       ## rayon de la colonne, au-dessus du cône
-const SLOPE := 0.53       ## rayon perdu à chaque étage, sur le cône
+## Trapue comme sur la maquette du désert (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg) : une maison y fait
+## environ un tiers de la largeur de la tour, le quatrième tambour 60 % du premier. Un cône sur les cinq
+## premiers étages, puis une colonne qui ne s'affine plus. Les modèles Blender (tools/blender/models.py)
+## reprennent ces nombres.
+const H := 1.7            ## hauteur d'un étage
+const R0 := 3.6           ## rayon du premier étage
+const R_END := 1.45       ## rayon de la colonne, au-dessus du cône
+const SLOPE := 0.46       ## rayon perdu à chaque étage, sur le cône
 const SOFT := 0.8         ## en étages : la douceur du passage du cône à la colonne
 const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
 const TURNS_PER_FLOOR := 1.0 / 3.0   ## un tiers de tour de rampe par étage
@@ -19,9 +20,9 @@ const RAMP_W0 := 1.15     ## largeur de la rampe en bas (tour faite en code)
 const RAMP_W1 := 1.02     ## largeur en haut
 const BASE_Y := 0.2       ## hauteur du socle, où commence la rampe
 ## Le parapet de la rampe des modèles Blender (PT, PH, CAP_H de tools/blender/models.py).
-const PARAPET_T := 0.22   ## épaisseur
-const PARAPET_H := 0.20   ## hauteur au-dessus de la ligne des marches
-const PARAPET_CAP := 0.09 ## couronne de pierre posée dessus
+const PARAPET_T := 0.2    ## épaisseur
+const PARAPET_H := 0.18   ## hauteur au-dessus de la ligne des marches
+const PARAPET_CAP := 0.08 ## couronne de pierre posée dessus
 const STEPS := 18         ## marches par étage
 
 var floors := 14
@@ -41,10 +42,10 @@ func radius_at(y: float) -> float:
 	return R_END + SLOPE * SOFT * log(1.0 + exp((n - y / H) / SOFT))
 
 
-## Largeur de la rampe (ramp_w des modèles Blender) : plus étroite en haut, où les tambours rétrécissent,
-## pour qu'elle ne déborde pas dans le vide.
+## Largeur de la rampe (ramp_w des modèles Blender) : plus étroite en haut, où les tambours rétrécissent.
+## Sur le cône, elle tient presque sur la couronne de l'étage du dessous.
 func ramp_width(y: float) -> float:
-	return 0.55 + 0.12 * radius_at(y)
+	return 0.5 + 0.1 * radius_at(y)
 
 
 func floor_radius(i: int) -> float:
@@ -70,8 +71,8 @@ func ramp_point(s: float, lat := 0.5) -> Vector3:
 	var a := ramp_angle(s)
 	var w := ramp_width(y)
 	# Le mur côté intérieur est le tambour de l'étage, plus large que le cône à cette hauteur.
-	var inner := floor_radius(clampi(int(y / H), 0, maxi(floors - 1, 0))) + 0.2
-	var outer := radius_at(y) + w - PARAPET_T - 0.12
+	var inner := floor_radius(clampi(int(y / H), 0, maxi(floors - 1, 0))) + 0.12
+	var outer := radius_at(y) + w - PARAPET_T - 0.1
 	var r := lerpf(inner, outer, lat)
 	return Vector3(cos(a) * r, y, sin(a) * r)
 
