@@ -5,6 +5,7 @@
 import {
   BUILDINGS, BuildingState, BuildingType, Creek, Kingdom, creekOf, zoneRadius,
 } from '../rules';
+import { siteTag } from '../ui/words';
 
 export interface CityBuilding {
   id: number;
@@ -15,6 +16,8 @@ export interface CityBuilding {
   state: BuildingState;
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
   progress?: number;
+  /** l'étiquette au-dessus du chantier en tête de file : « 30 min sur 1 h » */
+  tag?: string;
 }
 
 export interface CitySnapshot {
@@ -25,6 +28,8 @@ export interface CitySnapshot {
   floors: number;
   /** avancée de l'étage en chantier, de 0 à 1, ou null s'il n'y en a pas en file */
   floorSite: number | null;
+  /** l'étiquette de l'étage en chantier s'il est en tête de file, sinon null */
+  floorTag: string | null;
   buildings: CityBuilding[];
 }
 
@@ -37,15 +42,25 @@ export function citySnapshot(k: Kingdom): CitySnapshot {
     if (q.kind === 'building') siteProgress.set(q.id, progress(q.minutesLeft, q.minutesTotal));
     else if (floorSite === null) floorSite = progress(q.minutesLeft, q.minutesTotal);
   }
+  // Une seule étiquette, sur le chantier en tête de file : c'est le seul que le focus fait avancer,
+  // donc le seul qui peut être à moitié fait. Plusieurs étiquettes se chevauchaient.
+  const head = k.queue[0];
+  const headTag = head ? siteTag(head.minutesLeft, head.minutesTotal) : null;
+  const floorTag = head?.kind === 'floor' ? headTag : null;
+  const tagId = head?.kind === 'building' ? head.id : null;
   return {
     seed: k.seed,
     radius: zoneRadius(k),
     creek: creekOf(k.seed),
     floors: k.floors,
     floorSite,
+    floorTag,
     buildings: k.buildings.map((b) => {
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, size: BUILDINGS[b.type].size, state: b.state };
-      if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;
+      if (b.state === 'site') {
+        out.progress = siteProgress.get(b.id) ?? 0;
+        if (b.id === tagId && headTag) out.tag = headTag;
+      }
       return out;
     }),
   };

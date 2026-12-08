@@ -1,0 +1,70 @@
+// Les icônes au trait doré (maquette art/ui/ui-jour-nuit, planche « Icônes »), sur une grille de 24.
+// Une seule façon de les dessiner : trait fin, bouts ronds, et une lueur douce dont la largeur reste
+// la même à l'écran quelle que soit la taille de l'icône.
+
+import { StyleProp, View, ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useColors } from '../theme';
+
+/** Un cercle en tracé de chemin, pour garder chaque icône en un seul « d ». */
+const O = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+export const ICON_PATHS = {
+  temps: 'M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5',
+  bois: `${O(7.5, 15.5, 3.5)}${O(7.5, 15.5, 1.2)}M5.4 12.7L14.2 6.1A3.5 3.5 0 0 1 18.4 11.7L9.6 18.3`,
+  briques: 'M3 13.5h8.5v5.5H3zM12.5 13.5H21v5.5h-8.5zM7.5 7.5H16v6H7.5z',
+  marbre: 'M4 9l8-4 8 4-8 4zM4 9v6l8 4 8-4V9M12 13v6M7.5 10.6c1.2.4 2 1.2 2.6 2.2',
+  population: `${O(9, 8, 3)}M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5${O(17, 9, 2.4)}M15.5 14.2c2.8-.3 5 1.6 5 4.8`,
+  maison: 'M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5',
+  maisonBrique: 'M4 11l8-6 8 6M6 10v9h12v-9M6 13.2h12M6 16.2h4M14 16.2h4M9 10.4v2.8M15 10.4v2.8M10 19v-3.6h4V19',
+  scierie: 'M4 17L15 6l4 4L8 21zM7 14l1.5 1.5M10 11l1.5 1.5M13 8l1.5 1.5',
+  briqueterie: 'M4 19a8 8 0 0 1 16 0zM10 19v-3a2 2 0 0 1 4 0v3M13 8c1-1.2 0-2.3 1-3.5',
+  etage: 'M7 20v-7h10v7M8.5 13V9h7v4M10 9V5h4v4M5 20h14',
+  tour: 'M5 20h14M7.5 20l1-5h7l1 5M9 15l.7-4h4.6l.7 4M10 11l.5-4h3l.5 4M11 7V4h2v3',
+  villa: 'M3 20h18M5 20v-9h14v9M3.5 11.5L12 5l8.5 6.5M10 20v-4h4v4M8 14h1.5M14.5 14h1.5',
+  carriere: 'M4 20l9.5-9.5M8 6c4-2.5 9-2 12 1-3.5-.5-6.5.5-8.5 2.5M18 16c2.5-4 2-9-1-12 .5 3.5-.5 6.5-2.5 8.5',
+  palais: 'M4 20h16M6 20v-6M10 20v-6M14 20v-6M18 20v-6M5 14h14M7 14a5 5 0 0 1 10 0M12 9V6',
+  batir: 'M14.5 4.5l5 5-2.5 2.5-5-5zM13.2 8.8L4.5 17.5l2 2 8.7-8.7',
+  batisseur: `${O(12, 9.5, 3)}M8.2 8a3.8 3.8 0 0 1 7.6 0M7.5 8h9M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6`,
+  chantier: 'M7 20V4h12M7 8l4-4M17 4v5M15.5 9h3v3h-3zM4 20h6',
+  menace: 'M7 15.5a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 7a3.8 3.8 0 0 1 .5 7.5M12.8 11.5l-2.3 4h3l-2.3 4',
+  ruine: 'M3 20h18M5 20v-8l2.5-1.5 1 2 2-2.5V20M14 20v-5l2 1 1.5-2 1.5 1V20',
+  orage: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
+  cadenas: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
+  reglages: `M4 7h10M18 7h2M4 17h4M12 17h8${O(16, 7, 2)}${O(10, 17, 2)}`,
+  fermer: 'M6 6l12 12M18 6L6 18',
+  retour: 'M15 5l-7 7 7 7',
+  fleche: 'M5 12h13M13 6l6 6-6 6',
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;
+
+/**
+ * Une icône au trait fin avec sa lueur (deux traits larges et pâles sous le trait net).
+ * `color` remplace l'or du thème : jade pour un gain, braise pour un manque, gris pour un bâtiment verrouillé.
+ */
+export function Icon({ name, size, color, style }: {
+  name: IconName; size: number; color?: string; style?: StyleProp<ViewStyle>;
+}) {
+  const c = useColors();
+  const d = ICON_PATHS[name];
+  const unit = 26 / size; // unités de la grille par pixel
+  const w = size >= 40 ? 1.2 : size >= 28 ? 1.35 : 1.5;
+  const glowPx = size < 20 ? 2.2 : 3;
+  const glow = color ?? c.iconGlow;
+  return (
+    <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
+      <Svg width={size} height={size} viewBox="-1 -1 26 26" fill="none">
+        <Path
+          d={d} stroke={glow} strokeOpacity={c.dark ? 0.14 : 0.2} strokeWidth={w + glowPx * unit}
+          strokeLinecap="round" strokeLinejoin="round"
+        />
+        <Path
+          d={d} stroke={glow} strokeOpacity={c.dark ? 0.26 : 0.3} strokeWidth={w + (glowPx / 2) * unit}
+          strokeLinecap="round" strokeLinejoin="round"
+        />
+        <Path d={d} stroke={color ?? c.icon} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
+}

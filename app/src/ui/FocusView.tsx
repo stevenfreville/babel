@@ -1,14 +1,15 @@
-// Pendant le focus : le temps qui reste, en grand, et ce que les bâtisseurs montent.
+// Pendant le focus (maquette « A ») : la pilule du haut dit jusqu'à quand, la ligne dessous ce que les
+// bâtisseurs montent, et en bas le temps qui reste, en grand et léger, avec « Arrêter ».
 // Étape 1 : les applis ne sont pas encore bloquées (étape 2), le compte à rebours tourne dans l'appli.
 
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Band } from '@/city/godot';
 import { Kingdom, building } from '@/rules';
 import { FocusSession, focusEnd } from '@/kingdom/focus';
-import { Bar, Glass, GlassButton, Icon, IconName } from './Glass';
-import { colors, font } from './theme';
+import { Icon, IconName, Pill, Progress, SecondaryButton, T } from './kit';
+import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
 import { buildingIcon, minutes, ownName } from './words';
 
@@ -20,16 +21,24 @@ function clock(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
+/** « 22 h 40 » */
+function hour(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /**
  * `kingdom` : le royaume tel qu'il serait avec le focus déjà fait (previewFocus).
- * `onBand` : la cité visible entre l'horloge et le bandeau du bas, pour y centrer la tour.
+ * `onBand` : la cité visible entre la ligne du haut et le bloc du bas, pour y centrer la tour.
  */
 export function FocusView({ session, kingdom, now, onStop, onBand }: {
   session: FocusSession; kingdom: Kingdom; now: number; onStop: () => void; onBand?: (band: Band) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const c = useColors();
   const band = useBand(onBand);
-  const left = focusEnd(session) - now;
+  const end = focusEnd(session);
+  const left = end - now;
   const done = 1 - left / (session.minutes * 60_000);
 
   const q = kingdom.queue[0];
@@ -43,47 +52,48 @@ export function FocusView({ session, kingdom, now, onStop, onBand }: {
     icon = buildingIcon(type);
     what = `Les bâtisseurs ${q.rebuild ? 'relèvent' : 'montent'} ${ownName(type)}`;
   }
+  const veil = c.dark ? 'rgba(12, 14, 32, 0.84)' : 'rgba(255, 247, 234, 0.84)';
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={band.onRoot}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(8,10,24,0.82)', 'rgba(8,10,24,0.5)', 'rgba(8,10,24,0)', 'rgba(8,10,24,0)', 'rgba(8,10,24,0.75)']}
-        locations={[0, 0.32, 0.52, 0.74, 1]}
+        colors={[c.scrimTop, 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', veil]}
+        locations={[0, 0.24, 0.6, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <View style={[styles.top, { top: insets.top + 16 }]} pointerEvents="none" onLayout={band.onTop}>
-        <Glass radius={18} style={styles.badge}>
-          <Icon name="temps" size={26} />
-          <Text style={styles.badgeText}>Focus en cours</Text>
-        </Glass>
-        <Text style={styles.clock}>{clock(left)}</Text>
-        <Text style={styles.sub}>encore, sur {minutes(session.minutes)}</Text>
-        <Bar value={done} color={colors.goldBright} width={240} style={{ marginTop: 10 }} />
+      <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="none" onLayout={band.onTop}>
+        <Pill style={s.bar}>
+          <Icon name="temps" size={iconSize.bar} />
+          <T v="value" numberOfLines={1} style={s.barText}>
+            Focus en cours<T v="value" tone="dim">{` · jusqu’à ${hour(end)}`}</T>
+          </T>
+        </Pill>
+        <View style={s.what}>
+          <Icon name={icon} size={iconSize.badge} />
+          <T v="body" onCity numberOfLines={2} style={s.whatText}>{what}</T>
+        </View>
       </View>
-      <View style={[styles.bottom, { bottom: insets.bottom + 32 }]} pointerEvents="box-none" onLayout={band.onBottom}>
-        <Glass radius={26} style={styles.what}>
-          <Icon name={icon} size={38} />
-          <Text style={styles.whatText} numberOfLines={2}>{what}</Text>
-        </Glass>
-        <GlassButton label="Arrêter" tone="ember" height={48} onPress={onStop} />
-        <Text style={styles.note}>{"Rien n'est perdu, le chantier reprendra au prochain focus."}</Text>
+      <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
+        <T v="display" onCity style={s.clock}>{clock(left)}</T>
+        <T v="body" tone="dim" onCity>restantes sur {minutes(session.minutes)}</T>
+        <Progress value={done} width={220} style={s.progress} />
+        <SecondaryButton label="Arrêter le chantier" tone="loss" onPress={onStop} style={s.stop} />
+        <T v="caption" tone="dim" onCity center style={s.note}>{"Rien n'est perdu, le chantier reprendra au prochain focus."}</T>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  top: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 6 },
-  badge: { height: 36, paddingLeft: 6, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  badgeText: { color: colors.text, fontFamily: font.bold, fontSize: 14 },
-  clock: {
-    marginTop: 10, color: colors.text, fontFamily: font.heavy, fontSize: 76, lineHeight: 84, letterSpacing: 1,
-    fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 8,
-  },
-  sub: { color: colors.textDim, fontFamily: font.semi, fontSize: 16 },
-  bottom: { position: 'absolute', left: 24, right: 24, alignItems: 'center', gap: 12 },
-  what: { minHeight: 52, paddingLeft: 8, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
-  whatText: { color: colors.text, fontFamily: font.bold, fontSize: 16, flexShrink: 1 },
-  note: { paddingHorizontal: 8, textAlign: 'center', color: colors.textDim, fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+const s = StyleSheet.create({
+  top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.md },
+  bar: { height: size.bar, paddingHorizontal: space.lg + 2, gap: space.sm, justifyContent: 'center' },
+  barText: { flexShrink: 1 },
+  what: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.md },
+  whatText: { flexShrink: 1, textAlign: 'center' },
+  bottom: { position: 'absolute', left: space.xxl, right: space.xxl, alignItems: 'center', gap: 2 },
+  clock: { fontVariant: ['tabular-nums'], letterSpacing: 1 },
+  progress: { marginTop: space.md, marginBottom: space.lg },
+  stop: { alignSelf: 'stretch', marginHorizontal: space.xxl * 2 },
+  note: { marginTop: space.md, paddingHorizontal: space.sm },
 });

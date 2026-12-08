@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILDINGS, BuildingType, Kingdom, applyCalamity, applyFocus, nearestFree, newKingdom, startBuild, startFloor, startUpgrade,
 } from '../../rules';
+import { siteTag } from '../../ui/words';
 import { citySnapshot } from '../snapshot';
 
 const T0 = Date.UTC(2026, 11, 8, 8);
@@ -41,6 +42,12 @@ function sample(): Kingdom {
 }
 
 describe('l’état de la cité', () => {
+  it('dit le focus qu’il reste sur un chantier', () => {
+    expect(siteTag(30, 60)).toBe('30 min');
+    expect(siteTag(0.4, 25)).toBe('1 min');
+    expect(siteTag(90, 90)).toBe('1 h 30');
+  });
+
   it('donne les bâtiments, les chantiers avec leur avancée, la tour et le ruisseau', async () => {
     const k = sample();
     const s = citySnapshot(k);
@@ -51,6 +58,9 @@ describe('l’état de la cité', () => {
     const sites = s.buildings.filter((b) => b.state === 'site');
     expect(sites.length).toBeGreaterThan(0);
     for (const b of sites) expect(b.progress).toBeGreaterThanOrEqual(0);
+    // Une seule étiquette : le chantier en tête de file (la maison à moitié faite), pas l'étage qui attend.
+    expect(sites.filter((b) => b.tag).map((b) => b.tag)).toEqual(['13 min']);
+    expect(s.floorTag).toBeNull();
     expect(s.buildings.find((b) => b.type === 'palace')?.size).toBe(2);
     expect(s.buildings.filter((b) => b.state === 'built' && b.type === 'house').length).toBeGreaterThan(3);
     expect(s.buildings.some((b) => b.state === 'ruin')).toBe(true);

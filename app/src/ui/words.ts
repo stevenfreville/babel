@@ -1,7 +1,7 @@
 // Ce que l'interface écrit : durées, prix, gains, noms des bâtiments avec leur article.
 // Les chiffres viennent des règles (src/rules) ; ici on ne fait que les mettre en phrases.
 
-import { BUILDINGS, BuildingType, Cost, MATERIALS, Material, PlaceError, TIERS } from '@/rules';
+import { BUILDINGS, BuildingType, Cost, Kingdom, MATERIALS, Material, PlaceError, TIERS, building } from '../rules';
 import type { IconName } from './Glass';
 
 const MAT: Record<Material, { one: string; many: string }> = {
@@ -73,6 +73,22 @@ export function buildingIcon(type: BuildingType): IconName {
   return ICON[type];
 }
 
+/**
+ * Le chantier en tête de file : celui que le prochain focus fait avancer, le seul qui peut être à moitié fait.
+ * `left` et `total` en minutes de focus. null si la file est vide.
+ */
+export function headSite(k: Kingdom): {
+  type: BuildingType | 'floor'; floor?: number; icon: IconName; rebuild: boolean; left: number; total: number;
+} | null {
+  const q = k.queue[0];
+  if (!q) return null;
+  if (q.kind === 'floor') {
+    return { type: 'floor', floor: k.floors + 1, icon: 'etage', rebuild: false, left: q.minutesLeft, total: q.minutesTotal };
+  }
+  const type = building(k, q.id)?.type ?? 'house';
+  return { type, icon: ICON[type], rebuild: q.rebuild, left: q.minutesLeft, total: q.minutesTotal };
+}
+
 export const MAT_ICON: Record<Material, IconName> = { wood: 'bois', brick: 'briques', marble: 'marbre' };
 
 /** « Au Bourg », « À la Ville », « À l'Empire ». */
@@ -89,8 +105,17 @@ export function placeErrorText(e: PlaceError): string {
     case 'taken': return 'Cette case est déjà prise.';
     case 'tower': return 'Cette place revient à la tour.';
     case 'outside': return 'Hors de la zone où l’on bâtit.';
-    case 'water': return 'Dans le ruisseau : choisis une case sur la terre.';
+    case 'water': return 'Dans le fleuve : choisis une case sur le sable.';
   }
+}
+
+/**
+ * « 19 min » : le focus qu'il reste à faire sur un chantier, arrondi vers le haut. C'est le texte de l'étiquette
+ * au sablier, au-dessus du chantier dans la cité (choix de Steven, 8 décembre : le temps restant seulement,
+ * plus de « 6 min sur 25 min »). `_total` est gardé pour les appels existants.
+ */
+export function siteTag(left: number, _total?: number): string {
+  return minutes(left);
 }
 
 export const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);

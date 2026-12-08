@@ -3,15 +3,19 @@
 // Pour un étage, pas de case : il monte au sommet de la tour.
 
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, FLOOR_POP, FOCUS_DURATIONS, Kingdom, PlaceError, nextFloor, previewFocus, startBuild, startFloor,
+  BUILDINGS, BuildingType, FLOOR_POP, FOCUS_DURATIONS, Kingdom, MATERIALS, PlaceError, missing, nextFloor, previewFocus,
+  startBuild, startFloor,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { Glass, GlassButton, GoldButton, Icon, RoundButton } from './Glass';
-import { colors, font } from './theme';
-import { buildingIcon, costText, gainText, minutes, ownName, placeErrorText, theName } from './words';
+import {
+  Badge, BadgeRow, Choices, PrimaryButton, SecondaryButton, SectionLabel, Sheet, SheetHead, T, TopBar,
+} from './kit';
+import type { IconName } from './kit';
+import { space } from './theme';
+import { MAT_ICON, buildingIcon, matName, minutes, ownName, placeErrorText, theName } from './words';
 
 export interface Pick {
   i: number;
@@ -38,9 +42,17 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   }, [rootH, barBottom, sheetTop, onBand]);
   const floor = nextFloor(kingdom);
   const isFloor = type === 'floor';
+  const makes = isFloor ? undefined : BUILDINGS[type].makes;
+  const gain: { icon: IconName; text: string; label: string } = makes
+    ? { icon: MAT_ICON[makes.material], text: `+${makes.perHour}/h`, label: `${makes.perHour} ${matName(makes.material, makes.perHour)} par heure` }
+    : (() => {
+      const n = isFloor ? FLOOR_POP : BUILDINGS[type].pop;
+      return { icon: 'population' as const, text: `+${n}`, label: `${n} habitants` };
+    })();
   const spec = isFloor
-    ? { name: `Étage ${floor.n}`, cost: floor.cost, focusMin: floor.focusMin, gain: `+${FLOOR_POP} habitants` }
-    : { name: BUILDINGS[type].name, cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin, gain: gainText(type) };
+    ? { name: `Étage ${floor.n}`, cost: floor.cost, focusMin: floor.focusMin }
+    : { name: BUILDINGS[type].name, cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
+  const lack = missing(kingdom, spec.cost);
   const ahead = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
   const total = ahead + spec.focusMin;
   const [chosen, setChosen] = useState<number>(() => FOCUS_DURATIONS.find((d) => d >= total) ?? FOCUS_DURATIONS.at(-1)!);
@@ -63,14 +75,14 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   const fem = type !== 'palace' && type !== 'floor';
   const done = fem ? 'finie' : 'fini';
   let hint: string;
-  let hintColor: string = colors.textDim;
+  let hintLoss = false;
   // Avant de toucher une case, la barre du haut dit déjà quoi faire : ici on parle de la durée.
   if (!isFloor && pick?.err) {
     hint = placeErrorText(pick.err);
-    hintColor = colors.ember;
+    hintLoss = true;
   } else if (finishes && 'error' in finishes) {
     hint = finishes.error === 'cost' ? 'Il manque des matériaux.' : 'Impossible de lancer ce chantier maintenant.';
-    hintColor = colors.ember;
+    hintLoss = true;
   } else {
     const the = theName(type, floor.n);
     // Sans case choisie, pas d'aperçu exact : la file passe dans l'ordre, donc le temps total suffit.
@@ -88,77 +100,37 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <View
-        pointerEvents="box-none"
-        style={[styles.topWrap, { top: insets.top + 8 }]}
+      <TopBar
+        text={top}
+        onBack={onBack}
+        top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
-      >
-        <Glass radius={30} style={styles.topBar}>
-          <RoundButton glyph="back" label="Retour" onPress={onBack} />
-          <Text style={styles.topText}>{top}</Text>
-        </Glass>
-      </View>
-
-      <View style={styles.sheetWrap} onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
-        <Glass radius={28} sheet style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={styles.what}>
-            <Icon name={isFloor ? 'etage' : buildingIcon(type)} size={48} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{spec.name}</Text>
-              <Text style={styles.line}>
-                {costText(spec.cost)} · {minutes(spec.focusMin)} · <Text style={{ color: colors.jade }}>{spec.gain}</Text>
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.label}>DURÉE DU FOCUS</Text>
-          <View style={styles.pills}>
-            {FOCUS_DURATIONS.map((d) => {
-              const on = d === chosen;
-              return (
-                <Pressable
-                  key={d}
-                  onPress={() => setChosen(d)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && styles.pressed]}
-                >
-                  <Text style={[styles.pillText, on && { color: colors.goldLight }]}>{minutes(d)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={[styles.hint, { color: hintColor }]}>{hint}</Text>
-          <GoldButton label={`Lancer le focus · ${minutes(chosen)}`} disabled={!canGo} onPress={() => onConfirm(chosen)} />
-          <GlassButton label="Plus tard" onPress={() => (canGo ? onConfirm(null) : onBack())} />
-        </Glass>
-      </View>
+      />
+      <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
+        <SheetHead icon={isFloor ? 'etage' : buildingIcon(type)} title={spec.name} />
+        <BadgeRow>
+          {MATERIALS.filter((m) => (spec.cost[m] ?? 0) > 0).map((m) => (
+            <Badge
+              key={m}
+              icon={MAT_ICON[m]}
+              text={String(spec.cost[m])}
+              tone={lack[m] != null ? 'loss' : 'neutral'}
+              accessibilityLabel={`${spec.cost[m]} ${matName(m, spec.cost[m]!)}`}
+            />
+          ))}
+          <Badge icon="temps" text={minutes(spec.focusMin)} accessibilityLabel={`${minutes(spec.focusMin)} de focus`} />
+          <Badge icon={gain.icon} text={gain.text} tone="gain" accessibilityLabel={`plus ${gain.label}`} />
+        </BadgeRow>
+        <SectionLabel>Durée du focus</SectionLabel>
+        <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
+        <T v="body" tone={hintLoss ? 'loss' : 'dim'} style={s.hint}>{hint}</T>
+        <PrimaryButton label={`Lancer le focus · ${minutes(chosen)}`} disabled={!canGo} onPress={() => onConfirm(chosen)} />
+        <SecondaryButton label="Plus tard" onPress={() => (canGo ? onConfirm(null) : onBack())} />
+      </Sheet>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  topWrap: { position: 'absolute', left: 14, right: 14 },
-  topBar: {
-    height: 60, paddingLeft: 6, paddingRight: 16,
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-  },
-  topText: { flex: 1, color: colors.text, fontFamily: font.bold, fontSize: 16, lineHeight: 20 },
-  sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: -1 },
-  sheet: {
-    borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
-    borderBottomWidth: 0, paddingTop: 18, paddingHorizontal: 16, gap: 12,
-  },
-  what: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { color: colors.text, fontFamily: font.heavy, fontSize: 20 },
-  line: { color: colors.textDim, fontFamily: font.regular, fontSize: 14 },
-  label: { color: colors.textDim, fontFamily: font.heavy, fontSize: 13, letterSpacing: 1.2, marginTop: 4 },
-  pills: { flexDirection: 'row', gap: 8 },
-  pill: {
-    flex: 1, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(246, 238, 223, 0.08)', borderWidth: 1, borderColor: 'rgba(242, 199, 122, 0.35)',
-  },
-  pillOn: { borderWidth: 2, borderColor: colors.goldBright, backgroundColor: 'rgba(242, 196, 107, 0.2)' },
-  pillText: { color: colors.text, fontFamily: font.heavy, fontSize: 17 },
-  hint: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, minHeight: 40 },
-  pressed: { opacity: 0.7 },
+const s = StyleSheet.create({
+  hint: { minHeight: 42 },
 });

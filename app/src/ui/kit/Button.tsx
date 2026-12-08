@@ -1,0 +1,155 @@
+// Les boutons. Une seule action principale par écran (crème), le reste en secondaire.
+// - PrimaryButton : la pilule crème qui brille (« Bâtir », « Lancer le focus »).
+// - SecondaryButton : une pilule de verre sur la cité, une pilule de carte dans un panneau (« Plus tard »).
+// - IconButton : un disque (fermer, retour, réglages), jamais une icône seule.
+// - Choices : une rangée de choix (durées du focus), un seul choisi, bord doré.
+// - Progress : la barre d'avancée, fine et dorée.
+
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { iconSize, size, space, themed, useColors } from '../theme';
+import { Icon, IconName } from './Icon';
+import { useOnSheet } from './Surface';
+import { T } from './Text';
+
+export function PrimaryButton({ label, sub, onPress, large, disabled, style }: {
+  label: string; sub?: string; onPress: () => void; large?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  const s = useStyles();
+  const c = useColors();
+  const h = large ? size.primaryLarge : size.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      accessibilityLabel={sub ? `${label}, ${sub}` : label}
+      style={({ pressed }) => [
+        s.primary, { height: h, borderRadius: h / 2 }, disabled ? s.disabled : s.glow, pressed && s.pressed, style,
+      ]}
+    >
+      {/* Désactivé : pas de crème terni (il vire au brun sur la nuit), une pilule de carte au texte pâle. */}
+      {!disabled && <LinearGradient colors={[c.creamTop, c.creamBottom]} style={[StyleSheet.absoluteFill, { borderRadius: h / 2 }]} />}
+      <T v={large ? 'title' : 'button'} tone={disabled ? 'dim' : 'cream'} numberOfLines={1}>{label}</T>
+      {sub && <T v="caption" tone={disabled ? 'dim' : 'cream'} numberOfLines={1} style={s.sub}>{sub}</T>}
+    </Pressable>
+  );
+}
+
+export function SecondaryButton({ label, onPress, tone, style }: {
+  label: string; onPress: () => void; tone?: 'loss'; style?: StyleProp<ViewStyle>;
+}) {
+  const s = useStyles();
+  const onSheet = useOnSheet();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.secondary, onSheet ? s.onSheet : s.onCity, tone && s.lossEdge, pressed && s.pressed, style]}
+    >
+      <T v="value" tone={tone ?? 'text'} numberOfLines={1}>{label}</T>
+    </Pressable>
+  );
+}
+
+const GLYPH: Record<'close' | 'back', IconName> = { close: 'fermer', back: 'retour' };
+
+/** Un disque de 48 avec une icône. `glyph` : close, back, ou une icône du kit (réglages). */
+export function IconButton({ glyph, label, onPress }: {
+  glyph: 'close' | 'back' | IconName; label: string; onPress: () => void;
+}) {
+  const s = useStyles();
+  const onSheet = useOnSheet();
+  const icon = glyph === 'close' || glyph === 'back' ? GLYPH[glyph] : glyph;
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [s.disc, onSheet ? s.onSheet : s.onCity, pressed && s.pressed]}
+    >
+      <Icon name={icon} size={iconSize.bar} />
+    </Pressable>
+  );
+}
+
+export function Choices<V extends string | number>({ options, value, onChange }: {
+  options: { value: V; label: string }[]; value: V; onChange: (v: V) => void;
+}) {
+  const s = useStyles();
+  return (
+    <View style={s.choices}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            style={({ pressed }) => [s.choice, on && s.choiceOn, pressed && s.pressed]}
+          >
+            <T v="value">{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Le petit disque doré à flèche, comme au-dessus des bâtiments qu'on peut améliorer. */
+export function UpDisc({ size: d = 24 }: { size?: number }) {
+  const s = useStyles();
+  return (
+    <View style={[s.up, { width: d, height: d, borderRadius: d / 2 }]}>
+      <Svg width={d * 0.56} height={d * 0.56} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 19V6M6 11l6-6 6 6" stroke="#3A2210" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
+}
+
+/** La barre d'avancée : 4 de haut, or sur un rail pâle. Sans `width`, elle prend la place qu'on lui laisse. */
+export function Progress({ value, width, style }: { value: number; width?: number; style?: StyleProp<ViewStyle> }) {
+  const s = useStyles();
+  const pct = `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` as const;
+  return (
+    <View style={[s.track, width != null ? { width } : { alignSelf: 'stretch' }, style]}>
+      <View style={[s.fill, { width: pct }]} />
+    </View>
+  );
+}
+
+const useStyles = themed((c) => StyleSheet.create({
+  primary: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xxl },
+  glow: { boxShadow: `0 0 24px ${c.creamGlow}` },
+  sub: { opacity: 0.75 },
+  secondary: {
+    height: size.secondary, borderRadius: size.secondary / 2, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: space.xxl, borderWidth: 1,
+  },
+  onSheet: { backgroundColor: c.card, borderColor: c.cardBorder },
+  onCity: { backgroundColor: c.glass, borderColor: c.glassBorder },
+  lossEdge: { borderColor: c.lossBorder },
+  disc: {
+    width: size.disc, height: size.disc, borderRadius: size.disc / 2, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  choices: { flexDirection: 'row', gap: space.sm },
+  choice: {
+    flex: 1, height: size.secondary, borderRadius: size.secondary / 2, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,
+  },
+  choiceOn: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.cardOn },
+  up: {
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#EDBB60', borderWidth: 1.5, borderColor: '#FFF3D6',
+    boxShadow: '0 0 12px rgba(255, 205, 120, 0.8)',
+  },
+  track: { height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: c.icon },
+  disabled: { backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder },
+  pressed: { opacity: 0.72 },
+}));

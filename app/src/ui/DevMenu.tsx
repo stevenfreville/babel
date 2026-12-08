@@ -9,7 +9,8 @@ import { Fact, Report, TIERS } from '@/rules';
 import { catchUp, resetKingdom, update } from '@/kingdom/store';
 import { cityPaused, pauseCity, playCalamity, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, resetScroll } from '@/kingdom/menace';
-import { colors, font } from '@/ui/theme';
+import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
+import { KitGallery } from '@/ui/KitGallery';
 
 export const DEV_TOOLS = true;
 
@@ -73,6 +74,8 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
   const insets = useSafeAreaInsets();
   const [wasOpen, setWasOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const themeMode = useThemeMode();
+  const [kit, setKit] = useState(false);
   const [note, setNote] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -120,6 +123,19 @@ export function DevMenu({ fps, open, onClose }: { fps: number | null; open: bool
       </View>
       <Text style={styles.note} numberOfLines={2}>{note || ' '}</Text>
 
+      <Row label="Interface (la cité garde l'heure du téléphone)">
+        {(['auto', 'day', 'night'] as const).map((m) => (
+          <Btn
+            key={m}
+            text={`${themeMode === m ? '● ' : ''}${m === 'auto' ? "À l'heure" : m === 'day' ? 'Jour' : 'Nuit'}`}
+            onPress={() => setThemeMode(m)}
+          />
+        ))}
+      </Row>
+      <Row label="Kit de l'interface">
+        <Btn text="Voir le kit" onPress={() => setKit(true)} />
+      </Row>
+      {kit && <KitGallery onClose={() => setKit(false)} />}
       <Row label="Cité">
         <Btn text="Séisme" onPress={() => { quake(); setNote('Séisme dans la cité'); }} />
         <Btn text={paused ? 'Reprendre' : 'Pause'} onPress={togglePause} />

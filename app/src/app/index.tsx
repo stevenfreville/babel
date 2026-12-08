@@ -20,12 +20,13 @@ import {
 import { BuildSheet } from '@/ui/BuildSheet';
 import { DevMenu } from '@/ui/DevMenu';
 import { FocusView } from '@/ui/FocusView';
-import { Glass } from '@/ui/Glass';
+import { Pill, T } from '@/ui/kit';
 import { HomeHud } from '@/ui/HomeHud';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
+import { ResumeSheet } from '@/ui/ResumeSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
-import { colors, font } from '@/ui/theme';
-import { theName } from '@/ui/words';
+import { colors } from '@/ui/theme';
+import { headSite, siteTag, theName } from '@/ui/words';
 
 type Mode =
   | { kind: 'home' }
@@ -33,6 +34,8 @@ type Mode =
   | { kind: 'place'; type: BuildingType | 'floor' }
   /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir */
   | { kind: 'upgrade'; id: number; back: 'home' | 'build' }
+  /** reprendre le chantier en tête de file : durée du focus, puis on lance */
+  | { kind: 'resume' }
   | { kind: 'dev' };
 
 const HOME: Mode = { kind: 'home' };
@@ -168,9 +171,10 @@ export default function Home() {
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
-  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build');
+  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume');
   const bandTop = viewBand?.top ?? 0;
-  const bandBottom = (mode.kind === 'build' && !focus && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
+  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume') && !focus;
+  const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
   useEffect(() => {
     if (ready && bandTop > 0 && bandBottom > 0 && (homeView || focus)) cityHome({ top: bandTop, bottom: bandBottom });
   }, [ready, bandTop, bandBottom, homeView, focus]);
@@ -251,9 +255,19 @@ export default function Home() {
     else setToast('L’amélioration attend ton prochain focus.');
   };
 
+  // Arrêter ne perd rien : on dit où en est le chantier, il reprendra au prochain focus.
   const stop = () => {
     const r = stopFocus();
-    setToast(r ? (doneText(r, getKingdom()) ?? 'Focus arrêté. Le chantier reprendra au prochain.') : null);
+    if (!r) return;
+    const head = headSite(getKingdom());
+    const where = head && head.left < head.total - 1e-6 ? ` ${theName(head.type, head.floor)} : encore ${siteTag(head.left)}.` : '';
+    const done = doneText(r, getKingdom());
+    setToast(done ? `${done}${where}` : `Focus arrêté, rien n'est perdu.${where}`);
+  };
+
+  const resume = (focusMin: number) => {
+    setMode(HOME);
+    startFocus(focusMin);
   };
 
   // Bouton retour d'Android : on remonte d'un cran.
@@ -262,7 +276,7 @@ export default function Home() {
       const m = modeRef.current;
       if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
-      else if (m.kind === 'build' || m.kind === 'dev') goHome();
+      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume') goHome();
       else return false;
       return true;
     });
@@ -276,13 +290,14 @@ export default function Home() {
       {focus ? (
         <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand} />
       ) : (
-        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build') && (
+        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume') && (
           <HomeHud
             kingdom={kingdom}
             onBuild={() => setMode({ kind: 'build' })}
+            onResume={() => setMode({ kind: 'resume' })}
             onSettings={() => setMode({ kind: 'dev' })}
             onBand={setViewBand}
-            bare={mode.kind === 'build'}
+            bare={mode.kind === 'build' || mode.kind === 'resume'}
           />
         )
       )}
@@ -294,6 +309,9 @@ export default function Home() {
           onClose={goHome}
           onHeight={setTrayH}
         />
+      )}
+      {!focus && mode.kind === 'resume' && (
+        <ResumeSheet kingdom={kingdom} onStart={resume} onClose={goHome} onHeight={setTrayH} />
       )}
       {!focus && mode.kind === 'upgrade' && (
         <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
@@ -312,9 +330,9 @@ export default function Home() {
 
       {toast && (
         <View style={[styles.toastWrap, { top: insets.top + 124 }]} pointerEvents="none">
-          <Glass radius={22} style={styles.toast}>
-            <Text style={styles.toastText}>{toast}</Text>
-          </Glass>
+          <Pill style={styles.toast}>
+            <T v="body" center style={styles.toastText}>{toast}</T>
+          </Pill>
         </View>
       )}
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
@@ -327,7 +345,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
   toastWrap: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
-  toast: { paddingHorizontal: 18, paddingVertical: 11 },
-  toastText: { color: colors.text, fontFamily: font.bold, fontSize: 15, textAlign: 'center' },
+  toast: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 24 },
+  toastText: { flexShrink: 1 },
   error: { position: 'absolute', left: 12, right: 12, color: colors.ember, fontSize: 13 },
 });

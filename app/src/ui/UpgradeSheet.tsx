@@ -3,16 +3,17 @@
 // « Améliorer » qui lance le focus, ou « Plus tard » (le chantier attend dans la file).
 
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import {
   BUILDINGS, BuildingType, FOCUS_DURATIONS, Kingdom, MATERIALS, QUEUE_MAX, TIERS, building, missing, previewFocus,
   startUpgrade, upgradeError, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import { Glass, GlassButton, GoldButton, Icon, RoundButton } from './Glass';
-import { colors, font } from './theme';
+import {
+  Badge, BadgeRow, Choices, Icon, PrimaryButton, SecondaryButton, SectionLabel, Sheet, T, TopBar,
+} from './kit';
+import { iconSize, space } from './theme';
 import { MAT_ICON, atTier, buildingIcon, costText, matName, minutes, ownName, theName } from './words';
 
 /** « une maison de brique », « un palais de marbre » */
@@ -64,18 +65,18 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
 
   const ready = to === 'palace' ? 'prêt' : 'prête';
   let hint: string;
-  let hintColor: string = colors.textDim;
+  let hintLoss = false;
   if (error === 'cost') {
     hint = `Il manque ${costText(lack)}. Tes ateliers les produisent pendant que tu fais autre chose.`;
-    hintColor = colors.emberText;
+    hintLoss = true;
   } else if (error === 'queueFull') {
     hint = `${QUEUE_MAX} chantiers au plus. Lance un focus pour les finir, puis reviens.`;
-    hintColor = colors.emberText;
+    hintLoss = true;
   } else if (error === 'locked') {
     hint = 'Fais grandir ton royaume : chaque maison et chaque étage ajoutent des habitants.';
   } else if (error) {
     hint = 'Ce bâtiment ne peut pas être amélioré maintenant.';
-    hintColor = colors.emberText;
+    hintLoss = true;
   } else {
     const the = theName(to);
     const finished = finishes?.get(chosen) ?? chosen >= total - 1e-6;
@@ -88,116 +89,55 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
-      <View
-        pointerEvents="box-none"
-        style={[styles.topWrap, { top: insets.top + 8 }]}
+      <TopBar
+        text={top}
+        onBack={onBack}
+        top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
-      >
-        <Glass radius={30} style={styles.topBar}>
-          <RoundButton glyph="back" label="Retour" onPress={onBack} />
-          <Text style={styles.topText}>{top}</Text>
-        </Glass>
-      </View>
-
-      <View style={styles.sheetWrap} onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
-        <Glass radius={28} sheet style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={styles.what}>
-            <View style={styles.step}>
-              <Icon name={buildingIcon(from)} size={52} style={{ opacity: 0.85 }} />
-              <Text style={styles.stepName} numberOfLines={1}>{BUILDINGS[from].name}</Text>
-            </View>
-            <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-              <Path d="M5 12h13M13 6l6 6-6 6" stroke={colors.goldBright} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-            <View style={[styles.step, { flex: 1 }]}>
-              <Icon name={buildingIcon(to)} size={68} />
-              <Text style={[styles.stepName, styles.toName]} numberOfLines={1}>{BUILDINGS[to].name}</Text>
-            </View>
-            <View style={styles.gain} accessible accessibilityLabel={`plus ${gain} habitants`}>
-              <Text style={styles.gainText}>+{gain}</Text>
-              <Icon name="population" size={30} />
-            </View>
+      />
+      <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
+        <View style={s.what}>
+          <Icon name={buildingIcon(from)} size={iconSize.hero} style={s.from} />
+          <Icon name="fleche" size={iconSize.bar} />
+          <Icon name={buildingIcon(to)} size={iconSize.hero} />
+          <View style={s.names}>
+            <T v="title" numberOfLines={1}>{BUILDINGS[to].name}</T>
+            <T v="caption" tone="dim" numberOfLines={1}>à la place de {aName(from)}</T>
           </View>
+        </View>
 
-          {up && (
-            <View style={styles.chips}>
-              {MATERIALS.filter((m) => (up.cost[m] ?? 0) > 0).map((m) => (
-                <View key={m} style={styles.chip}>
-                  <Icon name={MAT_ICON[m]} size={24} />
-                  <Text style={[styles.chipText, lack[m] != null && { color: colors.emberText }]}>
-                    {up.cost[m]} {matName(m, up.cost[m]!)}
-                  </Text>
-                </View>
-              ))}
-              <View style={styles.chip}>
-                <Icon name="temps" size={24} />
-                <Text style={styles.chipText}>{minutes(up.focusMin)} de focus</Text>
-              </View>
-            </View>
-          )}
+        {up && (
+          <BadgeRow>
+            {MATERIALS.filter((m) => (up.cost[m] ?? 0) > 0).map((m) => (
+              <Badge
+                key={m}
+                icon={MAT_ICON[m]}
+                text={String(up.cost[m])}
+                tone={lack[m] != null ? 'loss' : 'neutral'}
+                accessibilityLabel={`${up.cost[m]} ${matName(m, up.cost[m]!)}`}
+              />
+            ))}
+            <Badge icon="temps" text={minutes(up.focusMin)} accessibilityLabel={`${minutes(up.focusMin)} de focus`} />
+            <Badge icon="population" text={`+${gain}`} tone="gain" accessibilityLabel={`plus ${gain} habitants`} />
+          </BadgeRow>
+        )}
 
-          {!error && (
-            <>
-              <Text style={styles.label}>DURÉE DU FOCUS</Text>
-              <View style={styles.pills}>
-                {FOCUS_DURATIONS.map((d) => {
-                  const on = d === chosen;
-                  return (
-                    <Pressable
-                      key={d}
-                      onPress={() => setChosen(d)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && styles.pressed]}
-                    >
-                      <Text style={[styles.pillText, on && { color: colors.goldLight }]}>{minutes(d)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
-          <Text style={[styles.hint, { color: hintColor }]}>{hint}</Text>
-          {!error && <GoldButton label={`Améliorer · ${minutes(chosen)}`} onPress={() => onConfirm(chosen)} />}
-          <GlassButton label={error ? 'Retour' : 'Plus tard'} onPress={() => (error ? onBack() : onConfirm(null))} />
-        </Glass>
-      </View>
+        {!error && (
+          <>
+            <SectionLabel>Durée du focus</SectionLabel>
+            <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
+          </>
+        )}
+        <T v="body" tone={hintLoss ? 'loss' : 'dim'}>{hint}</T>
+        {!error && <PrimaryButton label={`Améliorer · ${minutes(chosen)}`} onPress={() => onConfirm(chosen)} />}
+        <SecondaryButton label={error ? 'Retour' : 'Plus tard'} onPress={() => (error ? onBack() : onConfirm(null))} />
+      </Sheet>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  topWrap: { position: 'absolute', left: 14, right: 14 },
-  topBar: { minHeight: 60, paddingLeft: 6, paddingRight: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  topText: { flex: 1, color: colors.text, fontFamily: font.bold, fontSize: 16, lineHeight: 20 },
-  sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: -1 },
-  sheet: {
-    borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
-    borderBottomWidth: 0, paddingTop: 18, paddingHorizontal: 16, gap: 12,
-  },
-  what: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  step: { alignItems: 'center', gap: 2 },
-  stepName: { color: colors.textDim, fontFamily: font.bold, fontSize: 13 },
-  toName: { color: colors.goldLight, fontFamily: font.heavy, fontSize: 16 },
-  gain: {
-    flexDirection: 'row', alignItems: 'center', gap: 2, height: 48, paddingLeft: 14, paddingRight: 10, borderRadius: 24,
-    alignSelf: 'center', backgroundColor: 'rgba(111, 227, 180, 0.13)',
-  },
-  gainText: { color: colors.jade, fontFamily: font.heavy, fontSize: 22 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 6, paddingRight: 12, borderRadius: 17,
-    backgroundColor: 'rgba(246, 238, 223, 0.08)',
-  },
-  chipText: { color: colors.text, fontFamily: font.bold, fontSize: 15 },
-  label: { color: colors.textDim, fontFamily: font.heavy, fontSize: 13, letterSpacing: 1.2, marginTop: 2 },
-  pills: { flexDirection: 'row', gap: 8 },
-  pill: {
-    flex: 1, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(246, 238, 223, 0.08)', borderWidth: 1, borderColor: 'rgba(242, 199, 122, 0.35)',
-  },
-  pillOn: { borderWidth: 2, borderColor: colors.goldBright, backgroundColor: 'rgba(242, 196, 107, 0.2)' },
-  pillText: { color: colors.text, fontFamily: font.heavy, fontSize: 17 },
-  hint: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
-  pressed: { opacity: 0.7 },
+const s = StyleSheet.create({
+  what: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  from: { opacity: 0.6 },
+  names: { flex: 1, marginLeft: space.xs },
 });
