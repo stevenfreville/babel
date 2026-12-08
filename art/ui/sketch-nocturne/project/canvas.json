@@ -1,0 +1,19 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-07T23:40:00Z" },
+  "title": "Calamity : sketchs style Nocturne",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Accueil", "is_interactive": true },
+    "Batir.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Bâtir", "is_interactive": true },
+    "Placer.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Placer et lancer", "is_interactive": true },
+    "Focus.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Focus", "is_interactive": true },
+    "Orage.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "Orage en approche", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "Batir.dc.html", "Placer.dc.html", "Focus.dc.html", "Orage.dc.html"],
+  "notes": {
+    "titre": { "x": 0, "y": -300, "text": "Calamity · style Nocturne", "kind": "title1", "maxW": 2270 }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Placer et lancer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif;color:#f3ebdd}
+a{color:#f3ebdd;text-decoration:none}a:hover{color:#fff}
+.pill{background:rgba(16,20,42,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.38)}
+.sheet{background:rgba(16,20,42,.66);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid rgba(232,190,130,.45);box-shadow:inset 0 1px 0 rgba(255,226,170,.35)}
+.ic{color:#eab97a;filter:drop-shadow(0 0 4px rgba(242,190,110,.5))}
+.glow{background:linear-gradient(#f8e8cb,#e8c48e);color:#4a2e18;box-shadow:0 0 26px rgba(255,200,130,.5),inset 0 1px 0 rgba(255,255,255,.8)}
+.glow:hover{color:#4a2e18;filter:brightness(1.05)}
+.tile{border:0;padding:0;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/323b64a793519a4602f3518731477c2c" alt="Le bas de la cité, vu de près, avec les cases libres" style="position: absolute; left: -262px; top: -1090px; width: 1000px">
+
+<div style="position: absolute; left: 180px; top: 338px; width: 0; height: 0">
+<div style="position: absolute; left: -80px; top: -60px; width: 160px; height: 120px; transform: scaleY(.45) rotate(45deg); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="12">
+<button class="tile" aria-label="{{ t.label }}" onClick="{{ t.pick }}" style="{{ t.style }}"></button>
+</sc-for>
+</div>
+</div>
+
+<div class="pill" style="position: absolute; top: 60px; left: 16px; right: 16px; min-height: 60px; border-radius: 30px; display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 7px; box-sizing: border-box">
+<a href="Batir.dc.html" aria-label="Retour" style="flex: none; width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(232,190,130,.45); background: rgba(255,255,255,.05)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="font-size: 15px; font-weight: 500; line-height: 1.35">Touche une case libre pour poser ta maison.</span>
+</div>
+
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 18px 16px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l8-6 8 6v10H4zM10 20v-5h4v5"></path></svg>
+<span style="display: flex; flex-direction: column"><span style="font-size: 19px; font-weight: 600">Maison</span><span style="font-size: 13px; color: #a9a6c0">40 bois · 25 min · <span style="color: #8fe0bf">+5 habitants</span></span></span>
+</div>
+<div role="group" aria-label="Durée du focus" style="height: 52px; border-radius: 26px; border: 1px solid rgba(232,190,130,.3); background: rgba(255,255,255,.03); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; box-sizing: border-box">
+<sc-for list="{{ durations }}" as="d" hint-placeholder-count="3">
+<button onClick="{{ d.pick }}" style="{{ d.style }}">{{ d.label }}</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.4; color: #c9c5d8; text-align: center">{{ hint }}</p>
+<sc-if value="{{ picked }}" hint-placeholder-val="{{ false }}">
+<a href="Focus.dc.html" class="glow" style="height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600">Lancer le focus · {{ chosen }}</a>
+</sc-if>
+<sc-if value="{{ notPicked }}" hint-placeholder-val="{{ true }}">
+<span aria-disabled="true" style="height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; color: rgba(243,235,221,.45); border: 1px dashed rgba(232,190,130,.35)">Choisis d'abord une case</span>
+</sc-if>
+<a href="Main.dc.html" style="height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; border: 1px solid rgba(232,190,130,.3); color: #d6d0e2">Plus tard</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tile: -1, dur: 0 };
+  }
+  renderVals() {
+    const taken = [3, 8];
+    const tiles = [];
+    for (let i = 0; i < 12; i++) {
+      const isTaken = taken.includes(i);
+      const on = i === this.state.tile;
+      let style = 'background: rgba(242,196,107,.08); outline: 1px solid rgba(242,196,107,.55); outline-offset: -1px';
+      if (isTaken) style = 'background: transparent; outline: none; pointer-events: none';
+      if (on) style = 'background: rgba(242,196,107,.55); outline: 2px solid #f6d08a; outline-offset: -2px; box-shadow: 0 0 22px rgba(255,205,130,.9)';
+      tiles.push({
+        label: isTaken ? 'Case prise' : 'Case libre ' + (i + 1),
+        style,
+        pick: () => this.setState({ tile: i }),
+      });
+    }
+    const opts = ['25 min', '1 h', '2 h'];
+    const hints = [
+      'La maison sera finie à la fin du focus.',
+      'La maison est finie en 25 min, le reste fait avancer la file.',
+      'La maison est finie en 25 min, le reste fait avancer la file.',
+    ];
+    const base = 'border: 0; border-radius: 22px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; ';
+    const durations = opts.map((label, i) => ({
+      label,
+      style: base + (i === this.state.dur
+        ? 'background: rgba(242,196,107,.2); color: #f6d79c; box-shadow: inset 0 0 0 1px rgba(246,208,138,.8)'
+        : 'background: transparent; color: #d6d0e2'),
+      pick: () => this.setState({ dur: i }),
+    }));
+    const picked = this.state.tile >= 0;
+    return { tiles, durations, hint: hints[this.state.dur], chosen: opts[this.state.dur], picked, notPicked: !picked };
+  }
+}
+</script>
+</body>
+</html>

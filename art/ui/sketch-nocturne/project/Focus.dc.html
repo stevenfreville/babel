@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Focus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif;color:#f3ebdd}
+a{color:#f6a27e;text-decoration:none}a:hover{color:#ffc0a2}
+.soft{text-shadow:0 1px 10px rgba(10,12,30,.75)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/d471b32d1fa965918dae7197c04ee463" alt="Le haut de la tour, les bâtisseurs posent des briques sous la lune" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+
+<p class="soft" style="position: absolute; top: 54px; left: 0; right: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 500; color: #c9c5d8">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg>
+Tes applis sont bloquées
+</p>
+<p class="soft" style="position: absolute; top: 80px; left: 0; right: 0; margin: 0; text-align: center; font-size: 86px; font-weight: 300; line-height: 1; letter-spacing: 1px; color: #f7f1e6">18:42</p>
+<div aria-hidden="true" style="position: absolute; top: 180px; left: 139px; width: 112px; height: 1px; background: rgba(243,235,221,.3); display: flex">
+<span style="width: 26%; background: #f2c47a; box-shadow: 0 0 8px rgba(242,190,110,.9)"></span>
+</div>
+<p class="soft" style="position: absolute; top: 192px; left: 0; right: 0; margin: 0; text-align: center; font-size: 18px; font-weight: 400; color: #ebe4d6">Maison en construction</p>
+
+<a href="Main.dc.html" style="position: absolute; left: 115px; right: 115px; top: 718px; height: 58px; border-radius: 29px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; background: rgba(16,20,42,.55); backdrop-filter: blur(10px); border: 1px solid rgba(246,150,110,.55)">Arrêter</a>
+<p class="soft" style="position: absolute; top: 790px; left: 24px; right: 24px; margin: 0; text-align: center; font-size: 13px; color: #c9c5d8">Rien n'est perdu, le chantier reprendra au prochain focus.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
