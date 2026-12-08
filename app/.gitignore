@@ -50,3 +50,8 @@ yarn-error.*
 
 # Export de la cité Godot (scripts/sync-godot.sh)
 /godot-export
+
+# Clés locales (PostHog)
+.env
+.env*.local
+google-services.json

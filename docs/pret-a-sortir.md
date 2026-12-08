@@ -95,10 +95,23 @@ Reste : la relecture des textes par 2 ou 3 personnes qui ne connaissent pas l'ap
 
 ### Lot 4 : réglages et avis
 
+Choix de Steven le 8 décembre : l'avis par un petit formulaire dans l'appli, envoyé à PostHog (A) ; statistiques et plantages comme Unfried : PostHog (projet « Calamity ») et Crashlytics. La version de test n'envoie rien.
+
 1. **L'écran Réglages** : mes applis, limite du jour, notifications (par type), comment ça marche, donner son avis, confidentialité, version. Le panneau de test se cache derrière 7 touchers sur la version.
-2. **Donner son avis** (à trancher, voir plus bas).
+2. **Donner son avis** : un petit formulaire dans l'appli, envoyé à PostHog.
 3. **La demande de note du store**, au bon moment seulement : juste après la fête d'un palier.
 4. **Statistiques et crashs**, comme Unfried : PostHog pour les événements de l'étape 4 de `plan-appli.md` (présage vu, « Bloquer 1 h » accepté, focus fini ou arrêté, paliers), Crashlytics pour les plantages.
+
+Où on en est (8 décembre) : version de test réinstallée sur le Pixel, presque tout vérifié (voir la fin de la liste).
+- Réglages : Mes applis, la limite, Autorisations, **Notifications** (`NotifsSheet` : les calamités, les signes, les chantiers finis, chacun coupé d'un toucher ; le natif les lit dans les réglages de l'orage, `quiet`, et l'orage passe quand même), Comment ça marche, **Ton avis**, **Confidentialité**, et la version en bas. Les outils de test restent visibles dans la version de test ; ailleurs, 7 touchers sur la version les montrent (`devTools` dans settings.json).
+- **Ton avis** (`FeedbackSheet`) : une note de 1 à 5 et quelques mots (pièce du kit `TextField`), envoyés directement à l'API de PostHog (`sendFeedback`), même statistiques coupées ; sans réseau, le panneau le dit. L'appli est bord à bord, le clavier passe par-dessus : `Sheet` se pose sur le clavier (`kit/useKeyboard.ts`), pour tous les panneaux.
+- **Confidentialité** (`PrivacySheet`) : ce qui reste sur le téléphone (la cité, les applis suivies, le temps d'écran), et l'interrupteur des statistiques anonymes (`noStats`).
+- **Statistiques** (`src/stats.ts`, PostHog chargé à la première utilisation) : `focus_started`, `focus_finished`, `focus_stopped`, `block_hour` (présage, carte de calamité ou notification), `omen_seen`, `calamity_struck`, `tier_reached`, `intro_step`, `review_asked`, chacun avec la limite et le nombre d'applis suivies, jamais leurs noms. La version de test n'envoie rien, sauf « Stats : envoi on » dans les outils de test.
+- **Plantages** : PostHog 5 avec son extension native (`@posthog/react-native-plugin`) attrape les erreurs JS, les plantages Kotlin et ceux de Godot (NDK, Android 12 et plus). Steven a gardé Crashlytics en plus, comme Unfried : projet Firebase `calamity-cite` (« Calamity », compte steven.freville, créé le 8 décembre), `app/google-services.json` et `app/firebase.json` (NDK allumé, rien depuis la version de test). `google-services.json` et la clé PostHog (`app/.env`) restent hors de git ; `phone.mjs` recopie les deux fichiers Firebase dans la copie de compilation.
+- **La note du store** (`src/review.ts`) : une seule fois, de retour sur la cité après la carte d'un palier. « Note du store » dans les outils de test la demande tout de suite.
+- PostHog : le compte était plein (6 projets sur 6), Steven a choisi de reprendre « Demon Wars » (250936), renommé « Calamity ». Clé dans `app/.env`.
+- Vérifié sur le Pixel le 8 décembre : Réglages et ses nouvelles lignes, Notifications (couper « Les signes » arrive bien jusqu'au natif, puis rallumé), Ton avis (l'avis d'essai est arrivé dans PostHog, quelques minutes après), Confidentialité. Crashlytics démarre avec la capture NDK et reste muet dans la version de test (`crashlytics_debug_enabled` faux).
+- Reste : voir les stats du jeu arriver dans PostHog (« Stats : envoi on » envoie `dev_stats_on` tout de suite) ; la note du store ne s'affiche que sur une appli installée par le Play Store (test interne) ; les vrais plantages ne se verront qu'avec la bêta.
 
 ### Lot 5 : le ressenti
 
@@ -131,7 +144,7 @@ Reste : la relecture des textes par 2 ou 3 personnes qui ne connaissent pas l'ap
 - **C. A, plus une page « Comment ça marche » dans Réglages** (recommandé, choisi par Steven le 8 décembre) : les trois gestes en trois lignes (le temps donne, le focus bâtit, le scroll détruit), pour qui veut relire.
 
 **Donner son avis**
-- **A. Un petit formulaire dans l'appli** (recommandé) : une note, un texte, une capture facultative, envoyés à PostHog. Le plus simple pour l'utilisateur, et tout arrive au même endroit que les statistiques.
+- **A. Un petit formulaire dans l'appli** (recommandé, choisi par Steven le 8 décembre) : une note, un texte, une capture facultative, envoyés à PostHog. Le plus simple pour l'utilisateur, et tout arrive au même endroit que les statistiques.
 - **B. Un e-mail prérempli** (version, téléphone). Aucun serveur, mais peu de gens écrivent.
 - **C. Un sondage qui s'affiche après 3 jours.** Bon complément de A pour la bêta, trop insistant seul.
 

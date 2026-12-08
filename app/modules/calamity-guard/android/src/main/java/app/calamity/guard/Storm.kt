@@ -49,6 +49,8 @@ object Storm {
     val floorLevel: Int,
     /** part de la limite où la calamité approche : la notification silencieuse */
     val omen: Double,
+    /** les notifications coupées dans Réglages (`signes`, `calamites`) : l'orage passe, sans prévenir */
+    val quiet: Set<String>,
   ) {
     fun hitsAt(level: Int): Int = if (hits.isEmpty()) 0 else hits[(level - 1).coerceIn(0, hits.size - 1)]
   }
@@ -67,6 +69,7 @@ object Storm {
         floors = o.optInt("floors", 0),
         floorLevel = o.optInt("floorLevel", 3),
         omen = o.optDouble("omen", 0.75),
+        quiet = GuardStore.quiet(json),
       )
     } catch (e: Exception) {
       Log.w(TAG, "watch illisible: ${e.message}")
@@ -110,24 +113,24 @@ object Storm {
           day.level = level
           day.presage = true
           day.away = false
-          notify(ctx, level, calamityTitle(w, level), calamityText(w, level), block = true)
+          if ("calamites" !in w.quiet) notify(ctx, level, calamityTitle(w, level), calamityText(w, level), block = true)
           "calamité de niveau $level"
         }
         minutes >= w.limit && !day.presage -> {
           day.presage = true
           day.away = false
-          notify(ctx, 0, "Une calamité approche de ta cité", "Lâche tes applis dans les ${w.first.toInt()} min pour l'éloigner.", block = true)
+          if ("calamites" !in w.quiet) notify(ctx, 0, "Une calamité approche de ta cité", "Lâche tes applis dans les ${w.first.toInt()} min pour l'éloigner.", block = true)
           "présage"
         }
         minutes >= w.limit * w.omen && !day.omen && !day.presage -> {
           day.omen = true
           val left = kotlin.math.ceil(w.limit - minutes).toInt().coerceAtLeast(1)
-          notify(ctx, 0, "Quelque chose se lève à l'horizon de ta cité", "Encore $left min d'applis avant ta limite.", block = false, silent = true)
+          if ("signes" !in w.quiet) notify(ctx, 0, "Quelque chose se lève à l'horizon de ta cité", "Encore $left min d'applis avant ta limite.", block = false, silent = true)
           "signe à l'horizon"
         }
         day.presage && !day.away && !day.calm && quietFor >= CALM_AFTER_MS -> {
           day.away = true
-          notify(ctx, 0, "La calamité s'éloigne de ta cité", "Elle reviendra si tu retournes sur tes applis.", block = false)
+          if ("calamites" !in w.quiet) notify(ctx, 0, "La calamité s'éloigne de ta cité", "Elle reviendra si tu retournes sur tes applis.", block = false)
           "calamité éloignée"
         }
         else -> "rien (${minutes.toInt()} min sur ${w.limit.toInt()})"

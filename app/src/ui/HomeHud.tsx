@@ -17,16 +17,14 @@ import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
 import { Bubble, CalamityPill, Gauge, Icon, IconButton, Progress, RingButton, Scrim, Stat, T } from './kit';
-import { iconSize, size, space } from './theme';
+import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
 import { MAT_ICON, matName, plural } from './words';
 
-/** Sous le fil du palier, la place des bulles (sous la marge du haut du téléphone). */
-const BUBBLE_TOP = space.sm + size.gauge + size.tap + space.md;
 /** Où se posent les bulles (fin du focus, absence) : un cran plus bas quand la pilule de la calamité est là. */
 export function bubbleTop(insetTop: number, calamity: boolean): number {
-  return insetTop + BUBBLE_TOP + (calamity ? size.tap + space.md : 0);
+  return insetTop + HUD_BOTTOM + (calamity ? size.tap + space.md : 0);
 }
 
 /** La petite pilule de la calamité : sa ligne, et les minutes avant la frappe dès le présage (null avant). */

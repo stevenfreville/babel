@@ -240,12 +240,40 @@ export function SearchField({ value, onChange, placeholder }: {
   );
 }
 
+/**
+ * Un texte à écrire sur quelques lignes, dans un panneau (l'avis) : la même carte que la recherche, plus haute.
+ * `max` : le nombre de lettres permis.
+ */
+export function TextField({ value, onChange, placeholder, max = 1000 }: {
+  value: string; onChange: (text: string) => void; placeholder: string; max?: number;
+}) {
+  const f = useFieldStyles();
+  const c = useColors();
+  return (
+    <View style={[f.field, f.area]}>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={c.textDim}
+        style={[f.input, f.areaInput]}
+        multiline
+        maxLength={max}
+        textAlignVertical="top"
+        accessibilityLabel={placeholder}
+      />
+    </View>
+  );
+}
+
 const useFieldStyles = themed((c) => StyleSheet.create({
   field: {
     height: size.tap, borderRadius: size.tap / 2, flexDirection: 'row', alignItems: 'center', gap: space.sm,
     paddingLeft: space.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,
   },
   input: { flex: 1, ...type.body, color: c.text, paddingVertical: 0 },
+  area: { height: undefined, minHeight: size.tap * 2.5, borderRadius: 22, alignItems: 'stretch', padding: space.md, paddingLeft: space.lg },
+  areaInput: { minHeight: size.tap * 2.5 - space.md * 2 },
 }));
 
 const s = StyleSheet.create({

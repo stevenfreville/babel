@@ -11,5 +11,5 @@ export type { BadgeTone } from './Badge';
 export { PrimaryButton, SecondaryButton, IconButton, Ring, RingButton, Gauge, Choices, UpMark, StepDisc, Progress, Check } from './Button';
 export type { RingTone } from './Button';
 export {
-  SheetHead, SectionLabel, BadgeRow, Bubble, TopBar, ActionRow, CalamityPill, Amount, CostLine, GainLine, ListRow, SearchField, Tip,
+  SheetHead, SectionLabel, BadgeRow, Bubble, TopBar, ActionRow, CalamityPill, Amount, CostLine, GainLine, ListRow, SearchField, TextField, Tip,
 } from './Parts';

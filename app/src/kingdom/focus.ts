@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
 import { Fact, Report } from '@/rules';
+import { track } from '@/stats';
 import { catchUp } from './store';
 
 export interface FocusSession {
@@ -50,11 +51,13 @@ export function focusElapsed(f: FocusSession, now = Date.now()): number {
 
 export function startFocus(minutes: number, now = Date.now()): void {
   set({ id: `focus-${now}`, start: now, minutes });
+  track('focus_started', { minutes });
 }
 
 function commit(f: FocusSession, end: number, stopped: boolean): Report {
   const fact: Fact = { kind: 'focus', id: f.id, start: f.start, end, stopped };
   set(null);
+  track(stopped ? 'focus_stopped' : 'focus_finished', { minutes: f.minutes, done_min: Math.round((end - f.start) / 60_000) });
   return catchUp([fact], Math.max(end, Date.now()));
 }
 
@@ -65,6 +68,8 @@ function commit(f: FocusSession, end: number, stopped: boolean): Report {
 export function adoptFocus(f: FocusSession): boolean {
   if (session) return false;
   set(f);
+  track('focus_started', { minutes: f.minutes, from: 'notification' });
+  track('block_hour', { from: 'notification' });
   return true;
 }
 

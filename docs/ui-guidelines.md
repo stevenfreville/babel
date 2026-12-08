@@ -66,6 +66,9 @@ un voile qui monte du bas, sans verre, sans bord ni filet doré, et une tête ce
 Le reste du panneau est centré aussi : intitulés (`SectionLabel`), phrases d'aide, rangées de badges
 (`BadgeRow center`). Les listes (rangées, choix de durée, boutons) prennent toute la largeur.
 Le panneau mesure lui-même sa hauteur (`onHeight`) pour que la cité se cadre au-dessus : rien à mesurer dans l'écran.
+Il ne monte jamais plus haut que le fil du palier de l'accueil (`HUD_BOTTOM` dans `theme.ts`, là où se posent aussi
+les bulles), et son voile non plus : le haut de l'accueil reste lisible. Un panneau plus long défile, jusqu'au bord
+du bas de l'écran (Réglages, une fois tous ses rangs ajoutés). `tall` est réservé aux longues listes (Mes applis).
 
 ## Les surfaces
 

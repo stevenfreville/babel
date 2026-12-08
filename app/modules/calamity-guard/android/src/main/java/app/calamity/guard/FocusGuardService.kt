@@ -160,6 +160,7 @@ class FocusGuardService : Service() {
     val me = ActivityManager.RunningAppProcessInfo()
     ActivityManager.getMyMemoryState(me)
     if (me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+    if ("chantiers" in GuardStore.quiet(this)) return // coupée dans Réglages
     val (title, text) = GuardStore.focusDone(this, end) ?: (DONE_TITLE to DONE_TEXT)
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

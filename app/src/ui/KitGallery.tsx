@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActionRow, Amount, Badge, BadgeRow, Bubble, CalamityPill, Card, Check, Choices, CostLine, GainLine, Gauge, ICON_PATHS, Icon,
   IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress, Ring, RingButton, SearchField, SecondaryButton, SectionLabel,
-  Sheet, SheetHead, Stat, StepDisc, T, Tip, UpMark,
+  Sheet, SheetHead, Stat, StepDisc, T, TextField, Tip, UpMark,
 } from './kit';
 import { GlassOff } from './frost';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
@@ -22,6 +22,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
   const mode = useThemeMode();
   const [dur, setDur] = useState(25);
   const [search, setSearch] = useState('');
+  const [words, setWords] = useState('');
   const [picked, setPicked] = useState(true);
   // Un fond qui rappelle la cité : ciel en haut, sable en bas.
   const city = c.dark ? ['#262B52', '#3C3354', '#4A3B48'] as const : ['#EADFF0', '#F1E2CF', '#E4C597'] as const;
@@ -165,6 +166,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
 
             <SectionLabel>Listes</SectionLabel>
             <SearchField value={search} onChange={setSearch} placeholder="Chercher une appli" />
+            <TextField value={words} onChange={setWords} placeholder="Ce qui te plaît, ce qui te gêne, ce qui manque" />
             <ListRow icon="applis" title="Rangée qui mène plus loin" sub="5 applis suivies" onPress={() => {}} />
             <ListRow
               image={null}

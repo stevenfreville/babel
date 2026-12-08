@@ -183,6 +183,12 @@ export const size = {
   check: 28,
 } as const;
 
+/**
+ * Le bas du haut de l'accueil (le cadran, puis le fil du palier), sous la marge du haut du téléphone, plus un écart :
+ * les bulles se posent là, et un panneau ne monte jamais plus haut (au-delà, son contenu défile).
+ */
+export const HUD_BOTTOM = space.sm + size.gauge + size.tap + space.md;
+
 /** Le rayon des surfaces qui ne sont pas des pilules (cartes, encart du récap). */
 export const radius = { card: 22 } as const;
 

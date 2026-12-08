@@ -138,6 +138,8 @@ export interface Watch {
   floorLevel: number;
   /** part de la limite où la calamité approche : la notification silencieuse (MENACE.omen) */
   omen: number;
+  /** les notifications coupées dans Réglages (`signes`, `calamites`, `chantiers`) ; l'orage passe quand même */
+  quiet: string[];
 }
 
 /** Une calamité notée par le natif, appli fermée : un fait que les règles rejouent. */

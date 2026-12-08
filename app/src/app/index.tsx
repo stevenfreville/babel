@@ -41,9 +41,12 @@ import { Bubble } from '@/ui/kit';
 import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
 import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
+import { FeedbackSheet } from '@/ui/FeedbackSheet';
 import { HowSheet } from '@/ui/HowSheet';
 import { LimitSheet, PromiseView } from '@/ui/IntroView';
+import { NotifsSheet } from '@/ui/NotifsSheet';
 import { PermsSheet } from '@/ui/PermsSheet';
+import { PrivacySheet } from '@/ui/PrivacySheet';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
 import { ResumeSheet } from '@/ui/ResumeSheet';
 import { SettingsSheet } from '@/ui/SettingsSheet';
@@ -52,6 +55,8 @@ import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
 import { headSite, siteTag, theName } from '@/ui/words';
+import { askReviewOnce } from '@/review';
+import { startStats, track } from '@/stats';
 
 type Mode =
   | { kind: 'home' }
@@ -76,6 +81,9 @@ type Mode =
   | { kind: 'apps' }
   | { kind: 'perms' }
   | { kind: 'how' }
+  | { kind: 'notifs' }
+  | { kind: 'feedback' }
+  | { kind: 'privacy' }
   | { kind: 'dev' }
   /** le premier lancement (lot 3) : la promesse en plein écran, puis les applis, la limite, les autorisations */
   | { kind: 'intro'; step: IntroStep };
@@ -146,12 +154,13 @@ export default function Home() {
   useEffect(() => {
     blockedRef.current = blocked;
   }, [blocked]);
-  const { apps, limit } = useSettings();
+  const { apps, limit, quiet = [] } = useSettings();
   const { perms } = usePermissions();
   // Le premier lancement, sur un royaume tout neuf ; un joueur qui avait déjà une cité ne le voit pas.
   const [mode, setMode] = useState<Mode>(() => (!getSettings().introDone && freshKingdom(getKingdom()) ? INTRO : HOME));
   useEffect(() => {
     if (!getSettings().introDone && !freshKingdom(getKingdom())) finishIntro();
+    startStats();
   }, []);
   const [pick, setPick] = useState<Pick | null>(null);
   // ready : Godot répond (on peut lui parler). loaded : le royaume est dessiné et posé, l'écran de chargement
@@ -255,7 +264,7 @@ export default function Home() {
 
   // L'orage appli fermée (étape 4 du lot 1) : les calamités notées par le natif se rejouent à l'ouverture,
   // et un « Bloquer 1 h » lancé d'une notification devient le focus en cours.
-  useStorm(kingdom, limit, finish);
+  useStorm(kingdom, limit, quiet, finish);
 
   // Chaque retour dans l'appli (0 : l'ouverture) : le panneau du présage s'ouvre une fois par retour.
   const [awake, setAwake] = useState(0);
@@ -337,7 +346,8 @@ export default function Home() {
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
-  const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms' || mode.kind === 'how';
+  const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms' || mode.kind === 'how'
+    || mode.kind === 'notifs' || mode.kind === 'feedback' || mode.kind === 'privacy';
   const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
     || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || mode.kind === 'intro'
     || settingsOpen);
@@ -405,12 +415,23 @@ export default function Home() {
   // jamais ; s'il recule (« Recommencer » du panneau Dev), on le note sans fête.
   useEffect(() => {
     if (kingdom.tier > seenTier.current) {
+      track('tier_reached', { tier: kingdom.tier });
       const done = feteDone.current;
       feteDone.current = null;
       setMode({ kind: 'fete', id: Date.now(), tier: kingdom.tier, phase: 'show', done });
     }
     seenTier.current = kingdom.tier;
   }, [kingdom.tier]);
+
+  // La note du store (review.ts) : une seule fois, de retour sur la cité après la carte d'un palier.
+  const reviewDue = useRef(false);
+  useEffect(() => {
+    if (mode.kind === 'fete') reviewDue.current = true;
+    else if (reviewDue.current && mode.kind === 'home' && !focus) {
+      reviewDue.current = false;
+      askReviewOnce();
+    }
+  }, [mode.kind, focus]);
 
   // La fête se lance dans la cité dès qu'elle est prête (à l'ouverture de l'appli, Godot démarre encore).
   useEffect(() => {
@@ -432,6 +453,7 @@ export default function Home() {
   // Le premier lancement, étape par étape. Sans le module natif (pas Android), pas d'applis à choisir :
   // de la promesse, on passe tout droit à la première maison, à poser avec un focus de 25 min proposé.
   const introNext = (step: IntroStep | 'house') => {
+    track('intro_step', { step });
     if (step === 'house' || (step === 'apps' && !guardAvailable)) {
       finishIntro();
       pickType('house');
@@ -555,6 +577,7 @@ export default function Home() {
 
   // « Bloquer 1 h » du panneau du présage : un focus d'une heure, comme celui des notifications.
   const block = () => {
+    track('block_hour', { from: 'omen' });
     setMode(HOME);
     startFocus(MENACE.blockMinutes);
   };
@@ -567,7 +590,9 @@ export default function Home() {
   };
   const calamityBlock = () => {
     if (mode.kind === 'calamity') hurtFirst(mode.struck);
-    block();
+    track('block_hour', { from: 'calamity' });
+    setMode(HOME);
+    startFocus(MENACE.blockMinutes);
   };
   const rebuild = () => {
     if (mode.kind === 'calamity') hurtFirst(mode.struck);
@@ -590,7 +615,8 @@ export default function Home() {
       else if (m.kind === 'detail') closeDetail();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
       else if (m.kind === 'calamity' && m.phase === 'show') toCalamityCard();
-      else if (m.kind === 'apps' || m.kind === 'perms' || m.kind === 'how') toSettings();
+      else if (m.kind === 'apps' || m.kind === 'perms' || m.kind === 'how' || m.kind === 'notifs' || m.kind === 'feedback'
+        || m.kind === 'privacy') toSettings();
       else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete' || m.kind === 'omen'
         || m.kind === 'calamity' || m.kind === 'settings') goHome();
       else return false;
@@ -609,7 +635,8 @@ export default function Home() {
       ) : (
         // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
         (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
-          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how') && (
+          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
+          || mode.kind === 'feedback' || mode.kind === 'privacy') && (
           <HomeHud
             kingdom={kingdom}
             away={awayShown}
@@ -668,7 +695,10 @@ export default function Home() {
         <SettingsSheet
           onApps={() => setMode({ kind: 'apps' })}
           onPerms={() => setMode({ kind: 'perms' })}
+          onNotifs={() => setMode({ kind: 'notifs' })}
           onHow={() => setMode({ kind: 'how' })}
+          onFeedback={() => setMode({ kind: 'feedback' })}
+          onPrivacy={() => setMode({ kind: 'privacy' })}
           onDev={() => setMode({ kind: 'dev' })}
           onClose={goHome}
           onHeight={setTrayH}
@@ -685,6 +715,9 @@ export default function Home() {
       )}
       {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'how' && <HowSheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'notifs' && <NotifsSheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'feedback' && <FeedbackSheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'privacy' && <PrivacySheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'detail' && (
         <BuildingSheet
           key={mode.id}

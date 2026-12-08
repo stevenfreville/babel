@@ -1,6 +1,7 @@
 // Les réglages du joueur : les applis suivies (comptées pour l'orage, bloquées pendant le focus), la
-// limite du jour, le premier lancement déjà fait et les premières fois déjà expliquées. Gardés dans un fichier,
-// à part du royaume : ce sont des choix, pas l'état du jeu.
+// limite du jour, le premier lancement déjà fait et les premières fois déjà expliquées, les notifications
+// coupées, les statistiques, les outils de test montrés et la note du store déjà demandée. Gardés dans un
+// fichier, à part du royaume : ce sont des choix, pas l'état du jeu.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
@@ -19,7 +20,18 @@ export interface Settings {
   introDone?: boolean;
   /** les premières fois déjà expliquées par une bulle (tutoriel C) */
   seen?: FirstTime[];
+  /** les notifications coupées dans Réglages (lot 4) ; toutes allumées par défaut */
+  quiet?: NotifKind[];
+  /** les statistiques anonymes coupées (Confidentialité) */
+  noStats?: boolean;
+  /** les outils de test montrés, après 7 touchers sur la version */
+  devTools?: boolean;
+  /** la note du store déjà demandée : une seule fois, après la fête d'un palier */
+  reviewAsked?: boolean;
 }
+
+/** Les notifications qu'on peut couper une à une : le signe sans bruit, les calamités, les chantiers finis. */
+export type NotifKind = 'signes' | 'calamites' | 'chantiers';
 
 /** Les premières fois qu'une bulle explique, une seule fois chacune (lot 3, tutoriel C). */
 export type FirstTime = 'chantier' | 'amelioration' | 'presage' | 'palier';
@@ -72,6 +84,29 @@ export function toggleApp(app: TrackedApp): void {
   const on = settings.apps.some((a) => a.pkg === app.pkg);
   const apps = on ? settings.apps.filter((a) => a.pkg !== app.pkg) : [...settings.apps, app];
   publish({ ...settings, apps });
+}
+
+/** Allume ou coupe un type de notification (le natif le lit dans les réglages de l'orage). */
+export function setNotif(kind: NotifKind, on: boolean): void {
+  const quiet = (settings.quiet ?? []).filter((k) => k !== kind);
+  publish({ ...settings, quiet: on ? quiet : [...quiet, kind] });
+}
+
+/** Les statistiques anonymes, allumées par défaut, coupées depuis Confidentialité. */
+export function setStatsOn(on: boolean): void {
+  if (on === !settings.noStats) return;
+  const { noStats: _off, ...rest } = settings;
+  publish(on ? rest : { ...rest, noStats: true });
+}
+
+/** Les 7 touchers sur la version : les outils de test apparaissent dans Réglages, pour de bon. */
+export function showDevTools(): void {
+  if (!settings.devTools) publish({ ...settings, devTools: true });
+}
+
+/** La note du store a été demandée : on ne la redemandera plus. */
+export function markReviewAsked(): void {
+  if (!settings.reviewAsked) publish({ ...settings, reviewAsked: true });
 }
 
 /** Le premier lancement est fini : il ne reviendra pas. */

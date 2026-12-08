@@ -4,9 +4,11 @@
 // bloquent et la calamité s'éloigne. Jamais son nom : on ne sait laquelle c'est qu'une fois qu'elle a frappé.
 // Le tout premier présage : une bulle dit que le scroll la rapproche et que le focus l'éloigne (useFirstTime).
 
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { MenacePhase } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
+import { track } from '@/stats';
 import { ActionRow, Sheet, SheetHead, Tip } from './kit';
 import { minutes } from './words';
 
@@ -26,6 +28,11 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
 }) {
 
   const firstOmen = useFirstTime('presage');
+  // Un présage vu (statistiques, lot 4) : une fois par ouverture du panneau.
+  useEffect(() => {
+    track('omen_seen', { phase, strike_in: Math.round(strikeIn) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const again = phase === 'frappe' ? ' encore' : '';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">

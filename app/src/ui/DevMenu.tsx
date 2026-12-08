@@ -14,6 +14,8 @@ import { checkStormNow } from '@/guard';
 import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { KitGallery } from '@/ui/KitGallery';
+import { reviewNow } from '@/review';
+import { statsFromDev, statsFromDevOn, statsReady } from '@/stats';
 
 export const DEV_TOOLS = true;
 
@@ -130,6 +132,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
   const [kit, setKit] = useState(false);
   const [note, setNote] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [statsDev, setStatsDev] = useState(statsFromDevOn);
 
   if (!DEV_TOOLS) return null;
 
@@ -234,6 +237,18 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
       <Row label="Palier, premier lancement">
         <Btn text="Palier +1" onPress={() => setNote(nextTier())} />
         <Btn text="1er lancement" onPress={onIntro} />
+      </Row>
+      <Row label="Statistiques (PostHog), note du store">
+        <Btn
+          text={statsDev ? 'Stats : envoi on' : 'Stats : envoi off'}
+          onPress={() => {
+            if (!statsReady) { setNote('Aucun projet PostHog branché (clé absente de app/.env)'); return; }
+            statsFromDev(!statsDev);
+            setStatsDev(!statsDev);
+            setNote(statsDev ? 'La version de test n’envoie plus rien' : 'Les événements partent vers PostHog');
+          }}
+        />
+        <Btn text="Note du store" onPress={() => { reviewNow().then(setNote, (e) => setNote(String(e))); }} />
       </Row>
     </View>
   );

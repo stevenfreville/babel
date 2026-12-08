@@ -15,7 +15,7 @@ import { Watch, setWatch, takeStorm } from './index';
 /** Les niveaux dont on pousse les bâtiments touchés ; au-delà, le natif garde le dernier. */
 const LEVELS = [1, 2, 3, 4, 5];
 
-function watchFor(k: Kingdom, limit: number): Watch {
+function watchFor(k: Kingdom, limit: number, quiet: string[]): Watch {
   return {
     limit,
     first: MENACE.firstCalamityAfter,
@@ -25,6 +25,7 @@ function watchFor(k: Kingdom, limit: number): Watch {
     floors: k.floors,
     floorLevel: FLOOR_LOSS_LEVEL,
     omen: MENACE.omen,
+    quiet,
   };
 }
 
@@ -50,10 +51,10 @@ export async function pullStorm(onFocus: () => void): Promise<number> {
   return struck;
 }
 
-/** À poser une fois, sur l'écran principal, avec le royaume et la limite du moment. */
-export function useStorm(kingdom: Kingdom, limit: number, onFocus: () => void): void {
+/** À poser une fois, sur l'écran principal, avec le royaume, la limite et les notifications coupées du moment. */
+export function useStorm(kingdom: Kingdom, limit: number, quiet: string[], onFocus: () => void): void {
   // Les réglages de l'orage changent avec la population (les bâtiments touchés par niveau) : on ne pousse que s'ils changent.
-  const watch = JSON.stringify(watchFor(kingdom, limit));
+  const watch = JSON.stringify(watchFor(kingdom, limit, quiet));
   useEffect(() => {
     setWatch(JSON.parse(watch) as Watch).catch((e) => console.warn("Réglages de l'orage non transmis", e));
   }, [watch]);

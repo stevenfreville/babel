@@ -93,6 +93,16 @@ object GuardStore {
     prefs(ctx).edit().putString(WATCH, json).apply()
   }
 
+  /** Les notifications coupées dans Réglages, lues dans les réglages de l'orage (`quiet`). */
+  fun quiet(json: String?): Set<String> = try {
+    val a = json?.let { JSONObject(it).optJSONArray("quiet") }
+    if (a == null) emptySet() else (0 until a.length()).map { a.getString(it) }.toSet()
+  } catch (e: Exception) {
+    emptySet()
+  }
+
+  fun quiet(ctx: Context): Set<String> = quiet(watch(ctx))
+
   /** Où en est l'orage aujourd'hui ; un autre jour repart de zéro (la remise à zéro de minuit). */
   class StormDay(
     val date: String,

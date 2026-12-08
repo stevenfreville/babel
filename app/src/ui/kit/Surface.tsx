@@ -9,11 +9,12 @@
 // dessous (../frost.ts). La teinte du thème, translucide, se pose par-dessus.
 
 import { createContext, type ReactNode, useContext, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { LayoutChangeEvent, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { radius, space, themed, useColors, veil } from '../theme';
+import { HUD_BOTTOM, radius, space, themed, useColors, veil } from '../theme';
 import { useGlass } from '../frost';
+import { useKeyboardHeight } from './useKeyboard';
 
 const OnSheet = createContext(false);
 /** Vrai dans un panneau du bas, faux sur la cité. */
@@ -56,6 +57,8 @@ const VEIL_ABOVE = 90;
 /**
  * Le panneau du bas (Bâtir, Réglages, Placer…) : pas de verre, un voile qui monte du bas, de bord à bord,
  * transparent un peu au-dessus du panneau, presque plein dessous. Il compte lui-même la marge du bas du téléphone.
+ * Il ne monte jamais plus haut que le fil du palier de l'accueil (HUD_BOTTOM) : au-delà, son contenu défile,
+ * et son voile ne passe pas sur le haut de l'accueil.
  * `onHeight` : sa hauteur, pour cadrer la cité au-dessus. `onLayout` : pour savoir où il commence.
  * À poser dans une vue qui prend tout l'écran (StyleSheet.absoluteFill).
  */
@@ -70,7 +73,16 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
   const [h, setH] = useState(0);
+  // Clavier ouvert : le panneau et son voile se posent dessus, et prennent d'autant moins de hauteur.
+  const keyboard = useKeyboardHeight();
+  const kb = inline ? 0 : keyboard;
+  // Le plus haut où monte le panneau : sous le fil du palier, avec un écart. Son voile peut prendre l'écart,
+  // pas plus : il ne passe jamais sur le haut de l'accueil.
+  const ceiling = insets.top + HUD_BOTTOM;
+  const maxH = win.height - kb - ceiling;
+  const above = Math.max(0, Math.min(VEIL_ABOVE, win.height - kb - h - (ceiling - space.md)));
   const layout = (e: LayoutChangeEvent) => {
     const height = e.nativeEvent.layout.height;
     setH(height);
@@ -78,7 +90,9 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
     onLayout?.(e);
   };
   // Le voile est presque plein (0,86) dès le haut du panneau, un peu plus bas encore (0,95).
-  const full = h > 0 ? Math.min(1, (VEIL_ABOVE + space.xxl) / (h + VEIL_ABOVE)) : 0.3;
+  const full = h > 0 ? Math.min(1, (above + space.xxl) / (h + above)) : 0.3;
+  const content = <OnSheet.Provider value>{children}</OnSheet.Provider>;
+  const pad = { paddingBottom: (inline || kb ? 0 : insets.bottom) + space.xl };
   return (
     <>
       {!inline && h > 0 && (
@@ -86,18 +100,30 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
           pointerEvents="none"
           colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]}
           locations={[0, full, 1]}
-          style={[s.veil, { height: h + VEIL_ABOVE }]}
+          style={[s.veil, { height: h + (tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }]}
         />
       )}
-      <View
-        onLayout={layout}
-        style={[
-          inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg },
-          s.sheet, tall && s.tall, { paddingBottom: (inline ? 0 : insets.bottom) + space.xl }, style,
-        ]}
-      >
-        <OnSheet.Provider value>{children}</OnSheet.Provider>
-      </View>
+      {inline || tall ? (
+        <View
+          onLayout={layout}
+          style={[inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style]}
+        >
+          {content}
+        </View>
+      ) : (
+        // La marge du bas est dans ce qui défile : le contenu file jusqu'au bord de l'écran, sans coupure au-dessus.
+        <View onLayout={layout} style={[s.sheetWrap, { maxHeight: maxH, bottom: kb }]}>
+          <ScrollView
+            style={s.scroll}
+            contentContainerStyle={[s.sheet, pad, style]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            overScrollMode="never"
+          >
+            {content}
+          </ScrollView>
+        </View>
+      )}
     </>
   );
 }
@@ -171,6 +197,8 @@ const useStyles = themed((c) => StyleSheet.create({
   // bottom -1 : pas de liseré de cité sous le voile quand la hauteur tombe entre deux pixels.
   veil: { position: 'absolute', left: 0, right: 0, bottom: -1 },
   sheet: { paddingHorizontal: space.xxl, gap: space.md },
+  // Le contenu prend sa hauteur, sans dépasser celle que le panneau peut prendre : au-delà, il défile.
+  scroll: { flexGrow: 0 },
   tall: { flex: 1 },
   card: {
     borderRadius: radius.card, padding: space.md,

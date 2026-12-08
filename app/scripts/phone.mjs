@@ -2,6 +2,7 @@
 //
 //   npm run phone:install   une fois, puis après un changement natif (paquet, app.json, plugins, modules/) :
 //                           compile la version dev dans C:\dev\calamity et l'installe.
+//   node scripts/phone.mjs build   la même compilation, sans toucher au téléphone (il est à quelqu'un d'autre).
 //   npm run phone           lance Metro et surveille ../game. Le code de l'appli (src/) se recharge
 //                           à chaque sauvegarde ; la cité Godot est réexportée, poussée et l'appli
 //                           relancée (une quinzaine de secondes).
@@ -95,6 +96,9 @@ function syncModules() {
   if (fs.existsSync(src)) fs.cpSync(src, dst, { recursive: true });
 }
 
+/** La config de Firebase (Crashlytics), recopiée avec le reste si elle est là. */
+const FIREBASE = ['google-services.json', 'firebase.json'];
+
 /** Recopie la config native dans la copie de compilation si elle a changé, puis refait prebuild. */
 function syncNative() {
   syncModules();
@@ -106,23 +110,33 @@ function syncNative() {
   for (const f of fs.readdirSync(path.join(APP, 'plugins'))) {
     if (read(path.join(APP, 'plugins', f)) !== read(path.join(BUILD, 'plugins', f))) changed.push(`plugins/${f}`);
   }
+  // Firebase (Crashlytics) : sa config, hors de git, suit l'appli dans la copie de compilation.
+  for (const f of FIREBASE) {
+    if (read(path.join(APP, f)) !== read(path.join(BUILD, f))) changed.push(f);
+  }
   if (!changed.length) return;
   log(`Config native changée (${changed.join(', ')}) : copie dans ${BUILD}, npm install, expo prebuild.`);
   for (const f of ['package.json', 'package-lock.json', 'app.json']) fs.copyFileSync(path.join(APP, f), path.join(BUILD, f));
+  for (const f of FIREBASE) if (fs.existsSync(path.join(APP, f))) fs.copyFileSync(path.join(APP, f), path.join(BUILD, f));
   fs.cpSync(path.join(APP, 'plugins'), path.join(BUILD, 'plugins'), { recursive: true });
   fs.cpSync(path.join(APP, 'assets'), path.join(BUILD, 'assets'), { recursive: true });
   run('npm', ['install'], BUILD);
   run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], BUILD);
 }
 
-function install() {
-  pickDevice();
+/** Compile la version dev dans la copie de compilation, sans toucher au téléphone. Rend le chemin de l'APK. */
+function build() {
   if (!fs.existsSync(path.join(BUILD, 'android'))) fail(`Pas de projet Android dans ${BUILD} (variable BUILD_DIR).`);
   syncNative();
   log('Compilation de la version dev (plusieurs minutes la première fois)...');
   const android = path.join(BUILD, 'android');
   run(`"${path.join(android, WIN ? 'gradlew.bat' : 'gradlew')}"`, ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a'], android);
-  const apk = path.join(BUILD, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+  return path.join(BUILD, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+}
+
+function install() {
+  pickDevice();
+  const apk = build();
   log('Installation sur le téléphone...');
   const r = adb(['install', '-r', apk]);
   const out = `${r.stdout}${r.stderr}`;
@@ -236,5 +250,6 @@ async function live() {
 
 const cmd = process.argv[2];
 if (cmd === 'install') install();
+else if (cmd === 'build') log(`APK prête : ${build()} (le téléphone n'a pas été touché)`);
 else if (!cmd) await live();
-else fail(`Commande inconnue : ${cmd} (rien, ou install)`);
+else fail(`Commande inconnue : ${cmd} (rien, build ou install)`);
