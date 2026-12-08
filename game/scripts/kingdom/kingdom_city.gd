@@ -136,13 +136,13 @@ func _process(_delta: float) -> void:
 	life.update_day(cycle.night, sun.light_color)
 	Look.tilt_for_distance(tilt, cam.dist)
 	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli. Au désert,
-	# le flou vient de la profondeur : le calque garde seulement le verre et le vignettage.
+	# le lointain a sa brume et son flou léger (_far_look) : le calque garde le verre et le vignettage.
 	var placing := view.placing_size != 0
 	tilt.visible = not _debug.has("no_tilt") and (not placing or _glass_n > 0)
 	if placing or KingdomView.DESERT:
 		(tilt.material as ShaderMaterial).set_shader_parameter("strength", 0.0)
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
-	_depth_blur(not placing and not _debug.has("no_blur"))
+	_far_look(not placing and not _debug.has("no_blur"))
 	if OS.get_name() == "Android":
 		_debug_t += _delta
 		if _debug_t > 2.0:
@@ -333,23 +333,22 @@ func _sky_line() -> float:
 	return c.unproject_position(far).y / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 
 
-## Désert : le flou de profondeur de la maquette (depth_blur.gdshader). Net de l'avant de la ville
-## à l'arrière du dernier bâtiment et jusqu'en haut de l'échafaudage ; flou derrière (plaine, fleuve,
-## dunes) et sur le sable tout près de l'écran. Refait à chaque image : la caméra tourne et zoome.
-const BLUR_GAP := 2.0          ## le net va jusqu'à cette distance derrière le dernier bâtiment, en mètres
-const BLUR_ROOF := 6.0         ## hauteur des plus hauts toits, en mètres (plus près de la caméra vue d'en haut)
-const BLUR_FAR_RAMP := 0.45    ## le fond devient tout à fait flou sur cette part de la distance à la tour
-const BLUR_NEAR_RAMP := 0.35   ## et le premier plan sur cette part de la distance à l'avant de la ville
-const BLUR_FAR := 0.008        ## rayon du flou complet du fond, en part de la hauteur de l'écran
-const BLUR_NEAR := 0.006       ## et celui du premier plan
+## Désert : le lointain de la maquette. Net de l'avant de la ville jusqu'un peu derrière le dernier
+## bâtiment ; au-delà, la brume monte et fond les dunes dans le ciel, et un flou très léger adoucit le
+## fond (depth_blur.gdshader). Refait à chaque image : la caméra tourne et zoome.
+const FAR_GAP := 2.0       ## la brume et le flou commencent à cette distance derrière le dernier bâtiment, en mètres
+const HAZE_SPAN := 2.0     ## la brume est au plus épais à cette distance au-delà, en fois la distance à la tour
+const HAZE_CURVE := 0.8
+const HAZE_MAX := 0.92     ## au plus épais (env.fog_density) : les dunes de l'horizon gardent un peu de forme
+const BLUR := 0.0025       ## rayon du flou du fond, en part de la hauteur de l'écran : très léger
+const BLUR_RAMP := 0.45    ## il est complet sur cette part de la distance à la tour
 
 func _make_depth_blur() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/depth_blur.gdshader")
 	# Avant tous les transparents : la brume, les ombres douces et les nuages passent par-dessus.
 	mat.render_priority = Material.RENDER_PRIORITY_MIN
-	mat.set_shader_parameter("far_blur", BLUR_FAR)
-	mat.set_shader_parameter("near_blur", BLUR_NEAR)
+	mat.set_shader_parameter("far_blur", BLUR)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
 	depth_blur = MeshInstance3D.new()
@@ -360,28 +359,22 @@ func _make_depth_blur() -> void:
 	cam.cam.add_child(depth_blur)
 
 
-func _depth_blur(on: bool) -> void:
+func _far_look(blur: bool) -> void:
 	if depth_blur == null:
 		return
-	depth_blur.visible = on
-	if not on:
-		return
 	var c := cam.cam
-	var pos := c.global_position
 	var fwd := -c.global_basis.z
-	var flat := Vector2(fwd.x, fwd.z).length()   # ce que la visée avance par mètre au sol
-	var down := maxf(-fwd.y, 0.0)                 # ce qu'elle rapproche par mètre de hauteur
-	var mid := -pos.dot(fwd)                      # la tour, au centre
-	var reach := maxf(view.built_r, KingdomView.PLAZA_R) * flat
-	var top: float = view.tower.top_y() + 2.5     # le haut de l'échafaudage
-	var near := minf(mid - reach - BLUR_ROOF * down, mid - top * down - view.tower.radius_at(top) * flat)
-	var far := mid + reach + BLUR_GAP * flat
-	near = maxf(near, 1.0)
+	var mid := -c.global_position.dot(fwd)        # la tour, au centre
+	var flat := Vector2(fwd.x, fwd.z).length()    # ce que la visée avance par mètre au sol
+	var far := mid + (maxf(view.built_r, KingdomView.PLAZA_R) + FAR_GAP) * flat
+	env.fog_depth_begin = far
+	env.fog_depth_end = far + mid * HAZE_SPAN
+	depth_blur.visible = blur
+	if not blur:
+		return
 	var m := depth_blur.material_override as ShaderMaterial
-	m.set_shader_parameter("near_sharp", near)
-	m.set_shader_parameter("near_full", near * (1.0 - BLUR_NEAR_RAMP))
 	m.set_shader_parameter("far_sharp", far)
-	m.set_shader_parameter("far_full", far + mid * BLUR_FAR_RAMP)
+	m.set_shader_parameter("far_full", far + mid * BLUR_RAMP)
 	m.set_shader_parameter("sky_z", c.far * 0.99)
 	m.set_shader_parameter("exposure", env.tonemap_exposure)
 
@@ -864,12 +857,13 @@ func _desert_look(sky_mat: ShaderMaterial) -> void:
 		sky_mat.set_shader_parameter("moon_halo", 0.35)
 		sky_mat.set_shader_parameter("star_density", 0.014)
 		sky_mat.set_shader_parameter("moon_dir", _moon_dir())
-	# Pas de brume sur la ville ; elle monte au loin et fond les dunes dans l'horizon.
+	# Pas de brume sur la ville ; elle monte derrière et fond les dunes dans l'horizon (début et fin
+	# suivent la caméra : _far_look).
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 55.0
 	env.fog_depth_end = 300.0
-	env.fog_depth_curve = 1.2
-	env.fog_density = 1.0
+	env.fog_depth_curve = HAZE_CURVE
+	env.fog_density = HAZE_MAX
 	env.fog_sky_affect = 0.0
 	# La lumière ambiante vient de DayCycle seule, pas du ciel.
 	env.ambient_light_sky_contribution = 0.0

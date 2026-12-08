@@ -1,6 +1,6 @@
-// Flou de profondeur du désert, comme sur la maquette : la ville et la tour nettes, le fond (plaine,
-// fleuve, dunes) et le sable tout près de l'écran doux, selon la vraie distance de chaque point.
-// Les distances sont posées à chaque image par kingdom_city.gd (_depth_blur).
+// Le flou très léger du lointain, au désert : la ville et la tour nettes, le fond (plaine, fleuve,
+// dunes) un peu adouci, selon la vraie distance de chaque point. La brume fait le reste (env.fog).
+// Les distances sont posées à chaque image par kingdom_city.gd (_far_look).
 //
 // Un carré plein écran devant la caméra, dessiné avant les objets transparents (brume, ombres douces,
 // nuages, lueurs), qui passent nets par-dessus. Chaque point flou mélange des voisins pris sur un disque,
@@ -11,15 +11,11 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-// Distances le long de la visée, en mètres : net de near_sharp à far_sharp, flou complet avant
-// near_full et après far_full.
-uniform float near_full = 20.0;
-uniform float near_sharp = 40.0;
+// Distances le long de la visée, en mètres : net jusqu'à far_sharp, flou complet après far_full.
 uniform float far_sharp = 80.0;
 uniform float far_full = 140.0;
 // Rayon du flou complet, en part de la hauteur de l'écran : le même rendu à toute résolution.
-uniform float near_blur = 0.006;
-uniform float far_blur = 0.008;
+uniform float far_blur = 0.0025;
 // Au-delà, c'est le ciel (la caméra ne dessine rien plus loin) : la distance de son plan du fond, ou presque.
 uniform float sky_z = 890.0;
 // L'image lue a déjà reçu l'exposition de l'environnement, et ce carré la reçoit encore (en lumière
@@ -52,8 +48,7 @@ float view_z(vec2 uv, float depth, mat4 inv_proj) {
 
 /** Rayon du flou à cette distance, en part de la hauteur de l'écran (le ciel compte comme le fond). */
 float blur_at(float z) {
-	return max(smoothstep(far_sharp, far_full, z) * far_blur,
-			(1.0 - smoothstep(near_full, near_sharp, z)) * near_blur);
+	return smoothstep(far_sharp, far_full, z) * far_blur;
 }
 
 void fragment() {

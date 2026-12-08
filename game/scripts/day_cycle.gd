@@ -129,9 +129,6 @@ func apply() -> void:
 	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
 	if desert:
 		env.ambient_light_energy = lerpf(0.55, 0.74, day)
-		# La nuit, la brume bleue de lune commence plus près : le lointain s'éclaire peu à peu, comme
-		# sur la maquette, et le premier plan reste sombre.
-		env.fog_depth_begin = lerpf(55.0, 30.0, night)
 	env.ambient_light_energy *= 1.0 - storm * 0.15
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
