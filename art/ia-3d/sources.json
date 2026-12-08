@@ -6,8 +6,19 @@
   "jobs": [
     {
       "id": "echafaudage",
-      "refs": ["ref-echafaudage.png", "../styles/c-ile-nuages-planche.jpg"],
+      "refs": [
+        "ref-echafaudage.png",
+        "../styles/c-ile-nuages-planche.jpg"
+      ],
       "prompt": "Single isolated game asset for an image-to-3D tool: the small building site that sits on top of the tower in the first reference image, shown alone, without the tower. Keep exactly its pieces and look: a wooden scaffold tower with four posts, a plank roof deck on top, one diagonal brace, a wooden ladder leaning inside it, a small pallet of dark bricks on the ground under the scaffold, a light wooden crate in front, and a small whitewashed hut with a dark door opening on the right. Group the pieces close together in a compact cluster, all standing on the same invisible flat ground, nothing floating. Make the beams and ladder slightly chunkier than in the reference so the shapes read clearly. Same three-quarter view from above as the reference. The whole cluster fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the second reference, a faint soft shadow under the pieces only, no tower, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style, matte clay-like materials, warm brown wood, soft ambient light."
+    },
+    {
+      "id": "chantier",
+      "refs": [
+        "ref-chantier.png",
+        "../styles/c-ile-nuages-planche.jpg"
+      ],
+      "prompt": "Single isolated game asset for an image-to-3D tool: the wooden construction scaffold from the first reference image, shown EMPTY, with no house inside it. A simple square scaffold cage, exactly as tall as it is wide, built from only FOUR sturdy posts, one at each corner, and nothing else standing inside. Horizontal crossbars join the four posts on all four sides, one ring at half height and one ring at the top. One big X-shaped cross brace fills the lower half of the left side and of the right side. A narrow walkway of three long planks rests on the half-height crossbars along the back and the right side only. A wooden ladder leans against the front, from the ground up to the half-height crossbar. The inside is completely open and empty: no house, no walls, no roof, no floor, no inner posts, you can see straight through to the plain ground inside. Beams slightly chunkier than in the reference so the shapes read clearly. Same three-quarter view from above as the reference, square footprint seen as a diamond. The whole scaffold fully in frame, centered, with a generous empty margin all around, nothing cropped. Plain soft lavender-pink background like the second reference, a faint soft shadow under it only, no ground disc, no other objects, no text. Soft minimalist low-poly 3D style like the second reference, matte clay-like materials, warm brown wood, soft ambient light."
     }
   ]
 }
