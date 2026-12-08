@@ -30,6 +30,7 @@ var centers := {}               ## id du bâtiment -> centre, pour la poussière
 var built_r := 0.0              ## distance de la tour au bord du bâtiment le plus loin, en mètres (cadrage)
 var tops := {}                  ## id du bâtiment -> hauteur de son toit, pour les flèches d'amélioration
 var placing_size := 0           ## côté du bâtiment en cours de pose, 0 hors pose
+var placing_dims := Vector2i.ZERO   ## son emprise en cases (le long de i, de j), zéro hors pose
 
 var _ground: MeshInstance3D
 var _skirt: MeshInstance3D
@@ -42,6 +43,7 @@ var _decor_free: Array[Rect2] = []  ## l'emprise des bâtiments, où le décor n
 var _decor_queued := false
 var _tower_body: MeshInstance3D
 var _site_wall: MeshInstance3D
+var _wall_model: ArrayMesh          ## le mur de briques Blender de l'étage en chantier (null : mur fait en code)
 var _scaffold: MeshInstance3D
 var _groups: Array[Node] = []
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
@@ -52,9 +54,8 @@ var _ruin_models: MultiMeshInstance3D
 var _shadows: Node3D
 var _overlay: MeshInstance3D
 var _overlay_mat: ShaderMaterial
-var _cursor: MeshInstance3D
-var _cursor_mat: StandardMaterial3D
-var _cursor_frame: MeshInstance3D   ## filet doré autour de la case choisie
+var _cursor: MeshInstance3D         ## l'emprise choisie, en losanges dorés (place_mark.gdshader)
+var _cursor_mat: ShaderMaterial
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
 var _ghost_mat: StandardMaterial3D
 var _marks: Array[Dictionary] = []  ## flèches d'amélioration : sprite, case d'origine, position de repos
@@ -166,10 +167,11 @@ func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: flo
 static func _footprints(list: Array, grow: float) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for b: Dictionary in list:
-		var size := int(b["size"])
-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), size)
-		var h := size * CELL * 0.5 + grow
-		rects.append(Rect2(c.x - h, c.z - h, h * 2.0, h * 2.0))
+		var dm := KingdomMap.dims(b)
+		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+		var hx := dm.x * CELL * 0.5 + grow
+		var hz := dm.y * CELL * 0.5 + grow
+		rects.append(Rect2(c.x - hx, c.z - hz, hx * 2.0, hz * 2.0))
 	return rects
 
 
@@ -190,6 +192,19 @@ func _build_decor() -> void:
 
 static func _polar(r: float, a: float) -> Vector3:
 	return Vector3(cos(a) * r, 0.0, sin(a) * r)
+
+
+## Le mur de briques du chantier, monté rang par rang avec l'avancée `site` (0 à 1). On coupe au milieu du
+## joint sous le premier rang pas encore posé ; mur fini : pas de coupe (couper au ras des briques du haut
+## les zèbre).
+func wall_cut(site: float) -> Mesh:
+	const ROWS := 13.0      # SITE_ROWS de models.py
+	const PITCH := 0.155    # BRICK_H + BRICK_GAP de models.py
+	var done := clampf(ceilf(maxf(site, 0.0) * ROWS), 1.0, ROWS)
+	if done >= ROWS:
+		return _wall_model
+	var box := _wall_model.get_aabb()
+	return Models.cut(_wall_model, (done * PITCH - 0.01 - box.position.y) / box.size.y)
 
 
 func _add(mesh: Mesh, shadows: bool) -> MeshInstance3D:
@@ -227,7 +242,11 @@ func draw_state(d: Dictionary) -> void:
 		tower_changed.emit()
 	_site_wall.visible = floor_site >= 0.0
 	_scaffold.visible = floor_site >= 0.0
-	_site_wall.scale = Vector3(1, maxf(floor_site, 0.03), 1)
+	if _wall_model:
+		_site_wall.mesh = wall_cut(floor_site)
+		_site_wall.scale = Vector3.ONE
+	else:
+		_site_wall.scale = Vector3(1, maxf(floor_site, 0.03), 1)
 	var floor_tag = d.get("floorTag", null)
 	var tags_key := "%s|%s|%d" % [key, floor_tag, floors]
 	if tags_key != _shown_tags:
@@ -453,8 +472,7 @@ static func mesh_key(type: String, id: int) -> String:
 
 func _xform(b: Dictionary) -> Transform3D:
 	var id := int(b["id"])
-	var size := int(b["size"])
-	var pos := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), size)
+	var pos := _core(b)
 	var key := mesh_key(b["type"], id)
 	var rot := 0.0
 	var s := 1.0
@@ -472,6 +490,91 @@ func _xform(b: Dictionary) -> Transform3D:
 		"mine":
 			s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
+
+
+## Le cœur d'un bâtiment, où va son modèle : le carré de côté min(w, d) de son emprise. Quand elle est
+## plus longue que large (une scierie 2 × 1, une carrière 3 × 2), au bout le plus proche de la tour ;
+## le reste est sa cour (_yard). Ne dépend que de la case : le fantôme de la pose tombe au même endroit.
+static func _core(b: Dictionary) -> Vector3:
+	var dm := KingdomMap.dims(b)
+	var side := mini(dm.x, dm.y)
+	var i := int(b["i"])
+	var j := int(b["j"])
+	var near := KingdomMap.footprint_center(i, j, side, side)
+	var far := KingdomMap.footprint_center(i + dm.x - side, j + dm.y - side, side, side)
+	return near if Vector2(near.x, near.z).length() <= Vector2(far.x, far.z).length() else far
+
+
+## La cour d'un bâtiment plus long que large : ce que son cœur laisse de l'emprise, en mètres (x, z).
+## Vide pour un bâtiment carré.
+static func _yard(b: Dictionary) -> Rect2:
+	var dm := KingdomMap.dims(b)
+	var side := mini(dm.x, dm.y)
+	if dm.x == dm.y:
+		return Rect2()
+	var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var core := _core(b)
+	var size := Vector2((dm.x - side) * CELL, dm.y * CELL) if dm.x > side else Vector2(dm.x * CELL, (dm.y - side) * CELL)
+	# La cour est de l'autre côté du centre de l'emprise que le cœur.
+	var mid: Vector2
+	if dm.x > side:
+		mid = Vector2(lot.x + (lot.x - core.x) * float(side) / float(dm.x - side), lot.z)
+	else:
+		mid = Vector2(lot.x, lot.z + (lot.z - core.z) * float(side) / float(dm.y - side))
+	return Rect2(mid - size * 0.5, size)
+
+
+## Ce qu'il y a dans la cour, selon le bâtiment : des grumes et des planches à la scierie, des briques
+## qui sèchent en rangs à la briqueterie, des blocs de marbre à la carrière. Sur un sol de terre battue.
+func _yard_props(st: SurfaceTool, b: Dictionary) -> bool:
+	var r := _yard(b)
+	if r.size == Vector2.ZERO:
+		return false
+	var c := Vector3(r.get_center().x, 0, r.get_center().y)
+	var along_x := r.size.x >= r.size.y   # les rangs suivent le grand côté de la cour
+	var long := maxf(r.size.x, r.size.y)
+	var short := minf(r.size.x, r.size.y)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(b["i"]) * 7349 + int(b["j"]) * 131
+	Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(r.size.x * 0.86, 0.05, r.size.y * 0.86), Geo.col("#d9c49e"), 0.25)
+	var ax := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	var cx := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+	var turn := 0.0 if along_x else PI * 0.5
+	match String(b["type"]):
+		"sawmill":
+			# Deux piles de grumes en pyramide, et une pile de planches.
+			for pile in 2:
+				var at := c + cx * (pile - 0.5) * short * 0.42 + ax * -long * 0.12
+				var rows := 3 - pile
+				for row in rows:
+					for k in rows - row:
+						var o := cx * ((k - (rows - row - 1) * 0.5) * 0.27) + Vector3(0, 0.13 + row * 0.22, 0)
+						var bark := Geo.col("#9c6a3c").darkened(rng.randf_range(0.0, 0.12))
+						Geo.box(st, at + o, Vector3(1.4, 0.24, 0.24) if along_x else Vector3(0.24, 0.24, 1.4), bark, 0.09, 0.0, Geo.col("#d9b07a"))
+			var planks := c + ax * long * 0.3
+			for k in 4:
+				Geo.box(st, planks + Vector3(0, 0.05 + k * 0.09, 0), Vector3(0.5, 0.07, 1.1), Geo.col("#c79a62"), 0.02, turn + 0.06 * k)
+		"brickworks":
+			# Des briques crues qui sèchent en rangs, et une pile de briques cuites.
+			for row in 3:
+				for k in 5:
+					var o := cx * ((row - 1) * 0.5) + ax * ((k - 2) * 0.32 - long * 0.08)
+					var brick := Geo.col("#c47a52" if (row + k) % 3 else "#b9683f").darkened(rng.randf_range(0.0, 0.08))
+					Geo.box(st, c + o + Vector3(0, 0.08, 0), Vector3(0.22, 0.14, 0.12) if along_x else Vector3(0.12, 0.14, 0.22), brick, 0.02)
+			var pile := c + ax * long * 0.33
+			for k in 3:
+				Geo.box(st, pile + Vector3(0, 0.12 + k * 0.2, 0), Vector3(0.62 - k * 0.08, 0.2, 0.46), Geo.col("#b5653e" if k % 2 else "#c27450"), 0.03, turn + 0.08 * k)
+		"quarry":
+			# Des blocs de marbre ivoire empilés, quelques-uns posés à côté.
+			var marble := [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#f2ece0")]
+			for k in 5:
+				var o := ax * rng.randf_range(-0.32, 0.32) * long + cx * rng.randf_range(-0.3, 0.3) * short
+				var sz := Vector3(rng.randf_range(0.5, 0.8), rng.randf_range(0.4, 0.6), rng.randf_range(0.45, 0.7))
+				Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, marble[k % 3], 0.05, rng.randf() * 0.4)
+			var stack := c + ax * -long * 0.12
+			Geo.box(st, stack + Vector3(0, 0.3, 0), Vector3(0.9, 0.6, 0.8), marble[0], 0.05, 0.1)
+			Geo.box(st, stack + Vector3(0.1, 0.85, 0.05), Vector3(0.7, 0.5, 0.6), marble[2], 0.05, -0.15)
+	return true
 
 
 func _multi(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance3D:
@@ -508,7 +611,9 @@ func _buildings(list: Array) -> void:
 	for b: Dictionary in list:
 		var xf := _xform(b)
 		centers[int(b["id"])] = xf.origin
-		built_r = maxf(built_r, Vector2(xf.origin.x, xf.origin.z).length() + int(b["size"]) * CELL * 0.5)
+		var dm := KingdomMap.dims(b)
+		var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+		built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
 		var model: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 		match b["state"]:
@@ -520,8 +625,9 @@ func _buildings(list: Array) -> void:
 				# les fondations, les murs (le modèle coupé sous le toit), puis le toit.
 				var stage := site_stage(float(b.get("progress", 0.0)))
 				var full_h := model.get_aabb().end.y * xf.basis.get_scale().y
-				var w := int(b["size"]) * CELL
-				Geo.box(pads, xf.origin + Vector3(0, 0.02, 0), Vector3(w * 0.9, 0.05, w * 0.9), Geo.col("#d9c49e"), 0.2)
+				# La terre battue couvre toute l'emprise ; fondations et échafaudage, le cœur où ira le modèle.
+				var w := mini(dm.x, dm.y) * CELL
+				Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
 				any_pad = true
 				if stage == 0:
 					_footing_at(pads, xf.origin, w, int(b["id"]))
@@ -540,6 +646,8 @@ func _buildings(list: Array) -> void:
 			_:
 				if b["type"] == "brickworks":
 					kilns.append(xf.origin)
+				if _yard_props(pads, b):
+					any_pad = true
 		var key := str(model.get_instance_id())
 		if not lists.has(key):
 			lists[key] = {"mesh": model, "xf": []}
@@ -561,13 +669,16 @@ func _buildings(list: Array) -> void:
 		if b["state"] == "ruin":
 			continue
 		var id := int(b["id"])
-		var c: Vector3 = centers[id]
-		var box: AABB
+		var dm := KingdomMap.dims(b)
+		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+		var hx := dm.x * CELL * 0.42
+		var hz := dm.y * CELL * 0.42
+		# Toute l'emprise répond, cour comprise, à hauteur d'homme ; le modèle, jusqu'à son toit.
+		var box := AABB(Vector3(c.x - hx, 0.0, c.z - hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
 		if b["state"] == "site":
-			var half := int(b["size"]) * CELL * 0.42
-			box = AABB(Vector3(c.x - half, 0.0, c.z - half), Vector3(half * 2.0, float(tops[id]), half * 2.0))
+			box.size.y = float(tops[id])
 		else:
-			box = _xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb()
+			box = box.merge(_xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
 		box.position.y = 0.0
 		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
 	if _plaza:
@@ -643,22 +754,23 @@ func _draw_ruins(ruins: Array) -> void:
 	var st := Geo.begin()
 	var bricks := [Geo.col("#c98d5e"), Geo.col("#a8724b"), Geo.col("#e2cdaa"), Geo.col("#b98a63")]
 	for r: Dictionary in ruins:
-		var size := int(r["size"])
-		var c := KingdomMap.footprint_center(int(r["i"]), int(r["j"]), size)
-		var w := size * CELL
+		var dm := KingdomMap.dims(r)
+		var c := KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y)
+		var w := dm.x * CELL
+		var wd := dm.y * CELL
 		var rng := RandomNumberGenerator.new()
-		rng.seed = int(r["i"]) * 92821 + int(r["j"]) * 31 + size
-		if model and size == 1:
+		rng.seed = int(r["i"]) * 92821 + int(r["j"]) * 31 + dm.x * 7 + dm.y
+		if model and dm == Vector2i.ONE:
 			xforms.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5), c))
 			continue
 		drawn += 1
-		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, w * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.3)
-		for k in 5 + size * 3:
-			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * w)
+		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, wd * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.1)
+		for k in 5 + (dm.x + dm.y) * 3 / 2:
+			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * wd)
 			var sz := Vector3(rng.randf_range(0.25, 0.55), rng.randf_range(0.12, 0.3), rng.randf_range(0.2, 0.45))
 			Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.06, rng.randf() * TAU)
 		var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
-		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * w)
+		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * wd)
 		Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
 	_ruins.mesh = st.commit() if drawn > 0 else null
 	if not xforms.is_empty():
@@ -672,7 +784,9 @@ func _tower(floors: int) -> void:
 	var model := Models.tower_body(floors)
 	_tower_body.mesh = model if model else tower.build_body()
 	_tower_body.material_override = null if model else mat
-	_site_wall.mesh = tower.build_site_wall()
+	_wall_model = Models.site_wall(floors) if model else null
+	_site_wall.mesh = _wall_model if _wall_model else tower.build_site_wall()
+	_site_wall.material_override = null if _wall_model else mat
 	_site_wall.position = Vector3(0, tower.top_y(), 0)
 	var chantier := Models.mesh("tower", "chantier") if model else null
 	_scaffold.mesh = chantier if chantier else tower.build_scaffold()
@@ -728,27 +842,26 @@ func _make_overlay() -> void:
 	add_child(_overlay)
 
 
-## Montre la grille : `cells` a une lettre par case du carré de côté 2r + 1 centré sur la tour,
-## 'o' là où le bâtiment peut aller, 'x' ailleurs dans la zone, '.' hors zone. size 0 : cache tout.
-func show_grid(size: int, r: int, cells: String) -> void:
+## Montre où poser : `cells` a une lettre par case du carré de côté 2r + 1 centré sur la tour,
+## 'o' là où le bâtiment peut aller, 'x' ailleurs dans la zone, '.' hors zone. Seules les cases 'o' se
+## voient, en pointillés dorés (zone_grid.gdshader). Le bâtiment fait `size` cases le long de i et `depth`
+## le long de j (0 : un carré). size 0 : cache tout.
+func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 	placing_size = size
+	placing_dims = Vector2i(size, depth if depth > 0 else size) if size > 0 else Vector2i.ZERO
 	_overlay.visible = size > 0 and cells != ""
 	if not _overlay.visible:
 		show_cursor(0, 0, 0, false)
 		return
 	var n := 2 * r + 1
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
 	for j in n:
 		for i in n:
 			var k := j * n + i
-			var ch := cells[k] if k < cells.length() else "."
-			var c := Color(0, 0, 0, 0)
-			if ch == "o":
-				c = Color(0.44, 0.89, 0.7, 0.3)
-			elif ch == "x":
-				c = Color(0.25, 0.2, 0.18, 0.28)
-			img.set_pixel(i, j, c)
+			img.set_pixel(i, j, Color.WHITE if k < cells.length() and cells[k] == "o" else Color.BLACK)
 	_overlay_mat.set_shader_parameter("cells", ImageTexture.create_from_image(img))
+	_overlay_mat.set_shader_parameter("reach", 1000.0)   # tout se voit jusqu'au premier toucher
+	_overlay_mat.set_shader_parameter("strength", 0.6 if _city_night() else 0.8)
 	_overlay_mat.set_shader_parameter("center", float(r))
 	_overlay_mat.set_shader_parameter("n", float(n))
 	var plane := PlaneMesh.new()
@@ -757,22 +870,19 @@ func show_grid(size: int, r: int, cells: String) -> void:
 	_overlay.position = Vector3(0, 0.07, 0)
 
 
+const MARK_PAD := 0.35   ## marge du halo autour de l'emprise, en cases (pad de place_mark.gdshader)
+
 func _make_cursor() -> void:
-	_cursor_mat = StandardMaterial3D.new()
-	_cursor_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cursor_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var box := BoxMesh.new()
-	box.size = Vector3(1, 0.12, 1)
-	_cursor = _plain(box, _cursor_mat)
-	var frame_mat := StandardMaterial3D.new()
-	frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	frame_mat.vertex_color_use_as_albedo = true
-	_cursor_frame = _plain(null, frame_mat)
+	_cursor_mat = ShaderMaterial.new()
+	_cursor_mat.shader = load("res://shaders/place_mark.gdshader")
+	_cursor_mat.set_shader_parameter("pad", MARK_PAD)
+	_cursor = _plain(PlaneMesh.new(), _cursor_mat)
+	# Le fantôme : le bâtiment en verre doré, pas en vert.
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost_mat.albedo_color = Color(0.62, 1.0, 0.8, 0.68)
+	_ghost_mat.albedo_color = Color(1.0, 0.93, 0.8, 0.64)
 	_ghost_mat.emission_enabled = true
-	_ghost_mat.emission = Color(0.12, 0.3, 0.22)
+	_ghost_mat.emission = Color(0.34, 0.24, 0.1)
 	_ghost = _plain(null, _ghost_mat)
 
 
@@ -786,27 +896,28 @@ func _plain(mesh: Mesh, m: Material) -> MeshInstance3D:
 	return mi
 
 
-## L'emprise d'un bâtiment de côté `size` posé en (i, j) : un filet doré et le bâtiment en
-## transparence s'il tient, un filet braise sinon. size 0 : cache tout.
-func show_cursor(i: int, j: int, size: int, ok: bool, type := "") -> void:
+## L'emprise d'un bâtiment de `size` cases le long de i et `depth` le long de j (0 : un carré), posé en
+## (i, j) : ses cases en losanges dorés qui luisent, et le bâtiment en transparence s'il tient ; en braise
+## sinon. Les pointillés de la pose s'effacent loin d'elle. size 0 : cache tout.
+func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) -> void:
 	var on := size > 0
 	_cursor.visible = on
-	_cursor_frame.visible = on
 	_ghost.visible = on and ok and type != ""
 	if not on:
+		_overlay_mat.set_shader_parameter("reach", 1000.0)
 		return
-	var c := KingdomMap.footprint_center(i, j, size)
-	var w := size * CELL - 0.15
-	_cursor.position = c + Vector3(0, 0.1, 0)
-	_cursor.scale = Vector3(w, 1, w)
-	_cursor_mat.albedo_color = Color(0.55, 1.0, 0.8, 0.45) if ok else Color(1.0, 0.45, 0.25, 0.55)
-	var st := Geo.begin()
-	Geo.frame(st, Vector3.ZERO, w + 0.1, w + 0.1, 0.22, 0.24, Color(1.0, 0.8, 0.36) if ok else Color(1.0, 0.4, 0.2))
-	_cursor_frame.mesh = st.commit()
-	_cursor_frame.position = c + Vector3(0, 0.04, 0)
+	var dm := Vector2i(size, depth if depth > 0 else size)
+	var c := KingdomMap.footprint_center(i, j, dm.x, dm.y)
+	(_cursor.mesh as PlaneMesh).size = Vector2(dm.x + 2.0 * MARK_PAD, dm.y + 2.0 * MARK_PAD) * CELL
+	_cursor.position = c + Vector3(0, 0.09, 0)
+	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
+	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
+	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
+	_overlay_mat.set_shader_parameter("focus", Vector2(c.x, c.z))
+	_overlay_mat.set_shader_parameter("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
 	if _ghost.visible:
 		_ghost.mesh = meshes[mesh_key(type, 0)]
-		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "size": size})
+		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "w": dm.x, "d": dm.y})
 
 
 # --- Étiquette du chantier en cours --------------------------------------------------------
@@ -859,7 +970,8 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 	for b: Dictionary in list:
 		if b["state"] == "site" and b.has("tag"):
 			var id := int(b["id"])
-			var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), int(b["size"])))
+			var dm := KingdomMap.dims(b)
+			var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))
 			_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
 	if floor_tag != "":
 		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
@@ -964,7 +1076,7 @@ const MARK_SPACING := 1.5
 ## Un toucher à moins de cette part de la hauteur d'écran du centre d'une flèche la touche.
 const MARK_TAP := 0.045
 
-## Les flèches dorées au-dessus des bâtiments qu'on peut améliorer : [{id, i, j, size}].
+## Les flèches dorées au-dessus des bâtiments qu'on peut améliorer : [{id, i, j, w, d}].
 ## Elles restent visibles par-dessus tout (pas de test de profondeur) et flottent doucement.
 ## Une seule par groupe de voisins (MARK_SPACING).
 func show_marks(list: Array) -> void:
@@ -979,8 +1091,8 @@ func show_marks(list: Array) -> void:
 		var id := int(b["id"])
 		var i := int(b["i"])
 		var j := int(b["j"])
-		var size := int(b["size"])
-		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(i, j, size))
+		var dm := KingdomMap.dims(b)
+		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(i, j, dm.x, dm.y))
 		var crowded := false
 		for m in _marks:
 			var o: Vector3 = m["at"]

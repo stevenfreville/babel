@@ -10,6 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sync-godot": "bash scripts/sync-godot.sh",
+    "phone": "node scripts/phone.mjs",
+    "phone:install": "node scripts/phone.mjs install",
+    "pc": "node scripts/pc.mjs",
     "lint": "expo lint"
   },
   "dependencies": {

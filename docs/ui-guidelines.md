@@ -25,12 +25,16 @@ Une pièce doit être vérifiée dans les deux thèmes avant d'être utilisée.
 
 | Pièce | Où | Aspect |
 | --- | --- | --- |
-| `Pill` | posée sur la cité (barre du haut, « Reprendre ») | verre dense, filet doré, arrondie à moitié de sa hauteur |
-| `Sheet` | le panneau du bas, de bord à bord | opaque, filet doré en haut, lueur douce à l'intérieur |
-| `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 20 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
+| `Pill` | posée sur la cité (barre du haut, palier, consigne) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
+| `Sheet` | le panneau du bas, de bord à bord | verre dépoli un peu plus dense, filet doré en haut, lueur douce à l'intérieur |
+| `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 22 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
 
-Le verre est assez dense pour qu'une pilule ait la même couleur sur le ciel, l'herbe ou le sable.
-Le panneau est opaque : à travers un panneau, même à 97 %, on devine les oiseaux et les braises de la cité.
+Le verre est dépoli, comme sur la maquette : une teinte translucide (crème le jour, bleu nuit la nuit) posée
+sur la cité floutée fort. Pas de blanc plein. L'appli ne peut pas flouter la cité (Godot dessine dans une surface
+à part sur Android) : chaque pilule, badge, bouton secondaire, disque et panneau posé sur la cité envoie son
+rectangle à Godot (`ui/frost.ts`), qui floute dessous (`tiltshift.gdshader`, 16 rectangles au plus).
+Le kit le fait tout seul. Un écran n'a rien à faire, sauf entourer de `GlassOff` ce qu'il cache sans le démonter
+(le bas de l'accueil sous un panneau) ou ce qui n'est pas sur la cité (une fenêtre par-dessus).
 Un panneau prévient ce qu'il contient : badges, boutons secondaires et disques y prennent la teinte des cartes,
 et gardent celle du verre sur la cité. On ne choisit pas, c'est automatique.
 
@@ -40,25 +44,29 @@ des coins arrondis. Seul le bord de la surface dessine son contour.
 ## Le texte
 
 Une seule police, Quicksand. Sur Android, on change de graisse en changeant de police, jamais avec `fontWeight`.
-Huit tailles, avec `<T v="...">` :
+Comme la maquette, le texte reste fin : demi-gras pour les titres et les boutons, moyen pour le reste.
+Le gras est réservé aux intitulés en capitales. Huit tailles, avec `<T v="...">` :
 
 | v | Taille | Pour |
 | --- | --- | --- |
 | `display` | 64, léger | le compte à rebours du focus |
-| `title` | 22, gras | le titre d'un panneau, le gros « Bâtir » |
-| `heading` | 16, gras | un nom dans une carte |
-| `button` | 18, gras | le libellé du bouton crème |
-| `value` | 16, demi-gras | un chiffre dans une pilule, un badge, un choix |
-| `body` | 15 | le texte courant, les consignes |
-| `caption` | 13 | les précisions en dessous |
-| `label` | 12, capitales | l'intitulé d'une rangée (« DURÉE DU FOCUS ») |
+| `title` | 22, demi-gras | le titre d'un panneau, le gros « Bâtir » |
+| `heading` | 15, demi-gras | un nom dans une carte, un bouton secondaire, un choix |
+| `button` | 19, demi-gras | le libellé du bouton crème |
+| `value` | 17, moyen | un chiffre dans une pilule ou un badge |
+| `body` | 15, moyen | le texte courant, les consignes |
+| `caption` | 13, moyen | les précisions en dessous, les prix et les gains écrits |
+| `label` | 12, gras, capitales | l'intitulé d'une rangée (« DURÉE DU FOCUS ») |
 
 Cinq teintes avec `tone` : `text`, `dim`, `gain` (jade), `loss` (braise), `cream` (sur le bouton crème).
 Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire partout).
 
 ## Chiffres et badges
 
-- `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut et pour le coût dans une tuile.
+- `Stat` : une icône et un chiffre, sans fond. Dans la barre du haut.
+- `CostLine` : un prix en toutes lettres, « 40 bois · 30 briques », ce qui manque en braise, avec une suite
+  facultative (« 25 min de focus »). Dans les tuiles de Bâtir et sous le nom d'un chantier, comme la maquette.
+  Le gain s'écrit dessous en jade (« +5 habitants », « +3 bois/h »).
 - `Badge` : une icône et un court texte dans une pilule de 32 de haut. `neutral` pour un coût ou une durée,
   `gain` pour ce qu'on gagne, `loss` pour ce qui manque. Toujours l'icône d'abord, puis le texte.
 - Un temps restant s'écrit seul avec le sablier : « 19 min », jamais « 6 min sur 25 min ».
@@ -69,10 +77,18 @@ Un texte posé directement sur la cité prend `onCity` (ombre douce pour se lire
 ## Les boutons
 
 - `PrimaryButton` : la pilule crème qui brille. Une seule par écran. 60 de haut, 70 avec `large` (accueil).
+  `sub` : une ligne en petit dessous (« 25 min · tes applis se bloquent », « 2 chantiers · 1 h 10 »).
+  On ne met pas la durée dans le libellé.
   Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un crème terni (brun la nuit),
   et jamais le même aspect qu'un bouton secondaire.
 - `SecondaryButton` : tout le reste (« Plus tard », « Arrêter »). 52 de haut. `tone="loss"` pour arrêter ou perdre.
-- `IconButton` : un disque de 48, jamais une icône seule à toucher.
+  `tall` : 60 de haut, à côté du bouton crème.
+- `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton crème
+  à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
+- `TopBar` : en haut d'un écran où l'on choisit dans la cité, le disque retour à gauche et une petite pilule
+  centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
+- `IconButton` : un disque de 48, jamais une icône seule à toucher. Son bord a la couleur de son icône :
+  le disque est d'une seule pièce.
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
 - `StepDisc` : un jalon du chemin des paliers. `done` disque doré coché, `here` le palier atteint (plus grand,
   il brille), `next` en pointillés avec un cadenas. Entre deux jalons, `Progress vertical`.

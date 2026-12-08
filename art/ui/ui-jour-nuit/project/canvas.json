@@ -1,0 +1,27 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-08T10:20:00Z" },
+  "title": "Calamity : UI de jour et de nuit",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Accueil · nuit", "is_interactive": true },
+    "Batir-nuit.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Bâtir · nuit", "is_interactive": true },
+    "Placer-nuit.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Placer · nuit", "is_interactive": true },
+    "Focus-nuit.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Focus · nuit", "is_interactive": true },
+    "Orage-nuit.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "Orage · nuit", "is_interactive": true },
+    "Accueil-jour.dc.html": { "x": 0, "y": 1264, "w": 390, "h": 844, "title": "Accueil · jour", "is_interactive": true },
+    "Batir-jour.dc.html": { "x": 470, "y": 1264, "w": 390, "h": 844, "title": "Bâtir · jour", "is_interactive": true },
+    "Placer-jour.dc.html": { "x": 940, "y": 1264, "w": 390, "h": 844, "title": "Placer · jour", "is_interactive": true },
+    "Focus-jour.dc.html": { "x": 1410, "y": 1264, "w": 390, "h": 844, "title": "Focus · jour", "is_interactive": true },
+    "Orage-jour.dc.html": { "x": 1880, "y": 1264, "w": 390, "h": 844, "title": "Orage · jour", "is_interactive": true },
+    "Icones.dc.html": { "x": 0, "y": 2528, "w": 1330, "h": 640, "title": "Icônes néon" }
+  },
+  "order": ["Main.dc.html", "Batir-nuit.dc.html", "Placer-nuit.dc.html", "Focus-nuit.dc.html", "Orage-nuit.dc.html", "Accueil-jour.dc.html", "Batir-jour.dc.html", "Placer-jour.dc.html", "Focus-jour.dc.html", "Orage-jour.dc.html", "Icones.dc.html"],
+  "notes": {
+    "titreNuit": { "x": 0, "y": -300, "text": "Nuit", "kind": "title1", "maxW": 2270 },
+    "titreJour": { "x": 0, "y": 964, "text": "Jour", "kind": "title1", "maxW": 2270 },
+    "titreIcones": { "x": 0, "y": 2228, "text": "Les icônes, de nuit et de jour", "kind": "title1", "maxW": 2270 }
+  },
+  "designSystems": []
+}

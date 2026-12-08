@@ -1,0 +1,25 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-08T10:00:00Z" },
+  "title": "Calamity : 3 propositions d'UI Nocturne",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "A · Accueil", "is_interactive": true },
+    "A-Batir.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "A · Bâtir", "is_interactive": true },
+    "A-Focus.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "A · Focus", "is_interactive": true },
+    "B-Accueil.dc.html": { "x": 0, "y": 1264, "w": 390, "h": 844, "title": "B · Accueil", "is_interactive": true },
+    "B-Batir.dc.html": { "x": 470, "y": 1264, "w": 390, "h": 844, "title": "B · Bâtir", "is_interactive": true },
+    "B-Focus.dc.html": { "x": 940, "y": 1264, "w": 390, "h": 844, "title": "B · Focus", "is_interactive": true },
+    "C-Accueil.dc.html": { "x": 0, "y": 2528, "w": 390, "h": 844, "title": "C · Accueil", "is_interactive": true },
+    "C-Batir.dc.html": { "x": 470, "y": 2528, "w": 390, "h": 844, "title": "C · Bâtir", "is_interactive": true },
+    "C-Focus.dc.html": { "x": 940, "y": 2528, "w": 390, "h": 844, "title": "C · Focus", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "A-Batir.dc.html", "A-Focus.dc.html", "B-Accueil.dc.html", "B-Batir.dc.html", "B-Focus.dc.html", "C-Accueil.dc.html", "C-Batir.dc.html", "C-Focus.dc.html"],
+  "notes": {
+    "titreA": { "x": 0, "y": -300, "text": "A · Deux pilules, comme la maquette", "kind": "title1", "maxW": 1330 },
+    "titreB": { "x": 0, "y": 964, "text": "B · La lune compte le temps", "kind": "title1", "maxW": 1330 },
+    "titreC": { "x": 0, "y": 2228, "text": "C · Tout sous le pouce", "kind": "title1", "maxW": 1330 }
+  },
+  "designSystems": []
+}

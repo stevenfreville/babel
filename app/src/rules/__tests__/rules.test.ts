@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, ruinsFor, startBuild, startFloor, startRebuild, zoneRadius,
-  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks,
+  buildingAt, damageable, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -139,6 +139,29 @@ describe('améliorer sur place', () => {
     k.tier = 2;
     const r = startBuild(k, 'villa', -5, 2);
     expect(buildingAt(k, -4, 3)?.id).toBe(r.ok ? r.id : -1);
+  });
+
+  it('les emprises en largeur × profondeur : une scierie prend deux cases le long de i, une carrière 3 × 2', () => {
+    expect(footprint('sawmill', 4, 1)).toEqual([[4, 1], [5, 1]]);
+    expect(footprint('quarry', 0, 0)).toHaveLength(6);
+    const k = rich(newKingdom(T0, 1));
+    const saw = startBuild(k, 'sawmill', 0, 4);
+    expect(saw.ok).toBe(true);
+    expect(buildingAt(k, 1, 4)?.type).toBe('sawmill');
+    expect(placeError(k, 'house', 1, 4)).toBe('taken');
+  });
+
+  it("range une vieille sauvegarde où deux bâtiments se chevauchent : le plus récent bouge, au plus près", () => {
+    const k = newKingdom(T0, 1);
+    const saw = k.buildings.find((b) => b.type === 'sawmill')!;
+    // Avant le 8 décembre, la scierie faisait une case : une maison a pu être posée juste à côté.
+    k.buildings.push({ id: k.nextId++, type: 'house', i: saw.i + 1, j: saw.j, state: 'built' });
+    expect(settle(k)).toBe(true);
+    const house = k.buildings[k.buildings.length - 1]!;
+    expect([saw.i, saw.j]).toEqual([START.base[2]!.i, START.base[2]!.j]);
+    expect(buildingAt(k, house.i, house.j)).toBe(house);
+    expect(Math.abs(house.i - saw.i - 1) + Math.abs(house.j - saw.j)).toBeLessThanOrEqual(2);
+    expect(settle(k)).toBe(false);
   });
 
   it('refuse un chantier, une ruine, un bâtiment sans suite et une file pleine', () => {

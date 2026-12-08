@@ -1,6 +1,6 @@
 // Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
 // d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le focus en cours,
-// ou le panneau Dev. Une seule vue Godot reste montée en dessous. À l'accueil et dans Bâtir, des flèches
+// les réglages (et leurs Mes applis, Autorisations), ou le panneau Dev. Une seule vue Godot reste montée en dessous. À l'accueil et dans Bâtir, des flèches
 // dorées montrent ce qu'on peut améliorer : toucher un bâtiment ouvre sa fiche.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,18 +13,27 @@ import {
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
+import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
+import { useSettings } from '@/kingdom/settings';
+import { guardAvailable } from '@/guard';
+import { dismissBlocked, useBlocked, useFocusGuard } from '@/guard/focusGuard';
+import { usePermissions } from '@/guard/usePermissions';
 import {
-  Band, cityHome, cityPaused, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityHome, cityMenace, cityPaused, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
+import { AppsSheet } from '@/ui/AppsSheet';
 import { BuildSheet } from '@/ui/BuildSheet';
 import { DevMenu } from '@/ui/DevMenu';
 import { FeteView } from '@/ui/FeteView';
 import { FocusView } from '@/ui/FocusView';
 import { Pill, T } from '@/ui/kit';
 import { HomeHud } from '@/ui/HomeHud';
+import { checkGlass } from '@/ui/frost';
+import { PermsSheet } from '@/ui/PermsSheet';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
 import { ResumeSheet } from '@/ui/ResumeSheet';
+import { SettingsSheet } from '@/ui/SettingsSheet';
 import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
@@ -43,6 +52,10 @@ type Mode =
   | { kind: 'tiers' }
   /** un palier atteint : la fête sur la cité (show), puis son bilan (card). `id` : une fête par passage. */
   | { kind: 'fete'; id: number; tier: number; phase: 'show' | 'card'; done: string | null }
+  /** les réglages, et ce qu'ils ouvrent par-dessus (on y revient) */
+  | { kind: 'settings' }
+  | { kind: 'apps' }
+  | { kind: 'perms' }
   | { kind: 'dev' };
 
 const HOME: Mode = { kind: 'home' };
@@ -69,6 +82,14 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const kingdom = useKingdom();
   const focus = useFocus();
+  // Le temps d'applis du jour, relu au retour dans l'appli et toutes les 30 s ; le ciel s'assombrit avec.
+  useMenaceWatch();
+  const menace = useMenace();
+  // Pendant un focus, les applis suivies sont bloquées : ouvrir l'une d'elles ramène ici (étape 3 du lot 1).
+  useFocusGuard();
+  const blocked = useBlocked();
+  const { apps } = useSettings();
+  const { perms } = usePermissions();
   const [mode, setMode] = useState<Mode>(HOME);
   const [pick, setPick] = useState<Pick | null>(null);
   const [ready, setReady] = useState(false);
@@ -124,8 +145,9 @@ export default function Home() {
       cityState()
         .then((json) => {
           if (!json) return;
-          const st = JSON.parse(json) as { fps: number; night?: number };
+          const st = JSON.parse(json) as { fps: number; night?: number; glass?: number };
           setFps(st.fps);
+          checkGlass(st.glass);
           if (typeof st.night === 'number') setCityNight(st.night > 0.5);
           setReady(true);
           if (!listening.current) {
@@ -189,10 +211,11 @@ export default function Home() {
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
+  const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms';
   const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
-    || mode.kind === 'tiers' || mode.kind === 'fete');
+    || mode.kind === 'tiers' || mode.kind === 'fete' || settingsOpen);
   const bandTop = viewBand?.top ?? 0;
-  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
+  const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || settingsOpen
     || (mode.kind === 'fete' && mode.phase === 'card')) && !focus;
   const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? 0;
   // Pendant le focus, gros plan sur le chantier en tête de file ; il suit la file quand un chantier finit.
@@ -201,13 +224,20 @@ export default function Home() {
   const siteFloor = head?.kind === 'floor';
   const siteI = headB?.i ?? 0;
   const siteJ = headB?.j ?? 0;
-  const siteSize = headB ? BUILDINGS[headB.type].size : 0;
+  const siteW = headB ? BUILDINGS[headB.type].w : 0;
+  const siteD = headB ? BUILDINGS[headB.type].d : 0;
   useEffect(() => {
     if (!ready || bandTop <= 0 || bandBottom <= 0) return;
     const band = { top: bandTop, bottom: bandBottom };
-    if (focus && (siteFloor || siteSize > 0)) citySite(siteFloor ? 'floor' : { i: siteI, j: siteJ, size: siteSize }, band);
+    if (focus && (siteFloor || siteW > 0)) citySite(siteFloor ? 'floor' : { i: siteI, j: siteJ, w: siteW, d: siteD }, band);
     else if (homeView || focus) cityHome(band);
-  }, [ready, bandTop, bandBottom, homeView, focus, siteFloor, siteI, siteJ, siteSize]);
+  }, [ready, bandTop, bandBottom, homeView, focus, siteFloor, siteI, siteJ, siteW, siteD]);
+
+  // L'orage du scroll dans le ciel de la cité.
+  const storm = menaceLevel(menace.minutes, menace.limit);
+  useEffect(() => {
+    if (ready) void cityMenace(storm);
+  }, [ready, storm]);
 
   // Les flèches dorées : à l'accueil et dans Bâtir, sur ce qu'on peut améliorer tout de suite.
   const marksOn = !focus && (mode.kind === 'home' || mode.kind === 'build');
@@ -222,6 +252,7 @@ export default function Home() {
   }, [toast]);
 
   const goHome = useCallback(() => setMode(HOME), []);
+  const toSettings = useCallback(() => setMode({ kind: 'settings' }), []);
 
   // Un palier de plus (fin d'un focus, ou le panneau Dev) : la cité fait la fête. Le palier ne redescend
   // jamais ; s'il recule (« Recommencer » du panneau Dev), on le note sans fête.
@@ -338,29 +369,33 @@ export default function Home() {
       if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
-      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete') goHome();
+      else if (m.kind === 'apps' || m.kind === 'perms') toSettings();
+      else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete'
+        || m.kind === 'settings') goHome();
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeUpgrade, goHome, toFeteCard]);
+  }, [backToBuild, closeUpgrade, goHome, toFeteCard, toSettings]);
 
   return (
     <View style={styles.root}>
       <RTNGodotView style={StyleSheet.absoluteFill} />
 
       {focus ? (
-        <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand} />
+        <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand}
+          guard={guardAvailable ? { apps, perms, blocked, onBack: dismissBlocked } : null} />
       ) : (
-        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers') && (
+        // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
+        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
+          || mode.kind === 'settings' || mode.kind === 'perms') && (
           <HomeHud
             kingdom={kingdom}
             onBuild={() => setMode({ kind: 'build' })}
-            onResume={() => setMode({ kind: 'resume' })}
-            onSettings={() => setMode({ kind: 'dev' })}
+            onSettings={toSettings}
             onTiers={() => setMode({ kind: 'tiers' })}
             onBand={setViewBand}
-            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'}
+            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || settingsOpen}
             onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
           />
         )
@@ -370,12 +405,13 @@ export default function Home() {
           kingdom={kingdom}
           onPick={pickType}
           onUpgrade={(id) => setMode({ kind: 'upgrade', id, back: 'build' })}
+          onResume={() => setMode({ kind: 'resume' })}
           onClose={goHome}
           onHeight={setTrayH}
         />
       )}
       {!focus && mode.kind === 'resume' && (
-        <ResumeSheet kingdom={kingdom} onStart={resume} onClose={goHome} onHeight={setTrayH} />
+        <ResumeSheet kingdom={kingdom} onStart={resume} onClose={() => setMode({ kind: 'build' })} onHeight={setTrayH} />
       )}
       {!focus && mode.kind === 'fete' && mode.phase === 'show' && (
         <FeteView tier={mode.tier} running={feteRunning === mode.id} onDone={toFeteCard} />
@@ -386,6 +422,17 @@ export default function Home() {
       {!focus && mode.kind === 'tiers' && (
         <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
       )}
+      {!focus && mode.kind === 'settings' && (
+        <SettingsSheet
+          onApps={() => setMode({ kind: 'apps' })}
+          onPerms={() => setMode({ kind: 'perms' })}
+          onDev={() => setMode({ kind: 'dev' })}
+          onClose={goHome}
+          onHeight={setTrayH}
+        />
+      )}
+      {!focus && mode.kind === 'apps' && <AppsSheet onClose={toSettings} />}
+      {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'upgrade' && (
         <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
       )}

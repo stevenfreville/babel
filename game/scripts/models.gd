@@ -6,7 +6,9 @@ extends RefCounted
 
 const ON := true
 ## Modèles Meshy (tools/blender/meshy_import.py) qui remplacent un objet de models.py quand ils existent.
-const SWAP := {"tower:chantier": ["echafaudage", "echafaudage"]}
+## Le sommet de la tour n'en a plus : son chantier (échafaudage, outils, briques) suit la maquette du désert
+## dans models.py ; l'échafaudage Meshy et sa cabane restent dans game/models/echafaudage.glb.
+const SWAP := {}
 
 static var _cache := {}
 static var _shader: Shader
@@ -50,16 +52,33 @@ static func tower_body(floors: int) -> ArrayMesh:
 		n += 1
 	var period := roundi(1.0 / Tower.TURNS_PER_FLOOR)
 	var out := ArrayMesh.new()
+	var k := 0
 	for i in floors:
-		var k := i
+		k = i
 		while k >= n and k - period >= 0:
 			k -= period
 		var f := mesh("tower", "etage_%d" % k)
 		if f == null:
 			return null
 		_append(out, f, i * Tower.H)
+	# Le bout de la rampe, sous l'étage en chantier : le mur finit en s'arrondissant au lieu d'une tranche.
+	var fin := mesh("tower", "fin_%d" % k)
+	if floors > 0 and fin != null:
+		_append(out, fin, (floors - 1) * Tower.H)
 	out.set_meta("model", true)
 	return out
+
+
+## Le mur de briques de l'étage en chantier, posé sur une tour de `floors` étages finis (models.py, site_wall),
+## ou null. Il est toujours au même endroit vu de l'accueil : au-delà des murs exportés (mur_1, mur_2...),
+## le dernier sert, la tour n'y est plus qu'une colonne du même rayon.
+static func site_wall(floors: int) -> ArrayMesh:
+	var last := 0
+	while mesh("tower", "mur_%d" % (last + 1)) != null:
+		last += 1
+	if last == 0 or floors < 1:
+		return null
+	return mesh("tower", "mur_%d" % mini(floors, last))
 
 
 static func _append(out: ArrayMesh, m: ArrayMesh, dy: float) -> void:

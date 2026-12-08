@@ -31,6 +31,7 @@ var _moved_cb := Callable()         ## rn_on_moved : la vue d'accueil a bougé s
 var _home_moved := false            ## à l'accueil, le doigt a déplacé la vue : l'appli propose de recentrer
 var _site_args: Array = []          ## le dernier rn_site, pour suivre le haut de la tour quand elle monte
 var _tower_top := -1.0
+var _glass_n := 0                   ## combien de rectangles de verre l'appli a envoyés (rn_glass)
 var shots_dir := ""
 
 
@@ -131,7 +132,11 @@ func _process(_delta: float) -> void:
 	fx.update(cycle.night, cycle.day)
 	life.update_day(cycle.night, sun.light_color)
 	Look.tilt_for_distance(tilt, cam.dist)
-	tilt.visible = view.placing_size == 0 and not _debug.has("no_tilt")   # pas de flou sur la grille de pose
+	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli.
+	var placing := view.placing_size != 0
+	tilt.visible = not _debug.has("no_tilt") and (not placing or _glass_n > 0)
+	if placing:
+		(tilt.material as ShaderMaterial).set_shader_parameter("strength", 0.0)
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
 	_back_blur()
 	if OS.get_name() == "Android":
@@ -306,6 +311,8 @@ func _home_camera_desert(glide := 0.0) -> void:
 			"shift": tan(a - p), "yaw": HOME_YAW}, glide)
 	# Net autour du milieu de la tour.
 	_tilt_focus(base_frac - 0.12 * band / 0.69)
+	# La lune juste sous l'interface du haut, pour ce cadrage (la caméra change d'un coup, la lune aussi).
+	_place_moon(p, tv)
 
 
 ## Où tombe l'horizon à l'écran (0 en haut, 1 en bas), -1 s'il n'y en a pas : au-dessus, le flou de
@@ -449,7 +456,7 @@ func _on_tap(pos: Vector2) -> void:
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
-	var c := KingdomMap.origin_for(p, maxi(view.placing_size, 1))
+	var c := KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1))
 	_tap_cb.call(c.x, c.y)
 
 
@@ -466,7 +473,32 @@ func _load_sample() -> void:
 ## Ce que l'appli lit chaque seconde pour savoir si la cité tourne, et si son ciel est de nuit
 ## (l'interface prend le thème de nuit avec lui, même quand l'heure est imposée).
 func rn_state() -> String:
-	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state, "night": cycle.night})
+	return JSON.stringify({"fps": Engine.get_frames_per_second(), "ready": _got_state, "night": cycle.night, "glass": _glass_n})
+
+
+## Le verre de l'appli : les rectangles de ses pilules et de ses panneaux, sous lesquels la cité est
+## floutée fort (tiltshift.gdshader). json : [[x, y, largeur, hauteur, rayon], ...] en fraction de
+## l'écran, le rayon des coins en fraction de sa hauteur. Au plus 16, les premiers gardés.
+func rn_glass(json: String) -> void:
+	var list = JSON.parse_string(json)
+	if not (list is Array) or tilt == null:
+		return
+	var rects := PackedVector4Array()
+	var rounds := PackedFloat32Array()
+	for r in list:
+		if rects.size() >= 16:
+			break
+		if r is Array and r.size() >= 5:
+			rects.append(Vector4(r[0], r[1], r[2], r[3]))
+			rounds.append(float(r[4]))
+	_glass_n = rects.size()
+	while rects.size() < 16:
+		rects.append(Vector4.ZERO)
+		rounds.append(0.0)
+	var m := tilt.material as ShaderMaterial
+	m.set_shader_parameter("glass_rect", rects)
+	m.set_shader_parameter("glass_round", rounds)
+	m.set_shader_parameter("glass_count", _glass_n)
 
 
 ## Menu dev : impose l'heure de la cité (0 minuit, 0,5 midi, 0,93 la nuit des captures), ou rend
@@ -508,21 +540,23 @@ const FOCUS_SPAN := 4.5    ## cases visibles en largeur autour du bâtiment
 const FOCUS_PITCH := 44.0
 const FOCUS_FOV := 46.0
 
-func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "") -> void:
+func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "", depth := 0) -> void:
 	if size <= 0:
 		view.show_cursor(0, 0, 0, false)
 		return
-	view.show_cursor(i, j, size, true, type)
+	if depth <= 0:
+		depth = size
+	view.show_cursor(i, j, size, true, type, depth)
 	_at_home = false
 	var vs := get_viewport().get_visible_rect().size
 	var aspect := vs.x / maxf(vs.y, 1.0)
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
 	var tv := tan(deg_to_rad(FOCUS_FOV) * 0.5)
 	var th := tv * aspect
-	var span := maxf(FOCUS_SPAN, size * 2.5) * KingdomMap.CELL
+	var span := maxf(FOCUS_SPAN, maxi(size, depth) * 2.5) * KingdomMap.CELL
 	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), CityCamera.DIST_MIN)
 	var middle := top + band * 0.5
-	var goal := KingdomMap.footprint_center(i, j, size) + Vector3(0, 1.0, 0)
+	var goal := KingdomMap.footprint_center(i, j, size, depth) + Vector3(0, 1.0, 0)
 	_site_args = []
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": FOCUS_PITCH, "fov": FOCUS_FOV,
@@ -542,9 +576,9 @@ func _orbit(d: float) -> void:
 ## top et bottom : la part de l'écran cachée par l'interface en haut et en bas (0 à 1). La caméra
 ## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
 ## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
-func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4) -> void:
+func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4, depth := 0) -> void:
 	var was_placing := view.placing_size > 0
-	view.show_grid(size, radius, cells)
+	view.show_grid(size, radius, cells, depth)
 	var band := Vector3(radius, top, bottom)
 	if size > 0 and (not was_placing or not band.is_equal_approx(_place_band)):
 		_place_band = band
@@ -554,8 +588,9 @@ func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4)
 		_home_camera()
 
 
-func rn_cursor(i: int, j: int, size: int, ok: bool, type := "") -> void:
-	view.show_cursor(i, j, size, ok, type)
+## L'emprise posée en (i, j) : `size` cases le long de i, `depth` le long de j (0 : un carré).
+func rn_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) -> void:
+	view.show_cursor(i, j, size, ok, type, depth)
 
 
 ## Chaque toucher sur la cité est renvoyé à l'appli, en case de la grille.
@@ -619,7 +654,7 @@ const SITE_DIST := 16.0         ## pour un bâtiment d'une case ; un de deux cas
 const SITE_PITCH := 40.0
 const SITE_FOV := 44.0
 
-func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3) -> void:
+func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3, depth := 0) -> void:
 	_at_home = false
 	view.show_cursor(0, 0, 0, false)
 	var goal: Vector3
@@ -630,13 +665,14 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 		d = SITE_FLOOR_DIST
 		pitch = SITE_FLOOR_PITCH
 	else:
-		goal = KingdomMap.footprint_center(i, j, maxi(size, 1)) + Vector3(0, 0.6, 0)
-		d = SITE_DIST + (maxi(size, 1) - 1) * 4.0
+		var dp := maxi(depth if depth > 0 else size, 1)
+		goal = KingdomMap.footprint_center(i, j, maxi(size, 1), dp) + Vector3(0, 0.6, 0)
+		d = SITE_DIST + (maxi(maxi(size, dp), 1) - 1) * 4.0
 		pitch = SITE_PITCH
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
 	var middle := top + band * 0.5
 	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
-	_site_args = [is_floor, i, j, size, top, bottom]
+	_site_args = [is_floor, i, j, size, top, bottom, depth]
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
 			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": HOME_YAW}, 0.8)
@@ -698,8 +734,8 @@ func _shots() -> void:
 			var ci := i - r
 			var cj := j - r
 			cells += ("o" if (ci + cj) % 3 != 0 else "x") if view.map.in_zone(ci, cj) else "."
-	rn_place(1, r, cells, 0.08, 0.38)
-	view.show_cursor(3, 3, 1, true, "house")
+	rn_place(2, r, cells, 0.08, 0.38, 1)
+	view.show_cursor(3, 3, 2, true, "sawmill", 1)
 	for k in 20:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-grille.png"))
@@ -718,7 +754,8 @@ func _shots() -> void:
 	if not marks.is_empty():
 		var b: Dictionary = marks[0]
 		rn_marks("[]")
-		rn_focus(int(b["i"]), int(b["j"]), int(b["size"]), 0.1, 0.47, "brickHouse")
+		var dm := KingdomMap.dims(b)
+		rn_focus(int(b["i"]), int(b["j"]), dm.x, 0.1, 0.47, "brickHouse", dm.y)
 		for k in 50:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-zoom.png"))
@@ -745,18 +782,45 @@ func _shots() -> void:
 
 # --- Désert ----------------------------------------------------------------------------------
 
-## La lune : devant la vue d'accueil, 5,5° sur la gauche et 6° au-dessus de l'horizon.
+## La lune : devant la vue d'accueil, `_moon_az` sur la gauche, `_moon_el` au-dessus de l'horizon.
 func _moon_dir() -> Vector3:
 	var fwd := Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW))
 	var left := Vector3(-cos(HOME_YAW), 0, sin(HOME_YAW))
-	var flat := (fwd * cos(deg_to_rad(5.5)) + left * sin(deg_to_rad(5.5))).normalized()
-	var el := deg_to_rad(6.0)
-	return flat * cos(el) + Vector3.UP * sin(el)
+	var flat := (fwd * cos(_moon_az) + left * sin(_moon_az)).normalized()
+	return flat * cos(_moon_el) + Vector3.UP * sin(_moon_el)
+
+
+const MOON_R := 0.04         ## rayon de la lune, en radians
+const MOON_X := 0.13         ## centre de la lune dans la largeur de l'écran, à gauche (vue d'accueil)
+const MOON_MIN_EL := -1.5    ## jamais plus bas (degrés, centre sous l'horizon) : elle se lève derrière les dunes lointaines
+## L'interface du haut (_home_band.x) compte le pavé et la ligne « Village · ... » dessous : la lune
+## monte à côté de cette ligne, juste sous le pavé.
+const HUD_LINE := 0.04
+var _moon_el := deg_to_rad(6.0)    ## hauteur de la lune au-dessus de l'horizon, en radians
+var _moon_az := deg_to_rad(5.5)    ## écart à gauche de la vue d'accueil, en radians
+var _sky_mat: ShaderMaterial       ## le ciel du désert (la lune y est dessinée)
+
+## Place la lune pour la vue d'accueil (inclinaison `pitch`, tan du demi-champ vertical `tv`) : en haut à
+## gauche, son bord haut juste sous le pavé de l'interface, sinon il la cache (sur le téléphone,
+## l'interface du bas fait plonger la caméra et il reste peu de ciel). Elle reste fixe quand on déplace
+## la vue.
+func _place_moon(pitch: float, tv: float) -> void:
+	var size := get_viewport().get_visible_rect().size
+	var th := tv * size.x / maxf(size.y, 1.0)
+	_moon_az = atan((0.5 - MOON_X) * 2.0 * th)
+	var top := _home_band.x - HUD_LINE + 0.012
+	_moon_el = maxf(atan((1.0 - 2.0 * top) * tv) - pitch - MOON_R * 1.15, deg_to_rad(MOON_MIN_EL))
+	var d := _moon_dir()
+	if _sky_mat:
+		_sky_mat.set_shader_parameter("moon_dir", d)
+	if water_mat:
+		water_mat.set_shader_parameter("moon_dir", d)
 
 
 ## Le ciel et la brume du désert : des nuages de coton peints dans le ciel, la lune en face de la vue
 ## d'accueil (en haut à gauche, comme la maquette de nuit) et une brume qui ne prend que le lointain.
 func _desert_look(sky_mat: ShaderMaterial) -> void:
+	_sky_mat = sky_mat
 	if sky_mat:
 		sky_mat.set_shader_parameter("middle", Color("#dfe6e2"))
 		sky_mat.set_shader_parameter("zenith", Color("#a9cbe3"))
@@ -768,7 +832,7 @@ func _desert_look(sky_mat: ShaderMaterial) -> void:
 		sky_mat.set_shader_parameter("clouds", 1.0)
 		sky_mat.set_shader_parameter("view_yaw", HOME_YAW)
 		# Comme la maquette de nuit : un croissant fin et net, bien lumineux, un ciel semé de petites étoiles.
-		sky_mat.set_shader_parameter("moon_r", 0.04)
+		sky_mat.set_shader_parameter("moon_r", MOON_R)
 		sky_mat.set_shader_parameter("moon_cut", Vector2(0.36, 0.24))
 		sky_mat.set_shader_parameter("moon_bright", 1.3)
 		sky_mat.set_shader_parameter("moon_halo", 0.35)
@@ -783,3 +847,9 @@ func _desert_look(sky_mat: ShaderMaterial) -> void:
 	env.fog_sky_affect = 0.0
 	# La lumière ambiante vient de DayCycle seule, pas du ciel.
 	env.ambient_light_sky_contribution = 0.0
+
+
+## L'orage du scroll : 0 ciel normal, 1 plein orage (voir menaceLevel dans l'appli). Le ciel y glisse en
+## quelques secondes (DayCycle.storm).
+func rn_menace(level: float) -> void:
+	cycle.storm_target = clampf(level, 0.0, 1.0)

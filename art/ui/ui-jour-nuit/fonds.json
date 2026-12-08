@@ -1,0 +1,37 @@
+{
+  "outDir": "fonds",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "2K",
+  "style": "Same soft clay 3D diorama style and tilt-shift softness as the reference. No text, no interface, no buttons, full-bleed, no phone frame.",
+  "jobs": [
+    {
+      "id": "jour-accueil",
+      "refs": [
+        "../nocturne-propositions/fond-accueil.jpg"
+      ],
+      "prompt": "Repaint this exact image as a daytime scene. Keep the camera, the framing, the composition and every object exactly where it is: the spiral clay tower with the wooden scaffolding on top, the flat-roofed clay houses, the sawmill with its log piles, the dome brick kiln with a thin smoke, the palm trees, the winding river, the paved circle around the tower. Change only the time of day: soft warm mid-morning sunlight from the left, a clear pale blue sky fading to warm cream near the horizon, a few soft cotton clouds, light mist over the river, warm sand and ochre clay walls, gentle soft rounded shadows. No moon. Windows and torches unlit."
+    },
+    {
+      "id": "jour-focus",
+      "refs": [
+        "../nocturne-propositions/fond-focus.jpg"
+      ],
+      "prompt": "Repaint this exact image as a daytime scene. Keep the camera, the framing, the composition and every object exactly where it is: the big clay tower in the foreground with its spiral stairs, the builders on top laying bricks with the wooden crane and scaffolding, the houses, kiln, sawmill and palms below, the winding river. Change only the time of day: soft warm mid-morning sunlight, a clear pale blue sky fading to warm cream near the horizon, a few soft cotton clouds, warm sand and ochre clay, gentle soft shadows. No moon. Torches unlit."
+    },
+    {
+      "id": "jour-orage",
+      "refs": [
+        "fonds/jour-accueil.jpg"
+      ],
+      "prompt": "Edit this daytime image: a storm is gathering over the city in the afternoon. Keep the camera, the framing, the composition and every object exactly where it is. Heavy grey-violet storm clouds now fill the upper sky and roll in from the top, with two or three thin distant lightning bolts. Under the clouds the light is dimmed and cooler, with a strip of warm pale daylight still visible near the horizon, so it is clearly daytime and not night. The sand and clay walls stay warm ochre but in shade, the palms bend in the wind, a little dust is blowing, a few small people run to shelter."
+    },
+    {
+      "id": "nuit-orage",
+      "refs": [
+        "../sketch-nocturne/fond-orage.jpg"
+      ],
+      "prompt": "Edit this image: erase three faint leftover interface ghosts and paint what is behind them. One: the translucent rounded rectangle at the top over the storm clouds, continue the clouds. Two: the faint text 'Un orage se forme sur ta cité !' in the middle of the sky, continue the clouds and mist. Three: the faint rounded rectangle near the bottom over the dark ground, continue the ground. Keep everything else exactly identical: same night, same storm, same city, same colours."
+    }
+  ]
+}

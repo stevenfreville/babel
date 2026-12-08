@@ -5,11 +5,13 @@
 // - Choices : une rangée de choix (durées du focus), un seul choisi, bord doré.
 // - Progress : la barre d'avancée, fine et dorée (couchée, ou debout entre deux jalons).
 // - StepDisc : un jalon du chemin des paliers (franchi, atteint, à venir).
+// - Check : la coche d'une rangée qu'on choisit.
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { iconSize, size, space, themed, useColors } from '../theme';
+import { useGlass } from '../frost';
 import { Icon, IconName } from './Icon';
 import { useOnSheet } from './Surface';
 import { T } from './Text';
@@ -40,38 +42,50 @@ export function PrimaryButton({ label, sub, onPress, large, disabled, style }: {
   );
 }
 
-export function SecondaryButton({ label, onPress, tone, style }: {
-  label: string; onPress: () => void; tone?: 'loss'; style?: StyleProp<ViewStyle>;
+/** `tall` : à la hauteur du bouton crème, quand ils sont côte à côte (ActionRow). */
+export function SecondaryButton({ label, onPress, tone, tall, style }: {
+  label: string; onPress: () => void; tone?: 'loss'; tall?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
   const onSheet = useOnSheet();
+  const glass = useGlass({ pill: true, on: !onSheet });
   return (
     <Pressable
+     
+      onLayout={glass.onLayout}
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.secondary, onSheet ? s.onSheet : s.onCity, tone && s.lossEdge, pressed && s.pressed, style]}
+      style={({ pressed }) => [
+        s.secondary, tall && s.tall, onSheet ? s.onSheet : s.onCity, tone && s.lossEdge, pressed && s.pressed, style,
+      ]}
     >
-      <T v="value" tone={tone ?? 'text'} numberOfLines={1}>{label}</T>
+      <T v="heading" tone={tone ?? 'text'} numberOfLines={1}>{label}</T>
     </Pressable>
   );
 }
 
 const GLYPH: Record<'close' | 'back', IconName> = { close: 'fermer', back: 'retour' };
 
-/** Un disque de 48 avec une icône. `glyph` : close, back, ou une icône du kit (réglages). */
+/**
+ * Un disque de 48 avec une icône. `glyph` : close, back, ou une icône du kit (réglages).
+ * Son bord a la couleur de l'icône : le disque est d'une seule pièce, sur la cité comme dans un panneau.
+ */
 export function IconButton({ glyph, label, onPress }: {
   glyph: 'close' | 'back' | IconName; label: string; onPress: () => void;
 }) {
   const s = useStyles();
   const onSheet = useOnSheet();
   const icon = glyph === 'close' || glyph === 'back' ? GLYPH[glyph] : glyph;
+  const glass = useGlass({ pill: true, on: !onSheet });
   return (
     <Pressable
+     
+      onLayout={glass.onLayout}
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [s.disc, onSheet ? s.onSheet : s.onCity, pressed && s.pressed]}
+      style={({ pressed }) => [s.disc, onSheet ? s.onSheet : s.onCity, s.discEdge, pressed && s.pressed]}
     >
       <Icon name={icon} size={iconSize.bar} />
     </Pressable>
@@ -94,7 +108,7 @@ export function Choices<V extends string | number>({ options, value, onChange }:
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [s.choice, on && s.choiceOn, pressed && s.pressed]}
           >
-            <T v="value">{o.label}</T>
+            <T v="heading">{o.label}</T>
           </Pressable>
         );
       })}
@@ -124,6 +138,19 @@ export function StepDisc({ state, icon = 'palier' }: { state: 'done' | 'here' | 
   return (
     <View style={[s.up, box, state === 'here' && s.stepHere]}>
       <Icon name={state === 'here' ? icon : 'coche'} size={state === 'here' ? iconSize.bar + 2 : iconSize.badge} color="#3A2210" />
+    </View>
+  );
+}
+
+/** La coche d'une rangée qu'on choisit (Mes applis) : disque doré coché, ou anneau vide au filet doré. */
+export function Check({ on }: { on: boolean }) {
+  const s = useStyles();
+  const d = size.check;
+  const box = { width: d, height: d, borderRadius: d / 2 };
+  if (!on) return <View style={[s.checkOff, box]} />;
+  return (
+    <View style={[s.up, box]}>
+      <Icon name="coche" size={iconSize.badge} color="#3A2210" />
     </View>
   );
 }
@@ -171,6 +198,7 @@ const useStyles = themed((c) => StyleSheet.create({
     height: size.secondary, borderRadius: size.secondary / 2, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: space.xxl, borderWidth: 1,
   },
+  tall: { height: size.primary, borderRadius: size.primary / 2, paddingHorizontal: space.xl },
   onSheet: { backgroundColor: c.card, borderColor: c.cardBorder },
   onCity: { backgroundColor: c.glass, borderColor: c.glassBorder },
   lossEdge: { borderColor: c.lossBorder },
@@ -178,6 +206,7 @@ const useStyles = themed((c) => StyleSheet.create({
     width: size.disc, height: size.disc, borderRadius: size.disc / 2, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
   },
+  discEdge: { borderColor: c.discBorder },
   choices: { flexDirection: 'row', gap: space.sm },
   choice: {
     flex: 1, height: size.secondary, borderRadius: size.secondary / 2, alignItems: 'center', justifyContent: 'center',
@@ -192,6 +221,7 @@ const useStyles = themed((c) => StyleSheet.create({
   trackV: { width: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden', justifyContent: 'flex-end' },
   fillV: { width: 4, borderRadius: 2, backgroundColor: c.icon },
   stepHere: { boxShadow: '0 0 18px rgba(255, 205, 120, 0.9), 0 0 0 5px rgba(255, 215, 150, 0.2)' },
+  checkOff: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.card },
   stepNext: {
     alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed',
     borderColor: c.cardOnBorder, backgroundColor: c.card,

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Placer · nuit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+/*theme*/
+.scr{color:#f3ebdd}
+.dim{color:#aeaac4}
+.gain{color:#6fe3b4}
+.loss{color:#ff9a66}
+.pill{background:rgba(16,20,42,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.38);color:#f3ebdd}
+.sheet{background:rgba(14,17,36,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(240,200,140,.65);box-shadow:0 -12px 34px -14px rgba(255,200,130,.4),inset 0 1px 0 rgba(255,225,170,.35)}
+.card{background:rgba(255,245,225,.06);border:1px solid rgba(240,225,200,.16)}
+.card.on{border:1.5px solid #f2d39a;box-shadow:0 0 22px rgba(255,205,130,.35),inset 0 1px 0 rgba(255,235,200,.25)}
+.ic{color:#eab97a;filter:drop-shadow(0 0 4px rgba(242,190,110,.6))}
+.ic.hot{color:#ff9a66;filter:drop-shadow(0 0 5px rgba(255,140,90,.8))}
+.glow{background:linear-gradient(#f8e8cb,#e8c48e);color:#4a2e18;box-shadow:0 0 26px rgba(255,200,130,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+.disc{background:rgba(16,20,42,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(232,190,130,.4);color:#eab97a}
+.shade{text-shadow:0 1px 6px rgba(10,12,30,.9)}
+.fade{background:linear-gradient(rgba(12,14,32,0),rgba(12,14,32,.8) 45%,rgba(12,14,32,.9))}
+.tile{fill:rgba(255,220,160,.06);stroke:rgba(242,196,120,.75)}
+.tile.on{fill:rgba(255,210,130,.4);stroke:#ffe3a8}
+.track{background:rgba(240,230,210,.16)}
+/*fin*/
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141a33">
+<img src="/_blob/f291a5e7674bdb9aa29b2d7a4b31d6ff" alt="La cité vue de près, les cases libres devant la tour" style="position: absolute; left: 0; top: -140px; width: 390px; height: 844px; object-fit: cover">
+
+<svg width="390" height="844" viewBox="0 0 390 844" aria-hidden="true" style="position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 3px rgba(255,200,120,.7))">
+<polygon class="tile" stroke-width="1.2" points="162,462 178,470 162,478 146,470"></polygon>
+<polygon class="tile" stroke-width="1.2" points="180,471 196,479 180,487 164,479"></polygon>
+<polygon class="tile" stroke-width="1.2" points="144,471 160,479 144,487 128,479"></polygon>
+<polygon class="tile on" stroke-width="1.6" points="162,480 178,488 162,496 146,488"></polygon>
+<polygon class="tile" stroke-width="1.2" points="180,489 196,497 180,505 164,497"></polygon>
+<polygon class="tile" stroke-width="1.2" points="144,489 160,497 144,505 128,497"></polygon>
+<polygon class="tile" stroke-width="1.2" points="162,498 178,506 162,514 146,506"></polygon>
+</svg>
+<svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 145px; top: 446px"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"></path></svg>
+
+<div class="pill" style="position: absolute; top: 58px; left: 50%; transform: translateX(-50%); height: 48px; box-sizing: border-box; border-radius: 24px; display: flex; align-items: center; padding: 0 20px; gap: 9px; font-size: 16px; font-weight: 500; white-space: nowrap">
+<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l9 5-9 5-9-5z"></path><path d="M3 14l9 5 9-5" stroke-dasharray="2 2.5"></path></svg>
+Touche une case libre
+</div>
+
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; height: 196px; border-radius: 30px 30px 0 0">
+<div style="position: absolute; top: 18px; left: 22px; right: 22px; display: flex; align-items: center; gap: 14px">
+<svg class="ic" style="flex: 0 0 34px" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 19px; font-weight: 600">Maison</span>
+<span class="dim" style="font-size: 13px; font-weight: 500">40 bois · 25 min de focus</span>
+<span class="gain" style="font-size: 13px; font-weight: 700">+5 habitants</span>
+</div>
+</div>
+<div style="position: absolute; left: 18px; right: 18px; bottom: 26px; display: flex; gap: 10px">
+<a href="Batir-nuit.dc.html" class="disc" style="flex: 0 0 104px; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Retour</a>
+<a href="Focus-nuit.dc.html" class="glow" style="flex: 1; height: 60px; border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span style="font-size: 19px; font-weight: 600; line-height: 1.15">Lancer le focus</span>
+<span style="font-size: 12px; font-weight: 500; opacity: .8">25 min · tes applis se bloquent</span>
+</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

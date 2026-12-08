@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Focus · jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+/*theme*/
+.scr{color:#3b2a1b}
+.dim{color:#74604b}
+.gain{color:#137a57}
+.loss{color:#b8471b}
+.pill{background:rgba(255,250,241,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#3b2a1b;box-shadow:0 4px 18px rgba(120,80,30,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+.sheet{background:rgba(255,249,238,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(214,160,80,.85);box-shadow:0 -12px 34px -14px rgba(230,160,70,.5),inset 0 1px 0 #fff}
+.card{background:rgba(255,255,255,.5);border:1px solid rgba(200,150,80,.32)}
+.card.on{border:1.5px solid #d49a45;box-shadow:0 0 20px rgba(240,180,90,.45),inset 0 1px 0 #fff}
+.ic{color:#c98424;filter:drop-shadow(0 0 3px rgba(255,190,90,.85))}
+.ic.hot{color:#c9531f;filter:drop-shadow(0 0 4px rgba(255,140,80,.8))}
+.glow{background:linear-gradient(#fff6e4,#f2d29a);color:#4a2e18;box-shadow:0 0 0 1px rgba(205,150,70,.45),0 6px 20px rgba(190,130,50,.3),0 0 26px rgba(255,215,150,.7),inset 0 1px 0 #fff}
+.disc{background:rgba(255,250,241,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#c98424}
+.shade{text-shadow:0 1px 6px rgba(255,248,235,.95)}
+.fade{background:linear-gradient(rgba(255,247,234,0),rgba(255,247,234,.8) 45%,rgba(255,247,234,.92))}
+.tile{fill:rgba(255,255,255,.22);stroke:rgba(196,130,40,.85)}
+.tile.on{fill:rgba(255,205,120,.6);stroke:#b87418}
+.track{background:rgba(120,90,50,.18)}
+/*fin*/
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e9dcc4">
+<img src="/_blob/5c84e79c5a60e5c035245a46b9644382" alt="Les bâtisseurs montent l'étage 6 au sommet de la tour" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<div class="fade" style="position: absolute; left: 0; right: 0; bottom: 0; height: 320px"></div>
+
+<div class="pill" style="position: absolute; top: 58px; left: 18px; right: 18px; height: 54px; box-sizing: border-box; border-radius: 27px; display: flex; align-items: center; justify-content: center; padding: 0 18px; gap: 8px; font-size: 17px; font-weight: 500; white-space: nowrap">
+<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<span>Applis bloquées <span class="dim" style="font-weight: 400">jusqu'à 22 h 40</span></span>
+</div>
+
+<p class="shade" style="position: absolute; top: 124px; left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; font-weight: 600">Étage 6 en chantier</p>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span style="font-size: 60px; font-weight: 300; line-height: 64px; letter-spacing: 1px">18:42</span>
+<span class="dim" style="font-size: 14px; font-weight: 600">restantes sur 25 min</span>
+<span class="track" style="margin-top: 10px; width: 220px; height: 4px; border-radius: 2px; display: flex">
+<span class="ic" style="width: 25%; border-radius: 2px; background: currentColor"></span>
+</span>
+</div>
+
+<a href="Accueil-jour.dc.html" class="pill" style="position: absolute; left: 85px; right: 85px; bottom: 44px; height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Arrêter le chantier</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

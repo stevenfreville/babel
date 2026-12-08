@@ -22,7 +22,8 @@
    "type": "house",
    "i": -3,
    "j": -1,
-   "size": 1,
+   "w": 1,
+   "d": 1,
    "state": "built"
   },
   {
@@ -30,15 +31,17 @@
    "type": "house",
    "i": -3,
    "j": 1,
-   "size": 1,
+   "w": 1,
+   "d": 1,
    "state": "built"
   },
   {
    "id": 3,
    "type": "sawmill",
-   "i": -1,
+   "i": -2,
    "j": 3,
-   "size": 1,
+   "w": 2,
+   "d": 1,
    "state": "built"
   },
   {
@@ -46,7 +49,8 @@
    "type": "brickworks",
    "i": 1,
    "j": -3,
-   "size": 1,
+   "w": 2,
+   "d": 1,
    "state": "built"
   }
  ]

@@ -1,12 +1,14 @@
 // Les assemblages qui reviennent d'un écran à l'autre, pour qu'ils soient partout les mêmes.
 
 import type { ReactNode } from 'react';
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import { iconSize, space, size } from '../theme';
-import { IconButton } from './Button';
+import { Image, LayoutChangeEvent, StyleSheet, TextInput, View } from 'react-native';
+import { Cost, MATERIALS } from '@/rules';
+import { iconSize, space, size, themed, type, useColors } from '../theme';
+import { MAT_ICON, matName } from '../words';
+import { IconButton, PrimaryButton, SecondaryButton } from './Button';
 import { Icon, IconName } from './Icon';
-import { Pill } from './Surface';
-import { T } from './Text';
+import { Card, Pill } from './Surface';
+import { T, Tone } from './Text';
 
 /** La tête d'un panneau : une icône (facultative), le titre, une ligne dessous, et à droite un bouton. */
 export function SheetHead({ icon, title, sub, right }: {
@@ -34,26 +36,138 @@ export function BadgeRow({ children }: { children: ReactNode }) {
   return <View style={s.row}>{children}</View>;
 }
 
-/** La barre du haut d'un écran où l'on choisit dans la cité : retour et une consigne. */
-export function TopBar({ text, onBack, top, onLayout }: {
-  text: string; onBack: () => void; top: number; onLayout?: (e: LayoutChangeEvent) => void;
+/**
+ * Le haut d'un écran où l'on choisit dans la cité : le disque retour à gauche, et au milieu de l'écran une
+ * petite pilule avec une icône et une consigne courte (« Touche une case libre »).
+ */
+export function TopBar({ text, icon, onBack, top, onLayout }: {
+  text: string; icon?: IconName; onBack: () => void; top: number; onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   return (
     <View pointerEvents="box-none" style={[s.top, { top }]} onLayout={onLayout}>
-      <Pill style={s.bar}>
-        <IconButton glyph="back" label="Retour" onPress={onBack} />
-        <T v="body" style={s.barText}>{text}</T>
-      </Pill>
+      <IconButton glyph="back" label="Retour" onPress={onBack} />
+      <View pointerEvents="box-none" style={s.middle}>
+        <Pill style={s.hintPill}>
+          {icon && <Icon name={icon} size={iconSize.bar} />}
+          <T v="body" numberOfLines={2} style={s.hintText}>{text}</T>
+        </Pill>
+      </View>
     </View>
   );
 }
 
+/**
+ * Le bas d'un panneau où l'on lance quelque chose : le bouton secondaire (« Plus tard ») et, à côté, à la
+ * même hauteur, le bouton crème avec sa ligne dessous (« 25 min · tes applis se bloquent »).
+ */
+export function ActionRow({ secondary, primary }: {
+  secondary: { label: string; onPress: () => void };
+  primary: { label: string; sub?: string; onPress: () => void; disabled?: boolean };
+}) {
+  return (
+    <View style={s.actions}>
+      <SecondaryButton tall label={secondary.label} onPress={secondary.onPress} />
+      <PrimaryButton {...primary} style={s.grow} />
+    </View>
+  );
+}
+
+/**
+ * Un prix : l'icône de chaque matière et son nombre, en braise s'il en manque, puis la suite (« 25 min de
+ * focus »). L'icône plutôt que le mot, comme dans la barre du haut (Steven, 8 décembre).
+ */
+export function CostLine({ cost, lack = {}, then, tone = 'dim', stack }: {
+  cost: Cost; lack?: Cost; then?: string; tone?: 'text' | 'dim'; stack?: boolean;
+}) {
+  const c = useColors();
+  const mats = MATERIALS.filter((m) => (cost[m] ?? 0) > 0);
+  const said = [...mats.map((m) => `${cost[m]} ${matName(m, cost[m]!)}`), ...(then != null ? [then] : [])];
+  return (
+    <View style={stack ? s.costStack : s.costRow} accessible accessibilityLabel={said.join(', ')}>
+      {mats.map((m) => (
+        <View key={m} style={s.cost}>
+          <Icon name={MAT_ICON[m]} size={iconSize.badge} color={lack[m] != null ? c.loss : undefined} />
+          <T v="caption" tone={lack[m] != null ? 'loss' : tone}>{cost[m]}</T>
+        </View>
+      ))}
+      {then != null && <T v="caption" tone={tone}>{mats.length > 0 ? '· ' : ''}{then}</T>}
+    </View>
+  );
+}
+
+/**
+ * Une rangée de liste dans un panneau (Réglages, Mes applis, Autorisations) : une carte de 64 de haut au moins,
+ * avec à gauche une icône du kit ou l'image d'une appli, le titre, une ligne dessous, et à droite ce qu'on veut
+ * (par défaut la flèche, qui dit qu'on va plus loin). Toute la rangée se touche.
+ */
+export function ListRow({ icon, image, title, sub, subTone = 'dim', right, onPress, selected, accessibilityLabel }: {
+  icon?: IconName; image?: string | null; title: string; sub?: string; subTone?: Tone; right?: ReactNode;
+  onPress?: () => void; selected?: boolean; accessibilityLabel?: string;
+}) {
+  return (
+    <Card onPress={onPress} selected={selected} style={s.listRow} accessibilityLabel={accessibilityLabel ?? (sub ? `${title}, ${sub}` : title)}>
+      {image !== undefined
+        ? (image ? <Image source={{ uri: image }} style={s.appIcon} /> : <View style={[s.appIcon, s.appIconEmpty]}><Icon name="applis" size={iconSize.bar} /></View>)
+        : icon && <Icon name={icon} size={iconSize.card} />}
+      <View style={s.listText}>
+        <T v="heading" numberOfLines={1}>{title}</T>
+        {sub != null && <T v="caption" tone={subTone} numberOfLines={2}>{sub}</T>}
+      </View>
+      {right !== undefined ? right : onPress && <Icon name="fleche" size={iconSize.badge} />}
+    </Card>
+  );
+}
+
+/** Le champ de recherche d'une liste, dans un panneau : la loupe, puis le texte. 48 de haut. */
+export function SearchField({ value, onChange, placeholder }: {
+  value: string; onChange: (text: string) => void; placeholder: string;
+}) {
+  const f = useFieldStyles();
+  const c = useColors();
+  return (
+    <View style={f.field}>
+      <Icon name="loupe" size={iconSize.badge} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={c.textDim}
+        style={f.input}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        accessibilityLabel={placeholder}
+      />
+      {value.length > 0 && <IconButton glyph="close" label="Effacer la recherche" onPress={() => onChange('')} />}
+    </View>
+  );
+}
+
+const useFieldStyles = themed((c) => StyleSheet.create({
+  field: {
+    height: size.tap, borderRadius: size.tap / 2, flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    paddingLeft: space.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,
+  },
+  input: { flex: 1, ...type.body, color: c.text, paddingVertical: 0 },
+}));
+
 const s = StyleSheet.create({
+  listRow: { minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  listText: { flex: 1, gap: 1 },
+  appIcon: { width: size.appIcon, height: size.appIcon, borderRadius: 10 },
+  appIconEmpty: { alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   headText: { flex: 1, gap: 2 },
   label: { marginTop: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  top: { position: 'absolute', left: space.lg, right: space.lg },
-  bar: { minHeight: size.disc + 12, padding: 5, paddingRight: space.lg, gap: space.sm },
-  barText: { flex: 1 },
+  costRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 2 },
+  costStack: { gap: 2 },
+  cost: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  top: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', minHeight: size.disc },
+  // La pilule reste au milieu de l'écran : elle laisse la place du disque des deux côtés.
+  middle: { position: 'absolute', left: size.disc + space.sm, right: size.disc + space.sm, alignItems: 'center' },
+  hintPill: { minHeight: size.disc, paddingHorizontal: space.xl, paddingVertical: space.xs, gap: space.sm + 1 },
+  hintText: { flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: space.sm + 2 },
+  grow: { flex: 1, paddingHorizontal: space.md },
 });

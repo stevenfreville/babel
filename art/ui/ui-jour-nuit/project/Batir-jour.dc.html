@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bâtir · jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button{font-family:inherit;color:inherit;cursor:pointer}
+.up{background:radial-gradient(circle at 50% 35%,#fbe2a6,#e2a94e);color:#3a2210;box-shadow:0 0 18px rgba(255,205,120,.85),0 0 0 4px rgba(255,215,150,.25)}
+/*theme*/
+.scr{color:#3b2a1b}
+.dim{color:#74604b}
+.gain{color:#137a57}
+.loss{color:#b8471b}
+.pill{background:rgba(255,250,241,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#3b2a1b;box-shadow:0 4px 18px rgba(120,80,30,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+.sheet{background:rgba(255,249,238,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(214,160,80,.85);box-shadow:0 -12px 34px -14px rgba(230,160,70,.5),inset 0 1px 0 #fff}
+.card{background:rgba(255,255,255,.5);border:1px solid rgba(200,150,80,.32)}
+.card.on{border:1.5px solid #d49a45;box-shadow:0 0 20px rgba(240,180,90,.45),inset 0 1px 0 #fff}
+.ic{color:#c98424;filter:drop-shadow(0 0 3px rgba(255,190,90,.85))}
+.ic.hot{color:#c9531f;filter:drop-shadow(0 0 4px rgba(255,140,80,.8))}
+.glow{background:linear-gradient(#fff6e4,#f2d29a);color:#4a2e18;box-shadow:0 0 0 1px rgba(205,150,70,.45),0 6px 20px rgba(190,130,50,.3),0 0 26px rgba(255,215,150,.7),inset 0 1px 0 #fff}
+.disc{background:rgba(255,250,241,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(206,150,70,.55);color:#c98424}
+.shade{text-shadow:0 1px 6px rgba(255,248,235,.95)}
+.fade{background:linear-gradient(rgba(255,247,234,0),rgba(255,247,234,.8) 45%,rgba(255,247,234,.92))}
+.tile{fill:rgba(255,255,255,.22);stroke:rgba(196,130,40,.85)}
+.tile.on{fill:rgba(255,205,120,.6);stroke:#b87418}
+.track{background:rgba(120,90,50,.18)}
+/*fin*/
+</style>
+</helmet>
+<div class="scr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e9dcc4">
+<img src="/_blob/4a54d41eac575aca568bc8488be03481" alt="La cité vue de plus près, prête à bâtir" style="position: absolute; left: 0; top: -140px; width: 390px; height: 844px; object-fit: cover">
+
+<div class="pill" style="position: absolute; top: 58px; left: 18px; right: 18px; height: 54px; box-sizing: border-box; border-radius: 27px; display: flex; align-items: center; padding: 0 18px; gap: 14px; font-size: 17px; font-weight: 500; white-space: nowrap">
+<span style="display: flex; align-items: center; gap: 7px; flex: 1">
+<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Temps d'applis aujourd'hui"><path d="M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5"></path></svg>
+<span>52 min <span class="dim" style="font-weight: 400">/ 1 h 30</span></span>
+</span>
+<span style="display: flex; align-items: center; gap: 6px">
+<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Bois"><circle cx="7.5" cy="15.5" r="3.5"></circle><circle cx="7.5" cy="15.5" r="1.2"></circle><path d="M5.4 12.7L14.2 6.1A3.5 3.5 0 0 1 18.4 11.7L9.6 18.3"></path></svg>
+240
+</span>
+<span style="display: flex; align-items: center; gap: 6px">
+<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" role="img" aria-label="Briques"><path d="M3 13.5h8.5v5.5H3zM12.5 13.5H21v5.5h-8.5zM7.5 7.5H16v6H7.5z"></path></svg>
+85
+</span>
+</div>
+
+<button class="up" aria-label="Améliorer cette maison en maison de brique" style="position: absolute; left: 72px; top: 271px; width: 38px; height: 38px; border-radius: 19px; border: 0; padding: 0; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"></path></svg>
+</button>
+<button class="up" aria-label="Améliorer cette maison en maison de brique" style="position: absolute; left: 332px; top: 293px; width: 38px; height: 38px; border-radius: 19px; border: 0; padding: 0; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"></path></svg>
+</button>
+
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; height: 364px; border-radius: 30px 30px 0 0">
+<div style="position: absolute; top: 14px; left: 22px">
+<p style="margin: 0; font-size: 21px; font-weight: 600; line-height: 26px">Bâtir</p>
+<p class="dim" style="margin: 0; font-size: 13px; font-weight: 500">2 chantiers en file · 1 h 10</p>
+</div>
+<a href="Accueil-jour.dc.html" class="disc" aria-label="Fermer" style="position: absolute; top: 12px; right: 16px; width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</a>
+
+<div style="position: absolute; top: 68px; left: 0; right: 0; display: flex; gap: 10px; padding: 0 16px; overflow-x: auto">
+<button class="card {{cMaison}}" onClick="{{pickMaison}}" style="flex: 0 0 112px; height: 140px; box-sizing: border-box; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Maison</span>
+<span style="font-size: 13px; font-weight: 500">40 bois</span>
+<span class="dim" style="font-size: 13px">25 min</span>
+<span class="gain" style="font-size: 12px; font-weight: 700">+5 habitants</span>
+</button>
+<button class="card {{cScierie}}" onClick="{{pickScierie}}" style="flex: 0 0 112px; height: 140px; box-sizing: border-box; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17L15 6l4 4L8 21z"></path><path d="M7 14l1.5 1.5M10 11l1.5 1.5M13 8l1.5 1.5"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Scierie</span>
+<span style="font-size: 13px; font-weight: 500">40 bois</span>
+<span class="dim" style="font-size: 13px">25 min</span>
+<span class="gain" style="font-size: 12px; font-weight: 700">+3 bois/h</span>
+</button>
+<button class="card {{cBrique}}" onClick="{{pickBrique}}" style="flex: 0 0 112px; height: 140px; box-sizing: border-box; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19a8 8 0 0 1 16 0z"></path><path d="M10 19v-3a2 2 0 0 1 4 0v3M13 8c1-1.2 0-2.3 1-3.5"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Briqueterie</span>
+<span style="font-size: 13px; font-weight: 500">60 bois</span>
+<span class="dim" style="font-size: 13px">45 min</span>
+<span class="gain" style="font-size: 12px; font-weight: 700">+2 briques/h</span>
+</button>
+<button class="card {{cEtage}}" onClick="{{pickEtage}}" style="flex: 0 0 112px; height: 140px; box-sizing: border-box; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20v-7h10v7M8.5 13V9h7v4M10 9V5h4v4M5 20h14"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Étage 6</span>
+<span style="font-size: 13px; font-weight: 500">80 briques</span>
+<span class="dim" style="font-size: 13px">1 h</span>
+<span class="gain" style="font-size: 12px; font-weight: 700">+5 habitants</span>
+</button>
+<div class="card" style="flex: 0 0 112px; height: 140px; box-sizing: border-box; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-style: dashed; opacity: .6">
+<svg class="ic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Villa</span>
+<span class="dim" style="font-size: 12px">palier Ville</span>
+<span class="dim" style="font-size: 12px">250 habitants</span>
+</div>
+</div>
+
+<p style="position: absolute; top: 222px; left: 22px; right: 22px; margin: 0; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px">
+<span class="up" style="flex: 0 0 22px; height: 22px; border-radius: 11px; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"></path></svg></span>
+<span class="dim">Ou touche une flèche dorée pour améliorer une maison.</span>
+</p>
+
+<a href="Placer-jour.dc.html" class="glow" style="position: absolute; left: 60px; right: 60px; bottom: 24px; height: 60px; border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span style="font-size: 19px; font-weight: 600; line-height: 1.15">Choisir la case</span>
+<span style="font-size: 13px; font-weight: 500; opacity: .8">{{subLine}}</span>
+</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'maison' };
+  }
+  renderVals() {
+    const sel = this.state.sel;
+    const names = { maison: 'Maison · 25 min de focus', scierie: 'Scierie · 25 min de focus', brique: 'Briqueterie · 45 min de focus', etage: 'Étage 6 · 1 h de focus' };
+    const out = { subLine: names[sel] };
+    [['Maison', 'maison'], ['Scierie', 'scierie'], ['Brique', 'brique'], ['Etage', 'etage']].forEach(([n, k]) => {
+      out['c' + n] = sel === k ? 'on' : '';
+      out['pick' + n] = () => this.setState({ sel: k });
+    });
+    return out;
+  }
+}
+</script>
+</body>
+</html>

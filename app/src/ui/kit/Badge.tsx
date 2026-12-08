@@ -8,6 +8,7 @@ import { iconSize, size, space, themed, useColors } from '../theme';
 import { Icon, IconName } from './Icon';
 import { T } from './Text';
 import { useOnSheet } from './Surface';
+import { useGlass } from '../frost';
 
 export type BadgeTone = 'neutral' | 'gain' | 'loss';
 
@@ -17,9 +18,12 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
   const s = useStyles();
   const c = useColors();
   const onSheet = useOnSheet();
+  const glass = useGlass({ pill: true, on: !onSheet });
   const color = tone === 'gain' ? c.gain : tone === 'loss' ? c.loss : undefined;
   return (
     <View
+     
+      onLayout={glass.onLayout}
       accessible
       accessibilityLabel={accessibilityLabel ?? text}
       style={[

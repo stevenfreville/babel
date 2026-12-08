@@ -12,7 +12,9 @@ export interface CityBuilding {
   type: BuildingType;
   i: number;
   j: number;
-  size: number;
+  /** emprise en cases, le long de i et de j */
+  w: number;
+  d: number;
   state: BuildingState;
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
   progress?: number;
@@ -57,7 +59,8 @@ export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
     floorSite,
     floorTag,
     buildings: k.buildings.map((b) => {
-      const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, size: BUILDINGS[b.type].size, state: b.state };
+      const { w, d } = BUILDINGS[b.type];
+      const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
       if (b.state === 'site') {
         out.progress = siteProgress.get(b.id) ?? 0;
         if (b.id === tagId && headTag) out.tag = headTag;

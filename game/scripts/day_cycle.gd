@@ -15,6 +15,21 @@ var sea: CloudSea
 ## gauche de la vue d'accueil (`home_yaw`), ombres plus légères, nuit bleu profond éclairée par la lune.
 var desert := false
 var home_yaw := 0.0
+## L'orage du scroll (appli Calamity) : 0 ciel normal, 1 plein orage. Il glisse vers `storm_target`
+## en quelques secondes. Couleurs grises et douces, jamais vives : le ciel se voile, le soleil faiblit,
+## les ombres s'estompent.
+var storm := 0.0
+var storm_target := 0.0
+const STORM_SECONDS := 3.0
+const STORM_SKY := Color("#b5b0b6")        ## horizon gris tourterelle
+const STORM_SKY_NIGHT := Color("#22263c")
+const STORM_MIDDLE := Color("#a29fad")
+const STORM_ZENITH := Color("#7e8197")     ## ardoise
+const STORM_ZENITH_NIGHT := Color("#060a1a")
+const STORM_CLOUD_TOP := Color("#c6c2c8")
+const STORM_CLOUD_LOW := Color("#9d97a2")
+const STORM_AMBIENT := Color("#a7a5b1")
+var _sky_base := {}   ## les couleurs du ciel sans orage, lues une fois dans le matériau
 
 var _sky := Gradient.new()
 var _light := Gradient.new()
@@ -58,6 +73,7 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	t = fposmod(t + delta * speed / cycle, 1.0)
+	storm = move_toward(storm, storm_target, delta / STORM_SECONDS)
 	apply()
 
 
@@ -85,23 +101,29 @@ func apply() -> void:
 	var ld := Basis.from_euler(sun.rotation) * Vector3.FORWARD
 	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
-	RenderingServer.global_shader_parameter_set("shadow_alpha", sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35))
-	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)))
+	var clear := 1.0 - storm
+	RenderingServer.global_shader_parameter_set("shadow_alpha",
+			(sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35)) * (1.0 - storm * 0.6))
+	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)) * clear)
 	# Au désert, une lune franche : les toits et le sable tournés vers elle s'éclairent, comme la maquette.
-	sun.light_energy = sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.6 if desert else 0.35)
+	sun.light_energy = (sun_e * (0.95 if sky_mat else 0.7) + moon_e * (0.6 if desert else 0.35)) * (1.0 - storm * 0.45)
 	sun.light_color = _sand_light.sample(t) if desert else _light.sample(t)
 	var sky := _sky.sample(t)
 	if sky_mat:
 		# Ciel pastel de l'île : la brume et le lointain de la mer de nuages prennent la couleur de l'horizon.
 		# Au désert, la brume fond les dunes lointaines dans l'horizon.
 		sky = _sand.sample(t) if desert else _pastel.sample(t)
+		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)
 		sky_mat.set_shader_parameter("horizon", sky)
 		sky_mat.set_shader_parameter("below", sky)
+		_storm_sky()
+	else:
+		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)
 	if sea:
 		sea.set_far_color(sky)
 	env.background_color = sky
 	env.fog_light_color = sky
-	env.ambient_light_color = _sand_amb.sample(t) if desert else _amb.sample(t)
+	env.ambient_light_color = _stormy(_sand_amb.sample(t) if desert else _amb.sample(t), STORM_AMBIENT, 0.4 * (1.0 - night))
 	# Ombres claires le jour : l'ambiance porte une bonne part de la lumière.
 	# Île : rendu sans courbe de tons, une ambiance plus faible le jour pour ne pas brûler l'argile claire.
 	env.ambient_light_energy = lerpf(0.85, 0.74, day) if sky_mat else lerpf(0.55, 1.05, day)
@@ -110,9 +132,39 @@ func apply() -> void:
 		# La nuit, la brume bleue de lune commence plus près : le lointain s'éclaire peu à peu, comme
 		# sur la maquette, et le premier plan reste sombre.
 		env.fog_depth_begin = lerpf(55.0, 30.0, night)
+	env.ambient_light_energy *= 1.0 - storm * 0.15
 	env.glow_intensity = lerpf(0.12, 0.9, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 	RenderingServer.global_shader_parameter_set("night_blue", 1.0 if desert else 0.0)
+
+
+## Une couleur voilée par l'orage : `amount` est la part prise par la teinte d'orage en plein orage.
+func _stormy(c: Color, gray: Color, amount: float) -> Color:
+	return c.lerp(gray, storm * amount) if storm > 0.0 else c
+
+
+## Le haut du ciel et ses nuages passent au gris ardoise. Rien n'est touché tant qu'il n'y a pas d'orage :
+## les couleurs de départ (posées par la scène) sont lues une fois, puis rendues quand l'orage s'en va.
+func _storm_sky() -> void:
+	var keys := ["middle", "zenith", "zenith_night", "cloud_top", "cloud_low"]
+	if _sky_base.is_empty():
+		if storm <= 0.0:
+			return
+		for k in keys:
+			var v = sky_mat.get_shader_parameter(k)
+			if v == null and sky_mat.shader:   # jamais posée par la scène : la valeur du shader
+				v = RenderingServer.shader_get_parameter_default(sky_mat.shader.get_rid(), k)
+			_sky_base[k] = v
+	var to := [STORM_MIDDLE, STORM_ZENITH, STORM_ZENITH_NIGHT, STORM_CLOUD_TOP, STORM_CLOUD_LOW]
+	for n in keys.size():
+		var base = _sky_base[keys[n]]
+		if base is Color:
+			sky_mat.set_shader_parameter(keys[n], (base as Color).lerp(to[n], storm * 0.7))
+		elif base is Vector3:
+			var b := Color(base.x, base.y, base.z).lerp(to[n], storm * 0.7)
+			sky_mat.set_shader_parameter(keys[n], Vector3(b.r, b.g, b.b))
+	if storm <= 0.0:
+		_sky_base.clear()
 
 
 func clock() -> String:

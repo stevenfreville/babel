@@ -19,8 +19,12 @@ export interface BuildingDef {
   makes?: { material: Material; perHour: number };
   /** palier minimum (index dans TIERS) */
   tier: number;
-  /** côté en cases */
-  size: number;
+  /**
+   * Emprise en cases : `w` le long de i, `d` le long de j, posée depuis son coin (i, j). Jamais tournée ;
+   * une amélioration garde l'emprise de ce qu'elle améliore.
+   */
+  w: number;
+  d: number;
   /**
    * Ne se construit pas : on l'obtient en améliorant ce bâtiment, sur place.
    * L'amélioration coûte la différence de prix et de focus entre les deux.
@@ -29,13 +33,13 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
-  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, size: 1 },
-  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, size: 1 },
-  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, size: 1 },
-  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, size: 1, upgradeOf: 'house' },
-  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, size: 2 },
-  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, size: 2 },
-  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, size: 2, upgradeOf: 'villa' },
+  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, w: 1, d: 1 },
+  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, w: 2, d: 1 },
+  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, w: 2, d: 1 },
+  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, w: 1, d: 1, upgradeOf: 'house' },
+  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, w: 2, d: 2 },
+  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, w: 3, d: 2 },
+  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, w: 2, d: 2, upgradeOf: 'villa' },
 };
 
 /** Ce que devient un bâtiment quand on l'améliore (Maison → Maison de brique, Villa → Palais). */
@@ -84,7 +88,7 @@ export const START = {
     // À gauche et devant la tour, vus depuis l'accueil, et toujours hors du fleuve (test dans rules.test.ts).
     { type: 'house', i: -3, j: -1 },
     { type: 'house', i: -3, j: 1 },
-    { type: 'sawmill', i: -1, j: 3 },
+    { type: 'sawmill', i: -2, j: 3 },
     { type: 'brickworks', i: 1, j: -3 },
   ] as { type: BuildingType; i: number; j: number }[],
 };

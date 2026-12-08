@@ -38,16 +38,27 @@ static func cell_center(i: int, j: int) -> Vector3:
 	return Vector3(i * CELL, 0, j * CELL)
 
 
-## Centre d'un bâtiment de côté `size` dont la case d'origine (coin bas) est (i, j).
-static func footprint_center(i: int, j: int, size: int) -> Vector3:
-	var h := (size - 1) * 0.5
-	return Vector3((i + h) * CELL, 0, (j + h) * CELL)
+## L'emprise d'un bâtiment reçu de l'appli, en cases : x le long de i (w), y le long de j (d).
+## Les vieux royaumes d'exemple n'ont que « size », un carré.
+static func dims(b: Dictionary) -> Vector2i:
+	if b.has("w"):
+		return Vector2i(int(b["w"]), int(b.get("d", b["w"])))
+	var s := int(b.get("size", 1))
+	return Vector2i(s, s)
 
 
-## Case d'origine d'un bâtiment de côté `size` posé au plus près du point `p`.
-static func origin_for(p: Vector3, size: int) -> Vector2i:
-	var h := (size - 1) * 0.5
-	return Vector2i(floori(p.x / CELL - h + 0.5), floori(p.z / CELL - h + 0.5))
+## Centre d'un bâtiment de w × d cases (d 0 : un carré) dont la case d'origine (coin bas) est (i, j).
+static func footprint_center(i: int, j: int, w: int, d := 0) -> Vector3:
+	if d <= 0:
+		d = w
+	return Vector3((i + (w - 1) * 0.5) * CELL, 0, (j + (d - 1) * 0.5) * CELL)
+
+
+## Case d'origine d'un bâtiment de w × d cases (d 0 : un carré) posé au plus près du point `p`.
+static func origin_for(p: Vector3, w: int, d := 0) -> Vector2i:
+	if d <= 0:
+		d = w
+	return Vector2i(floori(p.x / CELL - (w - 1) * 0.5 + 0.5), floori(p.z / CELL - (d - 1) * 0.5 + 0.5))
 
 
 func in_zone(i: int, j: int) -> bool:

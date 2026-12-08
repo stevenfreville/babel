@@ -2,8 +2,7 @@
 // Gardée dans un fichier, pour qu'un focus lancé puis appli fermée compte quand même.
 // À la fin (ou si on arrête), elle devient un fait 'focus' que les règles appliquent au royaume.
 //
-// Étape 1 : rien n'est encore bloqué, le compte à rebours tourne dans l'appli. Le blocage des applis
-// et l'écran de blocage arrivent à l'étape 2 (module natif calamity-guard).
+// Pendant le focus, les applis suivies sont bloquées par le service natif (src/guard/focusGuard.ts).
 
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
@@ -72,11 +71,11 @@ export function finishFocusIfDone(now = Date.now()): Report | null {
   return commit(f, focusEnd(f), false);
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeFocus(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
 export function useFocus(): FocusSession | null {
-  return useSyncExternalStore(subscribe, getFocus);
+  return useSyncExternalStore(subscribeFocus, getFocus);
 }

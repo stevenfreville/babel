@@ -1,7 +1,7 @@
 // L'accueil par-dessus la cité (maquette « A », choisie le 8 décembre) : une seule pilule de verre en haut
 // (temps d'applis, bois, briques, marbre), dessous le palier dans une pilule avec sa jauge (elle ouvre le chemin
 // des paliers), et en bas le bouton crème « Bâtir ».
-// Le chantier entamé se reprend depuis une petite pilule au-dessus de Bâtir.
+// Sous « Bâtir », les chantiers en file (« 2 chantiers · 1 h 10 ») ; on les reprend depuis Bâtir.
 
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,15 +12,16 @@ import { useMenace } from '@/kingdom/menace';
 import { Icon, IconButton, Pill, PrimaryButton, Progress, Stat, T } from './kit';
 import { iconSize, size, space, useColors } from './theme';
 import { useBand } from './useBand';
-import { headSite, minutes, ownName, plural } from './words';
+import { GlassOff } from './frost';
+import { minutes, plural } from './words';
 
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
  * `onRecenter` : la vue a été déplacée au doigt ; un disque à gauche de Bâtir la ramène sur la tour.
  */
-export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBand, bare, onRecenter }: {
-  kingdom: Kingdom; onBuild: () => void; onResume: () => void; onSettings: () => void; onTiers: () => void;
+export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter }: {
+  kingdom: Kingdom; onBuild: () => void; onSettings: () => void; onTiers: () => void;
   onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -33,11 +34,6 @@ export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBan
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
   const queued = kingdom.queue.length;
   const left = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
-  // Un chantier entamé puis arrêté : on propose de le reprendre, avec ce qu'il lui reste.
-  const head = headSite(kingdom);
-  const resume = head && head.left < head.total - 1e-6
-    ? `Reprendre ${ownName(head.type, head.floor)} · encore ${minutes(head.left)}`
-    : `${queued} ${plural(queued, 'chantier attend', 'chantiers attendent')} ton focus · ${minutes(left)}`;
   const tier = TIERS[kingdom.tier]!;
   const habitants = `${pop}${next ? `/${next.pop}` : ''} habitants`;
   // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
@@ -89,28 +85,25 @@ export function HomeHud({ kingdom, onBuild, onResume, onSettings, onTiers, onBan
         pointerEvents={bare ? 'none' : 'box-none'}
         onLayout={band.onBottom}
       >
-        {queued > 0 && (
-          <Pressable
-            onPress={onResume}
-            accessibilityRole="button"
-            style={({ pressed }) => [s.resumeWrap, pressed && s.pressed]}
-          >
-            <Pill style={s.resume}>
-              <Icon name="chantier" size={iconSize.badge} />
-              <T v="body" numberOfLines={1} style={s.resumeText}>{resume}</T>
-            </Pill>
-          </Pressable>
-        )}
         <View style={s.actions} pointerEvents="box-none">
-          <PrimaryButton label="Bâtir" large onPress={onBuild} style={s.build} />
-          {onRecenter && (
-            <View style={s.recenter}>
-              <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
+          <PrimaryButton
+            label="Bâtir"
+            sub={queued > 0 ? `${queued} ${plural(queued, 'chantier', 'chantiers')} · ${minutes(left)}` : undefined}
+            large
+            onPress={onBuild}
+            style={s.build}
+          />
+          {/* Caché sous un panneau sans être démonté : pas de verre sous le disque. */}
+          <GlassOff off={bare}>
+            {onRecenter && (
+              <View style={s.recenter}>
+                <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
+              </View>
+            )}
+            <View style={s.gear}>
+              <IconButton glyph="reglages" label="Réglages" onPress={onSettings} />
             </View>
-          )}
-          <View style={s.gear}>
-            <IconButton glyph="reglages" label="Réglages" onPress={onSettings} />
-          </View>
+          </GlassOff>
         </View>
       </View>
     </View>
@@ -127,9 +120,6 @@ const s = StyleSheet.create({
   tierWrap: { alignSelf: 'center', maxWidth: '100%' },
   tier: { minHeight: size.tap + 6, paddingLeft: space.lg, paddingRight: space.md + 2, gap: space.md },
   tierText: { flexShrink: 1, gap: 5, paddingVertical: space.sm },
-  resumeWrap: { alignSelf: 'center', maxWidth: '100%' },
-  resume: { height: size.tap, paddingLeft: space.md, paddingRight: space.lg, gap: space.sm },
-  resumeText: { flexShrink: 1 },
   actions: { height: size.primaryLarge, alignItems: 'center', justifyContent: 'center' },
   build: { width: 200 },
   gear: { position: 'absolute', right: 2, top: (size.primaryLarge - size.disc) / 2 },

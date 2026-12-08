@@ -4,6 +4,10 @@
   "description": "",
   "main": "dist/index.js",
   "scripts": {
+    "mobile": "npm --prefix app run phone",
+    "mobile:install": "npm --prefix app run phone:install",
+    "pc": "node app/scripts/pc.mjs",
+    "pc:start": "node app/scripts/pc.mjs start",
     "build": "tsc"
   },
   "dependencies": {},

@@ -15,7 +15,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
@@ -48,6 +48,18 @@ A0 = math.pi * 0.5
 STEPS = 18         # marches par étage
 FLOORS_SMALL_R = 2.6   # sous ce rayon, un étage se contente d'une texture deux fois plus petite
 
+# Le parapet de la rampe et les couronnes de pierre blanche, comme sur la maquette du désert
+# (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg). Mêmes nombres dans game/scripts/tower.gd.
+PT = 0.22          # épaisseur du parapet
+PH = 0.20          # hauteur du parapet au-dessus de la ligne des marches
+CAP_H = 0.09       # couronne posée sur le parapet : sa hauteur
+CAP_OVER = 0.045   # et son débord de chaque côté
+CROWN_H = 0.26     # couronne d'un tambour : hauteur
+CROWN_OUT = 0.14   # débord hors du mur
+CROWN_IN = 0.22    # largeur sur le dessus, vers l'intérieur
+FIN_T = 0.45       # le bout de la rampe au sommet, en étages (seulement sous l'étage en chantier)
+DOOR_A = 0.95      # angle de la porte (comme dans le jeu)
+
 # Ordre d'allumage la nuit, comme Geo.lamp : 0 s'allume en premier.
 LAMPS = {"window": 0.35, "door": 0.6, "torch": 0.02}
 
@@ -59,8 +71,9 @@ def radius_at(y):
 
 
 def ramp_w(y):
-    """Largeur de la rampe : presque la même en haut qu'en bas, comme sur la planche (Tower.ramp_width)."""
-    return 0.95 + 0.04 * radius_at(y)
+    """Largeur de la rampe (Tower.ramp_width) : la même qu'avant en bas, plus étroite en haut, où les
+    tambours rétrécissent : posée sur la couronne de l'étage du dessous, elle ne déborde pas dans le vide."""
+    return 0.55 + 0.12 * radius_at(y)
 
 
 def gb(x, y, z):
@@ -316,7 +329,20 @@ def materials():
         "ledge": material("ledge", "#dcb488", grain=0.04),
         "roof": material("roof", "#d4a97c", grain=0.07, scale=6.0),
         "brick": material("brick", "", grain=0.04, bricks=("#d4a272", "#c69465", "#dfba8c")),
-        "tread": material("tread", "#d9ae80", grain=0.05, scale=5.0),
+        "tread": material("tread", "#dfb68a", grain=0.05, scale=5.0),
+        "riser": material("riser", "#b9895f", grain=0.05, scale=5.0),
+        "crown": material("crown", "#cdb99b", grain=0.035, scale=4.0),
+        "cap": material("cap", "#dbab7c", grain=0.05, scale=4.0),
+        "site0": material("site0", "#cf9466", grain=0.06, scale=9.0, ao_dist=0.35),
+        "site1": material("site1", "#c3875a", grain=0.06, scale=9.0, ao_dist=0.35),
+        "site2": material("site2", "#d8a576", grain=0.06, scale=9.0, ao_dist=0.35),
+        "mortar": material("mortar", "#bf9c78", grain=0.05, scale=6.0, ao_dist=0.3),
+        "plank_light": material("plank_light", "#a4774c", grain=0.1, scale=10.0, ao_dist=0.3),
+        "iron": material("iron", "#5b5550", grain=0.04, ao_dist=0.2),
+        "rope": material("rope", "#4a3423", grain=0.1, scale=12.0, ao_dist=0.2),
+        "relief": material("relief", "#d5a374", grain=0.06, scale=8.0, ao_dist=0.45),
+        "plank": material("plank", "#6e4529", grain=0.1, scale=12.0, ao_dist=0.25),
+        "crate": material("crate", "#a87a50", grain=0.1, scale=10.0, ao_dist=0.3),
         "stone": material("stone", "#c9b391", grain=0.04, scale=2.0),
         "wood": material("wood", "#7d5334", grain=0.12, scale=9.0, ao_dist=0.3),
         "window": material("window", "#3b2719", grain=0.0, ao_dist=0.2, ao_min=0.7),
@@ -345,18 +371,22 @@ def bake(ob, size):
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006)
     bpy.ops.object.mode_set(mode="OBJECT")
     names = [sl.material.name for sl in ob.material_slots]
-    if "ledge" in names:
+    if "ledge" in names or "mortar" in names:
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         uv = bm.loops.layers.uv.active
-        caps = [f for f in bm.faces if names[f.material_index] == "ledge" and f.normal.z > 0.9]
-        if caps:
-            pts = [l[uv].uv.copy() for f in caps for l in f.loops]
-            c = sum(pts, pts[0] * 0) / len(pts)
-            for f in caps:
-                for l in f.loops:
-                    l[uv].uv = c + (l[uv].uv - c) * 0.3
-            bm.to_mesh(ob.data)
+        # Les dessus de corniche, presque cachés, et le mortier, presque tout entier dans les briques : on
+        # réduit leur place dans la texture, chaque île sur elle-même, pour la rendre au reste.
+        groups = [([f for f in bm.faces if names[f.material_index] == "ledge" and f.normal.z > 0.9], 0.3, False),
+                  ([f for f in bm.faces if names[f.material_index] == "mortar"], 0.1, True)]
+        for faces, k, per_face in groups:
+            for part in ([[f] for f in faces] if per_face else [faces] if faces else []):
+                pts = [l[uv].uv.copy() for f in part for l in f.loops]
+                c = sum(pts, pts[0] * 0) / len(pts)
+                for f in part:
+                    for l in f.loops:
+                        l[uv].uv = c + (l[uv].uv - c) * k
+        bm.to_mesh(ob.data)
         bm.free()
         activate(ob)
         bpy.ops.object.mode_set(mode="EDIT")
@@ -478,7 +508,7 @@ def house(M):
     export([ob], "house")
 
 
-# --- La tour : un étage = un tambour d'argile et sa portion de rampe en briques -------------------
+# --- La tour -------------------------------------------------------------------------------------
 
 def lathe(bm, profile, seg, mat_top=None, wobble=None):
     """Un solide de révolution (profil de (rayon, hauteur) de bas en haut), fermé en haut.
@@ -503,118 +533,417 @@ def lathe(bm, profile, seg, mat_top=None, wobble=None):
     bm.faces.new(rings[0][::-1])
 
 
+# --- Petites formes de la tour -----------------------------------------------------------------
+
+def rounded_rect(x0, x1, z0, z1, c, n=3):
+    """Un rectangle aux coins arrondis dans le plan (rayon, hauteur), sommets dans le sens direct."""
+    c = min(c, (x1 - x0) * 0.45, (z1 - z0) * 0.45)
+    out = []
+    for cx, cz, start in ((x1 - c, z0 + c, -90.0), (x1 - c, z1 - c, 0.0),
+                          (x0 + c, z1 - c, 90.0), (x0 + c, z0 + c, 180.0)):
+        for k in range(n + 1):
+            ang = math.radians(start + 90.0 * k / n)
+            out.append((cx + c * math.cos(ang), cz + c * math.sin(ang)))
+    return out
+
+
+def sweep(bm, samples):
+    """Un solide fermé : un profil (rayon, hauteur) promené autour de l'axe de la tour.
+    samples : [(angle du jeu, profil)], angles croissants, des profils de même nombre de points."""
+    rings = [[bm.verts.new(gpt(a, r, z)) for r, z in prof] for a, prof in samples]
+    m = len(rings[0])
+    faces = []
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(m):
+            nk = (k + 1) % m
+            faces.append(bm.faces.new((r0[nk], r1[nk], r1[k], r0[k])))
+    faces.append(bm.faces.new(rings[0][::-1]))
+    faces.append(bm.faces.new(rings[-1]))
+    return faces
+
+
+def mesh_object(name, bm, mat):
+    ob = new_object(name, bm)
+    ob.data.materials.append(mat)
+    return ob
+
+
+# Les briques en relief de la maquette : seules, par deux, ou trois en escalier.
+BRICK = 1.0   # échelle des briques en relief
+PATTERNS = (
+    ((0.0, 0.0),),
+    ((-0.27, 0.0), (0.27, 0.0)),
+    ((0.0, 0.0), (0.27, 0.22)),
+    ((-0.27, 0.0), (0.27, 0.0), (0.0, 0.22)),
+    ((0.0, 0.0), (0.27, -0.22), (0.54, -0.44)),
+    ((-0.27, 0.0), (0.27, 0.0), (0.0, -0.22)),
+)
+
+
+def brick(bm, a, R, z, rnd):
+    """Une brique qui dépasse un peu du mur de rayon R, à l'angle a (jeu) et à la hauteur z."""
+    w = rnd.uniform(0.46, 0.54) * BRICK
+    h = rnd.uniform(0.17, 0.2) * BRICK
+    out = rnd.uniform(0.07, 0.1) * BRICK
+    dp = 0.2
+    tilt = math.radians(rnd.uniform(-4.0, 4.0))
+    n = Vector((math.cos(a), -math.sin(a), 0.0))
+    t = Vector((-math.sin(a), -math.cos(a), 0.0))
+    up = Vector((0.0, 0.0, 1.0))
+    tt = t * math.cos(tilt) + up * math.sin(tilt)
+    zt = -t * math.sin(tilt) + up * math.cos(tilt)
+    c = n * (R + out - dp * 0.5) + up * z
+    cx, cy, cz = n * dp, -tt * w, zt * h
+    mtx = Matrix(((cx.x, cy.x, cz.x, c.x), (cx.y, cy.y, cz.y, c.y), (cx.z, cy.z, cz.z, c.z), (0, 0, 0, 1)))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=mtx)
+
+
+def soften(bm, width):
+    """Arrondit toutes les arêtes (les briques, les pièces de bois)."""
+    if bm.edges:
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=width, segments=2, profile=0.5,
+                        affect="EDGES", clamp_overlap=True)
+
+
+def cluster(bm, a, z, R_at, rnd, check):
+    """Un groupe de briques autour de (a, z). R_at(a, z) : rayon du mur. check(a, z) : la place est libre."""
+    pat = rnd.choice(PATTERNS)
+    flip = -1.0 if rnd.random() < 0.5 else 1.0
+    pts = []
+    for u, v in pat:
+        R = R_at(a, z + v)
+        pts.append((a + flip * u / R, z + v))
+    if not all(check(pa, pz) for pa, pz in pts):
+        return False
+    for pa, pz in pts:
+        brick(bm, pa, R_at(pa, pz), pz, rnd)
+    return True
+
+
+def near(placed, a, z, R, dist=1.0, dz=0.7):
+    return any(abs((a - pa + math.pi) % math.tau - math.pi) * R < dist and abs(z - pz) < dz for pa, pz in placed)
+
+
+# --- La rampe : ses nombres --------------------------------------------------------------------
+
+def band_a0(i):
+    return A0 + i * TURN * math.tau
+
+
+def ptop(t):
+    """Le dessus du parapet, sous sa couronne : une pente douce, PH au-dessus du nez des marches."""
+    return t * H + H / STEPS + PH
+
+
+def band_outer(i, t):
+    y = (i + t) * H
+    return radius_at(y) + ramp_w(y)
+
+
+def band_bottom(i, t):
+    """Le bas du mur de la rampe : il part du tambour deux étages plus bas (posé sur sa couronne)
+    et monte avec la rampe ; au rez-de-chaussée, il touche le sol."""
+    return max(t * H - H, -0.12 - i * H)
+
+
+def band_covers(j, a, z_abs, R, margin=0.3):
+    """La rampe de l'étage j cache-t-elle le point du mur de rayon R à l'angle a, à la hauteur z_abs ?"""
+    if j < 0 or j >= FLOORS:
+        return False
+    t = ((a - band_a0(j)) % math.tau) / (TURN * math.tau)
+    if t > 1.0 or band_outer(j, t) < R - 0.1:
+        return False
+    z = z_abs - j * H
+    return band_bottom(j, t) - margin < z < ptop(t) + CAP_H + margin
+
+
+# --- La tour : un étage = un tambour d'argile couronné de pierre blanche, et sa portion de rampe -----
+
+DRUM_PROFILE = ((-0.12, 1.0), (H * 0.3, 1.008), (H * 0.55, 1.014), (H - 0.3, 1.006), (H - 0.12, 1.0), (H - 0.02, 1.0))
+
+
+def wobble(i):
+    """Un tour pas tout à fait régulier : de l'argile. Prend l'angle de Blender (l'opposé de celui du jeu)."""
+    return lambda th: 0.010 * math.sin(3 * th + i * 1.7) + 0.006 * math.sin(7 * th + i * 0.9)
+
+
+def drum_r(i, a, z):
+    """Rayon du mur du tambour i à l'angle a (jeu) et à la hauteur z (depuis le bas de l'étage)."""
+    f = DRUM_PROFILE[-1][1]
+    for (z0, f0), (z1, f1) in zip(DRUM_PROFILE, DRUM_PROFILE[1:]):
+        if z0 <= z <= z1:
+            f = f0 + (f1 - f0) * (z - z0) / (z1 - z0)
+            break
+    return radius_at(i * H) * f * (1.0 + wobble(i)(-a))
+
+
+def crown(bm, i, rnd):
+    """La couronne de pierre blanche en haut du tambour : des blocs arrondis, séparés par de fins joints."""
+    r = radius_at(i * H)
+    n = max(8, round(math.tau * r / 1.5))
+    gap = 0.035 / r
+    for s in range(n):
+        a_s = math.tau * s / n + gap * 0.5
+        a_e = math.tau * (s + 1) / n - gap * 0.5
+        m = max(3, math.ceil((a_e - a_s) * r / 0.2))
+        dz = rnd.uniform(-0.012, 0.012)
+        dout = rnd.uniform(-0.01, 0.012)
+        samples = []
+        for k in range(m + 1):
+            a = a_s + (a_e - a_s) * k / m
+            rw = drum_r(i, a, H - 0.05)
+            samples.append((a, rounded_rect(rw - CROWN_IN, rw + CROWN_OUT + dout,
+                                            H - CROWN_H + 0.05, H + 0.05 + dz, 0.045)))
+        sweep(bm, samples)
+
+
+def drum_bricks(bm, i, rnd):
+    r = radius_at(i * H)
+    placed = []
+    top = H - CROWN_H - 0.12
+
+    def free(a, z):
+        if not (0.25 < z < top):
+            return False
+        if i == 0 and abs((a - DOOR_A + math.pi) % math.tau - math.pi) * r < 1.5 and z < 1.9:
+            return False
+        R = drum_r(i, a, z)
+        return not any(band_covers(j, a + da, i * H + z, R)
+                       for j in (i - 1, i, i + 1, i + 2) for da in (-0.25 / r, 0.0, 0.25 / r))
+
+    for _ in range(int(math.tau * r * H / 2.0)):
+        a = rnd.uniform(0.0, math.tau)
+        z = rnd.uniform(0.4, top - 0.1)
+        if near(placed, a, z, r, dist=1.5, dz=0.9) or not free(a, z):
+            continue
+        if cluster(bm, a, z, lambda pa, pz: drum_r(i, pa, pz), rnd, free):
+            placed.append((a, z))
+
+
+def band_bricks(bm, i, rnd):
+    span = TURN * math.tau
+    a0 = band_a0(i)
+    placed = []
+
+    def free(a, z):
+        t = (a - a0) / span
+        return 0.03 < t < 0.97 and band_bottom(i, t) + 0.3 < z < ptop(t) - 0.25
+
+    L = span * band_outer(i, 0.5)
+    for _ in range(int(L / 1.2)):
+        t = rnd.uniform(0.06, 0.94)
+        lo = band_bottom(i, t) + 0.45
+        hi = ptop(t) - 0.4
+        if hi - lo < 0.2:
+            continue
+        a = a0 + t * span
+        z = rnd.uniform(lo, hi)
+        if near(placed, a, z, band_outer(i, t), dist=1.6, dz=0.9):
+            continue
+        if cluster(bm, a, z, lambda pa, pz: band_outer(i, (pa - a0) / span), rnd, free):
+            placed.append((a, z))
+
+
+def door(M, r):
+    """La porte du rez-de-chaussée, face à la vue d'accueil : une ouverture droite, une porte en planches
+    au fond, un cadre de pierre blanche et quelques caisses à côté. Rend le gabarit à creuser et les pièces."""
+    a = DOOR_A
+    n = Vector((math.cos(a), -math.sin(a), 0.0))
+    t = Vector((-math.sin(a), -math.cos(a), 0.0))
+
+    def at(u, rr, z):
+        return n * rr + t * u + Vector((0.0, 0.0, z))
+
+    def piece(name, p, size, mat, bev, rot=0.0):
+        ob = box(name, p, size, mat, rot_z=-a + rot)
+        bevel(ob, bev, 2)
+        apply_all(ob)
+        return ob
+
+    # La porte de la tour reste sombre la nuit (maquette) : bois des planches, tableau d'argile ombré.
+    cutter = box("c_porte", at(0.0, r, 0.55), (0.9, 0.82, 1.34), M["riser"], rot_z=-a)
+    parts = []
+    for k in range(4):
+        parts.append(piece("planche", at((k - 1.5) * 0.195, r - 0.26, 0.58), (0.05, 0.18, 1.24), M["plank"], 0.012))
+    for s in (-1.0, 1.0):
+        parts.append(piece("montant", at(s * 0.5, r + 0.02, 0.6), (0.22, 0.17, 1.3), M["crown"], 0.035))
+    parts.append(piece("linteau", at(0.0, r + 0.03, 1.32), (0.26, 1.22, 0.2), M["crown"], 0.04))
+    # Des caisses à gauche de la porte (vue d'accueil), comme sur la maquette.
+    parts.append(piece("caisse", at(0.98, r + 0.42, 0.21), (0.42, 0.42, 0.42), M["crate"], 0.03, 0.25))
+    parts.append(piece("caisse", at(1.0, r + 0.4, 0.58), (0.31, 0.31, 0.31), M["crate"], 0.025, -0.2))
+    parts.append(piece("caisse", at(1.5, r + 0.36, 0.16), (0.32, 0.32, 0.32), M["crate"], 0.025, 0.5))
+    return cutter, parts
+
+
 def drum(i, M):
     r = radius_at(i * H)
-    r_next = radius_at((i + 1) * H)
-    b = min(0.2, max(0.06, (r - r_next) * 0.5))
-    # Un mur à peine bombé, un bord rond, et un tour pas tout à fait régulier : de l'argile.
-    prof = [(r, -0.12), (r * 1.008, H * 0.3), (r * 1.014, H * 0.55), (r * 1.006, H - b - 0.1), (r, H - b)]
-    for k in range(1, 7):
-        phi = math.radians(90.0 * k / 6)
-        prof.append((r - b + b * math.cos(phi), H - b + b * math.sin(phi)))
+    rnd = random.Random(31 + i)
     bm = bmesh.new()
-    lathe(bm, prof, 128, mat_top=1,
-          wobble=lambda th: 0.010 * math.sin(3 * th + i * 1.7) + 0.006 * math.sin(7 * th + i * 0.9))
-    ob = new_object(f"tambour_{i}", bm)
-    ob.data.materials.append(M["clay"])
-    ob.data.materials.append(M["ledge"])
-    for p in ob.data.polygons:
-        p.use_smooth = True
-    ob.location.z = i * H
-    # La porte en bas, face à la vue d'accueil ; plus haut, deux petites fenêtres là où les rampes
-    # ne cachent pas le milieu du mur (de a0 + 225° à a0 + 360°).
-    a0 = A0 + i * TURN * math.tau
+    lathe(bm, [(r * f, z) for z, f in DRUM_PROFILE], 128, mat_top=1, wobble=wobble(i))
+    wall = new_object(f"tambour_{i}", bm)
+    wall.data.materials.append(M["clay"])
+    wall.data.materials.append(M["ledge"])
+    parts = [wall]
     if i == 0:
-        a = 0.95
-        # Aussi grande que sur la planche : un peu plus de la moitié de la hauteur de l'étage.
-        p = gpt(a, r, 0.33)
-        cutter = box("c", (p.x, p.y, p.z), (0.7, 0.75, 0.95), M["door"], rot_z=-a)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.375, depth=0.7, vertices=24, location=(p.x, p.y, 0.8),
-                                            rotation=(0, math.pi * 0.5, -a))
-        arc = bpy.context.active_object
-        arc.data.materials.append(M["door"])
-        # Deux coupes l'une après l'autre : réunis en un seul objet qui se chevauche, le booléen
-        # ne creusait rien (la tour n'avait pas de porte).
-        cut(ob, cutter)
-        cut(ob, arc)
+        cutter, pieces = door(M, r)
+        cut(wall, cutter)
+        parts += pieces
+    bm = bmesh.new()
+    crown(bm, i, rnd)
+    parts.append(mesh_object(f"couronne_{i}", bm, M["crown"]))
+    bm = bmesh.new()
+    drum_bricks(bm, i, rnd)
+    if bm.verts:
+        soften(bm, 0.03)
+        parts.append(mesh_object(f"briques_{i}", bm, M["relief"]))
     else:
-        for deg in ((260.0, 320.0) if i % 2 == 1 else ()):
-            a = a0 + math.radians(deg)
-            p = gpt(a, r, i * H + H * 0.5)
-            cut(ob, box("c", (p.x, p.y, p.z), (0.5, 0.2, 0.32), M["window"], rot_z=-a))
+        bm.free()
+    ob = join(parts, f"tambour_{i}")
+    smooth(ob, 40.0)
+    ob.location.z = i * H
     return ob
 
 
 def band(i, M):
-    """La rampe de l'étage i : un mur de briques continu sur un tiers de tour, haut d'un étage,
-    dont le dessus est un escalier. Seuls se voient le mur extérieur, les marches et leurs contremarches
-    (l'intérieur est dans le tambour, le dessous n'est jamais vu)."""
-    r = radius_at(i * H)
+    """La rampe de l'étage i, sur un tiers de tour : un mur d'argile lisse qui monte du tambour deux étages
+    plus bas, un escalier dessus, bordé côté vide d'un parapet coiffé de pierre blanche.
+    Seuls se voient le mur, le parapet, les marches et leurs contremarches (l'intérieur est dans le tambour,
+    le dessous n'est jamais vu)."""
     span = TURN * math.tau
-    a0 = A0 + i * span
-    ri = r - 0.14
+    a0 = band_a0(i)
+    ri = radius_at(i * H) - 0.14
     sub = 3
     bm = bmesh.new()
 
-    def at(t, rad, z):
+    def V(t, rad, z):
         return bm.verts.new(gpt(a0 + t * span, rad, z))
 
-    def outer(t):
-        y = (i + t) * H
-        return radius_at(y) + ramp_w(y)
-
-    def bottom(t):
-        return max(t * H - H, -0.12) if i == 0 else t * H - 1.3 * H
-
-    prev_top = None   # (extérieur, intérieur) du haut de la marche précédente, à la fin de celle-ci
+    # Pour chaque marche, sub + 1 colonnes : bas du mur, haut du mur, haut et pied du parapet côté
+    # marches, et le bord intérieur de la marche. Le mur et le haut du parapet suivent une pente
+    # continue (communs aux marches voisines), les marches font des paliers.
+    cols = []
     for k in range(STEPS):
-        top = (k + 1) / STEPS * H
-        cols = []
+        tz = (k + 1) / STEPS * H
+        row = []
         for j in range(sub + 1):
             t = (k + j / sub) / STEPS
-            cols.append({"bo": at(t, outer(t), bottom(t)), "to": at(t, outer(t), top), "ti": at(t, ri, top)})
-        if prev_top is not None:
-            # Le bas est commun avec la marche précédente.
-            bm.verts.remove(cols[0]["bo"])
-            cols[0]["bo"] = prev_top[2]
-            # Contremarche : du dessus de la marche précédente au dessus de celle-ci.
-            bm.faces.new((prev_top[1], cols[0]["ti"], cols[0]["to"], prev_top[0]))
-        for j in range(sub):
-            p, q = cols[j], cols[j + 1]
-            # Sens des sommets choisi pour que les faces regardent vers l'extérieur et vers le haut.
-            if j == 0 and prev_top is not None:
-                bm.faces.new((prev_top[0], p["to"], q["to"], q["bo"], p["bo"]))
+            o = band_outer(i, t)
+            if j == 0 and k > 0:
+                prev = cols[k - 1][sub]
+                bo, po, pt = prev["bo"], prev["po"], prev["pt"]
             else:
-                bm.faces.new((p["to"], q["to"], q["bo"], p["bo"]))
-            bm.faces.new((p["ti"], q["ti"], q["to"], p["to"]))
-        last = cols[-1]
-        prev_top = (last["to"], last["ti"], last["bo"])
-    # Le bout de la rampe, visible seulement au sommet de la tour.
-    t = 1.0
-    bi = at(t, ri, bottom(t))
-    bm.faces.new((bi, prev_top[2], prev_top[0], prev_top[1]))
-    ob = new_object(f"rampe_{i}", bm)
-    ob.data.materials.append(M["brick"])
-    ob.data.materials.append(M["tread"])
+                bo, po, pt = V(t, o, band_bottom(i, t)), V(t, o, ptop(t)), V(t, o - PT, ptop(t))
+            row.append({"bo": bo, "po": po, "pt": pt, "pb": V(t, o - PT, tz), "ti": V(t, ri, tz)})
+        cols.append(row)
+
+    F = bm.faces.new
+    walls, treads, risers = [], [], []
+    for k, row in enumerate(cols):
+        for j in range(sub):
+            p, q = row[j], row[j + 1]
+            walls.append(F((p["po"], q["po"], q["bo"], p["bo"])))      # le mur, vers l'extérieur
+            walls.append(F((p["pt"], q["pt"], q["po"], p["po"])))      # le dessus du parapet
+            treads.append(F((p["ti"], q["ti"], q["pb"], p["pb"])))     # la marche
+            if j == sub - 1 and k < STEPS - 1:
+                # Le parapet côté marches descend jusqu'à la marche suivante, plus haute : pas de fente.
+                walls.append(F((p["pb"], q["pb"], cols[k + 1][0]["pb"], q["pt"], p["pt"])))
+            else:
+                walls.append(F((p["pb"], q["pb"], q["pt"], p["pt"])))
+        if k > 0:
+            e = cols[k - 1][sub]
+            risers.append(F((e["ti"], row[0]["ti"], row[0]["pb"], e["pb"])))
+    # Le bout du bas, au pied de la tour. Pas de tranche en haut : l'étage suivant ou le bout de rampe
+    # (fin) la cache, et le biseau y creusait une rainure verticale à chaque étage.
+    if i == 0:
+        c = cols[0][0]
+        risers.append(F((V(0.0, ri, band_bottom(i, 0.0)), c["ti"], c["pb"], c["pt"], c["po"], c["bo"])))
+    for f in treads:
+        f.material_index = 1
+    for f in risers:
+        f.material_index = 2
+    body = new_object(f"rampe_{i}", bm)
+    for name in ("clay", "tread", "riser"):
+        body.data.materials.append(M[name])
+    bevel(body, 0.03, 2, angle=30.0, harden=False)
+    apply_all(body)
+    parts = [body]
+
+    # La couronne du parapet, en blocs de pierre blanche.
+    rnd = random.Random(57 + i)
+    bm = bmesh.new()
+    L = span * (band_outer(i, 0.5) - PT * 0.5)
+    n = max(2, round(L / 1.3))
+    gap = 0.03 / L
+    for s in range(n):
+        t0 = s / n + gap * 0.5
+        t1 = (s + 1) / n - gap * 0.5
+        m = max(3, math.ceil((t1 - t0) * L / 0.2))
+        dz = rnd.uniform(-0.01, 0.01)
+        samples = []
+        for k in range(m + 1):
+            t = t0 + (t1 - t0) * k / m
+            cr = band_outer(i, t) - PT * 0.5
+            z = ptop(t)
+            samples.append((a0 + t * span, rounded_rect(cr - PT * 0.5 - CAP_OVER, cr + PT * 0.5 + CAP_OVER,
+                                                        z - 0.03, z + CAP_H + dz, 0.04)))
+        sweep(bm, samples)
+    parts.append(mesh_object(f"couronne_rampe_{i}", bm, M["cap"]))
+
+    # Des briques en relief sur le mur.
+    bm = bmesh.new()
+    band_bricks(bm, i, rnd)
+    if bm.verts:
+        soften(bm, 0.03)
+        parts.append(mesh_object(f"briques_rampe_{i}", bm, M["relief"]))
+    else:
+        bm.free()
+
+    # Deux torches sur le parapet : au début et au milieu de l'étage (Tower.torch_points).
+    for t in (0.5, 0.04):
+        a = a0 + t * span
+        cr = band_outer(i, t) - PT * 0.5
+        zb = ptop(t) + CAP_H
+        p = gpt(a, cr, 0.0)
+        parts.append(box("poteau", (p.x, p.y, zb + 0.21), (0.06, 0.06, 0.42), M["wood"]))
+        parts.append(box("flamme", (p.x, p.y, zb + 0.485), (0.11, 0.11, 0.13), M["torch"]))
+    ob = join(parts, f"rampe_{i}")
+    smooth(ob, 40.0)
     ob.location.z = i * H
-    bevel(ob, 0.035, 2, angle=30.0, harden=False)
-    apply_all(ob)
-    for p in ob.data.polygons:
-        p.material_index = 1 if p.normal.z > 0.7 else 0
-    # Une torche sur le bord de la rampe, au milieu de l'étage.
-    t = 0.5
-    a = a0 + t * span
-    ro = radius_at((i + t) * H) + ramp_w((i + t) * H) - 0.12
-    top = (int(t * STEPS) + 1) / STEPS * H
-    pole = gpt(a, ro, i * H + top + 0.2)
-    post = box("poteau", (pole.x, pole.y, pole.z), (0.07, 0.07, 0.4), M["wood"])
-    flame = box("flamme", (pole.x, pole.y, pole.z + 0.25), (0.13, 0.13, 0.14), M["torch"])
-    for o in (post, flame):
-        o.location.z -= i * H
-        o.data.transform(o.matrix_basis)
-        o.matrix_basis.identity()
-        o.location.z = i * H
-    return join([ob, post, flame], f"rampe_{i}")
+    return ob
+
+
+def fin(i, M):
+    """Le bout de la rampe quand l'étage i est le dernier : le palier d'arrivée, et le mur et son parapet qui
+    s'abaissent et rentrent jusqu'à se fondre dans la couronne du dernier tambour, comme sur la maquette.
+    Le jeu ne le pose que sous l'étage en chantier."""
+    span = TURN * math.tau
+    r = radius_at(i * H)
+    ri = r - 0.14
+    wp = PT + 2.0 * CAP_OVER
+    z_top0 = ptop(1.0) + CAP_H
+    samples = []
+    N = 10
+    for k in range(N + 1):
+        u = k / N
+        s = u * u * (3.0 - 2.0 * u)
+        t = 1.0 + u * FIN_T
+        o = band_outer(i, t) + (r + CROWN_OUT - band_outer(i, t)) * s
+        zb = band_bottom(i, t) + (H - CROWN_H + 0.05 - band_bottom(i, t)) * s
+        zp = z_top0 + (H + 0.05 - z_top0) * s
+        zl = H - 0.01
+        samples.append((band_a0(i) + t * span,
+                        [(ri, zb), (o, zb), (o, zp), (o - wp, zp), (o - wp, zl), (ri, zl)]))
+    bm = bmesh.new()
+    faces = sweep(bm, samples)
+    # Le dessus du parapet comme sa couronne, le palier comme les marches, le reste en argile.
+    for f_i, f in enumerate(faces[:-2]):
+        f.material_index = {2: 1, 4: 2}.get(f_i % 6, 0)
+    ob = new_object(f"fin_{i}", bm)
+    for name in ("clay", "cap", "tread"):
+        ob.data.materials.append(M[name])
+    smooth(ob, 40.0)
+    ob.location.z = i * H
+    return ob
 
 
 def plinth(M):
@@ -650,50 +979,229 @@ def beam(name, p0, p1, size, mat):
     return ob
 
 
-def scaffold(M):
-    """Le chantier du sommet, comme sur la planche : une tour d'échafaudage en bois avec son palier et
-    son échelle, une petite cabane blanchie et une caisse. Posé sur le dessus du dernier étage (origine)."""
-    M["white"] = material("white", "#e8decb", grain=0.04)
+def pole(name, p0, p1, radius, mat, verts=12):
+    """Une perche ronde entre deux points (coordonnées Blender)."""
+    p0 = Vector(p0)
+    p1 = Vector(p1)
+    d = p1 - p0
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=d.length, vertices=verts, location=(p0 + p1) * 0.5)
+    ob = bpy.context.active_object
+    ob.name = name
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    ob.data.materials.append(mat)
+    apply_all(ob)
+    return ob
+
+
+# --- Le sommet en chantier (maquette du désert) ---------------------------------------------------
+
+HOME_A = DOOR_A        # angle (jeu) d'où regarde la vue d'accueil : la porte lui fait face
+# Le mur en chantier, comme sur la maquette : il court sur le bord, du fond à gauche jusqu'à l'avant droit (vu
+# de l'accueil). Bas au fond à gauche, il monte en marches jusqu'à un sommet au fond à droite, puis redescend
+# vers l'avant en un escalier raide, la partie la plus visible.
+SITE_ROWS = 13         # rangs de briques au sommet du mur (un étage de haut)
+SITE_BASE = 4          # rangs du mur bas ; au-dessus, une marche d'une brique tous les 2 rangs
+SITE_TOP_W = 1.5       # largeur du sommet, en briques
+SITE_DOWN_W = 0.5      # l'escalier de l'avant : une demi-brique tous les 2 rangs
+SITE_HOURS = (11.0, 16.0)   # l'arc, en heures d'horloge vu de l'accueil (6 h : devant ; 16 h = 4 h : avant droit)
+BRICK_L, BRICK_H, BRICK_GAP = 0.34, 0.135, 0.02
+
+
+def clock(h):
+    """L'angle (jeu) de l'heure h d'une horloge posée sur la tour, vue de l'accueil : 6 h devant, 3 h à droite."""
+    return HOME_A + (h - 6.0) * math.pi / 6.0
+
+
+def site_wall(k, M):
+    """Le mur de l'étage k en chantier (k >= 1), comme sur la maquette : des briques en quinconce sur un arc,
+    qui montent en marches bien nettes jusqu'à SITE_ROWS rangs, puis redescendent en escalier vers l'avant.
+    Il est toujours au même endroit vu de l'accueil (SITE_HOURS), sur le futur tambour : au rayon de l'étage
+    k, mais jamais sur la couronne du tambour k - 1 qui le porte. La rampe et son arrivée restent dehors, rien
+    ne se chevauche. Le jeu ne montre que les rangs déjà posés (Models.cut, selon l'avancée)."""
+    th = 0.3
+
+    def rm(a):
+        """Le milieu du mur à l'angle a : le bord du futur tambour, ou l'intérieur de la couronne."""
+        ro = min(radius_at(k * H) - 0.02, drum_r(k - 1, a, H - 0.02) - CROWN_IN - 0.03)
+        return ro - th * 0.5
+
+    pitch = BRICK_L + BRICK_GAP
+    up = (SITE_ROWS - SITE_BASE + 1) // 2           # marches qui montent
+    down = (SITE_ROWS - 1) // 2 * SITE_DOWN_W       # longueur de l'escalier de l'avant
+    a0, a1 = clock(SITE_HOURS[0]), clock(SITE_HOURS[1])
+    n = max(round((a1 - a0) * rm((a0 + a1) * 0.5) / pitch), math.ceil(up - 1 + SITE_TOP_W + down))
+    left = n - (up - 1) - SITE_TOP_W - down         # début de la première marche qui monte
+    da = (a1 - a0) / n
+    rnd = random.Random(400 + k)
+    bms = [bmesh.new() for _ in range(3)]
+    core = bmesh.new()
+    for j in range(SITE_ROWS):
+        z0 = j * (BRICK_H + BRICK_GAP)
+        # Le rang j va de `start` à `end` (en briques) ; les briques en quinconce sont coupées à ces bords, qui
+        # tombent sur des demi-briques : le bord de chaque marche est d'aplomb.
+        start = 0.0 if j < SITE_BASE else left + (j - SITE_BASE) // 2
+        end = n - down + (SITE_ROWS - 1 - j) // 2 * SITE_DOWN_W
+        cells = []
+        g = math.floor(start - 0.5 * (j % 2)) + 0.5 * (j % 2)
+        while g < end - 0.01:
+            b0, b1 = max(g, start), min(g + 1.0, end)
+            if b1 - b0 > 0.01:
+                cells.append((b0, b1))
+            g += 1.0
+        for b0, b1 in cells:
+            a = a0 + (b0 + b1) * 0.5 * da
+            if (b1 - b0) * da * rm(a) < BRICK_L * 0.4:
+                continue
+            w = (b1 - b0) * da * rm(a) - BRICK_GAP
+            nrm = Vector((math.cos(a), -math.sin(a), 0.0))
+            t = Vector((-math.sin(a), -math.cos(a), 0.0))
+            up = Vector((0.0, 0.0, 1.0))
+            yaw = math.radians(rnd.uniform(-2.5, 2.5))
+            nn = nrm * math.cos(yaw) + t * math.sin(yaw)
+            tt = t * math.cos(yaw) - nrm * math.sin(yaw)
+            c = nrm * (rm(a) + rnd.uniform(-0.012, 0.012)) + up * (z0 + BRICK_H * 0.5 + rnd.uniform(-0.006, 0.006))
+            cx, cy, cz = nn * th, -tt * w, up * BRICK_H
+            mtx = Matrix(((cx.x, cy.x, cz.x, c.x), (cx.y, cy.y, cz.y, c.y), (cx.z, cy.z, cz.z, c.z), (0, 0, 0, 1)))
+            bmesh.ops.create_cube(bms[rnd.randrange(3)], size=1.0, matrix=mtx)
+        # Le mortier, en retrait, qui bouche les joints du rang et celui d'en dessous ; il s'arrête sous le
+        # dessus des briques et avant les bouts, pour ne pas se voir sur les marches du mur.
+        if cells:
+            s0 = a0 + cells[0][0] * da
+            s1 = a0 + cells[-1][1] * da
+            s0 += 0.05 / rm(s0)
+            s1 -= 0.05 / rm(s1)
+            m = max(2, math.ceil((s1 - s0) * rm(s0) / 0.25))
+            zb = max(z0 - BRICK_GAP - 0.005, 0.0)
+            ss = [s0 + (s1 - s0) * q / m for q in range(m + 1)]
+            sweep(core, [(x, rounded_rect(rm(x) - th * 0.3, rm(x) + th * 0.3, zb, z0 + BRICK_H - 0.012, 0.0)) for x in ss])
     parts = []
-    cx, cz = -0.45, -0.35      # centre de l'échafaudage, en coordonnées du jeu
-    hw, hd, ht = 0.7, 0.6, 2.1
+    # Des briques sans biseau : à cette taille, l'ombre cuite suffit, et le mur reste léger (téléphone).
+    for q, bm in enumerate(bms):
+        parts.append(mesh_object(f"briques_mur_{k}_{q}", bm, M[f"site{q}"]))
+    parts.append(mesh_object(f"mortier_{k}", core, M["mortar"]))
+    ob = join(parts, f"mur_{k}")
+    smooth(ob, 35.0)
+    ob.location.z = k * H
+    return ob
+
+
+def scaffold(M):
+    """Le chantier du sommet, comme sur la maquette du désert : un échafaudage de perches fines ligaturées, avec
+    son plancher et un bloc posé dessus, une croix, et autour des outils, un seau, un bac de mortier et
+    une pile de briques. Posé sur le dessus du dernier étage (origine), à gauche vu de l'accueil ; le mur
+    de briques (site_wall) est à droite, derrière."""
+    parts = []
+    rnd = random.Random(7)
+    # Centre de l'échafaudage : à gauche, vu de l'accueil, pour laisser voir les marches du mur derrière.
+    ca = HOME_A + 1.7
+    cx, cz = math.cos(ca) * 0.5, math.sin(ca) * 0.5
+    hw, hd, py = 0.55, 0.5, 1.65   # demi-largeur, demi-profondeur, hauteur du plancher
     corners = [(cx - hw, cz - hd), (cx + hw, cz - hd), (cx + hw, cz + hd), (cx - hw, cz + hd)]
-    for k, (x, z) in enumerate(corners):
-        parts.append(beam("poteau", gb(x, -0.05, z), gb(x, ht, z), 0.09, M["wood"]))
-    for y in (1.05, ht - 0.05):
+    # Quatre perches fines, un peu de travers, qui dépassent du plancher de hauteurs inégales.
+    for (x, z), extra in zip(corners, (0.45, 0.3, 0.5, 0.35)):
+        lean = (rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02))
+        parts.append(pole("perche", gb(x, -0.02, z), gb(x + lean[0], py + extra, z + lean[1]), 0.03, M["wood"]))
+    # Les lisses, à mi-hauteur et sous le plancher, qui dépassent un peu des perches.
+    for y in (0.8, py - 0.06):
         for k in range(4):
             x0, z0 = corners[k]
             x1, z1 = corners[(k + 1) % 4]
-            parts.append(beam("traverse", gb(x0, y, z0), gb(x1, y, z1), 0.07, M["wood"]))
-    # Croisillons sur deux faces.
-    for (x0, z0), (x1, z1) in ((corners[0], corners[1]), (corners[1], corners[2])):
-        parts.append(beam("croix", gb(x0, 0.05, z0), gb(x1, 1.0, z1), 0.05, M["wood"]))
-    # Palier en planches à mi-hauteur.
+            ux, uz = (x1 - x0) * 0.06, (z1 - z0) * 0.06
+            parts.append(pole("lisse", gb(x0 - ux, y, z0 - uz), gb(x1 + ux, y, z1 + uz), 0.02, M["wood"]))
+            # Une ligature de corde à chaque nœud.
+            parts.append(pole("corde", gb(x0, y - 0.035, z0), gb(x0, y + 0.035, z0), 0.04, M["rope"], verts=10))
+    # Une croix sur la face de devant à gauche, une écharpe sur celle de droite.
+    (xa, za), (xb, zb_) = corners[2], corners[3]
+    parts.append(pole("croix", gb(xa, 0.05, za), gb(xb, py - 0.1, zb_), 0.017, M["wood"]))
+    parts.append(pole("croix", gb(xb, 0.05, zb_), gb(xa, py - 0.1, za), 0.017, M["wood"]))
+    (xa, za), (xb, zb_) = corners[1], corners[2]
+    parts.append(pole("echarpe", gb(xa, 0.05, za), gb(xb, py - 0.1, zb_), 0.017, M["wood"]))
+    # Le plancher : des planches minces, pas tout à fait alignées, et un bloc posé dessus.
     for k in range(6):
-        x = cx - hw + 0.12 + k * (2 * hw - 0.24) / 5
-        p = box("planche", gb(x, 1.1, cz), (0.2, 2 * hd + 0.1, 0.05), M["wood"])
-        bevel(p, 0.01, 1)
+        x = cx - hw + 0.1 + k * (2 * hw - 0.2) / 5
+        p = box("planche", gb(x + rnd.uniform(-0.01, 0.01), py + 0.02 + rnd.uniform(-0.004, 0.004), cz),
+                (0.17, 2 * hd + 0.1, 0.035), M["plank_light"], rot_z=rnd.uniform(-0.035, 0.035))
+        bevel(p, 0.008, 1)
         apply_all(p)
         parts.append(p)
-    # Échelle posée contre le palier.
-    lx = cx + hw + 0.05
-    for dz in (-0.2, 0.2):
-        parts.append(beam("montant", gb(lx + 0.55, 0.0, cz + dz), gb(lx, 1.15, cz + dz), 0.045, M["wood"]))
-    for k in range(5):
-        t = (k + 0.6) / 5.6
-        x = lx + 0.55 * (1 - t)
-        y = 1.15 * t
-        parts.append(beam("barreau", gb(x, y, cz - 0.2), gb(x, y, cz + 0.2), 0.035, M["wood"]))
-    # Petite cabane blanchie, avec sa porte sombre, et une caisse.
-    hut = box("cabane", gb(0.75, 0.25, 0.35), (0.6, 0.55, 0.62), M["white"])
-    bevel(hut, 0.06, 3)
-    apply_all(hut)
-    cut(hut, box("c", gb(0.75, 0.2, 0.35 + 0.3), (0.22, 0.2, 0.36), M["window"]))
-    parts.append(hut)
-    crate = box("caisse", gb(0.2, 0.18, 0.75), (0.38, 0.36, 0.36), M["wood"], rot_z=0.4)
-    bevel(crate, 0.025, 2)
-    apply_all(crate)
-    parts.append(crate)
+    p = box("bloc", gb(cx + 0.1, py + 0.17, cz - 0.05), (0.34, 0.3, 0.26), M["site2"], rot_z=0.3)
+    bevel(p, 0.03, 2)
+    apply_all(p)
+    parts.append(p)
+
+    def at(a, rr, y):
+        return Vector(gb(math.cos(a) * rr, y, math.sin(a) * rr))
+
+    # Une pile de briques sur une palette, à droite devant.
+    pa = HOME_A - 0.55
+    pal = box("palette", at(pa, 0.95, 0.05), (0.62, 0.5, 0.09), M["plank_light"], rot_z=-pa)
+    bevel(pal, 0.012, 1)
+    apply_all(pal)
+    parts.append(pal)
+    rnd = random.Random(9)
+    for layer in range(3):
+        for u in (-0.19, 0.0, 0.19):
+            for v in (-0.12, 0.12):
+                if layer == 2 and u > 0.1:
+                    continue
+                c = at(pa, 0.95, 0.0)
+                n = Vector((math.cos(pa), -math.sin(pa), 0.0))
+                t = Vector((-math.sin(pa), -math.cos(pa), 0.0))
+                if layer % 2:
+                    pos = c + n * u * 0.9 + t * v * 1.4
+                    rot, size = -pa + math.pi * 0.5, (0.34, 0.16, 0.13)
+                else:
+                    pos = c + n * v + t * u
+                    rot, size = -pa, (0.16, 0.34, 0.13)
+                b = box("brique", (pos.x, pos.y, 0.17 + layer * 0.14), size, M[f"site{rnd.randrange(3)}"],
+                        rot_z=rot + rnd.uniform(-0.06, 0.06))
+                bevel(b, 0.015, 1)
+                apply_all(b)
+                parts.append(b)
+    # Quelques briques par terre, au pied du mur.
+    for k in range(4):
+        a = HOME_A + math.pi + 0.2 + k * 0.32
+        b = box("brique", at(a, 0.55 + 0.1 * (k % 2), 0.065), (0.34, 0.16, 0.13), M[f"site{k % 3}"],
+                rot_z=rnd.uniform(0, math.pi))
+        bevel(b, 0.015, 1)
+        apply_all(b)
+        parts.append(b)
+    # Un bac de mortier, un seau, un marteau et une truelle.
+    ma = HOME_A + 0.35
+    tub = box("bac", at(ma, 0.95, 0.09), (0.5, 0.36, 0.18), M["plank_light"], rot_z=-ma)
+    bevel(tub, 0.02, 2)
+    apply_all(tub)
+    cut(tub, box("c", at(ma, 0.95, 0.17), (0.42, 0.28, 0.12), M["mortar"], rot_z=-ma))
+    parts.append(tub)
+    mortar = box("mortier", at(ma, 0.95, 0.12), (0.43, 0.29, 0.04), M["mortar"], rot_z=-ma)
+    parts.append(mortar)
+    sa = HOME_A + 1.9
+    sp = at(sa, 0.9, 0.0)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.14, depth=0.26, vertices=16, location=(sp.x, sp.y, 0.13))
+    seau = bpy.context.active_object
+    seau.data.materials.append(M["wood"])
+    bm = bmesh.new()
+    bm.from_mesh(seau.data)
+    for v in bm.verts:
+        if v.co.z > 0:
+            v.co.x *= 1.15
+            v.co.y *= 1.15
+    bm.to_mesh(seau.data)
+    bm.free()
+    bevel(seau, 0.02, 2)
+    apply_all(seau)
+    parts.append(seau)
+    ha = HOME_A + 0.85
+    hp = at(ha, 0.8, 0.03)
+    parts.append(beam("manche", (hp.x - 0.15, hp.y, 0.03), (hp.x + 0.15, hp.y + 0.05, 0.03), 0.035, M["wood"]))
+    head = box("tete", (hp.x + 0.17, hp.y + 0.05, 0.045), (0.06, 0.14, 0.06), M["iron"], rot_z=0.15)
+    parts.append(head)
+    ta = HOME_A + 0.05
+    tp = at(ta, 0.7, 0.012)
+    parts.append(box("truelle", (tp.x, tp.y, 0.012), (0.16, 0.1, 0.02), M["iron"], rot_z=0.7))
+    parts.append(beam("manche", (tp.x + 0.06, tp.y - 0.06, 0.03), (tp.x + 0.16, tp.y - 0.15, 0.04), 0.03, M["wood"]))
     ob = join(parts, "chantier", origin=(0, 0, 0))
     smooth(ob, 35.0)
     return ob
@@ -702,18 +1210,32 @@ def scaffold(M):
 def tower(M):
     obs = [scaffold(M)]
     for i in range(FLOORS):
-        d = drum(i, M)
-        b = band(i, M)
-        smooth(b, 30.0)
-        loc = d.location.z
         # Un étage = un objet : le tambour et sa rampe ensemble.
-        b.location.z = loc
-        fl = join([d, b], f"etage_{i}")
-        obs.append(fl)
-    for k, ob in enumerate(obs):
-        small = ob.name == "chantier" or radius_at((k - 1) * H) < FLOORS_SMALL_R
-        bake(ob, TEX // 2 if small else TEX)
-    export(obs, "tower")
+        obs.append(join([drum(i, M), band(i, M)], f"etage_{i}"))
+    # Le chantier est construit à l'origine, au pied de la tour : on le cuit seul sur le sol.
+    for ob in obs[1:]:
+        ob.hide_render = True
+    bake(obs[0], TEX // 2)
+    for ob in obs[1:]:
+        ob.hide_render = False
+    for k, ob in enumerate(obs[1:]):
+        bake(ob, TEX // 2 if radius_at(k * H) < FLOORS_SMALL_R else TEX)
+    # Les bouts de rampe et les murs en chantier, cuits chacun sans les étages du dessus : dans le jeu,
+    # il n'y a rien au-dessus. Le mur de l'étage k est posé sur le tambour k - 1.
+    fins = [fin(i, M) for i in range(FLOORS)]
+    walls = [site_wall(k, M) for k in range(1, FLOORS + 1)]
+    extra = fins + walls
+    obs[0].hide_render = True
+    for f in extra:
+        top = int(f.name.split("_")[1]) + (1 if f.name.startswith("fin") else 0)
+        for k, ob in enumerate(obs[1:]):
+            ob.hide_render = k >= top
+        for g in extra:
+            g.hide_render = g is not f
+        bake(f, TEX // 4 if f.name.startswith("fin") else TEX // 2)
+    for ob in obs + extra:
+        ob.hide_render = False
+    export(obs + extra, "tower")
 
 
 def main():

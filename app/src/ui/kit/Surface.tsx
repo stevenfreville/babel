@@ -2,12 +2,15 @@
 // Un panneau dit à ce qu'il contient qu'il est un panneau (OnSheet) : badges, boutons secondaires et
 // disques prennent alors la teinte des cartes, et gardent celle du verre sur la cité. Personne ne choisit.
 // Pas de trait décoratif par-dessus une surface : seul le bord (border) dessine le contour.
+// Le verre est dépoli : chaque pilule et chaque panneau donne son rectangle à Godot, qui floute la cité
+// dessous (../frost.ts). La teinte du thème, translucide, se pose par-dessus.
 
 import { createContext, type ReactNode, useContext } from 'react';
 import { LayoutChangeEvent, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { radius, space, themed, useColors } from '../theme';
+import { useGlass } from '../frost';
 
 const OnSheet = createContext(false);
 /** Vrai dans un panneau du bas, faux sur la cité. */
@@ -18,24 +21,34 @@ export function Pill({ style, children, onLayout }: {
   style?: StyleProp<ViewStyle>; children?: ReactNode; onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const s = useStyles();
-  return <View onLayout={onLayout} style={[s.pill, style]}>{children}</View>;
+  const glass = useGlass({ pill: true, on: !useOnSheet() });
+  return (
+    <View onLayout={(e) => { glass.onLayout(e); onLayout?.(e); }} style={[s.pill, style]}>
+      {children}
+    </View>
+  );
 }
 
 /**
- * Le panneau du bas, de bord à bord, presque opaque, avec son filet doré et une lueur douce à l'intérieur
+ * Le panneau du bas, de bord à bord, en verre dépoli, avec son filet doré et une lueur douce à l'intérieur
  * du bord du haut. Il compte lui-même la marge du bas du téléphone. `onLayout` : pour mesurer où il commence.
  */
-export function Sheet({ children, style, onLayout, inline }: {
+export function Sheet({ children, style, onLayout, inline, tall }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: (e: LayoutChangeEvent) => void;
   /** dans le flux plutôt que collé en bas de l'écran (la vitrine du kit) */
   inline?: boolean;
+  /** monte presque jusqu'en haut de l'écran (une longue liste, comme Mes applis) ; le contenu prend la hauteur */
+  tall?: boolean;
 }) {
   const s = useStyles();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const wrap = inline ? undefined : [s.sheetWrap, tall && { top: insets.top + space.lg }];
+  // Le verre déborde sous le bas de l'écran : seuls les coins du haut sont arrondis.
+  const glass = useGlass({ radius: radius.sheet, bleed: true, on: !inline });
   return (
-    <View style={inline ? undefined : s.sheetWrap} onLayout={onLayout}>
-      <View style={[s.sheet, { paddingBottom: (inline ? 0 : insets.bottom) + space.xl }, style]}>
+    <View style={wrap} onLayout={(e) => { glass.onLayout(e); onLayout?.(e); }}>
+      <View style={[s.sheet, tall && s.tall, { paddingBottom: (inline ? 0 : insets.bottom) + space.xl }, style]}>
         <LinearGradient pointerEvents="none" colors={[c.sheetGlow, 'rgba(0,0,0,0)']} style={s.sheetGlow} />
         <OnSheet.Provider value>{children}</OnSheet.Provider>
       </View>
@@ -83,6 +96,7 @@ const useStyles = themed((c) => StyleSheet.create({
     borderTopWidth: 1, borderColor: c.sheetEdge, overflow: 'hidden',
     paddingTop: space.xl, paddingHorizontal: space.xl, gap: space.md,
   },
+  tall: { flex: 1 },
   sheetGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 28 },
   card: {
     borderRadius: radius.card, padding: space.md,

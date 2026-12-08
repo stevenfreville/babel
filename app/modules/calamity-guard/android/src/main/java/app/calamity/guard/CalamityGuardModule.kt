@@ -1,0 +1,261 @@
+package app.calamity.guard
+
+import android.app.AppOpsManager
+import android.app.NotificationManager
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import app.calamity.guard.usage.DefaultOracleClock
+import app.calamity.guard.usage.OracleHolder
+import expo.modules.kotlin.exception.CodedException
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.io.FileOutputStream
+import java.lang.ref.WeakReference
+
+/**
+ * Le pont natif de Calamity sur Android : la liste des applis qu'on peut suivre, les trois autorisations
+ * (accès à l'usage, superposition, notifications), le temps du jour sur les applis suivies (le compteur
+ * d'Unfried, dans usage/) et le blocage pendant un focus (FocusGuardService). Les calamités viendront ici
+ * à l'étape 4 du lot 1.
+ */
+class CalamityGuardModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("CalamityGuard")
+
+    /** Une appli bloquée vient d'être ouverte, et Calamity revient devant : { pkg, name, at }. */
+    Events("onBlocked")
+
+    OnCreate { instance = WeakReference(this@CalamityGuardModule) }
+    OnDestroy { if (instance?.get() === this@CalamityGuardModule) instance = null }
+
+    /** Les applis qu'on peut lancer (sauf Calamity), avec leur icône et leur temps sur 7 jours. */
+    AsyncFunction("installedApps") {
+      val ctx = context()
+      val pm = ctx.packageManager
+      val week = weekUsage(ctx)
+      launcherEntries(ctx).map { (pkg, name) ->
+        val info = try { pm.getApplicationInfo(pkg, 0) } catch (_: Exception) { null }
+        mapOf(
+          "pkg" to pkg,
+          "name" to name,
+          "category" to (info?.let { category(it) } ?: "other"),
+          "icon" to iconUri(ctx, pkg),
+          "weekMs" to (week[pkg] ?: 0L),
+        )
+      }
+    }
+
+    /** Nom et icône des applis données (celles déjà suivies). Une appli désinstallée est laissée de côté. */
+    AsyncFunction("appsInfo") { pkgs: List<String> ->
+      val ctx = context()
+      val names = launcherEntries(ctx).toMap()
+      pkgs.distinct().mapNotNull { pkg ->
+        val name = names[pkg] ?: return@mapNotNull null
+        mapOf("pkg" to pkg, "name" to name, "icon" to iconUri(ctx, pkg))
+      }
+    }
+
+    /**
+     * Les applis suivies, poussées par l'appli à chaque changement. Le temps du jour d'une appli retirée
+     * reste compté jusqu'à minuit (sinon on retirerait Instagram pour effacer son heure).
+     */
+    AsyncFunction("setTracked") { pkgs: List<String> ->
+      val ctx = context()
+      val next = pkgs.toSet()
+      val added = next - GuardStore.tracked(ctx)
+      GuardStore.setTracked(ctx, next)
+      val oracle = OracleHolder.get(ctx)
+      val dropped = oracle.setTrackedPkgs(next)
+      val today = oracle.getUsageTodaySync().dateYmd.ifEmpty { DefaultOracleClock().let { it.localDateYmd(it.nowMs()) } }
+      GuardStore.addCarry(ctx, today, dropped.values.sum())
+      // Le compteur n'avance qu'à partir de sa dernière lecture : une appli ajoutée en cours de journée
+      // se recompte depuis minuit.
+      if (added.isNotEmpty()) OracleHolder.rebuild(ctx)
+    }
+
+    /**
+     * Le temps passé aujourd'hui sur les applis suivies, depuis minuit, compté sur le journal d'Android
+     * (le même compteur qu'Unfried). `granted` faux : pas d'accès à l'usage, rien n'est compté.
+     */
+    AsyncFunction("usageToday") {
+      val ctx = context()
+      if (!hasUsageAccess(ctx)) {
+        GuardStore.setCounted(ctx, false)
+        return@AsyncFunction mapOf("granted" to false, "seconds" to 0L, "date" to "", "perApp" to emptyMap<String, Long>())
+      }
+      // L'accès vient d'être accordé : ce qui a été compté avant (rien) est refait depuis minuit.
+      if (!GuardStore.counted(ctx)) {
+        GuardStore.setCounted(ctx, true)
+        OracleHolder.rebuild(ctx)
+      }
+      val snap = OracleHolder.get(ctx).tick()
+      mapOf(
+        "granted" to true,
+        "seconds" to snap.totalSeconds + GuardStore.carrySeconds(ctx, snap.dateYmd),
+        "date" to snap.dateYmd,
+        "perApp" to snap.pkgUsageSeconds,
+      )
+    }
+
+    /**
+     * Le focus commence (ou change) : les applis suivies se bloquent jusqu'à `end` (millisecondes depuis 1970).
+     * À appeler appli ouverte : Android ne laisse pas démarrer le service depuis l'arrière-plan.
+     */
+    AsyncFunction("startFocusGuard") { start: Double, end: Double ->
+      val ctx = context()
+      GuardStore.setFocus(ctx, start.toLong(), end.toLong())
+      FocusGuardService.start(ctx)
+    }
+
+    /** Le focus est fini ou arrêté : plus rien n'est bloqué. */
+    AsyncFunction("stopFocusGuard") {
+      val ctx = context()
+      GuardStore.clearFocus(ctx)
+      FocusGuardService.stop(ctx)
+    }
+
+    /** La dernière appli bloquée, si l'appli ne l'a pas encore montrée : { pkg, name, at } ou null. */
+    AsyncFunction("takeBlocked") {
+      GuardStore.takeBlocked(context())
+    }
+
+    AsyncFunction("permissions") {
+      val ctx = context()
+      mapOf(
+        "usage" to hasUsageAccess(ctx),
+        "overlay" to Settings.canDrawOverlays(ctx),
+        "notifications" to (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled(),
+      )
+    }
+
+    Function("openUsageAccess") {
+      val ctx = context()
+      openSettings(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS, withPackage = true)
+    }
+
+    Function("openOverlay") {
+      val ctx = context()
+      openSettings(ctx, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, withPackage = true)
+    }
+
+    Function("openNotificationSettings") {
+      val ctx = context()
+      val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        ctx.startActivity(intent)
+      } catch (_: Exception) {
+        openSettings(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, withPackage = true)
+      }
+    }
+  }
+
+  private fun context(): Context =
+    appContext.reactContext ?: throw CodedException("ERR_NO_CONTEXT", "Contexte Android indisponible", null)
+
+  /** Paquet et nom sous l'icône, une fois par appli, triés par nom. */
+  private fun launcherEntries(ctx: Context): List<Pair<String, String>> {
+    val pm = ctx.packageManager
+    val main = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+    return pm.queryIntentActivities(main, 0)
+      .filter { it.activityInfo.packageName != ctx.packageName }
+      .distinctBy { it.activityInfo.packageName }
+      .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+      .sortedBy { it.second.lowercase() }
+  }
+
+  /** Le temps au premier plan de chaque appli sur les 7 derniers jours ; vide sans l'accès à l'usage. */
+  private fun weekUsage(ctx: Context): Map<String, Long> {
+    if (!hasUsageAccess(ctx)) return emptyMap()
+    val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    val now = System.currentTimeMillis()
+    return try {
+      usm.queryAndAggregateUsageStats(now - 7L * 24 * 3600 * 1000, now)
+        .mapValues { it.value.totalTimeInForeground }
+    } catch (_: Exception) {
+      emptyMap()
+    }
+  }
+
+  private fun hasUsageAccess(ctx: Context): Boolean {
+    val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+    } else {
+      @Suppress("DEPRECATION")
+      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+    }
+    return mode == AppOpsManager.MODE_ALLOWED
+  }
+
+  /** Ouvre un écran des réglages, sur Calamity si le téléphone le permet, sinon sur la liste entière. */
+  private fun openSettings(ctx: Context, action: String, withPackage: Boolean) {
+    val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (withPackage) intent.data = Uri.parse("package:${ctx.packageName}")
+    try {
+      ctx.startActivity(intent)
+    } catch (_: Exception) {
+      intent.data = null
+      ctx.startActivity(intent)
+    }
+  }
+
+  private fun category(info: ApplicationInfo): String = when (info.category) {
+    ApplicationInfo.CATEGORY_GAME -> "game"
+    ApplicationInfo.CATEGORY_VIDEO -> "video"
+    ApplicationInfo.CATEGORY_SOCIAL -> "social"
+    ApplicationInfo.CATEGORY_NEWS -> "news"
+    ApplicationInfo.CATEGORY_AUDIO -> "audio"
+    ApplicationInfo.CATEGORY_IMAGE -> "image"
+    else -> "other"
+  }
+
+  /**
+   * L'icône de l'appli en PNG dans le cache, dessinée une fois (96 px : net à 40 dp sur le Pixel).
+   * Un fichier plutôt que du base64 : la liste entière passe vite par le pont, et l'image se charge à l'affichage.
+   */
+  private fun iconUri(ctx: Context, pkg: String): String? {
+    val file = File(File(ctx.cacheDir, "app-icons").apply { mkdirs() }, "$pkg.png")
+    if (!file.exists()) {
+      try {
+        val drawable = ctx.packageManager.getApplicationIcon(pkg)
+        val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, ICON_PX, ICON_PX)
+        drawable.draw(Canvas(bmp))
+        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      } catch (_: PackageManager.NameNotFoundException) {
+        return null
+      } catch (_: Exception) {
+        file.delete()
+        return null
+      }
+    }
+    return "file://${file.absolutePath}"
+  }
+
+  companion object {
+    private const val ICON_PX = 96
+
+    @Volatile
+    private var instance: WeakReference<CalamityGuardModule>? = null
+
+    /** Prévient l'appli (si elle tourne) qu'une appli bloquée a été ouverte. */
+    fun emitBlocked(pkg: String, name: String, at: Long) {
+      try {
+        instance?.get()?.sendEvent("onBlocked", mapOf("pkg" to pkg, "name" to name, "at" to at.toDouble()))
+      } catch (_: Exception) {
+      }
+    }
+  }
+}

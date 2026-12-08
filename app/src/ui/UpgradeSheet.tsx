@@ -6,18 +6,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, FOCUS_DURATIONS, Kingdom, MATERIALS, QUEUE_MAX, TIERS, building, missing, previewFocus,
+  BUILDINGS, FOCUS_DURATIONS, Kingdom, QUEUE_MAX, TIERS, building, missing, previewFocus,
   startUpgrade, upgradeError, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
-import {
-  Badge, BadgeRow, Choices, Icon, PrimaryButton, SecondaryButton, SectionLabel, Sheet, T, TopBar,
-} from './kit';
+import { ActionRow, Choices, CostLine, Icon, SecondaryButton, SectionLabel, Sheet, T, TopBar } from './kit';
 import { iconSize, space } from './theme';
-import { MAT_ICON, atTier, buildingIcon, costText, matName, minutes, ownName, theName } from './words';
-
-/** « une maison de brique », « un palais de marbre » */
-const aName = (t: BuildingType) => `${t === 'palace' ? 'un' : 'une'} ${BUILDINGS[t].name.toLowerCase()}`;
+import { atTier, buildingIcon, costText, minutes, ownName, theName } from './words';
 
 export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
@@ -59,9 +54,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   const gain = BUILDINGS[to].pop - BUILDINGS[from].pop;
   const lack = up ? missing(kingdom, up.cost) : {};
   const tier = BUILDINGS[to].tier;
-  const top = error === 'locked'
-    ? `${atTier(tier)} (${TIERS[tier]!.pop} habitants), ${ownName(from)} pourra devenir ${aName(to)}.`
-    : `${ownName(from).replace(/^t/, 'T')} peut devenir ${aName(to)}.`;
+  const top = error === 'locked' ? `${atTier(tier)}, à ${TIERS[tier]!.pop} habitants` : `Améliorer ${ownName(from)}`;
 
   const ready = to === 'palace' ? 'prêt' : 'prête';
   let hint: string;
@@ -82,15 +75,16 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
     const finished = finishes?.get(chosen) ?? chosen >= total - 1e-6;
     if (finished && total >= chosen - 0.5) hint = `${the} sera ${ready} à la fin du focus.`;
     else if (finished) hint = `${the} sera ${ready} en ${minutes(total)}, le reste fait avancer la file.`;
-    else hint = `${the} sera ${ready} après ${minutes(total)} de focus en tout : ce focus en fait une partie.`;
-    if (ahead > 0) hint += ' Les chantiers déjà en file passent avant.';
-    hint += ' Pendant les travaux, personne n’y loge.';
+    else if (ahead > 0) hint = `${the} sera ${ready} après ${minutes(total)} de focus, file comprise.`;
+    else hint = `${the} sera ${ready} après ${minutes(total)} de focus en tout.`;
+    hint += ' Personne n’y loge pendant les travaux.';
   }
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
       <TopBar
         text={top}
+        icon={buildingIcon(from)}
         onBack={onBack}
         top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
@@ -98,29 +92,14 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <View style={s.what}>
           <Icon name={buildingIcon(from)} size={iconSize.hero} style={s.from} />
-          <Icon name="fleche" size={iconSize.bar} />
+          <Icon name="fleche" size={iconSize.badge} />
           <Icon name={buildingIcon(to)} size={iconSize.hero} />
           <View style={s.names}>
             <T v="title" numberOfLines={1}>{BUILDINGS[to].name}</T>
-            <T v="caption" tone="dim" numberOfLines={1}>à la place de {aName(from)}</T>
+            {up && <CostLine cost={up.cost} lack={lack} then={`${minutes(up.focusMin)} de focus`} />}
+            <T v="caption" tone="gain">+{gain} habitants</T>
           </View>
         </View>
-
-        {up && (
-          <BadgeRow>
-            {MATERIALS.filter((m) => (up.cost[m] ?? 0) > 0).map((m) => (
-              <Badge
-                key={m}
-                icon={MAT_ICON[m]}
-                text={String(up.cost[m])}
-                tone={lack[m] != null ? 'loss' : 'neutral'}
-                accessibilityLabel={`${up.cost[m]} ${matName(m, up.cost[m]!)}`}
-              />
-            ))}
-            <Badge icon="temps" text={minutes(up.focusMin)} accessibilityLabel={`${minutes(up.focusMin)} de focus`} />
-            <Badge icon="population" text={`+${gain}`} tone="gain" accessibilityLabel={`plus ${gain} habitants`} />
-          </BadgeRow>
-        )}
 
         {!error && (
           <>
@@ -128,9 +107,15 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
             <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
           </>
         )}
-        <T v="body" tone={hintLoss ? 'loss' : 'dim'}>{hint}</T>
-        {!error && <PrimaryButton label={`Améliorer · ${minutes(chosen)}`} onPress={() => onConfirm(chosen)} />}
-        <SecondaryButton label={error ? 'Retour' : 'Plus tard'} onPress={() => (error ? onBack() : onConfirm(null))} />
+        <T v="caption" tone={hintLoss ? 'loss' : 'dim'}>{hint}</T>
+        {error ? (
+          <SecondaryButton label="Retour" onPress={onBack} />
+        ) : (
+          <ActionRow
+            secondary={{ label: 'Plus tard', onPress: () => onConfirm(null) }}
+            primary={{ label: 'Améliorer', sub: `${minutes(chosen)} · tes applis se bloquent`, onPress: () => onConfirm(chosen) }}
+          />
+        )}
       </Sheet>
     </View>
   );
@@ -139,5 +124,5 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
 const s = StyleSheet.create({
   what: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   from: { opacity: 0.6 },
-  names: { flex: 1, marginLeft: space.xs },
+  names: { flex: 1, marginLeft: space.xs, gap: 1 },
 });

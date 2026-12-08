@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
-import { Fact, Kingdom, Report, advance, newKingdom } from '@/rules';
+import { Fact, Kingdom, Report, advance, newKingdom, settle } from '@/rules';
 
 const FILE = new File(Paths.document, 'kingdom.json');
 const TMP_NAME = 'kingdom.tmp.json';
@@ -15,7 +15,10 @@ function load(): Kingdom {
   try {
     if (FILE.exists) {
       const k = JSON.parse(FILE.textSync()) as Kingdom;
-      if (k.v === 1) return k;
+      if (k.v === 1) {
+        if (settle(k)) write(k);
+        return k;
+      }
     }
   } catch (e) {
     console.warn('Sauvegarde illisible, nouveau royaume', e);

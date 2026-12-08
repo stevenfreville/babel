@@ -18,6 +18,11 @@ const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra pa
 const RAMP_W0 := 1.15     ## largeur de la rampe en bas (tour faite en code)
 const RAMP_W1 := 1.02     ## largeur en haut
 const BASE_Y := 0.2       ## hauteur du socle, où commence la rampe
+## Le parapet de la rampe des modèles Blender (PT, PH, CAP_H de tools/blender/models.py).
+const PARAPET_T := 0.22   ## épaisseur
+const PARAPET_H := 0.20   ## hauteur au-dessus de la ligne des marches
+const PARAPET_CAP := 0.09 ## couronne de pierre posée dessus
+const STEPS := 18         ## marches par étage
 
 var floors := 14
 
@@ -36,9 +41,10 @@ func radius_at(y: float) -> float:
 	return R_END + SLOPE * SOFT * log(1.0 + exp((n - y / H) / SOFT))
 
 
-## Largeur de la rampe : presque la même en haut qu'en bas (comme les modèles Blender).
+## Largeur de la rampe (ramp_w des modèles Blender) : plus étroite en haut, où les tambours rétrécissent,
+## pour qu'elle ne déborde pas dans le vide.
 func ramp_width(y: float) -> float:
-	return 0.95 + 0.04 * radius_at(y)
+	return 0.55 + 0.12 * radius_at(y)
 
 
 func floor_radius(i: int) -> float:
@@ -65,24 +71,21 @@ func ramp_point(s: float, lat := 0.5) -> Vector3:
 	var w := ramp_width(y)
 	# Le mur côté intérieur est le tambour de l'étage, plus large que le cône à cette hauteur.
 	var inner := floor_radius(clampi(int(y / H), 0, maxi(floors - 1, 0))) + 0.2
-	var outer := radius_at(y) + w - 0.15
+	var outer := radius_at(y) + w - PARAPET_T - 0.12
 	var r := lerpf(inner, outer, lat)
 	return Vector3(cos(a) * r, y, sin(a) * r)
 
 
-## Les flammes de la rampe, la nuit (Glows) : la torche de chaque étage des modèles Blender
-## (tools/blender/models.py, au milieu de l'étage, sur le bord de la rampe), et une bougie au début
-## de chaque étage, sur le parapet, comme sur la maquette de nuit.
+## Les flammes de la rampe, la nuit (Glows) : les deux torches de chaque étage des modèles Blender
+## (tools/blender/models.py), au début et au milieu de l'étage, plantées sur la couronne du parapet.
 func torch_points() -> PackedVector3Array:
 	var pts := PackedVector3Array()
-	var steps := 18   # STEPS de models.py : la torche est posée sur la marche du milieu
 	for i in floors:
-		for t: float in [0.5, 0.02]:
+		for t: float in [0.5, 0.04]:
 			var y := (i + t) * H
 			var a := A0 + (i + t) * TURNS_PER_FLOOR * TAU
-			var ro := radius_at(y) + ramp_width(y) - 0.12
-			var tread := (int(t * steps) + 1) / float(steps) * H
-			var fy := i * H + tread + (0.45 if t == 0.5 else 0.38)
+			var ro := radius_at(y) + ramp_width(y) - PARAPET_T * 0.5
+			var fy := y + H / STEPS + PARAPET_H + PARAPET_CAP + 0.485
 			pts.append(Vector3(cos(a) * ro, fy, sin(a) * ro))
 	return pts
 

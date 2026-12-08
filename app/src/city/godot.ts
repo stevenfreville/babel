@@ -7,22 +7,34 @@
 import { Dimensions } from 'react-native';
 import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
+import { File, Paths } from 'expo-file-system';
 import {
   BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, calamityKind, cellsNearFirst, placeContext, placeError,
 } from '@/rules';
 import { citySnapshot } from './snapshot';
 
-/**
- * Android : la cité exportée est dans les assets, sous /main (plugins/withGodotAssets.js).
- * La scène de l'appli est kingdom.tscn ; la scène principale du projet reste l'ancien jeu (captures, démo).
- */
-const ARGS = [
-  '--path', '/main',
+/** La scène de l'appli est kingdom.tscn ; la scène principale du projet reste l'ancien jeu (captures, démo). */
+const OPTIONS = [
   '--scene', 'res://kingdom.tscn',
   '--display-driver', 'embedded',
   '--rendering-driver', 'opengl3',
   '--rendering-method', 'gl_compatibility',
 ];
+
+/** Où `npm run phone` pose la cité du dépôt sur le téléphone (version dev seulement). */
+const DEV_PACK = 'dev-main.pck';
+
+/**
+ * Android : la cité exportée est dans les assets, sous /main (plugins/withGodotAssets.js).
+ * En dev, celle poussée par `npm run phone` (scripts/phone.mjs) passe avant : pas besoin de recompiler.
+ */
+function cityArgs(): string[] {
+  if (__DEV__) {
+    const dev = new File(Paths.document, DEV_PACK);
+    if (dev.exists) return ['--main-pack', decodeURI(dev.uri.replace(/^file:\/\//, '')), ...OPTIONS];
+  }
+  return ['--path', '/main', ...OPTIONS];
+}
 
 /** Le nœud « Game » de la cité, ou null tant que la scène n'est pas chargée. */
 function gameNode() {
@@ -34,10 +46,11 @@ function gameNode() {
 }
 
 export function startCity(): Promise<boolean> {
+  const args = cityArgs();
   return runOnGodotThread(() => {
     'worklet';
     if (RTNGodot.getInstance() != null) return true;
-    return RTNGodot.createInstance(ARGS) != null;
+    return RTNGodot.createInstance(args) != null;
   });
 }
 
@@ -74,7 +87,7 @@ export interface Band {
 }
 
 /**
- * Montre la grille pour poser un bâtiment : jade là où il tient (règle placeError), sombre ailleurs dans la zone.
+ * Montre où poser un bâtiment : de fins pointillés dorés sur les cases où il tient (règle placeError), rien ailleurs.
  * La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
  * null (ou 'floor') cache la grille et le curseur, et ramène la vue d'accueil.
  */
@@ -82,7 +95,7 @@ export function showPlacement(type: BuildingType | 'floor' | null, k: Kingdom, b
   if (type === null || type === 'floor') return call('rn_place', [0, 0, '', 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
   const ctx = placeContext(k);
-  const size = BUILDINGS[type].size;
+  const { w, d } = BUILDINGS[type];
   const r = ctx.radius;
   const n = 2 * r + 1;
   // Une lettre par case de la zone : 'o' fait partie d'un emplacement possible, 'x' non, '.' hors zone.
@@ -91,19 +104,20 @@ export function showPlacement(type: BuildingType | 'floor' | null, k: Kingdom, b
     const at = (j + r) * n + (i + r);
     if (cells[at] === '.') cells[at] = 'x';
     if (placeError(k, type, i, j, ctx) !== null) continue;
-    for (let dj = 0; dj < size; dj++) {
-      for (let di = 0; di < size; di++) {
+    for (let dj = 0; dj < d; dj++) {
+      for (let di = 0; di < w; di++) {
         const ci = i + di + r, cj = j + dj + r;
         if (ci < n && cj < n) cells[cj * n + ci] = 'o';
       }
     }
   }
-  return call('rn_place', [size, r, cells.join(''), band.top / h, band.bottom / h]);
+  return call('rn_place', [w, r, cells.join(''), band.top / h, band.bottom / h, d]);
 }
 
-/** L'emprise du bâtiment sur la case (i, j) : filet doré et bâtiment fantôme s'il tient, filet braise sinon. */
+/** L'emprise du bâtiment posé en (i, j) : ses cases en losanges dorés et le bâtiment fantôme s'il tient, braise sinon. */
 export function showCursor(type: BuildingType, i: number, j: number, ok: boolean): Promise<boolean> {
-  return call('rn_cursor', [i, j, BUILDINGS[type].size, ok, type]);
+  const { w, d } = BUILDINGS[type];
+  return call('rn_cursor', [i, j, w, ok, type, d]);
 }
 
 /**
@@ -145,7 +159,7 @@ export function listenCamera(onMoved: (moved: boolean) => void): Promise<boolean
  * Toucher une flèche renvoie la case de son bâtiment par listenTaps. [] les cache.
  */
 export function showMarks(list: readonly Building[]): Promise<boolean> {
-  const marks = list.map((b) => ({ id: b.id, i: b.i, j: b.j, size: BUILDINGS[b.type].size }));
+  const marks = list.map((b) => ({ id: b.id, i: b.i, j: b.j, w: BUILDINGS[b.type].w, d: BUILDINGS[b.type].d }));
   return call('rn_marks', [JSON.stringify(marks)]);
 }
 
@@ -157,7 +171,8 @@ export function showMarks(list: readonly Building[]): Promise<boolean> {
 export function showBuilding(b: Building | null, band: Band = { top: 80, bottom: 420 }, ghost?: BuildingType): Promise<boolean> {
   if (!b) return call('rn_focus', [0, 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
-  return call('rn_focus', [b.i, b.j, BUILDINGS[b.type].size, band.top / h, band.bottom / h, ghost ?? '']);
+  const { w, d } = BUILDINGS[b.type];
+  return call('rn_focus', [b.i, b.j, w, band.top / h, band.bottom / h, ghost ?? '', d]);
 }
 
 /** La calamité sur la cité : secousse, poussière sur les bâtiments touchés, foudre sur la tour. */
@@ -197,10 +212,10 @@ export function cityRecenter(): Promise<boolean> {
  * Pendant le focus : gros plan sur le chantier en tête de file, `'floor'` pour l'étage de la tour,
  * centré dans la bande que l'interface laisse visible (en px). cityHome ramène la vue d'accueil.
  */
-export function citySite(site: 'floor' | { i: number; j: number; size: number }, band: Band): Promise<boolean> {
+export function citySite(site: 'floor' | { i: number; j: number; w: number; d: number }, band: Band): Promise<boolean> {
   const h = Dimensions.get('window').height;
-  const b = site === 'floor' ? { i: 0, j: 0, size: 0 } : site;
-  return call('rn_site', [site === 'floor', b.i, b.j, b.size, band.top / h, band.bottom / h]);
+  const b = site === 'floor' ? { i: 0, j: 0, w: 0, d: 0 } : site;
+  return call('rn_site', [site === 'floor', b.i, b.j, b.w, band.top / h, band.bottom / h, b.d]);
 }
 
 /**
@@ -209,6 +224,19 @@ export function citySite(site: 'floor' | { i: number; j: number; size: number },
  */
 export function cityHour(t: number | null): Promise<boolean> {
   return call('rn_hour', [t ?? -1]);
+}
+
+/** L'orage du scroll sur la cité : 0 ciel normal, 1 plein orage (menaceLevel). Le ciel y glisse en 3 s. */
+export function cityMenace(level: number): Promise<boolean> {
+  return call('rn_menace', [level]);
+}
+
+/**
+ * Le verre de l'interface (ui/frost.ts) : les rectangles où Godot floute la cité, en JSON
+ * [[x, y, largeur, hauteur, rayon], ...], en fraction de l'écran (le rayon, de sa hauteur).
+ */
+export function cityGlass(json: string): Promise<boolean> {
+  return call('rn_glass', [json]);
 }
 
 export function pauseCity(): void {

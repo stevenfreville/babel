@@ -61,7 +61,8 @@ describe('l’état de la cité', () => {
     // Une seule étiquette : le chantier en tête de file (la maison à moitié faite), pas l'étage qui attend.
     expect(sites.filter((b) => b.tag).map((b) => b.tag)).toEqual(['13 min']);
     expect(s.floorTag).toBeNull();
-    expect(s.buildings.find((b) => b.type === 'palace')?.size).toBe(2);
+    const palace = s.buildings.find((b) => b.type === 'palace');
+    expect([palace?.w, palace?.d]).toEqual([2, 2]);
     expect(s.buildings.filter((b) => b.state === 'built' && b.type === 'house').length).toBeGreaterThan(3);
     expect(s.buildings.some((b) => b.state === 'ruin')).toBe(true);
     // Sans les types de Node dans l'appli : on passe par globalThis et un import par nom.

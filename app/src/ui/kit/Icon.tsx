@@ -39,6 +39,12 @@ export const ICON_PATHS = {
   fermer: 'M6 6l12 12M18 6L6 18',
   retour: 'M15 5l-7 7 7 7',
   fleche: 'M5 12h13M13 6l6 6-6 6',
+  /** un téléphone : « Mes applis », et l'autorisation d'afficher Calamity par-dessus les applis */
+  applis: 'M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3',
+  loupe: `${O(10.5, 10.5, 6)}M15 15l5.5 5.5`,
+  cloche: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+  /** une case de la cité, posée sur une autre (« Touche une case libre ») */
+  case: 'M12 5l9 5-9 5-9-5zM3 14l9 5 9-5',
   /** une mire : la vue revient sur la tour (« Recentrer ») */
   recentrer: `${O(12, 12, 6.5)}${O(12, 12, 1.6)}M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3`,
 } as const;

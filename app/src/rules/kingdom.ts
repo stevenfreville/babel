@@ -104,10 +104,11 @@ export function ruinsFor(k: Kingdom, level: number): number {
 
 const key = (i: number, j: number) => `${i},${j}`;
 
-/** Les cases d'un bâtiment de côté `size` posé en (i, j). */
-export function footprint(i: number, j: number, size: number): [number, number][] {
+/** Les cases d'un bâtiment de ce type posé en (i, j), son coin : w cases le long de i, d le long de j. */
+export function footprint(type: BuildingType, i: number, j: number): [number, number][] {
+  const { w, d } = BUILDINGS[type];
   const cells: [number, number][] = [];
-  for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) cells.push([i + di, j + dj]);
+  for (let dj = 0; dj < d; dj++) for (let di = 0; di < w; di++) cells.push([i + di, j + dj]);
   return cells;
 }
 
@@ -115,7 +116,7 @@ export function footprint(i: number, j: number, size: number): [number, number][
 export function occupied(k: Kingdom): Set<string> {
   const occ = new Set<string>();
   for (const b of k.buildings) {
-    for (const [ci, cj] of footprint(b.i, b.j, BUILDINGS[b.type].size)) occ.add(key(ci, cj));
+    for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(key(ci, cj));
   }
   return occ;
 }
@@ -123,8 +124,8 @@ export function occupied(k: Kingdom): Set<string> {
 /** Le bâtiment (ou le chantier, ou la ruine) qui couvre la case (i, j), s'il y en a un. */
 export function buildingAt(k: Kingdom, i: number, j: number): Building | undefined {
   return k.buildings.find((b) => {
-    const size = BUILDINGS[b.type].size;
-    return i >= b.i && i < b.i + size && j >= b.j && j < b.j + size;
+    const { w, d } = BUILDINGS[b.type];
+    return i >= b.i && i < b.i + w && j >= b.j && j < b.j + d;
   });
 }
 
@@ -157,7 +158,7 @@ export function placeContext(k: Kingdom): { occ: Set<string>; radius: number; cr
 
 /** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */
 export function placeError(k: Kingdom, type: BuildingType, i: number, j: number, ctx = placeContext(k)): PlaceError | null {
-  for (const [ci, cj] of footprint(i, j, BUILDINGS[type].size)) {
+  for (const [ci, cj] of footprint(type, i, j)) {
     if (isTower(ci, cj)) return 'tower';
     if (!inZone(ci, cj, ctx.radius)) return 'outside';
     if (isCreek(ctx.creek, ci, cj)) return 'water';
@@ -181,6 +182,33 @@ export function cellsNearFirst(radius: number): [number, number][] {
     cellsByRadius.set(radius, cells);
   }
   return cells;
+}
+
+/**
+ * Range les bâtiments qui se chevauchent : une sauvegarde d'avant les emprises en largeur × profondeur
+ * (8 décembre), où une scierie d'une case en prend maintenant deux. Du plus ancien au plus récent, chacun
+ * garde sa place s'il tient, sinon va sur la place libre la plus proche de la sienne. Vrai si l'un a bougé.
+ */
+export function settle(k: Kingdom): boolean {
+  const occ = new Set<string>();
+  const creek = creekOf(k.seed);
+  const radius = zoneRadius(k) + 2;
+  const fits = (type: BuildingType, i: number, j: number) =>
+    footprint(type, i, j).every(([ci, cj]) => !isTower(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)));
+  let moved = false;
+  for (const b of [...k.buildings].sort((x, y) => x.id - y.id)) {
+    if (!fits(b.type, b.i, b.j)) {
+      const spots = cellsNearFirst(radius)
+        .filter(([i, j]) => fits(b.type, i, j))
+        .sort((p, q) => (p[0] - b.i) ** 2 + (p[1] - b.j) ** 2 - ((q[0] - b.i) ** 2 + (q[1] - b.j) ** 2));
+      if (spots[0]) {
+        [b.i, b.j] = spots[0];
+        moved = true;
+      }
+    }
+    for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(key(ci, cj));
+  }
+  return moved;
 }
 
 /** La case libre la plus proche de la tour pour ce type (le joueur place lui-même ; ceci sert aux tests et au debug). */

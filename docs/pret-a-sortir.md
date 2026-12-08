@@ -1,0 +1,118 @@
+# Calamity : ce qu'il faut pour sortir
+
+8 décembre 2026. Tour complet de l'appli : code lu écran par écran, tests et typecheck passés (34 tests). Pas encore rejoué à la main sur le Pixel.
+
+## En bref
+
+- **Le jeu marche.** Bâtir, poser, améliorer sur place, revenu automatique, focus avec pause et reprise, paliers et fête.
+- **Le temps d'écran n'existe pas encore.** Aucune appli choisie, rien n'est bloqué, le scroll est un chiffre qu'on règle dans le panneau de test. C'est le cœur du produit et le plus gros morceau.
+- **Rien n'explique l'appli.** Pas de premier lancement, pas de tutoriel, pas de réglages, pas de moyen de donner son avis.
+- **Aucune animation d'interface.** Les panneaux apparaissent d'un coup. La cité, elle, bouge (fête, calamités, jour et nuit, fumée des fours).
+
+## L'état des lieux
+
+| # | Quoi | Où on en est | Ce qui manque |
+|---|---|---|---|
+| 1 | Bâtir et poser | Fait | |
+| 2 | Améliorer sur place | Fait (flèches dorées, fiche) | |
+| 3 | Revenu automatique | Fait dans les règles (rattrapé à l'ouverture et chaque minute) | On ne voit pas ce qui est arrivé pendant l'absence |
+| 4 | Focus | Compte à rebours dans l'appli, pause et reprise | Rien n'est bloqué |
+| 5 | Paliers et fête | Fait | |
+| 6 | Calamités | Règles et scènes Godot prêtes, lancées seulement depuis le panneau de test | Vrai déclenchement, scène rejouée au retour, carte bilan |
+| 7 | Ruines | Dessinées, relevées d'office par le focus | Les relever en priorité (« Reconstruire ») |
+| 8 | Menace | Compteur « 32 min / 1 h » factice, perdu à la fermeture | Vrai compteur, ciel qui s'assombrit |
+| 9 | Choix des applis | Manque | |
+| 10 | Autorisations | Manque | |
+| 11 | Blocage et écran de blocage | Manque | |
+| 12 | Notifications | Manque | |
+| 13 | Premier lancement | Manque (on tombe direct sur la cité) | |
+| 14 | Tutoriel et explications | Manque | |
+| 15 | Réglages | Manque (le bouton ouvre le panneau de test) | |
+| 16 | Donner son avis | Manque | |
+| 17 | Transitions et animations d'interface | Manque | |
+| 18 | Vie de la cité (bâtisseurs, habitants) | Manque dans la nouvelle scène | |
+| 19 | Vibrations et sons | Manque | |
+| 20 | Écran verrouillé, fond d'écran, widgets | Manque | |
+| 21 | Statistiques et crashs | Manque | |
+| 22 | Préparer la sortie (store, confidentialité, iPhone) | Manque | |
+
+## Les plans, lot par lot
+
+Chaque lot finit par une version sur le Pixel. L'ordre compte : le premier lancement, les notifications et les réglages dépendent tous du lot 1.
+
+### Lot 1 : le temps d'écran sur Android (le cœur)
+
+C'est ce qui fait de Calamity une appli et pas seulement un jeu. Le plan suit les étapes 2 et 3 de `plan-appli.md`.
+
+1. **Le module natif `calamity-guard`**, repris d'Unfried (compteur d'usage, service de premier plan, écran par-dessus les applis), avec un simple stockage clé-valeur.
+2. **L'écran « Mes applis »** : les applis installées avec leur icône, une case à cocher, une recherche, les réseaux sociaux proposés en tête. Une seule liste : comptées pour le scroll et bloquées pendant le focus.
+3. **Les autorisations** : une carte par autorisation (accès à l'usage, superposition, notifications), avec pourquoi en une phrase et un bouton qui ouvre le bon réglage puis revient tout seul. L'accessibilité reste facultative.
+4. **Le blocage pendant le focus** : ouvrir une appli bloquée ramène Calamity au premier plan, sur l'écran du focus (la vraie cité en direct, le chantier), avec « Retour » et « Arrêter le chantier ». Choix de Steven le 8 décembre, plutôt qu'un écran natif posé par-dessus l'appli comme Unfried : un seul écran à faire, avec le kit, pour une demi-seconde de plus avant que l'appli bloquée disparaisse.
+5. **Le vrai compteur** : le service compte les minutes d'applis, l'appli les lit en revenant. Le ciel s'assombrit dès la moitié de la limite. Remise à zéro à minuit.
+6. **Présage, calamités, « Bloquer 1 h »** : les notifications du doc, le natif note les faits, les règles les rejouent à l'ouverture.
+
+Test : une vraie journée sur le Pixel, avec ses vraies applis.
+
+**Où on en est (8 décembre)**
+- Étape 1 faite dans le code : le module `app/modules/calamity-guard` (liste des applis avec icône et temps de la semaine, état des trois autorisations, ouverture des bons réglages), et trois panneaux : Réglages (ouvert par le disque de l'accueil, le panneau de test passe au bout), Mes applis, Autorisations. Les applis suivies et la limite sont gardées dans `settings.json` ; la limite remplace le « 1 h » écrit en dur. `npm run phone:install` recopie maintenant `modules/` dans `C:\dev\calamity`.
+- Étape 2 faite et vérifiée sur le Pixel le 8 décembre (vrai compteur « 1 min / 1 h » sur une appli suivie, orage visible à 1 h 16) : le compteur d'Unfried (`UsageOracle`, `EventsWalker`, `UsageTracker`, repris tels quels dans `calamity-guard/usage/`, la base SQLite remplacée par un stockage clé-valeur) compte le temps du jour sur les applis suivies, depuis minuit. L'appli le relit à l'ouverture, au retour et toutes les 30 s. Retirer une appli garde son temps du jour jusqu'à minuit. Le ciel de la cité se voile en gris doux dès la moitié de la limite (0,6 à la limite, plein orage 40 min après), en 3 s (`DayCycle.storm`, `rn_menace`). Le panneau de test ajoute ses minutes par-dessus le vrai compteur. Une appli cochée en cours de journée, ou l'accès à l'usage accordé tard, fait recompter la journée depuis minuit.
+
+### Lot 2 : raconter ce qui s'est passé
+
+1. **La calamité au retour** : la scène rejouée sur la cité (3 à 5 s, « Passer »), puis une carte au format de celle des paliers : « La pluie de feu a détruit 2 maisons. Hier, 42 min au-delà de ta limite. » Boutons « Reconstruire » et « Voir ma cité ».
+2. **Reconstruire** : Bâtir s'ouvre avec les ruines en tête. Toucher une ruine dans la cité ouvre sa fiche (comme une amélioration).
+3. **Le bilan d'absence** : en revenant, les chiffres de la pilule montent sous les yeux, avec une bulle courte (« Pendant ton absence : +86 bois, +20 briques »).
+4. **Chantier fini hors de l'appli** : la notification « Ta maison est debout », et la bulle au retour.
+
+### Lot 3 : comprendre l'appli
+
+1. **Le premier lancement** (déjà décidé) : la promesse en une phrase, les applis, la limite, les autorisations, puis on pose sa première maison et on propose un focus de 25 min, avec « Plus tard ».
+2. **Le tutoriel** (à trancher, voir plus bas).
+3. **Relire chaque texte** avec un regard neuf : faire tester à 2 ou 3 personnes sans rien leur expliquer, noter où elles bloquent.
+
+### Lot 4 : réglages et avis
+
+1. **L'écran Réglages** : mes applis, limite du jour, notifications (par type), comment ça marche, donner son avis, confidentialité, version. Le panneau de test se cache derrière 7 touchers sur la version.
+2. **Donner son avis** (à trancher, voir plus bas).
+3. **La demande de note du store**, au bon moment seulement : juste après la fête d'un palier.
+4. **Statistiques et crashs**, comme Unfried : PostHog pour les événements de l'étape 4 de `plan-appli.md` (présage vu, « Bloquer 1 h » accepté, focus fini ou arrêté, paliers), Crashlytics pour les plantages.
+
+### Lot 5 : le ressenti
+
+1. **Les transitions** : les tiroirs glissent, les cartes montent, l'accueil et le focus passent en fondu. Un seul composant de tiroir animé dans le kit, et tous les écrans suivent (Reanimated est déjà installé).
+2. **Les petites animations** : un chiffre qui monte quand une ressource arrive, le bouton Bâtir qui respire quand un chantier attend.
+3. **La vie de la cité** : les bâtisseurs sur le chantier pendant le focus (décidé), quelques habitants qui marchent, repris de l'ancien jeu (sans MultiMesh sur le Pixel).
+4. **Les vibrations** : légères, à la pose, au lancement du focus, à une calamité.
+5. **Les sons** (à trancher plus tard) : quelques sons doux, coupables dans Réglages.
+
+### Lot 6 : l'écran verrouillé et l'écran d'accueil du téléphone
+
+- **Android** : à trancher, voir plus bas.
+- **Pendant le focus, sur les deux téléphones** : le chrono et le chantier en direct sur l'écran verrouillé. Sur Android, une notification permanente avec le compte à rebours. Sur iPhone, une Live Activity (écran verrouillé et Dynamic Island).
+- **iPhone** : pas de fond d'écran animé possible chez Apple. À la place, un widget d'écran verrouillé (temps d'applis et Menace), un widget d'accueil (la cité en image), et « Enregistrer en fond d'écran » pour poser soi-même une belle image de sa cité. Unfried a déjà un widget (`FryWidget`) à reprendre.
+
+### Lot 7 : la sortie
+
+1. Couper le panneau de test des versions publiques (`DEV_TOOLS` dans `DevMenu.tsx`).
+2. Icône, écran de démarrage, captures et texte du store.
+3. Politique de confidentialité, et les déclarations du Play Store pour l'accès à l'usage et l'accessibilité (Google les vérifie de près).
+4. Test sur un téléphone faible, puis test fermé sur le Play Store (12 testeurs pendant 14 jours pour un compte personnel).
+5. iPhone (étape 5 de `plan-appli.md`) : vérifier que l'autorisation Family Controls a bien été demandée, elle peut prendre des semaines.
+6. Le modèle de paiement, à décider avant la sortie publique.
+
+## À trancher
+
+**Le tutoriel**
+- **A. Des premières fois guidées.** Une bulle la première fois qu'on fait chaque chose (premier chantier, première amélioration, premier présage, premier palier), puis plus rien. Rien à lire d'avance.
+- **B. Cinq cartes au début.** Vite fait, mais lu en diagonale et oublié.
+- **C. A, plus une page « Comment ça marche » dans Réglages** (recommandé) : les trois gestes en trois lignes (le temps donne, le focus bâtit, le scroll détruit), pour qui veut relire.
+
+**Donner son avis**
+- **A. Un petit formulaire dans l'appli** (recommandé) : une note, un texte, une capture facultative, envoyés à PostHog. Le plus simple pour l'utilisateur, et tout arrive au même endroit que les statistiques.
+- **B. Un e-mail prérempli** (version, téléphone). Aucun serveur, mais peu de gens écrivent.
+- **C. Un sondage qui s'affiche après 3 jours.** Bon complément de A pour la bêta, trop insistant seul.
+
+**L'écran verrouillé sur Android**
+- **A. Le fond d'écran animé** : la cité vivante sur l'accueil et l'écran verrouillé, comme l'ancien jeu. Le plus beau, mais le plus risqué (une deuxième cité Godot dans un service à part, mémoire, batterie).
+- **B. Un fond d'écran image qui se met à jour tout seul** : l'appli dessine la cité et la pose sur l'écran verrouillé à chaque changement (chantier fini, calamité, ciel qui s'assombrit). Simple, sans batterie, presque en direct.
+- **C. B, plus un widget d'accueil** (recommandé) : la cité, le temps d'applis et la Menace. Puis A plus tard si les testeurs adorent.

@@ -1,10 +1,11 @@
 // Reprendre : le chantier en tête de file, ce qu'il lui reste (« encore 19 min »), la durée du focus
 // et ce qu'elle finira. Un chantier se fait en plusieurs focus : arrêter ne perd rien, on reprend ici.
+// On y arrive par le bouton crème de Bâtir ; « Retour » y ramène.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FOCUS_DURATIONS, Kingdom, previewFocus } from '@/rules';
-import { Badge, Choices, PrimaryButton, Progress, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { ActionRow, Badge, Choices, Progress, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { headSite, minutes, plural, theName } from './words';
 
@@ -56,9 +57,11 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
         </View>
         <SectionLabel>Durée du focus</SectionLabel>
         <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
-        <T v="body" tone="dim" style={s.hint}>{hint}</T>
-        <PrimaryButton label={`Lancer le focus · ${minutes(chosen)}`} onPress={() => onStart(chosen)} />
-        <SecondaryButton label="Plus tard" onPress={onClose} />
+        <T v="caption" tone="dim" style={s.hint}>{hint}</T>
+        <ActionRow
+          secondary={{ label: 'Retour', onPress: onClose }}
+          primary={{ label: 'Lancer le focus', sub: `${minutes(chosen)} · tes applis se bloquent`, onPress: () => onStart(chosen) }}
+        />
       </Sheet>
     </View>
   );
@@ -66,5 +69,5 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
 
 const s = StyleSheet.create({
   progress: { gap: space.sm },
-  hint: { minHeight: 42 },
+  hint: { minHeight: 36 },
 });

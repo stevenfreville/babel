@@ -6,9 +6,10 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Badge, BadgeRow, Card, Choices, ICON_PATHS, Icon, IconButton, IconName, Pill, PrimaryButton, Progress,
-  SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
+  Badge, BadgeRow, Card, Check, Choices, ICON_PATHS, Icon, IconButton, IconName, ListRow, Pill, PrimaryButton, Progress,
+  SearchField, SecondaryButton, SectionLabel, Sheet, SheetHead, Stat, StepDisc, T, UpDisc,
 } from './kit';
+import { GlassOff } from './frost';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
 
 const NAMES = Object.keys(ICON_PATHS) as IconName[];
@@ -19,11 +20,15 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
   const c = useColors();
   const mode = useThemeMode();
   const [dur, setDur] = useState(25);
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState(true);
   // Un fond qui rappelle la cité : ciel en haut, sable en bas.
   const city = c.dark ? ['#262B52', '#3C3354', '#4A3B48'] as const : ['#EADFF0', '#F1E2CF', '#E4C597'] as const;
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {/* La vitrine est une fenêtre par-dessus la cité : ses pièces ne floutent pas la cité dessous. */}
+      <GlassOff>
       <View style={[s.root, { backgroundColor: c.dark ? '#141A33' : '#F4EADB', paddingTop: insets.top }]}>
         <ScrollView contentContainerStyle={{ paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}>
           <View style={s.pad}>
@@ -113,6 +118,19 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               </Card>
             </ScrollView>
 
+            <SectionLabel>Listes</SectionLabel>
+            <SearchField value={search} onChange={setSearch} placeholder="Chercher une appli" />
+            <ListRow icon="applis" title="Rangée qui mène plus loin" sub="5 applis suivies" onPress={() => {}} />
+            <ListRow
+              image={null}
+              title="Rangée qu'on coche"
+              sub="2 h 10 cette semaine"
+              selected={picked}
+              right={<Check on={picked} />}
+              onPress={() => setPicked(!picked)}
+            />
+            <ListRow icon="cloche" title="Rangée avec un badge" sub="Pour l’orage et les calamités." right={<Badge icon="coche" text="Accordée" tone="gain" />} />
+
             <SectionLabel>Textes</SectionLabel>
             {TYPES.filter((t) => t !== 'display').map((t) => (
               <T key={t} v={t}>{t} · {type[t].fontSize}</T>
@@ -134,6 +152,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
           </Sheet>
         </ScrollView>
       </View>
+      </GlassOff>
     </Modal>
   );
 }

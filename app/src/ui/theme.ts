@@ -16,10 +16,15 @@ export interface Palette {
   loss: string;
   lossBg: string;
   lossBorder: string;
-  /** le verre posé sur la cité : pilules, badges, boutons secondaires, disques */
+  /**
+   * le verre posé sur la cité : pilules, badges, boutons secondaires, disques. Translucide : Godot floute la
+   * cité dessous (ui/frost.ts), c'est du verre dépoli, pas du blanc (Steven, 8 décembre).
+   */
   glass: string;
   glassBorder: string;
-  /** les panneaux du bas, opaques (sinon les oiseaux et les braises de la cité s'y devinent), et leur filet doré */
+  /** le bord des disques (fermer, retour, réglages) : la couleur de leur icône, pour qu'ils soient d'une pièce */
+  discBorder: string;
+  /** les panneaux du bas, du même verre dépoli, un peu plus dense, et leur filet doré */
   sheet: string;
   sheetEdge: string;
   sheetGlow: string;
@@ -54,9 +59,10 @@ export const NIGHT: Palette = {
   loss: '#FF9A66',
   lossBg: 'rgba(255, 154, 102, 0.12)',
   lossBorder: 'rgba(255, 154, 102, 0.4)',
-  glass: 'rgba(20, 24, 48, 0.86)',
+  glass: 'rgba(16, 20, 42, 0.58)',
   glassBorder: 'rgba(232, 190, 130, 0.45)',
-  sheet: '#111428',
+  discBorder: 'rgba(234, 185, 122, 0.75)',
+  sheet: 'rgba(14, 17, 36, 0.76)',
   sheetEdge: 'rgba(240, 200, 140, 0.7)',
   sheetGlow: 'rgba(255, 210, 140, 0.1)',
   card: 'rgba(255, 245, 225, 0.06)',
@@ -85,12 +91,13 @@ export const DAY: Palette = {
   loss: '#B8471B',
   lossBg: 'rgba(184, 71, 27, 0.08)',
   lossBorder: 'rgba(184, 71, 27, 0.3)',
-  glass: 'rgba(255, 250, 242, 0.92)',
+  glass: 'rgba(255, 250, 241, 0.62)',
   glassBorder: 'rgba(206, 150, 70, 0.55)',
-  sheet: '#FFF9F0',
+  discBorder: 'rgba(201, 132, 36, 0.7)',
+  sheet: 'rgba(255, 249, 238, 0.8)',
   sheetEdge: 'rgba(214, 160, 80, 0.85)',
   sheetGlow: 'rgba(255, 196, 110, 0.14)',
-  card: 'rgba(255, 255, 255, 0.75)',
+  card: 'rgba(255, 255, 255, 0.5)',
   cardBorder: 'rgba(200, 150, 80, 0.3)',
   cardOn: 'rgba(255, 234, 196, 0.95)',
   cardOnBorder: '#D49A45',
@@ -118,18 +125,21 @@ export const font = {
   heavy: 'Quicksand_700Bold',
 };
 
-/** Les huit tailles de texte. Rien d'autre. */
+/**
+ * Les huit tailles de texte. Rien d'autre. Comme la maquette : du demi-gras pour les titres et les boutons,
+ * du moyen pour les chiffres et le texte, le gras seulement pour les intitulés en capitales.
+ */
 export const type = {
   /** le compte à rebours du focus */
   display: { fontFamily: font.light, fontSize: 64, lineHeight: 72 },
-  /** le titre d'un panneau (« Bâtir », « La maison ») */
-  title: { fontFamily: font.bold, fontSize: 22, lineHeight: 28 },
-  /** un nom dans une carte */
-  heading: { fontFamily: font.bold, fontSize: 16, lineHeight: 21 },
-  /** le libellé du bouton crème (le gros « Bâtir » prend title) */
-  button: { fontFamily: font.bold, fontSize: 18, lineHeight: 23 },
-  /** un chiffre dans une pilule, un badge ou un choix */
-  value: { fontFamily: font.semi, fontSize: 16, lineHeight: 21 },
+  /** le titre d'un panneau (« Bâtir », « La maison »), le gros « Bâtir » de l'accueil */
+  title: { fontFamily: font.semi, fontSize: 22, lineHeight: 27 },
+  /** un nom dans une carte, le libellé d'un bouton secondaire ou d'un choix */
+  heading: { fontFamily: font.semi, fontSize: 15, lineHeight: 20 },
+  /** le libellé du bouton crème */
+  button: { fontFamily: font.semi, fontSize: 19, lineHeight: 23 },
+  /** un chiffre dans une pilule ou un badge */
+  value: { fontFamily: font.medium, fontSize: 17, lineHeight: 22 },
   /** le texte courant */
   body: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
   /** les précisions, en dessous */
@@ -157,13 +167,17 @@ export const size = {
   badge: 32,
   /** taille minimale d'une zone qu'on touche */
   tap: 48,
+  /** une rangée de liste (Réglages, Mes applis), l'icône d'appli dedans, la coche à droite */
+  row: 64,
+  appIcon: 40,
+  check: 28,
 } as const;
 
 /** Les rayons des surfaces qui ne sont pas des pilules. */
-export const radius = { card: 20, sheet: 28 } as const;
+export const radius = { card: 22, sheet: 30 } as const;
 
 /** Les tailles d'icône : dans un badge, dans une pilule, dans une carte, en tête de panneau. */
-export const iconSize = { badge: 18, bar: 22, card: 34, hero: 44 } as const;
+export const iconSize = { badge: 18, bar: 22, card: 30, hero: 36 } as const;
 
 export const ThemeContext = createContext<Palette>(NIGHT);
 
