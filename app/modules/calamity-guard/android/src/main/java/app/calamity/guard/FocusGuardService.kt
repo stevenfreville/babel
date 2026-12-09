@@ -11,6 +11,8 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -24,8 +26,10 @@ import java.util.Calendar
  * Calamity revient devant, sur l'écran du focus, qui dit quelle appli attend. Pas d'écran natif par-dessus
  * l'appli comme dans Unfried : l'écran de blocage est l'appli elle-même.
  *
- * Le service tourne pendant chaque focus, avec sa notification (« Chantier en cours », le compte à
- * rebours). S'il y a des applis suivies, il lit le journal d'Android chaque seconde, écran allumé, depuis le
+ * Le service tourne pendant chaque focus, avec sa notification en direct (lot 6) : le chantier en titre,
+ * écrit par l'appli, le compte à rebours, et une barre qui avance (redessinée toutes les 30 s). Sur
+ * Android 16 et plus, elle demande à monter en « Live Update » : une puce avec le compte à rebours dans la
+ * barre d'état, et la notification en haut de l'écran verrouillé. S'il y a des applis suivies, il lit le journal d'Android chaque seconde, écran allumé, depuis le
  * début du focus : un focus
  * se lance toujours dans Calamity, donc toute appli bloquée ouverte ensuite y laisse une ouverture
  * (ACTIVITY_RESUMED). Chaque ouverture n'est traitée qu'une fois. Il s'arrête seul à la fin du focus, et
@@ -58,6 +62,7 @@ class FocusGuardService : Service() {
         stopSelf()
         return
       }
+      if (now - liveAt >= LIVE_MS) refresh(ctx)
       try {
         if (GuardStore.tracked(ctx).isNotEmpty() && hasUsageAccess(ctx)) poll(now)
       } catch (e: Exception) {
@@ -82,7 +87,7 @@ class FocusGuardService : Service() {
     // Android peut refuser (un redémarrage par le système, appli fermée) : on s'arrête plutôt que planter.
     // L'appli relance le service à sa prochaine ouverture si le focus court encore.
     try {
-      val n = notification(end)
+      val n = notification(this, start, end)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
       } else {
@@ -100,6 +105,8 @@ class FocusGuardService : Service() {
       lastAt = 0L
       actedAt = 0L
     }
+    alive = true
+    liveAt = System.currentTimeMillis()
     if (!running) {
       running = true
       handler.post(tick)
@@ -108,6 +115,7 @@ class FocusGuardService : Service() {
   }
 
   override fun onDestroy() {
+    alive = false
     running = false
     handler.removeCallbacks(tick)
     super.onDestroy()
@@ -187,39 +195,78 @@ class FocusGuardService : Service() {
     }
   }
 
-  private fun notification(end: Long): Notification {
-    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(CHANNEL, "Focus en cours", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Le chantier en cours et l'heure où tes applis rouvrent"
-        setShowBadge(false)
-      }
-      nm.createNotificationChannel(channel)
-    }
-    val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
-      PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
-    val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
-    b.setSmallIcon(R.drawable.calamity_focus)
-      .setContentTitle("Chantier en cours")
-      .setContentText(if (GuardStore.tracked(this).isNotEmpty()) "Tes applis rouvrent à ${hour(end)}." else "Il finit à ${hour(end)}.")
-      .setOngoing(true)
-      .setWhen(end)
-      .setShowWhen(true)
-      .setUsesChronometer(true)
-    if (open != null) b.setContentIntent(open)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) b.setChronometerCountDown(true)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-    return b.build()
-  }
-
-  /** « 14 h 45 » */
-  private fun hour(ms: Long): String {
-    val c = Calendar.getInstance().apply { timeInMillis = ms }
-    return "${c.get(Calendar.HOUR_OF_DAY)} h ${c.get(Calendar.MINUTE).toString().padStart(2, '0')}"
-  }
-
   companion object {
+    /** le service tourne (sa notification est affichée) */
+    @Volatile private var alive = false
+    /** la dernière fois que la notification a été redessinée */
+    @Volatile private var liveAt = 0L
+    /** la barre de la notification avance par pas de 30 s */
+    private const val LIVE_MS = 30_000L
+    private val GOLD = Color.rgb(0xF2, 0xC4, 0x6B)
+    private const val STEPS = 1000
+
+    /** Redessine la notification du focus (nouveau titre, barre qui avance), si le service tourne. */
+    fun refresh(ctx: Context) {
+      val start = GuardStore.focusStart(ctx)
+      val end = GuardStore.focusEnd(ctx)
+      if (!alive || end <= System.currentTimeMillis()) return
+      liveAt = System.currentTimeMillis()
+      val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      try {
+        nm.notify(NOTIFICATION_ID, notification(ctx, start, end))
+      } catch (e: Exception) {
+        Log.w(TAG, "notification du focus non redessinée: ${e.message}")
+      }
+    }
+
+    private fun notification(ctx: Context, start: Long, end: Long): Notification {
+      val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(CHANNEL, "Focus en cours", NotificationManager.IMPORTANCE_LOW).apply {
+          description = "Le chantier en cours et l'heure où tes applis rouvrent"
+          setShowBadge(false)
+        }
+        nm.createNotificationChannel(channel)
+      }
+      val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+        PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+      }
+      val now = System.currentTimeMillis()
+      val done = if (end > start) (((now - start).toDouble() / (end - start)) * STEPS).toInt().coerceIn(0, STEPS) else 0
+      val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(ctx, CHANNEL) else Notification.Builder(ctx)
+      b.setSmallIcon(R.drawable.calamity_focus)
+        .setContentTitle(GuardStore.focusLive(ctx, end) ?: "Chantier en cours")
+        .setContentText(if (GuardStore.tracked(ctx).isNotEmpty()) "Tes applis rouvrent à ${hour(end)}." else "Il finit à ${hour(end)}.")
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setWhen(end)
+        .setShowWhen(true)
+        .setUsesChronometer(true)
+        .setColor(GOLD)
+      if (open != null) b.setContentIntent(open)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) b.setChronometerCountDown(true)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+        // La barre des Live Updates, avec le sablier qui avance dessus.
+        b.setStyle(
+          Notification.ProgressStyle()
+            .setProgressSegments(listOf(Notification.ProgressStyle.Segment(STEPS).setColor(GOLD)))
+            .setProgress(done)
+            .setProgressTrackerIcon(Icon.createWithResource(ctx, R.drawable.calamity_focus))
+        )
+        b.setRequestPromotedOngoing(true)
+      } else {
+        b.setProgress(STEPS, done, false)
+      }
+      return b.build()
+    }
+
+    /** « 14 h 45 » */
+    private fun hour(ms: Long): String {
+      val c = Calendar.getInstance().apply { timeInMillis = ms }
+      return "${c.get(Calendar.HOUR_OF_DAY)} h ${c.get(Calendar.MINUTE).toString().padStart(2, '0')}"
+    }
+
     private const val TAG = "CalamityFocus"
     private const val CHANNEL = "focus"
     private const val NOTIFICATION_ID = 4210

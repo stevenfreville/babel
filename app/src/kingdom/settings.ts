@@ -35,6 +35,8 @@ export interface Settings {
   reviewAsked?: boolean;
   /** la limite et les applis choisies pour demain, en attendant minuit (voir `changeRules`) */
   next?: Tomorrow;
+  /** la cité en fond de l'écran verrouillé (lot 6) ; coupé par défaut, c'est le fond du joueur */
+  lockCity?: boolean;
 }
 
 /** Les notifications qu'on peut couper une à une : le signe sans bruit, les calamités, les chantiers finis. */
@@ -131,6 +133,13 @@ function armMidnight(): void {
 export function setNotif(kind: NotifKind, on: boolean): void {
   const quiet = (settings.quiet ?? []).filter((k) => k !== kind);
   publish({ ...settings, quiet: on ? quiet : [...quiet, kind] });
+}
+
+/** La cité en fond de l'écran verrouillé, allumée ou coupée dans Réglages (le natif suit : guard.setLockCity). */
+export function setLockCityOn(on: boolean): void {
+  if (on === !!settings.lockCity) return;
+  const { lockCity: _off, ...rest } = settings;
+  publish(on ? { ...rest, lockCity: true } : rest);
 }
 
 /** Les statistiques anonymes, allumées par défaut, coupées depuis Confidentialité. */

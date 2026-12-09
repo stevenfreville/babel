@@ -59,6 +59,11 @@ interface Native {
   startFocusGuard(start: number, end: number): Promise<void>;
   stopFocusGuard(): Promise<void>;
   setFocusDone(end: number, title: string, text: string): Promise<void>;
+  setFocusLive(end: number, title: string): Promise<void>;
+  cityPhotoChanged(): Promise<boolean>;
+  setLockCity(on: boolean): Promise<boolean>;
+  refreshWidget(): Promise<void>;
+  widgetPreview(w: number, h: number): Promise<string>;
   takeBlocked(): Promise<Blocked | null>;
   addListener(event: 'onBlocked', listener: (b: Blocked) => void): { remove(): void };
   setWatch(json: string): Promise<void>;
@@ -77,6 +82,10 @@ const canBlock = typeof native?.startFocusGuard === 'function';
 const canStorm = typeof native?.setWatch === 'function';
 /** Vrai si le module sait prévenir de la fin d'un focus appli fermée (lot 2). */
 const canFinish = typeof native?.setFocusDone === 'function';
+/** Vrai si le module sait dire le chantier dans la notification du focus (lot 6). */
+const canLive = typeof native?.setFocusLive === 'function';
+/** Vrai si le module sait poser la photo de la cité : widget d'accueil et écran verrouillé (lot 6). */
+export const photoAvailable = typeof native?.cityPhotoChanged === 'function';
 /** Vrai si le module sait changer les applis suivies à minuit, appli fermée. */
 const canTomorrow = typeof native?.setTrackedNext === 'function';
 
@@ -118,6 +127,31 @@ export function stopFocusGuard(): Promise<void> {
 /** Ce que dira la notification si le focus qui finit à `end` se termine appli fermée. */
 export function setFocusDone(end: number, title: string, text: string): Promise<void> {
   return canFinish && native ? native.setFocusDone(end, title, text) : Promise.resolve();
+}
+
+/** Le chantier que montre la notification du focus qui finit à `end` (« Ta maison en chantier »). */
+export function setFocusLive(end: number, title: string): Promise<void> {
+  return canLive && native ? native.setFocusLive(end, title) : Promise.resolve();
+}
+
+/** Godot vient de poser une photo de la cité : le widget et l'écran verrouillé (si choisi) la reprennent. */
+export function cityPhotoChanged(): Promise<boolean> {
+  return photoAvailable && native ? native.cityPhotoChanged() : Promise.resolve(false);
+}
+
+/** Le réglage « Écran verrouillé » : allumé, la cité y va ; coupé, l'écran reprend le fond de l'accueil. */
+export function setLockCity(on: boolean): Promise<boolean> {
+  return photoAvailable && native ? native.setLockCity(on) : Promise.resolve(false);
+}
+
+/** La Menace a bougé : les widgets posés se redessinent. */
+export function refreshWidget(): Promise<void> {
+  return photoAvailable && native ? native.refreshWidget() : Promise.resolve();
+}
+
+/** Outils de test : le widget dessiné dans une image, `w` × `h` dp ; renvoie son chemin. */
+export function widgetPreview(w: number, h: number): Promise<string> {
+  return photoAvailable && native ? native.widgetPreview(w, h) : Promise.resolve('');
 }
 
 /** La dernière appli bloquée pas encore montrée, et le natif l'oublie. */

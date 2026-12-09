@@ -83,6 +83,18 @@ object Storm {
     }
   }
 
+  /**
+   * La Menace du jour, de 0 à 100 comme dans l'appli (menacePercent, app/src/rules/phases.ts) : la part de la
+   * limite déjà passée sur les applis suivies. 0 sans réglages, sans applis suivies ou sans accès à l'usage.
+   */
+  fun menace(ctx: Context, now: Long = System.currentTimeMillis()): Int {
+    val w = watch(ctx, now) ?: return 0
+    if (w.limit <= 0 || GuardStore.tracked(ctx, now).isEmpty() || !hasUsageAccess(ctx)) return 0
+    val snap = OracleHolder.get(ctx).tick(now)
+    val minutes = (snap.totalSeconds + GuardStore.carrySeconds(ctx, snap.dateYmd)) / 60.0
+    return kotlin.math.floor(100 * minutes / w.limit).toInt().coerceIn(0, 100)
+  }
+
   /** Les minutes du focus « Bloquer 1 h » (poussées par l'appli, 60 par défaut). */
   fun blockMinutes(ctx: Context): Int = watch(ctx)?.block ?: 60
 

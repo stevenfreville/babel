@@ -20,6 +20,12 @@ class StormJob : JobService() {
       } catch (e: Exception) {
         Log.w(TAG, "check: ${e.message}")
       }
+      // La Menace du widget d'accueil avance avec le temps du jour, même appli fermée.
+      try {
+        CityWidget.updateAll(applicationContext)
+      } catch (e: Exception) {
+        Log.w(TAG, "widget: ${e.message}")
+      }
       jobFinished(params, false)
     }.start()
     return true

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="calamity_widget_label">Ta cité</string>
+  <string name="calamity_widget_description">Ta cité et sa Menace du jour</string>
+  <string name="calamity_widget_empty">Ouvre Calamity pour voir ta cité ici</string>
+</resources>

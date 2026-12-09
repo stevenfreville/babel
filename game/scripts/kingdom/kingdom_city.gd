@@ -633,6 +633,71 @@ func rn_marks(json: String) -> void:
 	_show_marks()
 
 
+## La photo de la cité pour l'écran verrouillé et le widget d'accueil (lot 6) : l'image de l'écran telle
+## quelle, sans l'interface (elle est dans l'appli, par-dessus), ni les étiquettes de temps et les flèches
+## dorées, qui ne bougeraient plus sur une image. L'appli ne la demande qu'à l'accueil, caméra au repos
+## (app/src/city/photo.ts). Écrite à côté puis renommée : le natif ne lit jamais une photo à moitié écrite.
+func rn_photo(path: String) -> void:
+	var hidden: Array[Node3D] = []
+	for n in view._tags:
+		if n is Node3D and n.visible:
+			hidden.append(n)
+	for m in view._marks:
+		var sp = m["sprite"]
+		if sp is Node3D and sp.visible:
+			hidden.append(sp)
+	for n in hidden:
+		n.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	for n in hidden:
+		if is_instance_valid(n):
+			n.visible = true
+	if img == null or img.is_empty():
+		push_warning("photo de la cité vide")
+		return
+	img.convert(Image.FORMAT_RGB8)
+	# Où est la cité dans l'image (0 à 1) : le widget recadre autour, tour comprise (CityPhoto.kt).
+	var box := _photo_box(Vector2(img.get_size()))
+	var f := FileAccess.open(path + ".json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"l": box.position.x, "t": box.position.y, "r": box.end.x, "b": box.end.y}))
+		f.close()
+	var tmp := path + ".part"
+	var err := img.save_jpg(tmp, 0.88)
+	if err != OK:
+		push_warning("photo de la cité non écrite : %d" % err)
+		return
+	DirAccess.rename_absolute(tmp, path)
+	print("[calamity] photo %dx%d, cité %s" % [img.get_width(), img.get_height(), box])
+
+
+## La cité à l'écran, de 0 à 1 : le haut de la tour et le tour de la ville bâtie, au sol et à hauteur de toit.
+func _photo_box(px: Vector2) -> Rect2:
+	var c := get_viewport().get_camera_3d()
+	var r := maxf(view.built_r, KingdomView.PLAZA_R) + 1.0
+	var pts: Array[Vector3] = [Vector3(0, view.tower.top_y() + 1.5, 0)]
+	for k in 16:
+		var a := TAU * k / 16.0
+		for y in [0.0, 2.5]:
+			pts.append(Vector3(cos(a) * r, y, sin(a) * r))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in pts:
+		if c.is_position_behind(p):
+			continue
+		var s := c.unproject_position(p)
+		lo = lo.min(s)
+		hi = hi.max(s)
+	if lo.x > hi.x:
+		return Rect2(0, 0, 1, 1)
+	var vs := get_viewport().get_visible_rect().size
+	lo = (lo / vs).clamp(Vector2.ZERO, Vector2.ONE)
+	hi = (hi / vs).clamp(Vector2.ZERO, Vector2.ONE)
+	return Rect2(lo, hi - lo)
+
+
 func _show_marks() -> void:
 	var list = JSON.parse_string(_marks_json)
 	view.show_marks(list if list is Array else [])

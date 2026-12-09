@@ -7,14 +7,14 @@
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Band } from '@/city/godot';
-import { Kingdom, building } from '@/rules';
+import type { Kingdom } from '@/rules';
 import { FocusSession, focusEnd } from '@/kingdom/focus';
 import type { TrackedApp } from '@/kingdom/settings';
 import { Blocked, Permissions, openOverlay, openUsageAccess } from '@/guard';
 import { ActionRow, Badge, Icon, Layer, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
 import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
-import { minutes, ownName } from './words';
+import { minutes, siteWhat } from './words';
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -81,15 +81,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   const done = 1 - left / (session.minutes * 60_000);
   const blocked = guard?.blocked ?? null;
 
-  // « Étage 6 en chantier », « Ta maison en chantier », « Ta villa se relève », « Ta scierie en réparation ».
-  const q = kingdom.queue[0];
-  let what = 'Aucun chantier en file : ce focus ne bâtit rien';
-  if (q?.kind === 'floor') {
-    what = `Étage ${kingdom.floors + 1} en chantier`;
-  } else if (q) {
-    const name = ownName(building(kingdom, q.id)?.type ?? 'house');
-    what = `${name.charAt(0).toUpperCase()}${name.slice(1)} ${q.repair ? 'en réparation' : q.rebuild ? 'se relève' : 'en chantier'}`;
-  }
+  const what = siteWhat(kingdom) ?? 'Aucun chantier en file : ce focus ne bâtit rien';
   return (
     <Layer onLayout={band.onRoot}>
       {/* Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit. */}

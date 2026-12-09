@@ -23,6 +23,8 @@ import { finishIntro, getSettings, replayIntro, useSettings } from '@/kingdom/se
 import { guardAvailable } from '@/guard';
 import { dismissBlocked, useBlocked, useFocusGuard } from '@/guard/focusGuard';
 import { usePermissions } from '@/guard/usePermissions';
+import { useCityPhoto } from '@/city/photo';
+import { citySnapshot } from '@/city/snapshot';
 import { useStorm } from '@/guard/storm';
 import {
   Band, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
@@ -379,6 +381,11 @@ export default function Home() {
   useEffect(() => {
     if (ready) void cityMenace(storm, approach, phase);
   }, [ready, storm, approach, phase]);
+
+  // La photo de la cité pour le widget et l'écran verrouillé : à l'accueil nu, caméra au repos (city/photo.ts).
+  const look = useMemo(() => `${JSON.stringify(citySnapshot(shown, false))}|${storm.toFixed(2)}|${approach.toFixed(2)}|${phase}`,
+    [shown, storm, approach, phase]);
+  useCityPhoto(ready && loaded && !focus && mode.kind === 'home' && !camMoved, look);
 
   // Au présage, le panneau s'ouvre tout seul en revenant dans l'appli, une fois par retour, à l'accueil seulement.
   const omenSeen = useRef(-1);

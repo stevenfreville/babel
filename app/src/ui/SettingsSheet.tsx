@@ -5,12 +5,12 @@
 
 import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { guardAvailable } from '@/guard';
+import { guardAvailable, photoAvailable, setLockCity } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
-import { LIMITS, setLimit, showDevTools, useSettings } from '@/kingdom/settings';
+import { LIMITS, setLimit, setLockCityOn, showDevTools, useSettings } from '@/kingdom/settings';
 import { appVersion } from '@/stats';
 import { DEV_TOOLS } from './DevMenu';
-import { Choices, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { Check, Choices, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { minutes, plural } from './words';
 
 /** Les touchers sur la version qui montrent les outils de test. */
@@ -82,6 +82,21 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
           />
         )}
         <ListRow icon="cloche" title="Notifications" sub={notifsSub} subTone={notifsOn === 0 ? 'loss' : 'dim'} onPress={onNotifs} />
+        {photoAvailable && (
+          <ListRow
+            icon="zone"
+            title="Écran verrouillé"
+            sub="Ta cité en fond, à jour à chaque visite"
+            right={<Check on={!!settings.lockCity} />}
+            selected={!!settings.lockCity}
+            onPress={() => {
+              const on = !settings.lockCity;
+              setLockCityOn(on);
+              setLockCity(on).catch((e) => console.warn('Écran verrouillé non changé', e));
+            }}
+            accessibilityLabel={`Ta cité sur l’écran verrouillé, ${settings.lockCity ? 'allumé' : 'coupé'}`}
+          />
+        )}
         <ListRow icon="tour" title="Comment ça marche" sub="Le temps, le focus, le scroll" onPress={onHow} />
         <ListRow icon="population" title="Ton avis" sub="Ce qui te plaît, ce qui te gêne" onPress={onFeedback} />
         <ListRow icon="solidite" title="Confidentialité" sub="Ta cité et tes applis restent chez toi" onPress={onPrivacy} />

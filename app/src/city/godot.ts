@@ -249,6 +249,11 @@ export function cityGlass(json: string): Promise<boolean> {
   return call('rn_glass', [json]);
 }
 
+/** Photographie la cité telle qu'elle est à l'écran, sans étiquettes ni flèches, en JPEG à `path` (city/photo.ts). */
+export function cityPhoto(path: string): Promise<boolean> {
+  return call('rn_photo', [path]);
+}
+
 export function pauseCity(): void {
   RTNGodot.pause();
 }

@@ -16,8 +16,10 @@ import { noteStruck } from '@/kingdom/struck';
 import { cityHour, cityPaused, pauseCity, playCalamity, playFete, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, getMenace, resetScroll, setScrollMinutes, useMenace } from '@/kingdom/menace';
 import { promoteNow } from '@/kingdom/settings';
-import { checkStormNow } from '@/guard';
-import { CALAMITY_NAME } from '@/ui/words';
+import { checkStormNow, setFocusDone, setFocusLive, startFocusGuard, stopFocusGuard, widgetPreview } from '@/guard';
+import { takeCityPhoto } from '@/city/photo';
+import { getFocus } from '@/kingdom/focus';
+import { CALAMITY_NAME, siteWhat } from '@/ui/words';
 import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { Icon, type IconName } from '@/ui/kit';
@@ -233,6 +235,20 @@ async function stormNow(): Promise<string> {
   return `Orage : ${what}${n ? ` · ${n} frappe${s(n)}, racontée${s(n)} en fermant le panneau` : ''}`;
 }
 
+/**
+ * La notification du focus en direct (lot 6), deux minutes, sans focus ni chantier : rien ne bouge dans la cité.
+ * Les applis suivies sont bloquées pendant ces deux minutes, comme pendant un vrai focus.
+ */
+function liveTest(): string {
+  if (getFocus()) return 'Un vrai focus court déjà';
+  const start = Date.now();
+  const end = start + 2 * 60_000;
+  startFocusGuard(start, end).catch(() => {});
+  setFocusDone(end, 'Test fini', 'Rien n’a changé dans ta cité.').catch(() => {});
+  setFocusLive(end, siteWhat(getKingdom()) ?? 'Focus en cours').catch(() => {});
+  return 'Notification du focus pour 2 min';
+}
+
 export function DevMenu({ fps, open, onClose, onIntro }: {
   fps: number | null; open: boolean; onClose: () => void;
   /** revoir le premier lancement, sur le royaume tel qu'il est */
@@ -432,6 +448,15 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
                 text="Passer à minuit"
                 onPress={() => setNote(promoteNow() ? 'La limite et les applis de demain comptent déjà' : 'Rien de changé pour demain')}
               />
+            </Row>
+            <Row label="Notification du focus (2 min, sans rien changer à la cité)">
+              <Btn text="Montrer" onPress={() => setNote(liveTest())} />
+              <Btn text="Couper" onPress={() => { if (!getFocus()) stopFocusGuard().catch(() => {}); setNote('Notification coupée'); }} />
+            </Row>
+            <Row label="Photo de la cité (widget, écran verrouillé)">
+              <Btn text="Photo" onPress={() => { takeCityPhoto(); setNote('Photo prise'); }} />
+              <Btn text="Widget 4×2" onPress={() => { widgetPreview(320, 160).then((p) => setNote(p || 'Pas de module'), (e) => setNote(String(e))); }} />
+              <Btn text="2×2" onPress={() => { widgetPreview(160, 160).then((p) => setNote(p || 'Pas de module'), (e) => setNote(String(e))); }} />
             </Row>
             <Row label="Statistiques (PostHog), note du store">
               <Btn

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le widget d'accueil (CityWidget) : la photo de la cité, la Menace en haut à gauche comme dans l'appli. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calamity_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/calamity_widget_bg"
+    android:clipToOutline="true">
+
+  <ImageView
+      android:id="@+id/calamity_widget_city"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:scaleType="centerCrop"
+      android:importantForAccessibility="no" />
+
+  <TextView
+      android:id="@+id/calamity_widget_empty"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:gravity="center"
+      android:padding="16dp"
+      android:text="@string/calamity_widget_empty"
+      android:textColor="#E8DCC4"
+      android:textSize="14sp"
+      android:visibility="gone" />
+
+  <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="top|start"
+      android:layout_margin="10dp"
+      android:background="@drawable/calamity_widget_pill"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="9dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="11dp"
+      android:paddingBottom="4dp">
+
+    <ImageView
+        android:id="@+id/calamity_widget_menace_icon"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/calamity_menace" />
+
+    <TextView
+        android:id="@+id/calamity_widget_menace"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="0"
+        android:textColor="#FFF4E2"
+        android:textSize="15sp" />
+  </LinearLayout>
+</FrameLayout>

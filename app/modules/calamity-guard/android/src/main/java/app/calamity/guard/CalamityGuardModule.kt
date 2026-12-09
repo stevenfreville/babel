@@ -130,6 +130,60 @@ class CalamityGuardModule : Module() {
       GuardStore.setFocusDone(context(), end.toLong(), title, text)
     }
 
+    /** Le chantier que montre la notification du focus qui finit à `end` (« Ta maison en chantier »). */
+    AsyncFunction("setFocusLive") { end: Double, title: String ->
+      val ctx = context()
+      GuardStore.setFocusLive(ctx, end.toLong(), title)
+      FocusGuardService.refresh(ctx)
+    }
+
+    /**
+     * Godot vient de poser une photo de la cité (src/city/photo.ts) : le widget et, si le réglage est allumé,
+     * l'écran verrouillé la reprennent. Vrai si elle était nouvelle.
+     */
+    AsyncFunction("cityPhotoChanged") {
+      CityPhoto.changed(context())
+    }
+
+    /** Le réglage « Écran verrouillé » : allumé, la photo y va tout de suite ; coupé, l'écran reprend le fond d'accueil. */
+    AsyncFunction("setLockCity") { on: Boolean ->
+      val ctx = context()
+      GuardStore.setLockCity(ctx, on)
+      if (on) CityPhoto.setLock(ctx) else {
+        CityPhoto.clearLock(ctx)
+        true
+      }
+    }
+
+    /** La Menace a bougé, appli ouverte : les widgets posés se redessinent. */
+    AsyncFunction("refreshWidget") {
+      CityWidget.updateAll(context())
+    }
+
+    /**
+     * Outils de test : le widget tel qu'il serait, `w` × `h` dp, dessiné dans une image (son chemin), sans
+     * en poser un sur l'écran d'accueil.
+     */
+    AsyncFunction("widgetPreview") { w: Int, h: Int ->
+      val ctx = context()
+      val density = ctx.resources.displayMetrics.density
+      val pw = (w * density).toInt()
+      val ph = (h * density).toInt()
+      val root = android.widget.FrameLayout(ctx)
+      val view = CityWidget.views(ctx, w, h).apply(ctx, root)
+      view.measure(
+        android.view.View.MeasureSpec.makeMeasureSpec(pw, android.view.View.MeasureSpec.EXACTLY),
+        android.view.View.MeasureSpec.makeMeasureSpec(ph, android.view.View.MeasureSpec.EXACTLY),
+      )
+      view.layout(0, 0, pw, ph)
+      val bmp = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+      view.draw(Canvas(bmp))
+      val out = File(ctx.cacheDir, "widget-preview.png")
+      FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      bmp.recycle()
+      out.absolutePath
+    }.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
+
     /** Le focus est fini ou arrêté : plus rien n'est bloqué. */
     AsyncFunction("stopFocusGuard") {
       val ctx = context()

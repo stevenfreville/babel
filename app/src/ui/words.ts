@@ -197,6 +197,18 @@ export function tierName(tier: number, article: 'un' | 'le'): string {
 /** La première lettre en capitale : « La ville devient... ». */
 export const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/**
+ * Le chantier du focus, en tête de file : « Étage 6 en chantier », « Ta maison en chantier », « Ta villa se
+ * relève », « Ta scierie en réparation ». Sur l'écran du focus et dans sa notification ; null sans chantier.
+ */
+export function siteWhat(k: Kingdom): string | null {
+  const q = k.queue[0];
+  if (!q) return null;
+  if (q.kind === 'floor') return `Étage ${k.floors + 1} en chantier`;
+  const name = capitalize(ownName(building(k, q.id)?.type ?? 'house'));
+  return `${name} ${q.repair ? 'en réparation' : q.rebuild ? 'se relève' : 'en chantier'}`;
+}
+
 export function placeErrorText(e: PlaceError): string {
   switch (e) {
     case 'taken': return 'Cette case est déjà prise.';

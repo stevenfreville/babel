@@ -132,9 +132,16 @@ Où on en est (8 décembre) : les quatre étapes faites, à valider par Steven (
 
 ### Lot 6 : l'écran verrouillé et l'écran d'accueil du téléphone
 
-- **Android** : à trancher, voir plus bas.
+- **Android** : choix C de Steven (9 décembre) : la cité en image sur l'écran verrouillé, plus un widget d'accueil.
 - **Pendant le focus, sur les deux téléphones** : le chrono et le chantier en direct sur l'écran verrouillé. Sur Android, une notification permanente avec le compte à rebours. Sur iPhone, une Live Activity (écran verrouillé et Dynamic Island).
 - **iPhone** : pas de fond d'écran animé possible chez Apple. À la place, un widget d'écran verrouillé (temps d'applis et Menace), un widget d'accueil (la cité en image), et « Enregistrer en fond d'écran » pour poser soi-même une belle image de sa cité. Unfried a déjà un widget (`FryWidget`) à reprendre.
+
+Où on en est (9 décembre), côté Android :
+- **Notification du focus en direct** (`FocusGuardService`) : le chantier en titre (« Étage 4 en chantier », écrit par l'appli : `setFocusLive`, `siteWhat` dans `words.ts`), le compte à rebours, une barre dorée avec le sablier qui avance (redessinée toutes les 30 s). Android 16 et plus : Live Update (`ProgressStyle`, `setRequestPromotedOngoing`, permission `POST_PROMOTED_NOTIFICATIONS`), donc une puce « sablier 01:42 » dans la barre d'état et la notification en haut de l'écran verrouillé. Vu sur le Pixel (Android 17) : `art/progression/rendu-godot/notification-focus-direct.jpg`. Outils de test, onglet Appli : « Notification du focus » la montre 2 min sans focus.
+- **Photo de la cité** (`src/city/photo.ts`, `rn_photo` dans `kingdom_city.gd`) : à l'accueil nu, caméra au repos, Godot photographie l'écran sans étiquettes ni flèches, quand ce qui se voit change, et au plus tard toutes les 20 min appli ouverte. `files/city.jpg`, plus `city.jpg.json` (où est la cité dans l'image).
+- **Écran verrouillé** (Réglages, « Écran verrouillé », coupé par défaut) : la photo y est posée à chaque nouvelle photo (`CityPhoto.setLock`, seulement l'écran verrouillé) ; coupé, l'écran reprend le fond de l'accueil (`clear(FLAG_LOCK)`). Pas essayé sur le Pixel de Steven : son fond est une vidéo, on attend son accord.
+- **Widget d'accueil** (`CityWidget`) : la photo recadrée sur toute la cité, tour comprise (une haute tour dans un 4×2 : les côtés prolongent le bord de la photo en flou), et la Menace en haut à gauche (œil dans le nuage + nombre, jamais le temps d'applis, comme le cadran). Redessiné à chaque photo, quand la Menace bouge, et toutes les 15 min par la vérification de l'orage. Aperçu sans le poser : outils de test, « Widget 4×2 » et « 2×2 » ; `art/progression/rendu-godot/widget-cite.png`.
+- Reste : l'iPhone (Live Activity, widgets, « Enregistrer en fond d'écran ») demande un Mac pour compiler.
 
 ### Lot 7 : la sortie
 
@@ -160,4 +167,4 @@ Où on en est (8 décembre) : les quatre étapes faites, à valider par Steven (
 **L'écran verrouillé sur Android**
 - **A. Le fond d'écran animé** : la cité vivante sur l'accueil et l'écran verrouillé, comme l'ancien jeu. Le plus beau, mais le plus risqué (une deuxième cité Godot dans un service à part, mémoire, batterie).
 - **B. Un fond d'écran image qui se met à jour tout seul** : l'appli dessine la cité et la pose sur l'écran verrouillé à chaque changement (chantier fini, calamité, ciel qui s'assombrit). Simple, sans batterie, presque en direct.
-- **C. B, plus un widget d'accueil** (recommandé) : la cité, le temps d'applis et la Menace. Puis A plus tard si les testeurs adorent.
+- **C. B, plus un widget d'accueil** (recommandé, choisi par Steven le 9 décembre) : la cité, le temps d'applis et la Menace. Puis A plus tard si les testeurs adorent.

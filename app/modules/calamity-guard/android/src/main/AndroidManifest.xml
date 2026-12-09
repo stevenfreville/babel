@@ -6,6 +6,10 @@
   <!-- Ramener Calamity au premier plan quand on ouvre une appli bloquée pendant un focus. -->
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Android 16 et plus : la notification du focus en direct (puce du compte à rebours, écran verrouillé). -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+  <!-- La photo de la cité sur l'écran verrouillé, si le réglage est allumé (CityPhoto). -->
+  <uses-permission android:name="android.permission.SET_WALLPAPER" />
   <!-- Le service du focus, qui garde les applis bloquées jusqu'à la fin du chantier. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -29,6 +33,18 @@
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         android:value="Bloque les applis choisies par l'utilisateur pendant une session de focus qu'il a lancée" />
     </service>
+    <!-- Le widget d'accueil : la cité et sa Menace (CityWidget). -->
+    <receiver
+      android:name="app.calamity.guard.CityWidget"
+      android:exported="false"
+      android:label="@string/calamity_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/calamity_widget_info" />
+    </receiver>
     <service
       android:name="app.calamity.guard.StormJob"
       android:exported="false"

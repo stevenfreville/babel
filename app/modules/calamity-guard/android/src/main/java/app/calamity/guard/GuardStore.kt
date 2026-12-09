@@ -32,6 +32,10 @@ object GuardStore {
   private const val DONE_END = "done_end"
   private const val DONE_TITLE = "done_title"
   private const val DONE_TEXT = "done_text"
+  private const val LIVE_END = "live_end"
+  private const val LIVE_TITLE = "live_title"
+  private const val LOCK_CITY = "lock_city"
+  private const val PHOTO_STAMP = "photo_stamp"
   const val ORACLE = "oracle"
 
   fun prefs(ctx: Context): SharedPreferences =
@@ -97,9 +101,36 @@ object GuardStore {
     return title to (p.getString(DONE_TEXT, null) ?: "")
   }
 
+  /**
+   * Le titre de la notification du focus qui finit à `end`, pendant qu'il court (« Ta maison en chantier »),
+   * écrit par l'appli. Gardé avec sa fin, comme le texte de fin.
+   */
+  fun setFocusLive(ctx: Context, end: Long, title: String) {
+    prefs(ctx).edit().putLong(LIVE_END, end).putString(LIVE_TITLE, title).apply()
+  }
+
+  fun focusLive(ctx: Context, end: Long): String? {
+    val p = prefs(ctx)
+    return if (p.getLong(LIVE_END, 0L) == end) p.getString(LIVE_TITLE, null) else null
+  }
+
+  /** Le réglage « Écran verrouillé » : la photo de la cité y est posée à chaque changement (CityPhoto). */
+  fun lockCity(ctx: Context): Boolean = prefs(ctx).getBoolean(LOCK_CITY, false)
+
+  fun setLockCity(ctx: Context, on: Boolean) {
+    prefs(ctx).edit().putBoolean(LOCK_CITY, on).apply()
+  }
+
+  /** La date de la dernière photo déjà posée (widget, écran verrouillé) : la même n'est pas reposée. */
+  fun photoStamp(ctx: Context): Long = prefs(ctx).getLong(PHOTO_STAMP, 0L)
+
+  fun setPhotoStamp(ctx: Context, stamp: Long) {
+    prefs(ctx).edit().putLong(PHOTO_STAMP, stamp).apply()
+  }
+
   fun clearFocus(ctx: Context) {
     prefs(ctx).edit().remove(FOCUS_START).remove(FOCUS_END).remove(NATIVE_FOCUS)
-      .remove(DONE_END).remove(DONE_TITLE).remove(DONE_TEXT).apply()
+      .remove(DONE_END).remove(DONE_TITLE).remove(DONE_TEXT).remove(LIVE_END).remove(LIVE_TITLE).apply()
   }
 
   /** Un focus lancé par « Bloquer 1 h », appli fermée : l'appli l'adopte à son ouverture. */
