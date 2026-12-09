@@ -44,6 +44,7 @@ var ruin_shots := ""    ## « -- --kruins=<dossier> » : chaque ruine marquée p
 var fire_shots := ""    ## « -- --kfire=<dossier> » : le pilote de la pluie de feu peinte, de nuit
 var strike_only := ""   ## « -- --kkind=sand,jour » : --kstrikes ne joue que ces frappes et ces moments
 var crew_shots := ""    ## « -- --kcrew=<dossier> » : les bâtisseurs sur l'étage et sur une maison, les passants, jour et nuit
+var aa_arg := ""        ## « -- --aa=fxaa » ou « --aa=none » : sur l'ordinateur, sans MSAA, comme le téléphone
 
 
 func _ready() -> void:
@@ -70,6 +71,8 @@ func _ready() -> void:
 			shots_dir = crew_shots
 		if arg.begins_with("--sample="):
 			sample = arg.trim_prefix("--sample=")
+		if arg.begins_with("--aa="):
+			aa_arg = arg.trim_prefix("--aa=")
 	var parts := Look.environment(self, true)
 	env = parts[0]
 	sun = parts[1]
@@ -169,6 +172,7 @@ func _ready() -> void:
 	_tilt_focus(_home_band.x + (1.0 - _home_band.x - _home_band.y) * 0.5)
 	(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
 	(tilt.material as ShaderMaterial).set_shader_parameter("top", 0.3)
+	_smooth_edges()
 	if KingdomView.DESERT:
 		_make_depth_blur()
 
@@ -188,10 +192,10 @@ func _process(_delta: float) -> void:
 	life.update_day(cycle.night, sun.light_color)
 	crew.night = cycle.night
 	Look.tilt_for_distance(tilt, cam.dist)
-	# Pas de flou de maquette sur la grille de pose, mais le verre de l'appli reste dépoli. Au désert,
-	# le lointain a sa brume et son flou léger (_far_look) : le calque garde le verre et le vignettage.
+	# Pas de flou de maquette sur la grille de pose : le calque y garde le verre de l'appli, le vignettage
+	# et le lissage des bords. Au désert, le lointain a sa brume et son flou léger (_far_look).
 	var placing := view.placing_size != 0
-	tilt.visible = not _debug.has("no_tilt") and (not placing or _glass_n > 0)
+	tilt.visible = not _debug.has("no_tilt")
 	if placing or KingdomView.DESERT:
 		(tilt.material as ShaderMaterial).set_shader_parameter("strength", 0.0)
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
@@ -214,7 +218,7 @@ func _process(_delta: float) -> void:
 
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
-## (no_sea no_fx no_life no_view no_tilt no_blur no_torch, hour=0.93 pour imposer l'heure, fps pour l'écrire
+## (no_sea no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
 ## pour jouer une frappe). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
@@ -263,7 +267,17 @@ func _poll_debug() -> void:
 	fx.visible = not f.has("no_fx")
 	life.visible = not f.has("no_life")
 	view.visible = not f.has("no_view")
+	_smooth_edges()
 	print("[calamity] debug: ", txt)
+
+
+## Le lissage des bords : MSAA sur l'ordinateur, FXAA dans le calque plein écran (tiltshift.gdshader)
+## quand il n'y a pas de MSAA, comme sur le téléphone (il y faisait fuir la mémoire). Mot no_aa pour comparer.
+func _smooth_edges() -> void:
+	if aa_arg != "":
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	var on := get_viewport().msaa_3d == Viewport.MSAA_DISABLED and aa_arg != "none" and not _debug.has("no_aa")
+	(tilt.material as ShaderMaterial).set_shader_parameter("fxaa", on)
 
 
 ## L'heure de la cité suit l'heure du téléphone, sauf si le menu dev en impose une (rn_hour).

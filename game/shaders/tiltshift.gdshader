@@ -22,6 +22,9 @@ uniform int glass_count = 0;
 uniform vec4 glass_rect[16];
 uniform float glass_round[16];
 uniform float glass_blur = 1.0;
+// Lissage des bords (FXAA) : le téléphone n'a pas de MSAA (il faisait fuir la mémoire du Pixel),
+// alors on adoucit ici les marches d'escalier de la 3D, dans la zone nette.
+uniform bool fxaa = false;
 
 /** Distance signée au bord d'un rectangle arrondi (négative dedans), en pixels. */
 float rounded(vec2 p, vec4 r, float rad) {
@@ -45,6 +48,37 @@ vec3 frost(sampler2D tex, vec2 uv, vec2 px) {
 	return c;
 }
 
+/** FXAA léger (d'après Timothy Lottes) : 9 lectures, on lisse le long du bord trouvé par le contraste. */
+vec3 smooth_edges(sampler2D tex, vec2 uv, vec2 px) {
+	vec3 nw = textureLod(tex, uv + vec2(-1.0, -1.0) * px, 0.0).rgb;
+	vec3 ne = textureLod(tex, uv + vec2(1.0, -1.0) * px, 0.0).rgb;
+	vec3 sw = textureLod(tex, uv + vec2(-1.0, 1.0) * px, 0.0).rgb;
+	vec3 se = textureLod(tex, uv + vec2(1.0, 1.0) * px, 0.0).rgb;
+	vec3 m = textureLod(tex, uv, 0.0).rgb;
+	vec3 w = vec3(0.299, 0.587, 0.114);
+	float l_nw = dot(nw, w);
+	float l_ne = dot(ne, w);
+	float l_sw = dot(sw, w);
+	float l_se = dot(se, w);
+	float l_m = dot(m, w);
+	float l_min = min(l_m, min(min(l_nw, l_ne), min(l_sw, l_se)));
+	float l_max = max(l_m, max(max(l_nw, l_ne), max(l_sw, l_se)));
+	// Pas de bord : on garde le pixel tel quel (et les textures restent nettes).
+	if (l_max - l_min < max(0.0312, l_max * 0.125)) {
+		return m;
+	}
+	vec2 dir = vec2((l_sw + l_se) - (l_nw + l_ne), (l_nw + l_sw) - (l_ne + l_se));
+	float reduce = max((l_nw + l_ne + l_sw + l_se) * 0.03125, 1.0 / 128.0);
+	float rcp_min = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);
+	dir = clamp(dir * rcp_min, vec2(-8.0), vec2(8.0)) * px;
+	vec3 a = 0.5 * (textureLod(tex, uv + dir * (1.0 / 3.0 - 0.5), 0.0).rgb
+		+ textureLod(tex, uv + dir * (2.0 / 3.0 - 0.5), 0.0).rgb);
+	vec3 b = a * 0.5 + 0.25 * (textureLod(tex, uv - dir * 0.5, 0.0).rgb
+		+ textureLod(tex, uv + dir * 0.5, 0.0).rgb);
+	float l_b = dot(b, w);
+	return (l_b < l_min || l_b > l_max) ? a : b;
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float d = max(abs(uv.y - focus) - band, 0.0) / max(0.5 - band, 0.01);
@@ -53,7 +87,7 @@ void fragment() {
 	amt *= smoothstep(sky_line - 0.03, sky_line + 0.01, uv.y);
 	vec3 col;
 	if (amt < 0.02) {
-		col = textureLod(screen_tex, uv, 0.0).rgb;
+		col = fxaa ? smooth_edges(screen_tex, uv, SCREEN_PIXEL_SIZE) : textureLod(screen_tex, uv, 0.0).rgb;
 	} else {
 		float lod = amt * 2.2;
 		vec2 r = SCREEN_PIXEL_SIZE * (1.0 + amt * 9.0);
