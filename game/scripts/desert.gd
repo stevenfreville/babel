@@ -23,6 +23,11 @@ var radius := 20.0        ## le sol de la ville : zone constructible et marge (c
 var center := Vector3.ZERO
 ## La carte de l'appli (KingdomMap) : seed_value, build_radius(), river_offset(p), river_point(s)...
 var map
+## Le sable de la ville, tel que top_mesh l'a fait, pour inner_mesh : sommets, normales, couleurs, triangles.
+var _in_pos := PackedVector3Array()
+var _in_nrm := PackedVector3Array()
+var _in_col := PackedColorArray()
+var _in_idx := PackedInt32Array()
 
 
 func _init(p_map) -> void:
@@ -138,9 +143,100 @@ func top_mesh(_color_at := Callable()) -> ArrayMesh:
 		var col := colors[i]
 		colors[i] = Color(col.r * f, col.g * f, col.b * f, col.a)
 	arrays[Mesh.ARRAY_COLOR] = colors
+	# Les anneaux de la ville (jusqu'à l'anneau `inner`, partagé) sont gardés à part : inner_mesh les
+	# redessine avec l'ouverture des carrières. Ici, le reste, du bord de la ville à l'horizon.
+	var inner := ceili(RINGS * sqrt((radius + 0.5) / FAR))
+	var split := (SEG + (inner - 1) * SEG * 2) * 3   # les triangles du centre viennent en premier
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var count := 1 + inner * SEG
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	_in_pos = verts.slice(0, count)
+	_in_nrm = normals.slice(0, count)
+	_in_col = colors.slice(0, count)
+	_in_idx = idx.slice(0, split)
+	arrays[Mesh.ARRAY_INDEX] = idx.slice(split)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Le sable de la ville, percé des `holes` (rectangles en x, z : l'ouverture des carrières creusées,
+## KingdomView.PIT_HALF). Les triangles qui touchent un trou sont découpés à son bord exact ; leurs
+## nouveaux sommets prennent la hauteur, la normale et la couleur du triangle d'origine. Il rejoint le
+## reste du sol (top_mesh, à appeler avant) sur leur anneau commun, sans fente.
+func inner_mesh(holes: Array[Rect2]) -> ArrayMesh:
+	var pos := _in_pos.duplicate()
+	var nrm := _in_nrm.duplicate()
+	var col := _in_col.duplicate()
+	var idx := PackedInt32Array() if not holes.is_empty() else _in_idx
+	var todo := 0 if holes.is_empty() else _in_idx.size()
+	for t in range(0, todo, 3):
+		var ia := _in_idx[t]
+		var ib := _in_idx[t + 1]
+		var ic := _in_idx[t + 2]
+		var a := Vector2(_in_pos[ia].x, _in_pos[ia].z)
+		var b := Vector2(_in_pos[ib].x, _in_pos[ib].z)
+		var c := Vector2(_in_pos[ic].x, _in_pos[ic].z)
+		var box := Rect2(a, Vector2.ZERO).expand(b).expand(c)
+		if not holes.any(func(h: Rect2) -> bool: return h.intersects(box)):
+			idx.append_array([ia, ib, ic])
+			continue
+		var tris := carve(PackedVector2Array([a, b, c]), holes)
+		for q in tris:
+			idx.append_array([pos.size(), pos.size() + 1, pos.size() + 2])
+			for v in q:
+				var w := _bary(v, a, b, c)
+				pos.append(_in_pos[ia] * w.x + _in_pos[ib] * w.y + _in_pos[ic] * w.z)
+				nrm.append((_in_nrm[ia] * w.x + _in_nrm[ib] * w.y + _in_nrm[ic] * w.z).normalized())
+				col.append(_in_col[ia] * w.x + _in_col[ib] * w.y + _in_col[ic] * w.z)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	arrays[Mesh.ARRAY_NORMAL] = nrm
+	arrays[Mesh.ARRAY_COLOR] = col
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Le triangle `tri` (en x, z) moins les rectangles `holes` : des triangles, dans le même sens que lui.
+## Intact s'il ne touche aucun trou (rendu tel quel, seul). Sert au sable et à la place pavée (KingdomView).
+static func carve(tri: PackedVector2Array, holes: Array[Rect2]) -> Array[PackedVector2Array]:
+	var box := Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2])
+	var pieces: Array[PackedVector2Array] = [tri]
+	for h in holes:
+		if not h.intersects(box):
+			continue
+		var cut := PackedVector2Array([h.position, Vector2(h.end.x, h.position.y), h.end, Vector2(h.position.x, h.end.y)])
+		var next: Array[PackedVector2Array] = []
+		for p in pieces:
+			next.append_array(Geometry2D.clip_polygons(p, cut))
+		pieces = next
+	if pieces.size() == 1 and pieces[0] == tri:
+		return pieces
+	var turn := signf((tri[1] - tri[0]).cross(tri[2] - tri[0]))
+	var out: Array[PackedVector2Array] = []
+	for p in pieces:
+		if p.size() < 3:
+			continue
+		var ids := Geometry2D.triangulate_polygon(p)
+		for k in range(0, ids.size(), 3):
+			var u := p[ids[k]]
+			var v := p[ids[k + 1]]
+			var x := p[ids[k + 2]]
+			out.append(PackedVector2Array([u, v, x] if signf((v - u).cross(x - u)) == turn else [u, x, v]))
+	return out
+
+
+## Les poids de q dans le triangle (a, b, c).
+static func _bary(q: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+	var d := (b - a).cross(c - a)
+	if absf(d) < 1e-9:
+		return Vector3(1, 0, 0)
+	var wb := (q - a).cross(c - a) / d
+	var wc := (b - a).cross(q - a) / d
+	return Vector3(1.0 - wb - wc, wb, wc)
 
 
 ## L'eau : un ruban le long du fleuve, d'un bout à l'autre de l'horizon, avec des points sur les

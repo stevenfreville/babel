@@ -36,6 +36,11 @@ var placing_size := 0           ## côté du bâtiment en cours de pose, 0 hors 
 var placing_dims := Vector2i.ZERO   ## son emprise en cases (le long de i, de j), zéro hors pose
 
 var _ground: MeshInstance3D
+var _ground_in: MeshInstance3D  ## désert : le sable de la ville, percé à l'ouverture des carrières (Desert.inner_mesh)
+var _holes: Array[Rect2] = []   ## ces ouvertures, en x, z
+var _holes_key := ""
+var _pit := false               ## la carrière est la fosse creusée (models/carriere-fosse.glb)
+var _pit_dug: ArrayMesh         ## la même fosse sans sa grue : le chantier à l'étape des murs
 var _skirt: MeshInstance3D
 var _falls: MeshInstance3D
 var _water: MeshInstance3D
@@ -91,6 +96,13 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 			if m:
 				meshes[key] = m
 				break
+	# Au désert, la carrière est creusée dans le sable (tools/blender/carriere.py) : elle remplace le bloc
+	# de marbre posé de l'ancien jeu.
+	var pit := Models.mesh("carriere-fosse", "fosse") if DESERT else null
+	if pit:
+		meshes["mine"] = pit
+		_pit = true
+		_pit_dug = Models.mesh("carriere-fosse", "fosse_creusee")
 	island = Desert.new(map) if DESERT else Island.new(map)
 	# Une place ronde autour de la tour : pavée au désert, en terre battue claire sur l'île.
 	if DESERT:
@@ -123,8 +135,17 @@ func _paved_square(list: Array) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var st := Geo.begin()
-	# La terre battue des joints.
-	Geo.cylinder(st, Vector3(0, -0.06, 0), PLAZA_R + 0.1, PLAZA_R + 0.1, 0.08, 96, Geo.col("#d8bd98"), true)
+	# La terre battue des joints, percée à l'ouverture des carrières creusées (le sable l'est aussi).
+	var dirt := Geo.col("#d8bd98")
+	var r := PLAZA_R + 0.1
+	for k in 96:
+		var d0 := Vector2(cos(TAU * k / 96.0), sin(TAU * k / 96.0)) * r
+		var d1 := Vector2(cos(TAU * (k + 1) / 96.0), sin(TAU * (k + 1) / 96.0)) * r
+		for t in Desert.carve(PackedVector2Array([Vector2.ZERO, d0, d1]), _holes):
+			Geo.tri(st, Vector3(t[0].x, 0.02, t[0].y), Vector3(t[1].x, 0.02, t[1].y), Vector3(t[2].x, 0.02, t[2].y), dirt, Vector3.UP)
+		var mid := (d0 + d1) * 0.5
+		if not _holes.any(func(h: Rect2) -> bool: return h.has_point(mid)):
+			Geo.quad(st, Vector3(d0.x, -0.06, d0.y), Vector3(d1.x, -0.06, d1.y), Vector3(d1.x, 0.02, d1.y), Vector3(d0.x, 0.02, d0.y), dirt, Vector3(mid.x, 0, mid.y))
 	var joint := 0.07
 	var rim_w := 0.42
 	var r_rim := PLAZA_R - rim_w * 0.5
@@ -229,6 +250,9 @@ func draw_state(d: Dictionary) -> void:
 	if ground_key != _shown_ground:
 		_shown_ground = ground_key
 		map.load_from(d)
+		# Les carrières d'abord : le sable de la ville se fait une fois, déjà percé.
+		_holes = _holes_for(d.get("buildings", []))
+		_holes_key = str(_holes)
 		_island()
 		island_changed.emit()
 	var list: Array = d.get("buildings", [])
@@ -271,9 +295,10 @@ func draw_state(d: Dictionary) -> void:
 func _island() -> void:
 	island.radius = island.compute_radius()
 	_cols.clear()
-	for mi in [_ground, _skirt, _falls, _water]:
+	for mi in [_ground, _ground_in, _skirt, _falls, _water]:
 		if mi:
 			mi.queue_free()
+	_ground_in = null
 	_skirt = null
 	_falls = null
 	if _deco:
@@ -287,6 +312,8 @@ func _island() -> void:
 		sand.set_shader_parameter("blue_min", 1.0)
 		sand.set_shader_parameter("ripple_dir", DesertDecor.wind())
 		_ground.material_override = sand
+		_ground_in = _add(island.inner_mesh(_holes), false)
+		_ground_in.material_override = sand
 		sand_mat = sand
 		_water = _add(island.water_mesh(bank_points), false)
 		_water.material_override = water_mat
@@ -502,7 +529,10 @@ func _xform(b: Dictionary) -> Transform3D:
 		"kiln", "farm":
 			rot = ((id * 3) % 4) * PI * 0.5
 		"mine":
-			s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
+			if _pit:
+				rot = _pit_turn(b)
+			else:
+				s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
 
 
@@ -536,6 +566,63 @@ static func _yard(b: Dictionary) -> Rect2:
 	else:
 		mid = Vector2(lot.x, lot.z + (lot.z - core.z) * float(side) / float(dm.y - side))
 	return Rect2(mid - size * 0.5, size)
+
+
+## La carrière creusée (tools/blender/carriere.py) : une fosse en gradins sous le sable, ouverte de
+## PIT_HALF autour du centre de son cœur (OPEN), PIT_STEPS gradins de PIT_STEP_H de haut et PIT_LEDGE de large.
+## Le sable y est troué (Desert.inner_mesh). Chantier : creusée dès la deuxième étape (les murs).
+const PIT_HALF := 2.2
+const PIT_STEP_H := 0.9
+const PIT_LEDGE := 0.6
+const PIT_STEPS := 2
+
+func _is_pit(b: Dictionary) -> bool:
+	if not _pit or b["type"] != "quarry":
+		return false
+	return b["state"] == "built" or (b["state"] == "site" and site_stage(float(b.get("progress", 0.0))) >= 1)
+
+
+## La fosse tourne sa grue (+X du modèle) vers la cour, où s'empilent les blocs qu'elle sort.
+static func _pit_turn(b: Dictionary) -> float:
+	var yard := _yard(b)
+	if yard.size == Vector2.ZERO:
+		return 0.0
+	var core := _core(b)
+	var d := yard.get_center() - Vector2(core.x, core.z)
+	return atan2(-d.y, d.x)
+
+
+## La hauteur du fond de la fosse de `b` sous le point p (monde) : 0 hors de l'ouverture, puis ses gradins.
+func _pit_floor(b: Dictionary, p: Vector3) -> float:
+	if not _is_pit(b):
+		return 0.0
+	var c := _core(b)
+	var m := maxf(absf(p.x - c.x), absf(p.z - c.z))
+	if m >= PIT_HALF:
+		return 0.0
+	return -clampi(int((PIT_HALF + 0.02 - m) / PIT_LEDGE) + 1, 1, PIT_STEPS) * PIT_STEP_H
+
+
+## L'ouverture des carrières creusées de `list`, en x, z.
+func _holes_for(list: Array) -> Array[Rect2]:
+	var holes: Array[Rect2] = []
+	for b: Dictionary in list:
+		if _is_pit(b):
+			var c := _core(b)
+			holes.append(Rect2(c.x - PIT_HALF, c.z - PIT_HALF, PIT_HALF * 2.0, PIT_HALF * 2.0))
+	return holes
+
+
+## Perce le sable de la ville aux carrières creusées ; ne refait le sable que si les ouvertures changent.
+func _set_holes(list: Array) -> void:
+	var holes := _holes_for(list)
+	var key := str(holes)
+	if key == _holes_key:
+		return
+	_holes_key = key
+	_holes = holes
+	if _ground_in:
+		_ground_in.mesh = island.inner_mesh(_holes)
 
 
 ## Ce qu'il y a dans la cour, selon le bâtiment : des grumes et des planches à la scierie, des briques
@@ -644,7 +731,13 @@ func _buildings(list: Array) -> void:
 				var full_h := model.get_aabb().end.y * xf.basis.get_scale().y
 				# La terre battue couvre toute l'emprise ; fondations et échafaudage, le cœur où ira le modèle.
 				var w := mini(dm.x, dm.y) * CELL
-				Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
+				# La fosse est creusée dès les murs : la terre battue n'est plus que dans la cour.
+				var dug := _is_pit(b)
+				if dug:
+					var yard := _yard(b)
+					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2)
+				else:
+					Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
 				any_pad = true
 				if stage == 0:
 					_footing_at(pads, xf.origin, w, int(b["id"]))
@@ -653,8 +746,11 @@ func _buildings(list: Array) -> void:
 					_scaffold_at(pads, xf.origin, w * 0.84, low)
 					tops[int(b["id"])] = low
 					continue
-				_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
-				if stage == 1:
+				if not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
+					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
+				if stage == 1 and dug and _pit_dug:
+					model = _pit_dug   # la fosse est creusée, la grue pas encore montée
+				elif stage == 1:
 					var cut := Models.cut(model, WALLS_CUT)
 					if cut:
 						model = cut
@@ -679,7 +775,9 @@ func _buildings(list: Array) -> void:
 				model = hurt_mesh
 			else:
 				overlay = true   # forme faite en code : la suie posée par-dessus
-			hurt.append({"pos": xf.origin + Vector3(0, float(tops[int(b["id"])]) * 0.85, 0), "heavy": level >= 2})
+			# La fosse fume par son fond, pas au-dessus du vide.
+			var smoke := Vector3(0, -1.0, 0) if _is_pit(b) else Vector3(0, float(tops[int(b["id"])]) * 0.85, 0)
+			hurt.append({"pos": xf.origin + smoke, "heavy": level >= 2})
 		var key := str(model.get_instance_id()) + ("|abime" if overlay else "")
 		if not lists.has(key):
 			lists[key] = {"mesh": model, "xf": [], "hurt": overlay}
@@ -696,6 +794,7 @@ func _buildings(list: Array) -> void:
 		_groups.append(_multi(cage, _cages))
 	_pads.mesh = pads.commit() if any_pad else null
 	_draw_ruins(ruins)
+	_set_holes(list)
 	# Toute la hauteur d'un bâtiment répond au doigt, du sol au toit (échafaudage compris), pas seulement
 	# la case sous son pied. Une ruine aussi : sa fiche dit quand elle sera relevée.
 	# La boîte suit le modèle (tourné d'un quart de tour au plus, elle reste juste) ; un chantier, son échafaudage.
@@ -714,7 +813,9 @@ func _buildings(list: Array) -> void:
 			box.size.y = 1.2   # des pans de murs à hauteur d'homme
 		else:
 			box = box.merge(_xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
+		var top := box.end.y   # du sol au toit : le fond de la fosse n'a pas à grandir la boîte
 		box.position.y = 0.0
+		box.size.y = top
 		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
 	if _plaza:
 		_plaza.mesh = _paved_square(list)
@@ -799,6 +900,7 @@ func _draw_ruins(ruins: Array) -> void:
 	var drawn := 0
 	var st := Geo.begin()
 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
+	var marbles := [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#f2ece0")]
 	for r: Dictionary in ruins:
 		var dm := KingdomMap.dims(r)
 		var c := KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y)
@@ -816,14 +918,21 @@ func _draw_ruins(ruins: Array) -> void:
 			marble_xforms.append(Transform3D(Basis.IDENTITY, c))
 			continue
 		drawn += 1
-		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, wd * 0.82), Geo.col("#bfa27f"), 0.3, rng.randf() * 0.1)
+		# La carrière en ruine : sa fosse éboulée, comblée de sable, des blocs de marbre épars et la grue
+		# tombée en travers. Les autres : de la brique et un pan de mur.
+		var quarry: bool = r["type"] == "quarry"
+		var chunks := marbles if quarry else bricks
+		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, wd * 0.82), Geo.col("#d3bb93" if quarry else "#bfa27f"), 0.3, rng.randf() * 0.1)
 		for k in 5 + (dm.x + dm.y) * 3 / 2:
 			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * wd)
 			var sz := Vector3(rng.randf_range(0.25, 0.55), rng.randf_range(0.12, 0.3), rng.randf_range(0.2, 0.45))
-			Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.06, rng.randf() * TAU)
-		var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
+			Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, chunks[rng.randi() % chunks.size()], 0.06, rng.randf() * TAU)
 		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * wd)
-		Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
+		if quarry:
+			Geo.box(st, c + so + Vector3(0, 0.09, 0), Vector3(w * 0.45, 0.17, 0.17), Geo.col("#8a5f3c"), 0.03, rng.randf() * TAU)
+		else:
+			var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
+			Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
 	_ruins.mesh = st.commit() if drawn > 0 else null
 	if not xforms.is_empty():
 		_ruin_models = _multi(model, xforms)
@@ -874,7 +983,12 @@ func _shadows_all(list: Array) -> void:
 			"kiln":
 				rounds.append(Shadows.entry(p, Vector2(2.3, 2.3), 0.0, 1.7 * h, 0.35, 0.75))
 			"mine":
-				rounds.append(Shadows.entry(p, Vector2(4.3, 4.3), 0.0, 1.8 * h, 0.5, 0.7))
+				if _pit:
+					# Rien de flou au-dessus du trou : une petite ombre au pied du mât de la grue, sur le rebord.
+					if b["state"] == "built" or site_stage(float(b.get("progress", 0.0))) == 2:
+						rounds.append(Shadows.entry(xf * Vector3(PIT_HALF + 0.09, 0, 0), Vector2(1.0, 1.0), 0.0, 0.5, 0.35, 0.55))
+				else:
+					rounds.append(Shadows.entry(p, Vector2(4.3, 4.3), 0.0, 1.8 * h, 0.5, 0.7))
 			"warehouse":
 				squares.append(Shadows.entry(p + Vector3(0, 0, -0.5), Vector2(4.5, 2.9), 0.0, 1.7 * h, 0.9, 0.8))
 			"temple":
@@ -1156,6 +1270,8 @@ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(b["id"]) * 7919 + lost
 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
+	if b["type"] == "quarry":   # des éclats de marbre, pas de la brique
+		bricks = [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#c9bda6")]
 	var hx := dm.x * CELL * 0.5
 	var hz := dm.y * CELL * 0.5
 	for n in 3 + lost * 3:
@@ -1167,7 +1283,9 @@ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
 			2: o = Vector3(hx * 0.8, 0, t * hz)
 			_: o = Vector3(-hx * 0.8, 0, t * hz)
 		var sz := Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.14, 0.28), rng.randf_range(0.2, 0.4))
-		Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.05, rng.randf() * TAU)
+		# Au-dessus de la fosse, les gravats sont tombés sur le gradin au-dessous.
+		var y := _pit_floor(b, c + o)
+		Geo.box(st, c + o + Vector3(0, y + sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.05, rng.randf() * TAU)
 
 
 # --- Flèches d'amélioration ----------------------------------------------------------------
