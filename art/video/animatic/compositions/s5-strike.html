@@ -1,0 +1,41 @@
+<template>
+  <style>
+    @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; background: #0a0d20; }
+    .s5-bg { position: absolute; inset: 0; overflow: hidden; }
+    .s5-bg img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 55%; }
+    #s5-veil { position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(10,13,32,.86) 0, rgba(10,13,32,.7) 420px, rgba(10,13,32,.25) 680px, rgba(10,13,32,0) 860px); }
+    #s5-flash { position: absolute; inset: 0; background: #ffd9a0; }
+    #s5-title { position: absolute; left: 120px; top: 390px; width: 760px; color: #F4EDE2; font-weight: 300; font-size: 88px; line-height: 1.1; }
+    #s5-title .w { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="s5-strike" data-width="1920" data-height="1080">
+    <!-- La pluie de feu de nuit, images du rendu --kstrikes (3.0, 4.4, 4.8, 5.8 s de la scène). -->
+    <div id="s5-bg1" class="s5-bg clip" data-start="0" data-duration="0.7" data-track-index="0"><img id="s5-i1" src="assets/fire-1.jpg" alt="" /></div>
+    <div id="s5-bg2" class="s5-bg clip" data-start="0.7" data-duration="0.7" data-track-index="0"><img id="s5-i2" src="assets/fire-2.jpg" alt="" /></div>
+    <div id="s5-bg3" class="s5-bg clip" data-start="1.4" data-duration="0.9" data-track-index="0"><img id="s5-i3" src="assets/fire-3.jpg" alt="" /></div>
+    <div id="s5-bg4" class="s5-bg clip" data-start="2.3" data-duration="1.1" data-track-index="0"><img id="s5-i4" src="assets/fire-4.jpg" alt="" /></div>
+    <div id="s5-veil" class="clip" data-start="0" data-duration="3.4" data-track-index="1"></div>
+    <div id="s5-flashbox" class="clip" data-start="0.7" data-duration="0.4" data-track-index="2"><div id="s5-flash"></div></div>
+    <h1 id="s5-title" class="clip" data-start="0" data-duration="3.4" data-track-index="3">
+      <span class="w">and</span> <span class="w">a</span> <span class="w">calamity</span><br />
+      <span class="w">comes</span> <span class="w">your</span> <span class="w">way.</span>
+    </h1>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Arrivée sur la nuit, plus près à chaque impact.
+    tl.fromTo("#s5-i1", { scale: 1.08 }, { scale: 1.11, duration: 0.7, ease: "none" }, 0);
+    tl.fromTo("#s5-i2", { scale: 1.12, y: 0 }, { scale: 1.14, duration: 0.7, ease: "none" }, 0.7);
+    tl.fromTo("#s5-i2", { x: -10 }, { x: 0, duration: 0.3, ease: "elastic.out(1, 0.35)" }, 0.7);
+    tl.fromTo("#s5-i3", { scale: 1.15 }, { scale: 1.17, duration: 0.9, ease: "none" }, 1.4);
+    tl.fromTo("#s5-i4", { scale: 1.18 }, { scale: 1.2, duration: 1.1, ease: "none" }, 2.3);
+    tl.fromTo("#s5-flash", { opacity: 0.38 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0.7);
+    tl.fromTo("#s5-title .w", { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.08, ease: "power2.out" }, 0.15);
+    // Sortie : un éclat chaud qui devient le matin de la scène suivante.
+    tl.to("#s5-title .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 3.15);
+    window.__timelines["s5-strike"] = tl;
+  </script>
+</template>

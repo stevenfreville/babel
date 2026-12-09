@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- L'image de partage (1200 x 630), rendue par build.py --og avec Chrome sans fenêtre : la bannière du store,
+     le voile crème à gauche, le titre en Jost léger. {{titre}} et {{surtitre}} changent pour chaque article. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Jost; font-weight: 300; src: url(fonts/Jost_300Light.ttf); }
+@font-face { font-family: Jost; font-weight: 400; src: url(fonts/Jost_400Regular.ttf); }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { position: relative; font-family: Jost, sans-serif; color: #2e2216; background: #faf2e4; }
+.fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 55%; }
+.voile { position: absolute; inset: 0; background: linear-gradient(to right, rgba(250,242,228,.97) 0, rgba(250,242,228,.9) 520px, rgba(250,242,228,.35) 720px, rgba(250,242,228,0) 860px); }
+.texte { position: absolute; left: 80px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; }
+.surtitre { margin: 0; font-size: 22px; font-weight: 400; letter-spacing: .42em; text-transform: uppercase; color: #5e4e3b; }
+h1 { margin: 22px 0 0; font-weight: 300; font-size: {{taille}}px; line-height: 1.1; text-wrap: balance; }
+.filet { width: 64px; height: 2px; margin-top: 34px; background: #a8691e; }
+</style>
+</head>
+<body>
+<img class="fond" src="img/hero-wide.jpg" alt="">
+<div class="voile"></div>
+<div class="texte">
+  <p class="surtitre">{{surtitre}}</p>
+  <h1>{{titre}}</h1>
+  <div class="filet"></div>
+</div>
+</body>
+</html>

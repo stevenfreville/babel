@@ -1,0 +1,55 @@
+<template>
+  <style>
+    @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+    @font-face { font-family: Jost; font-weight: 400; src: url('assets/fonts/Jost_400Regular.ttf') format('truetype'); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; background: #faf2e4; }
+    #s7-bg { position: absolute; inset: 0; overflow: hidden; }
+    #s7-img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 60% 50%; }
+    /* Le voile de la bannière du store (feature graphic), à l'échelle 1080p. */
+    #s7-veil { position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(250,242,228,.95) 0, rgba(250,242,228,.86) 640px, rgba(250,242,228,.42) 920px, rgba(250,242,228,0) 1180px); }
+    #s7-mark { position: absolute; left: 124px; top: 236px; height: 104px; display: flex; align-items: center; gap: 34px; }
+    #s7-icon { width: 104px; height: 104px; border-radius: 24px; display: block; box-shadow: 0 10px 26px rgba(46,34,22,.22); }
+    #s7-name { font-weight: 400; font-size: 34px; letter-spacing: .42em; color: #5E4E3B; }
+    #s7-name .c { display: inline-block; }
+    #s7-tag { position: absolute; left: 120px; top: 390px; width: 700px; color: #2E2216; font-weight: 300; font-size: 82px; line-height: 1.14; text-wrap: balance; }
+    #s7-avail { position: absolute; left: 124px; top: 738px; color: #8A5A22; font-weight: 400; font-size: 40px; letter-spacing: .01em; }
+    #s7-site { position: absolute; left: 124px; top: 800px; color: #5E4E3B; font-weight: 300; font-size: 36px; letter-spacing: .02em; }
+  </style>
+  <div
+    id="root"
+    data-composition-id="s7-end"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"tagline","type":"string","label":"Tagline","default":"The city builder you play by putting your phone down."},
+      {"id":"availability","type":"string","label":"Availability","default":"Coming soon to Google Play"},
+      {"id":"site","type":"string","label":"Website","default":"calamityapp.com"}
+    ]'
+  >
+    <div id="s7-bgbox" class="clip" data-start="0" data-duration="5" data-track-index="0">
+      <div id="s7-bg"><img id="s7-img" src="assets/end.jpg" alt="" /></div>
+    </div>
+    <div id="s7-veil" class="clip" data-start="0" data-duration="5" data-track-index="1"></div>
+    <div id="s7-mark" class="clip" data-start="0" data-duration="5" data-track-index="2">
+      <img id="s7-icon" src="assets/icon.png" alt="Calamity" />
+      <span id="s7-name"><span class="c">C</span><span class="c">A</span><span class="c">L</span><span class="c">A</span><span class="c">M</span><span class="c">I</span><span class="c">T</span><span class="c">Y</span></span>
+    </div>
+    <h1 id="s7-tag" class="clip" data-start="0" data-duration="5" data-track-index="3"><span id="s7-tag-t" data-var-text="tagline">The city builder you play by putting your phone down.</span></h1>
+    <!-- À la sortie : remplacer cette ligne par le badge officiel « Get it on Google Play » (règles de Google). -->
+    <div id="s7-avail" class="clip" data-start="0" data-duration="5" data-track-index="4"><span id="s7-avail-t" data-var-text="availability">Coming soon to Google Play</span></div>
+    <div id="s7-site" class="clip" data-start="0" data-duration="5" data-track-index="5"><span id="s7-site-t" data-var-text="site">calamityapp.com</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s7-img", { scale: 1.05, filter: "blur(8px)" }, { scale: 1.0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0);
+    tl.fromTo("#s7-veil", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0);
+    // L'icône se pose, puis le nom lettre par lettre.
+    tl.fromTo("#s7-icon", { scale: 0.82, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.4)" }, 0.2);
+    tl.fromTo("#s7-name .c", { opacity: 0.0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, stagger: 0.05, ease: "power2.out" }, 0.4);
+    tl.fromTo("#s7-tag-t", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.75);
+    tl.fromTo("#s7-avail-t", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.9);
+    tl.fromTo("#s7-site-t", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.1);
+    window.__timelines["s7-end"] = tl;
+  </script>
+</template>

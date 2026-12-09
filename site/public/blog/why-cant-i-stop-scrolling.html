@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why You Can&#x27;t Stop Scrolling, From People Who Design Games · Calamity</title>
+<meta name="description" content="Feeds use the same tools games do: rewards you can&#x27;t predict and no place to stop. A small game studio explains the loop and how to add your own stops.">
+<link rel="canonical" href="https://calamityapp.com/blog/why-cant-i-stop-scrolling">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Why You Can&#x27;t Stop Scrolling, From People Who Design Games">
+<meta property="og:description" content="Feeds use the same tools games do: rewards you can&#x27;t predict and no place to stop. A small game studio explains the loop and how to add your own stops.">
+<meta property="og:url" content="https://calamityapp.com/blog/why-cant-i-stop-scrolling">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-why-cant-i-stop-scrolling.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Why You Can&#x27;t Stop Scrolling, From People Who Design Games">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Why You Can't Stop Scrolling, From People Who Design Games","description":"Feeds use the same tools games do: rewards you can't predict and no place to stop. A small game studio explains the loop and how to add your own stops.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-why-cant-i-stop-scrolling.jpg","mainEntityOfPage":"https://calamityapp.com/blog/why-cant-i-stop-scrolling","url":"https://calamityapp.com/blog/why-cant-i-stop-scrolling","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Why You Can&#x27;t Stop Scrolling, From People Who Design Games</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 6 min read</p>
+<p>You can&rsquo;t stop scrolling because the feed is built without an ending, and because the next swipe might always be the good one. Put those two together and there&rsquo;s never a natural moment to put the phone down. That&rsquo;s design, not a character flaw, and it works on a lot of people.</p>
+<p>We know this from the other side. We make a game, and games run on the same tools: rewards, timing, and reasons to come back. Below are the four that matter most in a feed, why fighting them with willpower alone rarely works, and how to put back the stopping points the feed leaves out.</p>
+<h2 id="four-things-that-keep-you-scrolling">Four things that keep you scrolling</h2>
+<h3 id="1-rewards-you-cant-predict">1. Rewards you can&rsquo;t predict</h3>
+<p>Most of what you swipe past is filler. Every so often there&rsquo;s something great: a joke that lands, news about a friend, a video you send to three people. You can&rsquo;t know which swipe brings it, so the next one always might.</p>
+<p>Psychologists call this a variable-ratio schedule: a behavior gets rewarded &ldquo;after a variable number of responses&rdquo; (<a href="https://dictionary.apa.org/variable-ratio-schedule">APA Dictionary of Psychology</a>). It&rsquo;s the pattern behind slot machines, and behind the random loot drops in games. Since any swipe might pay off, no single miss feels like a reason to stop.</p>
+<p>Feeds add a social layer on top. A 2021 study analyzed more than a million posts from over 4,000 people on several platforms and found that how people posted followed the rules of reward learning: they spaced their posts in a way that maximized the likes and reactions they got back. An online experiment with 176 people then showed that social rewards changed how they behaved (<a href="https://ideas.repec.org/a/nat/natcom/v12y2021i1d10.1038_s41467-020-19607-x.html">Lindström et al., Nature Communications, 2021</a>).</p>
+<h3 id="2-no-place-to-stop">2. No place to stop</h3>
+<p>A TV episode ends. A book has chapters. A game level has a finish line, which is a natural place to put the controller down. A feed has none of these. Infinite scroll removed the &ldquo;next page&rdquo; click that used to act as a small checkpoint, and autoplay removes the choice to press play.</p>
+<p>Aza Raskin, who is widely credited with infinite scroll (others, including a Microsoft team, have also claimed it), now argues platforms should change how it works (<a href="https://www.npr.org/2026/04/07/nx-s1-5775917/why-infinite-scrolls-inventor-wants-to-kill-his-creation">NPR, The Indicator from Planet Money, April 2026</a>).</p>
+<p>Researchers have measured how these features feel from the user&rsquo;s side. In a survey of 120 US YouTube users, autoplay and recommendations were the features people said most undermined their sense of control, while search and playlists, where you choose what comes next, increased it (<a href="https://arxiv.org/abs/2101.11778">Lukoff et al., CHI 2021</a>).</p>
+<h3 id="3-starting-costs-nothing">3. Starting costs nothing</h3>
+<p>Your phone is in your pocket, the app is one tap away, and the feed is already loaded. In a 2026 Pew survey, 26% of US adults said they use their smartphone &ldquo;almost constantly,&rdquo; including 42% of those aged 18 to 29 (<a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">Pew Research Center, 2026</a>).</p>
+<p>In game design, the effort it takes to start something matters a lot. Add even a small step and fewer people take it. The same holds for apps: in a six-week study, a short pause with an option to back out cut openings of the apps people chose by 57% (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/">Grüning et al., PNAS, 2023</a>). One of its authors works at the company that makes that app. A later study of more than a thousand of its users, with some of the same authors, found the same kind of drop in attempts to open those apps.</p>
+<h3 id="4-reasons-to-come-back">4. Reasons to come back</h3>
+<p>Notifications, red badges, streaks, &ldquo;you have 3 new messages.&rdquo; Games use their own versions: daily login bonuses, timers that refill while you&rsquo;re away, chests waiting to be opened. They all do the same job. They bring you back on the app&rsquo;s schedule instead of yours, and once you&rsquo;re back, the first three hooks take over.</p>
+<h2 id="why-willpower-alone-rarely-wins">Why willpower alone rarely wins</h2>
+<p>If all of this were a test of self-control, more people would pass it. In the same Pew survey, 53% of US adults said they spend too much time on their phone, and 45% had tried to cut back in the past year. Of those who tried, only 25% said it went extremely or very well (<a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">Pew Research Center, 2026</a>). Half the country can&rsquo;t all be short on willpower. More likely, a lot of people are up against a very well-made product.</p>
+<p>Scrolling also tends to fill gaps: waiting in line, the minute after finishing a task, the moment before starting something hard, the end of a long day. The feed is always there for those moments, and it never asks anything of you.</p>
+<p>A note on the word &ldquo;addiction.&rdquo; People use it about their phones all the time, and the feeling behind it is real. But &ldquo;phone addiction&rdquo; isn&rsquo;t an official diagnosis. In the DSM-5-TR, the closest entry, internet gaming disorder, sits in a section of conditions for further research, and the American Psychiatric Association notes that it doesn&rsquo;t include general internet use, social media or smartphones (<a href="https://www.psychiatry.org/Patients-Families/Internet-Gaming">American Psychiatric Association</a>).</p>
+<h2 id="what-we-chose-to-leave-out-of-our-own-game">What we chose to leave out of our own game</h2>
+<p>Building Calamity, a game about putting your phone down, meant deciding which of these tools to drop. Some choices we made:</p>
+<ul>
+<li><strong>Every session ends.</strong> You build by starting a focus of 25 minutes, 1 hour or 2 hours. When the time&rsquo;s up, it&rsquo;s done. There&rsquo;s no &ldquo;one more.&rdquo;</li>
+<li><strong>Nothing to collect.</strong> Your city&rsquo;s workshops make materials even while the app is closed, with no storage cap, so there&rsquo;s no reason to open it just to pick something up.</li>
+<li><strong>The reward comes from time away.</strong> The only way to build is a focus, and during a focus the apps you picked are blocked.</li>
+<li><strong>Stakes, without the lecture.</strong> Go past your daily limit and a calamity comes for your city. You see it coming, it strikes, and you repair with more focus. No messages telling you what you did wrong.</li>
+</ul>
+<p>It&rsquo;s still a game, and games pull. We tried to make that pull point toward putting the phone down, and to keep most visits short: open it, choose what to build, start a focus, and leave.</p>
+<h2 id="how-to-put-the-stopping-points-back">How to put the stopping points back</h2>
+<p>You can&rsquo;t redesign the feed, but you can add the pieces it&rsquo;s missing.</p>
+<ol>
+<li><strong>Decide the ending before you open the app.</strong> &ldquo;Until the kettle boils.&rdquo; &ldquo;Two videos.&rdquo; &ldquo;Just this one chat.&rdquo; A stopping point you chose ahead of time does the job a chapter break would.</li>
+<li><strong>Put a pause in front of the app.</strong> A few seconds is often enough to ask yourself if you meant to open it. Some Android phones now have Pause Point, which adds a 10-second pause before apps you mark as distracting (<a href="https://techcrunch.com/2026/05/12/android-adds-a-feature-to-stop-you-from-doomscrolling/">TechCrunch, May 2026</a>). Apps like one sec do something similar.</li>
+<li><strong>Turn off autoplay where the app lets you.</strong> Choosing the next video yourself brings back a small moment of choice.</li>
+<li><strong>Make starting cost a little more.</strong> Move the app off your home screen, sign out so you have to log back in, or leave the phone in another room for set parts of the day.</li>
+<li><strong>Give yourself something with an ending.</strong> A book with chapters, a show you watch one episode of, a game with levels, a walk. You can keep the fun. Just pick the kind that stops.</li>
+<li><strong>Notice your moment.</strong> For a few days, pay attention to when you reach for the phone. If it&rsquo;s always the minute after a meeting, or right before bed, that&rsquo;s where a plan helps most. Nights are their own problem, and we wrote a separate guide on <a href="/blog/stop-scrolling-in-bed">how to stop scrolling in bed</a>.</li>
+</ol>
+<p>If you&rsquo;ve tried app timers and they didn&rsquo;t stick, you&rsquo;re in good company. Here&rsquo;s <a href="/blog/why-app-limits-dont-work">why app limits often fail and what works instead</a>.</p>
+<h2 id="when-to-talk-to-someone">When to talk to someone</h2>
+<p>Scrolling more than you&rsquo;d like is very common, and for many people it&rsquo;s a habit to work on rather than a health problem. But if your phone use is getting in the way of your sleep, your work or your mood, and changing your setup hasn&rsquo;t helped, it&rsquo;s worth talking to a doctor or a mental health professional. That&rsquo;s a sign to get support, not a judgment about you.</p>
+<blockquote>
+<p><strong>About Calamity</strong></p>
+<p>Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. <a href="/">See how it works</a>.</p>
+</blockquote>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links checked December 9, 2026.</p>
+<ul>
+<li>American Psychological Association, &ldquo;Variable-ratio schedule,&rdquo; APA Dictionary of Psychology. <a href="https://dictionary.apa.org/variable-ratio-schedule">dictionary.apa.org</a></li>
+<li>Lindström, Bellander, Schultner, Chang, Tobler and Amodio, &ldquo;A computational reward learning account of social media engagement,&rdquo; Nature Communications 12, 2021. <a href="https://doi.org/10.1038/s41467-020-19607-x">doi.org/10.1038/s41467-020-19607-x</a></li>
+<li>&ldquo;Why infinite scroll&rsquo;s inventor wants to kill his creation,&rdquo; The Indicator from Planet Money, NPR, April 7, 2026 (editor&rsquo;s note added April 14, 2026). <a href="https://www.npr.org/2026/04/07/nx-s1-5775917/why-infinite-scrolls-inventor-wants-to-kill-his-creation">npr.org</a></li>
+<li>Lukoff, Lyngs, Zade, Liao, Choi, Fan, Munson and Hiniker, &ldquo;How the Design of YouTube Influences User Sense of Agency,&rdquo; CHI 2021. <a href="https://arxiv.org/abs/2101.11778">arxiv.org</a></li>
+<li>Pew Research Center, &ldquo;About half of Americans say they spend too much time on their smartphone,&rdquo; September 1, 2026. <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">pewresearch.org</a></li>
+<li>Grüning, Riedel and Lorenz-Spreen, &ldquo;Directing smartphone use through the self-nudge app one sec,&rdquo; PNAS, 2023. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/">pmc.ncbi.nlm.nih.gov</a></li>
+<li>Haliburton, Grüning, Riedel, Schmidt and Terzimehić, &ldquo;A Longitudinal In-the-Wild Investigation of Design Frictions to Prevent Smartphone Overuse,&rdquo; CHI 2024. <a href="https://www.medien.ifi.lmu.de/pubdb/publications/pub/haliburton2024chi/haliburton2024chi.pdf">PDF, LMU Munich</a></li>
+<li>American Psychiatric Association, &ldquo;Internet Gaming.&rdquo; <a href="https://www.psychiatry.org/Patients-Families/Internet-Gaming">psychiatry.org</a></li>
+<li>Sarah Perez, &ldquo;Android adds a feature to stop you from doomscrolling,&rdquo; TechCrunch, May 12, 2026. <a href="https://techcrunch.com/2026/05/12/android-adds-a-feature-to-stop-you-from-doomscrolling/">techcrunch.com</a></li>
+</ul>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/why-app-limits-dont-work">Why App Limits Don&#x27;t Work, and What Works Instead</a></li><li><a href="/blog/stop-scrolling-in-bed">How to Stop Scrolling in Bed: An Android Plan</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

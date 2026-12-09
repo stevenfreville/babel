@@ -1,0 +1,140 @@
+/* L'accueil, direction A « Plan-séquence » (choisie par Steven le 9 décembre) : la page est la suite des captures
+   du store. Chaque écran, une image de la cité en plein cadre et une phrase en Jost léger sur le voile crème
+   (jour) ou bleu nuit (nuit). Sous l'en-tête, la bande de confiance de la direction B. */
+
+/* --- un écran : l'image en plein cadre, le voile, le texte --- */
+.ecran { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ecran picture { display: contents; }
+.ecran .fond { position: absolute; left: 0; right: 0; bottom: 0; top: var(--haut, 0px); width: 100%; max-width: none; height: calc(100% - var(--haut, 0px)); object-fit: cover; object-position: 50% 0; }
+.ecran > .voile { position: absolute; inset: 0; }
+.ecran > :not(.fond):not(.voile):not(picture) { position: relative; }
+.jour { background: rgb(var(--creme)); }
+.nuit { background: var(--fond-nuit); color: var(--texte-nuit); }
+.jour > .voile { background: linear-gradient(to bottom, rgba(var(--creme), .96) 0, rgba(var(--creme), .88) var(--v, 200px), rgba(var(--creme), .32) calc(var(--v, 200px) + 90px), rgba(var(--creme), 0) calc(var(--v, 200px) + 180px)); }
+.nuit > .voile { background: linear-gradient(to bottom, rgba(var(--nuit), .94) 0, rgba(var(--nuit), .84) var(--v, 200px), rgba(var(--nuit), .34) calc(var(--v, 200px) + 90px), rgba(var(--nuit), 0) calc(var(--v, 200px) + 180px)); }
+.legende { margin: 0; text-wrap: balance; font-weight: 300; font-size: 46px; line-height: 1.06; letter-spacing: -.005em; }
+.sous { margin: 14px auto 0; max-width: 330px; font-size: 17px; line-height: 1.5; color: var(--encre-2); }
+.nuit .sous { color: var(--texte-nuit-2); }
+
+/* --- l'en-tête --- */
+.accueil-barre { display: none; }
+.hero { height: 844px; padding: 52px 24px 30px; --haut: 230px; }
+.hero .fond { object-position: 50% 100%; }
+.hero > .voile { background:
+  linear-gradient(to bottom, rgba(var(--creme), .96) 0, rgba(var(--creme), .92) 230px, rgba(var(--creme), .35) 290px, rgba(var(--creme), 0) 350px),
+  linear-gradient(to top, rgba(var(--creme), .9) 0, rgba(var(--creme), .7) 120px, rgba(var(--creme), 0) 220px); }
+.hero .nom { margin: 0; font-weight: 400; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--encre-2); }
+h1 { margin: 18px 0 0; text-wrap: balance; font-weight: 300; font-size: 35px; line-height: 1.13; letter-spacing: -.005em; }
+.appui { margin: 14px 0 0; font-size: 18px; line-height: 1.45; color: var(--encre-2); }
+.hero .cta { margin-top: auto; }
+
+/* --- la bande de confiance (de la direction B) --- */
+.faits { margin: 0; padding: 8px 24px 0; list-style: none; }
+.faits li { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--filet); font-size: 16px; line-height: 1.4; }
+.faits li:last-child { border-bottom: 0; }
+.faits .ic { color: var(--or); }
+
+/* --- les trois règles --- */
+.regles .ecran { height: 720px; padding: 64px 28px 0; }
+.regle-temps { --v: 200px; }
+.regle-temps .fond { object-position: 50% 45%; }
+.regle-focus { --v: 230px; --haut: 150px; }
+.regle-scroll { --v: 260px; --haut: 40px; }
+
+/* --- les intertitres --- */
+.inter { padding: 72px 28px; text-align: center; }
+.inter h2 { margin: 0; text-wrap: balance; font-weight: 300; font-size: 36px; line-height: 1.1; }
+.inter p { margin: 14px auto 0; max-width: 520px; color: var(--encre-2); }
+
+/* --- la journée --- */
+.jour-type .inter { padding-bottom: 40px; }
+.moments .ecran { height: 520px; padding: 48px 28px 0; --v: 190px; }
+.moment-label { margin: 0 0 12px; font-size: 13px; font-weight: 500; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: var(--or-texte); }
+.nuit .moment-label { color: var(--or-nuit); }
+.moment-texte { margin: 0 auto; text-wrap: balance; max-width: 330px; font-weight: 300; font-size: 22px; line-height: 1.3; }
+.m-matin { --haut: 90px; }
+.m-midi { --haut: 150px; }
+.m-soir { --haut: 60px; }
+.m-lendemain { --haut: 60px; }
+
+/* --- les données --- */
+.donnees { background: var(--fond-nuit); color: var(--texte-nuit); padding: 80px 24px 88px; text-align: center; }
+.donnees h2 { margin: 0; font-weight: 300; font-size: 36px; line-height: 1.12; }
+.donnees .intro { margin: 14px auto 0; max-width: 520px; color: var(--texte-nuit-2); }
+.colonnes { margin: 44px auto 0; max-width: 1120px; display: grid; gap: 40px; }
+.col { text-align: left; }
+.col-tete { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.anneau { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--filet-nuit); display: grid; place-items: center; color: var(--or-nuit); }
+.anneau .ic { width: 28px; height: 28px; }
+.col h3 { margin: 0; font-weight: 400; font-size: 20px; }
+.col ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.col li { position: relative; padding: 10px 0 10px 20px; border-top: 1px solid rgba(244, 237, 226, .1); font-size: 16px; line-height: 1.5; color: var(--texte-nuit-2); }
+.col li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 5px; height: 5px; border-radius: 50%; background: var(--or-nuit); }
+.col p { margin: 16px 0 0; font-size: 16px; line-height: 1.5; color: var(--texte-nuit-2); }
+.col b { font-weight: 500; color: var(--texte-nuit); }
+.lien-pilule { display: inline-flex; align-items: center; gap: 10px; margin-top: 44px; min-height: 48px; padding: 0 22px; border: 1px solid var(--filet-nuit); border-radius: 999px; text-decoration: none; font-size: 16px; color: var(--texte-nuit); }
+.lien-pilule .ic { width: 20px; height: 20px; color: var(--or-nuit); }
+
+/* --- les questions : de vrais <details>, au clavier et sans script --- */
+.faq { padding: 80px 24px 88px; }
+.faq h2 { margin: 0; text-align: center; font-weight: 300; font-size: 36px; }
+.questions { margin: 36px auto 0; max-width: 760px; border-bottom: 1px solid var(--filet); }
+.q { border-top: 1px solid var(--filet); }
+.q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 10px 0; font-size: 18px; line-height: 1.35; cursor: pointer; list-style: none; }
+.q summary::-webkit-details-marker { display: none; }
+.q .bouton { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid rgba(168, 105, 30, .5); display: grid; place-items: center; color: var(--or); }
+.q .bouton .ic { width: 20px; height: 20px; }
+.q .bouton .moins { display: none; }
+.q[open] .bouton { background: rgba(168, 105, 30, .1); }
+.q[open] .bouton .plus { display: none; }
+.q[open] .bouton .moins { display: block; }
+.q p { margin: 0; padding: 0 56px 22px 0; color: var(--encre-2); }
+
+/* --- le dernier appel --- */
+.fin { height: 700px; padding: 72px 24px 0; --v: 260px; --haut: 120px; }
+.fin .cta { margin-top: 26px; }
+
+/* --- ordinateur --- */
+@media (min-width: 900px) {
+  .page { position: relative; }
+  .accueil-barre { display: flex; position: absolute; z-index: 2; top: 0; left: 0; right: 0; }
+  .accueil-barre .marque span { display: none; }
+
+  .hero { height: 900px; padding: 0 120px; align-items: flex-start; justify-content: center; text-align: left; --haut: 0px; }
+  .hero .fond { object-position: 72% 50%; }
+  .hero > .voile { background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .86) 560px, rgba(var(--creme), .4) 760px, rgba(var(--creme), 0) 920px); }
+  .hero .nom { font-size: 20px; text-indent: 0; }
+  h1 { margin-top: 22px; font-size: 64px; line-height: 1.1; max-width: 600px; }
+  .appui { margin-top: 20px; font-size: 22px; }
+  .hero .cta { margin-top: 34px; align-items: flex-start; }
+
+  .faits { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 1200px; margin: 0 auto; padding: 0 0; border-bottom: 1px solid var(--filet); }
+  .faits li { border-bottom: 0; padding: 26px 24px; }
+  .faits li + li { border-left: 1px solid var(--filet); }
+
+  .regles { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .regles .ecran { height: 900px; padding-top: 88px; }
+  .regle-temps { --v: 250px; }
+  .regle-focus { --v: 270px; --haut: 190px; }
+  .regle-scroll { --v: 330px; --haut: 60px; }
+  .legende { font-size: 58px; }
+  .sous { max-width: 360px; }
+
+  .inter { padding: 104px 56px; }
+  .inter h2 { font-size: 48px; }
+  .inter p { font-size: 19px; }
+  .jour-type .inter { padding-bottom: 56px; }
+  .moments { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .moments .ecran { height: 760px; padding-top: 64px; --v: 230px; }
+  .m-matin { --haut: 120px; }
+  .m-midi { --haut: 200px; }
+
+  .donnees { padding: 112px 56px 120px; }
+  .donnees h2 { font-size: 48px; }
+  .colonnes { grid-template-columns: repeat(3, 1fr); gap: 56px; }
+
+  .faq { padding: 112px 56px 120px; }
+  .faq h2 { font-size: 48px; }
+
+  .fin { height: 760px; padding-top: 104px; --v: 300px; --haut: 150px; }
+}

@@ -1,0 +1,490 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 0 has 5 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Steven-PC\\WebstormProjects\\calamities\\art\\video\\animatic\\compositions\\s3-climb.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 2 has 5 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Steven-PC\\WebstormProjects\\calamities\\art\\video\\animatic\\compositions\\s3-climb.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 0 has 4 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Steven-PC\\WebstormProjects\\calamities\\art\\video\\animatic\\compositions\\s5-strike.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 8
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 7,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 1.667,
+        "selector": "#s1-img",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -110.11,
+          "top": -19.77,
+          "right": 2030.11,
+          "bottom": 1184.11,
+          "width": 2140.22,
+          "height": 1203.88
+        },
+        "containerSelector": "#s1-bg",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 110.11,
+          "right": 110.11,
+          "top": 19.77,
+          "bottom": 104.11
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s1-img",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s1-hook.html",
+        "bbox": {
+          "x": -110.11,
+          "y": -19.77,
+          "width": 2140.22,
+          "height": 1203.88
+        },
+        "firstSeen": 1.667,
+        "lastSeen": 1.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.667
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 5,
+        "selector": "#s2-imga",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -32.06,
+          "top": -12.63,
+          "right": 1952.06,
+          "bottom": 1103.45,
+          "width": 1984.13,
+          "height": 1116.07
+        },
+        "containerSelector": "#s2-bga",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 32.06,
+          "right": 32.06,
+          "top": 12.63,
+          "bottom": 23.45
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s2-imga",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s2-focus.html",
+        "bbox": {
+          "x": -32.06,
+          "y": -12.63,
+          "width": 1984.13,
+          "height": 1116.07
+        },
+        "firstSeen": 5,
+        "lastSeen": 5,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          5
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 8.333,
+        "selector": "#s3-i1",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -7.78,
+          "top": -3.94,
+          "right": 1927.78,
+          "bottom": 1084.81,
+          "width": 1935.55,
+          "height": 1088.75
+        },
+        "containerSelector": "#s3-bg1",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 7.78,
+          "right": 7.78,
+          "top": 3.94,
+          "bottom": 4.81
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s3-i1",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s3-climb.html",
+        "bbox": {
+          "x": -7.78,
+          "y": -3.94,
+          "width": 1935.55,
+          "height": 1088.75
+        },
+        "firstSeen": 8.333,
+        "lastSeen": 8.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.333
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 11.667,
+        "selector": "#s3-i3",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -27.55,
+          "top": -13.95,
+          "right": 1947.55,
+          "bottom": 1097.05,
+          "width": 1975.1,
+          "height": 1111
+        },
+        "containerSelector": "#s3-bg3",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 27.55,
+          "right": 27.55,
+          "top": 13.95,
+          "bottom": 17.05
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s3-i3",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s3-climb.html",
+        "bbox": {
+          "x": -27.55,
+          "y": -13.95,
+          "width": 1975.1,
+          "height": 1111
+        },
+        "firstSeen": 11.667,
+        "lastSeen": 11.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.667
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#s4-i1",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -14.78,
+          "top": -8.32,
+          "right": 1934.78,
+          "bottom": 1088.32,
+          "width": 1949.57,
+          "height": 1096.63
+        },
+        "containerSelector": "#s4-bg1",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 14.78,
+          "right": 14.78,
+          "top": 8.32,
+          "bottom": 8.32
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s4-i1",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s4-threat.html",
+        "bbox": {
+          "x": -14.78,
+          "y": -8.32,
+          "width": 1949.57,
+          "height": 1096.63
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 18.333,
+        "selector": "#s5-i2",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -125.2,
+          "top": -71.28,
+          "right": 2025.2,
+          "bottom": 1138.32,
+          "width": 2150.4,
+          "height": 1209.6
+        },
+        "containerSelector": "#s5-bg2",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 125.2,
+          "right": 105.2,
+          "top": 71.28,
+          "bottom": 58.32
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s5-i2",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s5-strike.html",
+        "bbox": {
+          "x": -125.2,
+          "y": -71.28,
+          "width": 2150.4,
+          "height": 1209.6
+        },
+        "firstSeen": 18.333,
+        "lastSeen": 18.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          18.333
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#s7-img",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -57.6,
+          "top": -27,
+          "right": 1958.4,
+          "bottom": 1107,
+          "width": 2016,
+          "height": 1134
+        },
+        "containerSelector": "#s7-bg",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 57.6,
+          "right": 38.4,
+          "top": 27,
+          "bottom": 27
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "s7-img",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/s7-end.html",
+        "bbox": {
+          "x": -57.6,
+          "y": -27,
+          "width": 2016,
+          "height": 1134
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      }
+    ],
+    "duration": 30,
+    "samples": [
+      1.667,
+      5,
+      8.333,
+      11.667,
+      15,
+      18.333,
+      21.667,
+      25,
+      28.333
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 7,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.667,
+      8.333,
+      15,
+      21.667,
+      28.333
+    ],
+    "checked": 26,
+    "passed": 26
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 240
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

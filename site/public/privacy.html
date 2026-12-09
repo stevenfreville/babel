@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Calamity</title>
+<meta name="description" content="What Calamity keeps on your phone, the little that leaves it, and how to turn that off.">
+<link rel="canonical" href="https://calamityapp.com/privacy">
+<link rel="alternate" hreflang="en" href="https://calamityapp.com/privacy">
+<link rel="alternate" hreflang="fr" href="https://calamityapp.com/confidentialite">
+<link rel="alternate" hreflang="x-default" href="https://calamityapp.com/privacy">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Privacy · Calamity">
+<meta property="og:description" content="What Calamity keeps on your phone, the little that leaves it, and how to turn that off.">
+<meta property="og:url" content="https://calamityapp.com/privacy">
+<meta property="og:image" content="https://calamityapp.com/img/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Calamity: the city builder you play by putting your phone down.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog">Blog</a></nav></header>
+<main id="contenu" class="texte">
+  <h1>Privacy</h1>
+  <p class="date">Updated December 9, 2026</p>
+
+  <div class="court">
+    <p>Your city, the apps you track and your screen time stay on your phone.</p>
+    <p>Unless you turn them off, anonymous stats and crash reports go out, without your name or the list of your apps.</p>
+    <p>No account, no ads, nothing sold.</p>
+  </div>
+
+  <h2>Who looks after your data</h2>
+  <p>Calamity is published by Steven Freville (sole proprietor, trading as Unfried), France, who is responsible for your data under this policy. For any question about this page or your data, write to <a href="mailto:privacy@calamityapp.com">privacy@calamityapp.com</a>.</p>
+
+  <h2>What stays on your phone</h2>
+  <ul>
+    <li>Your city: its buildings, materials and past calamities.</li>
+    <li>Your settings: the apps you track, your daily limit, your notifications.</li>
+    <li>Your time on the apps you track, read from Android's usage log. Calamity uses it to count your day and to block those apps during a focus.</li>
+    <li>The picture of your city, for the widget and, if you turn it on, your lock screen.</li>
+  </ul>
+  <p>None of this is sent to us. Uninstalling Calamity deletes it. If backup is on in your Android settings, Android can include it in your own Google account backup, as it does for other apps, and bring it back on a new phone. We have no access to that backup.</p>
+
+  <h2>The permissions it asks for</h2>
+  <ul>
+    <li><b>Usage access</b>: to count the time spent on the apps you picked, and to know when one of them opens during a focus.</li>
+    <li><b>Display over other apps</b>: to bring Calamity back to the screen when you open a blocked app during a focus.</li>
+    <li><b>Notifications</b>: the focus in progress, a finished build, a calamity on its way. Each kind can be turned off in the settings.</li>
+    <li><b>Foreground service</b>: to keep blocking on until the focus you started ends.</li>
+    <li><b>Wallpaper</b>: to put your city on your lock screen, only if you turn it on in the settings.</li>
+    <li><b>Run at startup</b>: to keep watching your limit after your phone restarts.</li>
+  </ul>
+
+  <h2>What leaves, and only if you let it</h2>
+  <p><b>Anonymous stats</b> are on at the start. You turn them off in Settings &gt; Privacy: then nothing leaves, not even crash reports.</p>
+  <ul>
+    <li><b>What you do in the game</b>: a focus started, finished or stopped, and how long it lasted; the warning that a calamity is coming; a tap on Block 1 hr; a calamity; a new tier; the steps of the first launch; the moment the app asks for a rating on Google Play. With your daily limit and the number of apps you track, never their names.</li>
+    <li><b>The phone</b>: its make and model, its Android version, its screen size, the language and time zone, and the version of Calamity.</li>
+    <li><b>A random ID</b> that doesn't say who you are. No name, no email, no advertising ID.</li>
+    <li><b>Crashes</b>: what the app was doing when it crashed, so we can fix the problem.</li>
+  </ul>
+  <p>This data goes to two providers:</p>
+  <ul>
+    <li><b>PostHog</b> (stats and crashes), on servers in the European Union. PostHog doesn't keep your IP address and doesn't use it to work out where you are.</li>
+    <li><b>Firebase Crashlytics</b>, from Google (crashes).</li>
+  </ul>
+
+  <h2>Your feedback</h2>
+  <p>When you send feedback from the app (Settings &gt; Feedback), it goes out even if stats are off, since you asked for it: your rating, your text, your daily limit, the number of apps you track and the app version. Don't put anything personal in it.</p>
+
+  <h2>What Calamity doesn't do</h2>
+  <ul>
+    <li>No account, no ads, no tracking from one app to another.</li>
+    <li>No data sold or shared, apart from the two providers above.</li>
+    <li>Calamity doesn't read what's inside your apps, your messages or your photos.</li>
+  </ul>
+
+  <h2>How long, and your rights</h2>
+  <p>Anonymous stats are kept as long as it takes to understand how the app is used, then deleted. Since they aren't linked to a name, we can't pick out yours; turning stats off stops anything from being sent. For a question or a GDPR request (access, deletion), write to <a href="mailto:privacy@calamityapp.com">privacy@calamityapp.com</a>.</p>
+
+  <h2>Children</h2>
+  <p>Calamity isn't meant for children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>If this page changes, the date at the top changes too, and the app will tell you if the change matters.</p>
+
+  <p class="langue" lang="fr"><a href="/confidentialite" hreflang="fr">Cette page en français</a></p>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

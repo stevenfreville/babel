@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width={W}, height={H}" />
+    <title>Calamity, film 30 s, C « Étage par étage » ({FMT})</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+      @font-face { font-family: Jost; font-weight: 400; src: url('assets/fonts/Jost_400Regular.ttf') format('truetype'); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: {W}px; height: {H}px; overflow: hidden; background: #faf2e4; }
+      #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; font-weight: 300; }
+      .full { position: absolute; left: 0; top: 0; width: {W}px; height: {H}px; object-fit: cover; }
+      .wrap { position: absolute; inset: 0; overflow: hidden; }
+      .veil { position: absolute; inset: 0; }
+      .title { position: absolute; font-weight: 300; line-height: 1.1; color: #2E2216; }
+      .title .l { display: block; }
+      .title .w { display: inline-block; }
+      .ivory { color: #F4EDE2; text-shadow: 0 2px 24px rgba(20,16,20,.35); }
+      .phone { position: absolute; overflow: hidden; }
+      .phone video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .shadow { position: absolute; box-shadow: 0 30px 80px rgba(60,40,20,.28), 0 6px 18px rgba(60,40,20,.18); background: #f4e6cf; }
+      .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+        background: rgba(255,250,240,.55); border: 3px solid rgba(255,255,255,.9); }
+      .ui { position: absolute; }
+      .ui img { display: block; width: 100%; height: 100%; }
+      .num { position: absolute; font-weight: 300; color: #2E2216; line-height: 1; }
+      .lab { position: absolute; font-weight: 400; color: #5E4E3B; letter-spacing: .12em; text-transform: uppercase; }
+      #s7-name { position: absolute; font-weight: 400; color: #5E4E3B; letter-spacing: .42em; }
+      #s7-icon { position: absolute; border-radius: 24%; }
+      #s7-avail { position: absolute; font-weight: 400; color: #8A5A22; }
+      #s7-badge { position: absolute; }
+      #s7-site { position: absolute; font-weight: 400; color: #5E4E3B; }
+{CSS}
+    </style>
+  </head>
+  <body>
+    <!-- Film C « Étage par étage » (art/video/scripts.md), 30 s, {W}x{H}, 30 i/s. Généré par ../build.py
+         depuis src/index.template.html : modifier le gabarit, pas ce fichier.
+         Images : plans Godot (Movie Maker, cité simulée thomas-proche, 0 à 45 étages) et vrais écrans de
+         l'appli en anglais enregistrés sur l'émulateur. Musique : {MUSIC_CREDIT}. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30"
+      data-width="{W}" data-height="{H}" data-fps="30">
+
+      <!-- 1. 0 à 3,2 s : la tour entière -->
+      <div class="wrap" id="s1-shift"><div class="wrap" id="s1-wrap"><video id="s1-v" class="clip full" src="assets/rise.mp4" muted playsinline
+        data-start="0" data-duration="3.2" data-track-index="0"></video></div></div>
+      <div id="s1-veil" class="veil clip" data-start="0" data-duration="3.2" data-track-index="1"></div>
+      <h1 id="s1-t" class="title clip" data-start="0" data-duration="3.2" data-track-index="2">
+        <span class="l"><span class="w">This</span> <span class="w">tower</span> <span class="w">grows</span></span>
+        <span class="l"><span class="w">while</span> <span class="w">your</span> <span class="w">phone</span> <span class="w">is</span> <span class="w">down.</span></span>
+      </h1>
+
+      <!-- 2. 3,2 à 8 s : lancer un focus (vrai écran) -->
+      <div id="s2-bgw" class="wrap clip" data-start="3.2" data-duration="4.8" data-track-index="0"><img id="s2-bg" class="full" src="assets/bg-soft.jpg" alt="" /></div>
+      <div id="s2-sh" class="clip" data-start="3.2" data-duration="4.8" data-track-index="1"><div id="s2-shi" class="shadow ph"></div></div>
+      <div id="s2-ph" class="phone ph"><video id="s2-v" class="clip" src="assets/app-focus.mp4" muted playsinline
+        data-start="3.2" data-duration="4.8" data-track-index="2"></video></div>
+      <div id="s2-tap" class="tap clip" data-start="4.7" data-duration="0.6" data-track-index="3"></div>
+      <h1 id="s2-t" class="title side clip" data-start="3.2" data-duration="4.8" data-track-index="4">
+        <span class="l" id="s2-l1">Start a focus.</span>
+        <span class="l" id="s2-l2">Your apps wait.</span>
+      </h1>
+
+      <!-- 3. 8 à 14,5 s : de 0 à 45 étages -->
+      <video id="s3-v" class="clip full" src="assets/climb.mp4" muted playsinline data-start="8" data-duration="6.5" data-track-index="0"></video>
+      <div id="s3-veil" class="veil clip" data-start="8" data-duration="6.5" data-track-index="1"></div>
+      <div id="s3-n1" class="num clip" data-start="8" data-duration="1.3" data-track-index="2"><span>0</span></div>
+      <div id="s3-n2" class="num clip" data-start="9.3" data-duration="1.3" data-track-index="2"><span>4</span></div>
+      <div id="s3-n3" class="num clip" data-start="10.6" data-duration="1.3" data-track-index="2"><span>14</span></div>
+      <div id="s3-n4" class="num clip" data-start="11.9" data-duration="1.3" data-track-index="2"><span>29</span></div>
+      <div id="s3-n5" class="num clip" data-start="13.2" data-duration="1.3" data-track-index="2"><span>45</span></div>
+      <div id="s3-lab" class="lab clip" data-start="8" data-duration="6.5" data-track-index="3"><span>floors</span></div>
+      <h1 id="s3-t" class="title clip" data-start="12.5" data-duration="2" data-track-index="4">
+        <span class="w">From</span> <span class="w">village</span> <span class="w">to</span> <span class="w">empire.</span>
+      </h1>
+
+      <!-- 4. 14,5 à 17,6 s : la Menace monte, la calamité marche vers la cité -->
+      <video id="s4-v" class="clip full" src="assets/mass.mp4" muted playsinline data-start="14.5" data-duration="3.1" data-track-index="0"></video>
+      <div id="s4-veil" class="veil clip" data-start="14.5" data-duration="3.1" data-track-index="1"></div>
+      <h1 id="s4-t" class="title ivory clip" data-start="14.5" data-duration="3.1" data-track-index="2">
+        <span class="l" id="s4-l1">Scroll past</span><span class="l" id="s4-l2">your limit</span>
+      </h1>
+      <div id="s4-p75" class="ui pill clip" data-start="14.7" data-duration="1.3" data-track-index="3"><img src="assets/ui-threat75.png" alt="" /></div>
+      <div id="s4-p100" class="ui pill clip" data-start="16.0" data-duration="1.6" data-track-index="4"><img src="assets/ui-threat100.png" alt="" /></div>
+      <div id="s4-coming" class="ui clip" data-start="15.0" data-duration="2.6" data-track-index="5"><img src="assets/ui-coming.png" alt="" /></div>
+      <div id="s4-omen" class="ui clip" data-start="16.1" data-duration="1.5" data-track-index="6"><img src="assets/ui-omen.png" alt="" /></div>
+
+      <!-- 5. 17,6 à 21 s : la frappe, la foudre fait tomber le dernier étage -->
+      <div class="wrap" id="s5-wa"><video id="s5-va" class="clip full" src="assets/fire.mp4" muted playsinline data-start="17.6" data-duration="2.0" data-track-index="0"></video></div>
+      <div class="wrap" id="s5-wb"><video id="s5-vb" class="clip full" src="assets/bolt.mp4" muted playsinline data-start="19.6" data-duration="1.4" data-track-index="0"></video></div>
+      <div id="s5-veil" class="veil clip" data-start="17.6" data-duration="3.4" data-track-index="1"></div>
+      <div id="s5-flash" class="veil clip" data-start="19.95" data-duration="0.35" data-track-index="2" style="background:#fff3e0"></div>
+      <h1 id="s5-t" class="title ivory clip" data-start="17.6" data-duration="3.4" data-track-index="3">
+        <span class="l" id="s5-l1">and a calamity</span><span class="l" id="s5-l2">comes your way.</span>
+      </h1>
+
+      <!-- 6. 21 à 25 s : le matin, réparer (vrai écran) -->
+      <div id="s6-bgw" class="wrap clip" data-start="21" data-duration="4" data-track-index="0"><img id="s6-bg" class="full" src="assets/bg-soft.jpg" alt="" /></div>
+      <div id="s6-sh" class="clip" data-start="21" data-duration="4" data-track-index="1"><div id="s6-shi" class="shadow ph"></div></div>
+      <div id="s6-ph" class="phone ph"><video id="s6-v" class="clip" src="assets/app-repair.mp4" muted playsinline
+        data-start="21" data-duration="4" data-track-index="2"></video></div>
+      <div id="s6-tap" class="tap tap6 clip" data-start="23.85" data-duration="0.6" data-track-index="3"></div>
+      <h1 id="s6-t" class="title side clip" data-start="21" data-duration="4" data-track-index="4">
+        <span class="l" id="s6-l1">Repair with focus.</span>
+        <span class="l" id="s6-l2">Go again.</span>
+      </h1>
+
+      <!-- 7. 25 à 30 s : la fin -->
+      <div id="s7-bgw" class="wrap clip" data-start="25" data-duration="5" data-track-index="0"><img id="s7-bg" class="full" src="assets/end.jpg" alt="" /></div>
+      <div id="s7-veil" class="veil clip" data-start="25" data-duration="5" data-track-index="1"></div>
+      <div id="s7-iconw" class="clip" data-start="25" data-duration="5" data-track-index="2"><img id="s7-icon" src="assets/icon.png" alt="" /></div>
+      <div id="s7-name" class="clip" data-start="25" data-duration="5" data-track-index="3"><span>C</span><span>A</span><span>L</span><span>A</span><span>M</span><span>I</span><span>T</span><span>Y</span></div>
+      <h1 id="s7-tag" class="title clip" data-start="25" data-duration="5" data-track-index="4">
+        <span class="l">The city builder</span><span class="l">you play by putting</span><span class="l">your phone down.</span>
+      </h1>
+{AVAIL}
+      <div id="s7-site" class="clip" data-start="25" data-duration="5" data-track-index="6">calamityapp.com</div>
+
+      <!-- Musique : {MUSIC_CREDIT}. Un seul fichier (assets/music.mp3, posé par build.py) ; elle baisse
+           pendant la frappe et revient pour la réparation. -->
+      <audio id="music-a" class="clip" src="assets/music.mp3" data-start="0" data-duration="17.6"
+        data-media-start="{MS}" data-track-index="8" data-volume="0.9" data-fade-out="0.4"></audio>
+      <audio id="music-b" class="clip" src="assets/music.mp3" data-start="17.6" data-duration="3.4"
+        data-media-start="{MS_B}" data-track-index="8" data-volume="0.35" data-fade-in="0.2" data-fade-out="0.3"></audio>
+      <audio id="music-c" class="clip" src="assets/music.mp3" data-start="21" data-duration="9"
+        data-media-start="{MS_C}" data-track-index="8" data-volume="0.9" data-fade-in="0.4" data-fade-out="1.4"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const IN = (sel, at, d = 0.25) => tl.fromTo(sel, { opacity: 0, filter: "blur(10px)", y: 14 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: d, ease: "power3.out" }, at);
+      const OUT = (sel, at, d = 0.18) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: d, ease: "power2.in" }, at);
+      const tap = (sel, at) => tl.fromTo(sel, { scale: 0.4, opacity: 0.95 }, { scale: 1.5, opacity: 0, duration: 0.55, ease: "power2.out" }, at);
+
+      // 1. La caméra monte le long de la tour, le titre mot à mot, puis on plonge dans le plan suivant.
+      tl.fromTo("#s1-veil", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0);
+      tl.fromTo("#s1-t .w", { opacity: 0, filter: "blur(10px)", y: 16 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.3, ease: "power3.out", stagger: 0.075 }, 0.15);
+      tl.fromTo("#s1-wrap", { scale: 1 }, { scale: 1.6, filter: "blur(10px)", duration: 0.4, ease: "power3.in" }, 2.8);
+      OUT("#s1-t .w", 2.85);
+
+      // 2. Le vrai écran : la feuille du focus, START FOCUS touché, le minuteur qui tourne.
+      tl.fromTo("#s2-shi, #s2-ph", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 3.2);
+      tl.fromTo("#s2-bg", { scale: 1.12 }, { scale: 1.0, duration: 4.8, ease: "none" }, 3.2);
+      IN("#s2-l1", 3.45); IN("#s2-l2", 5.25);
+      tap("#s2-tap", 4.7);
+      OUT("#s2-l1, #s2-l2", 7.8);
+
+      // 3. Le compteur roule à chaque nouvelle cité.
+      tl.fromTo("#s3-veil", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 8);
+      ["#s3-n1", "#s3-n2", "#s3-n3", "#s3-n4", "#s3-n5"].forEach((id, k) =>
+        tl.fromTo(id + " span", { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.35, ease: "expo.out" }, 8 + 1.3 * k));
+      IN("#s3-lab span", 8.1);
+      tl.fromTo("#s3-t .w", { opacity: 0, filter: "blur(10px)", y: 16 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.3, ease: "power3.out", stagger: 0.09 }, 12.55);
+      OUT("#s3-t .w, #s3-n5 span, #s3-lab span", 14.3);
+
+      // 4. Le ciel se charge, la Menace passe de 75 à 100, le présage.
+      tl.fromTo("#s4-veil", { opacity: 0.8 }, { opacity: 1, duration: 2.4, ease: "power1.in" }, 14.5);
+      IN("#s4-l1", 14.6); IN("#s4-l2", 14.85);
+      IN("#s4-p75 img", 14.7, 0.3); IN("#s4-p100 img", 16.0, 0.2);
+      IN("#s4-coming img", 15.0, 0.3);
+      tl.fromTo("#s4-omen img", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 16.1);
+      tl.fromTo("#s4-coming", { opacity: 1 }, { opacity: 0, duration: 0.2 }, 16.05);
+
+      // 5. La pluie de feu, puis la foudre sur le sommet.
+      tl.fromTo("#s5-wa", { scale: 1.0 }, { scale: 1.08, duration: 2.0, ease: "none" }, 17.6);
+      tl.fromTo("#s5-wb", { scale: 1.04 }, { scale: 1.0, duration: 1.4, ease: "power2.out" }, 19.6);
+      tl.fromTo("#s5-veil", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.6);
+      tl.fromTo("#s5-flash", { opacity: 0.2 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, 19.95);
+      IN("#s5-l1", 17.75); IN("#s5-l2", 18.35);
+      OUT("#s5-l1, #s5-l2", 20.8);
+
+      // 6. Le vrai matin : les maisons brûlent encore, la carte, REBUILD touché, le chantier repart.
+      tl.fromTo("#s6-bg", { scale: 1.0 }, { scale: 1.1, duration: 4, ease: "none" }, 21);
+      tl.fromTo("#s6-shi, #s6-ph", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 21);
+      IN("#s6-l1", 21.25); IN("#s6-l2", 22.6);
+      tap("#s6-tap", 23.85);
+      OUT("#s6-l1, #s6-l2", 24.8);
+
+      // 7. La fin.
+      tl.fromTo("#s7-bg", { scale: 1.06 }, { scale: 1.0, duration: 5, ease: "power1.out" }, 25);
+      tl.fromTo("#s7-veil", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 25);
+      tl.fromTo("#s7-icon", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 25.2);
+      tl.fromTo("#s7-name span", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", stagger: 0.04 }, 25.35);
+      tl.fromTo("#s7-tag .l", { opacity: 0, filter: "blur(10px)", y: 16 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.45, ease: "power3.out", stagger: 0.18 }, 25.7);
+      tl.fromTo("#s7-avail-in", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 26.9);
+      tl.fromTo("#s7-site", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 27.2);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

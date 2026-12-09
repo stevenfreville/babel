@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Time Apps for Android, Compared · Calamity</title>
+<meta name="description" content="Digital Wellbeing, StayFree, ScreenZen, one sec, Opal, AppBlock, Forest, Island and Calamity: how each works and who it suits, as of December 2026.">
+<link rel="canonical" href="https://calamityapp.com/blog/screen-time-apps-android">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Screen Time Apps for Android, Compared">
+<meta property="og:description" content="Digital Wellbeing, StayFree, ScreenZen, one sec, Opal, AppBlock, Forest, Island and Calamity: how each works and who it suits, as of December 2026.">
+<meta property="og:url" content="https://calamityapp.com/blog/screen-time-apps-android">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-screen-time-apps-android.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Screen Time Apps for Android, Compared">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Screen Time Apps for Android, Compared","description":"Digital Wellbeing, StayFree, ScreenZen, one sec, Opal, AppBlock, Forest, Island and Calamity: how each works and who it suits, as of December 2026.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-screen-time-apps-android.jpg","mainEntityOfPage":"https://calamityapp.com/blog/screen-time-apps-android","url":"https://calamityapp.com/blog/screen-time-apps-android","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Screen Time Apps for Android, Compared</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 9 min read</p>
+<p>There&rsquo;s no single right screen time app for Android, because people slip in different ways. Start with what&rsquo;s already on your phone: Digital Wellbeing gives you app timers and a Focus mode you can schedule. If you open apps on reflex, a pause app like one sec or ScreenZen fits. If you keep lifting your own limits, a strict blocker like AppBlock does. If you want detailed numbers first, try StayFree. And if a timer has never moved you, a focus app with a game attached, like Forest, Island or Calamity, gives you something to protect. One thing to know up front: we make Calamity.</p>
+<h2 id="how-we-compared">How we compared</h2>
+<p>This is a comparison, not a lab test. We didn&rsquo;t run each app on a phone for weeks. On December 9, 2026, we read each app&rsquo;s US Google Play listing and, where there is one, its official site, and wrote down only what they state: how the app stops you, whether it runs on a schedule, whether it uses Android&rsquo;s Accessibility permission, whether it shows ads, and how it charges. Features and prices change, so treat this as a snapshot as of December 2026. When a listing claims results, we left the claim out unless a published study backs it.</p>
+<p>It&rsquo;s also worth knowing that most people get partway. In a <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">Pew Research Center survey</a> of 9,750 US adults in mid-2026, 45% said they had tried to cut back on their phone in the past year. Of those, 25% called it extremely or very successful, 52% somewhat successful, and 23% not too or not at all. Switching tools until one sticks is normal.</p>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>App</th>
+<th>Good fit for</th>
+<th>How it stops you</th>
+<th>Schedules</th>
+<th>Uses Accessibility</th>
+<th>Ads and paying</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Digital Wellbeing</td>
+<td>Starting out, nothing to install</td>
+<td>App timers, Focus mode</td>
+<td>Yes</td>
+<td>Built into Android</td>
+<td>Built in, no ads</td>
+</tr>
+<tr>
+<td>StayFree</td>
+<td>Seeing the numbers</td>
+<td>Limits, blocks, reminders</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No ads</td>
+</tr>
+<tr>
+<td>ScreenZen</td>
+<td>A pause before opening</td>
+<td>A wait that can grow</td>
+<td>By day and hour</td>
+<td>Yes, for websites</td>
+<td>Free, donations</td>
+</tr>
+<tr>
+<td>one sec</td>
+<td>Reflex opening</td>
+<td>A breathing pause</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Free for one app, Pro</td>
+</tr>
+<tr>
+<td>Opal</td>
+<td>Sessions and limits in one place</td>
+<td>Blocks, limits</td>
+<td>Yes</td>
+<td>Yes, Android 14+</td>
+<td>Free plan, Pro</td>
+</tr>
+<tr>
+<td>AppBlock</td>
+<td>Strict blocking</td>
+<td>Blocks, Strict Mode</td>
+<td>Time, place, Wi-Fi</td>
+<td>Yes</td>
+<td>In-app purchases</td>
+</tr>
+<tr>
+<td>Forest</td>
+<td>Focus timer with a game</td>
+<td>Your tree withers</td>
+<td>Time Guard</td>
+<td>Yes, for Time Guard</td>
+<td>Ads, in-app purchases</td>
+</tr>
+<tr>
+<td>Island</td>
+<td>A game with friends</td>
+<td>Storms past your limit</td>
+<td>Not listed</td>
+<td>Yes</td>
+<td>In-app purchases</td>
+</tr>
+<tr>
+<td>Calamity (ours)</td>
+<td>A city you build</td>
+<td>Focus blocks, calamity past your limit</td>
+<td>No</td>
+<td>No</td>
+<td>No ads, no account</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-apps-one-by-one">The apps, one by one</h2>
+<h3 id="digital-wellbeing-built-in">Digital Wellbeing (built in)</h3>
+<p>Google&rsquo;s own tools sit in Settings on Pixel and many other Android phones. The <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing&amp;hl=en&amp;gl=US">Play listing</a> sums it up: a daily view of how often you use apps, how many notifications you get and how often you unlock; daily app timers; Bedtime mode, which can fade the screen to grayscale and turn on Do Not Disturb on a schedule; and Focus mode, which pauses chosen apps by hand or on a schedule. Phones with Android 17 may also have Pause Point, a 10-second pause before apps you mark as distracting.</p>
+<p><strong>Pick it if</strong> you want to try before you install anything. <strong>Look elsewhere if</strong> you already know you&rsquo;ll tap &ldquo;Take a break&rdquo; every night. We walk through the steps in <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a>.</p>
+<h3 id="stayfree">StayFree</h3>
+<p>Made by Sensor Tower, <a href="https://play.google.com/store/apps/details?id=com.burockgames.timeclocker&amp;hl=en&amp;gl=US">StayFree</a> leads with data: usage history and charts, website usage, a CSV export, and apps for Windows, Mac, Linux and major browsers that connect without an account. It also blocks: over-use reminders, app blocking, a focus mode with schedules, a sleep mode that disables apps at night, and a password lock on settings. The listing says it&rsquo;s ad-free and uses Accessibility to detect websites and make limits more reliable.</p>
+<p><strong>Pick it if</strong> you want to know where your time goes before you decide what to cut.</p>
+<h3 id="screenzen">ScreenZen</h3>
+<p><a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a> puts a pause in front of an app, and the wait can get longer each time you open it. You can also keep sessions to short bursts, set daily limits that optionally block, and tune everything per app by day and hour, with prompts like &ldquo;Is this important?&rdquo; Its <a href="https://www.screenzen.co/">website</a> says the app is completely free and donation-supported, and that it runs on iOS, macOS, Windows and Android. It uses Accessibility to block websites.</p>
+<p><strong>Pick it if</strong> you want a lot of control and a gentle push rather than a wall.</p>
+<h3 id="one-sec">one sec</h3>
+<p><a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a> asks you to take a breath before a chosen app opens. It also blocks apps instantly or on a schedule, sets time limits, can remove YouTube Shorts and Instagram Reels while leaving the rest of the app, and schedules &ldquo;focus times.&rdquo; It has the strongest published study in this list: in a six-week field experiment with 280 people, actual openings of the chosen apps fell by 57% (<a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">Grüning et al., PNAS 2023</a>). One of the authors created one sec, which the paper discloses. The listing says it uses Accessibility and that all data stays offline and on the device. It&rsquo;s free for one app, with Pro for unlimited apps.</p>
+<p><strong>Pick it if</strong> your problem is the reflex: you find yourself in Instagram without deciding to open it.</p>
+<h3 id="opal">Opal</h3>
+<p><a href="https://play.google.com/store/apps/details?id=com.withopal.opal&amp;hl=en&amp;gl=US">Opal</a> brings focus sessions, recurring schedules, daily app limits, a Pomodoro timer, weekly reports, streaks and parental controls. On Android 14 and later it uses Accessibility to manage the apps on your block list. Its <a href="https://opalapp.com/android">Android page</a> lists a free plan with 3 rules, app blocking and basic timers, and a Pro plan with unlimited rules (yearly, monthly or lifetime, with a free trial; prices show in Google Play). Opal&rsquo;s <a href="https://help.opalapp.com/v3/introducing-opal-for-android">help center</a> says the Android app hasn&rsquo;t reached feature parity with iPhone yet, and that Emergency Pass isn&rsquo;t on Android yet.</p>
+<p><strong>Pick it if</strong> you want a polished all-in-one and you&rsquo;re fine with a subscription for more than three rules. We cover the gaps in <a href="/blog/opal-android">Opal on Android: What Works and the Alternatives</a>.</p>
+<h3 id="appblock">AppBlock</h3>
+<p><a href="https://play.google.com/store/apps/details?id=cz.mobilesoft.appblock&amp;hl=en&amp;gl=US">AppBlock</a>, from MobileSoft, blocks apps and websites, runs schedules based on time, location or Wi-Fi network, and has a Strict Mode meant to stop you from getting around your own settings. It uses Accessibility.</p>
+<p><strong>Pick it if</strong> you&rsquo;ve tried gentler tools and keep switching them off. Strict tools hold up better when you set the rules on a calm day, not in the moment.</p>
+<h3 id="forest">Forest</h3>
+<p><a href="https://play.google.com/store/apps/details?id=cc.forestapp&amp;hl=en&amp;gl=US">Forest</a> is the classic focus game: plant a seed when you start a session, and the tree grows while you stay off your phone. Leave to scroll and it withers. An allowlist blocks the rest during sessions, and Time Guard sets daily windows to stay off your phone (that part uses Accessibility). You can collect new tree species, plant together with friends, and spend coins to fund real trees through Trees for the Future. The listing shows ads and in-app purchases, including Forest Plus.</p>
+<p><strong>Pick it if</strong> you study or work in Pomodoro blocks and like a small reward at the end. If you want more of a world to build, see <a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a>.</p>
+<h3 id="island">Island</h3>
+<p><a href="https://play.google.com/store/apps/details?id=com.appsidekit.island&amp;hl=en&amp;gl=US">Island</a>, from SideKit, is new on Android. Its listing says it never blocks your apps when you hit a limit. Instead, staying within your limits makes your farm produce more, and going over brings storms that damage your island. You can add friends and see each other&rsquo;s usage. Focus sessions are different: you row out to sea to fish, and your distracting apps are blocked while you do. It uses Accessibility.</p>
+<p><strong>Pick it if</strong> you want friends keeping you honest.</p>
+<h3 id="calamity-ours">Calamity (ours)</h3>
+<p>Calamity is a city builder for Android that you play by putting your phone down. You choose the apps that take too much of your time and a daily limit, from 30 minutes to 2 hours. Your workshops make wood, bricks and marble even with the app closed. A focus of 25 minutes, 1 hour or 2 hours blocks your chosen apps and moves a build forward: a house, an upgrade, the next floor of your tower. A Threat meter from 0 to 100 shows how much of your limit you&rsquo;ve used. At 75 a calamity starts across the desert toward your city, and if you keep going past your limit, it strikes. Repairs cost focus, and your first four buildings never fall.</p>
+<p>There&rsquo;s no account and no ads, your screen time stays on your phone, and the anonymous stats can be switched off in Settings &gt; Privacy. Calamity doesn&rsquo;t use Accessibility. A new limit only counts from the next day, so you can&rsquo;t raise it in the middle of a scroll.</p>
+<p><strong>Look elsewhere if</strong> you want apps blocked on a timetable without lifting a finger, or you need to block websites: Calamity has no schedules and works on apps, not individual sites. AppBlock or StayFree will suit you better there.</p>
+<h2 id="how-to-choose">How to choose</h2>
+<p>Ask yourself four questions:</p>
+<ol>
+<li><strong>Do you open apps without meaning to?</strong> Try a pause: one sec, ScreenZen, or Pause Point if your phone has it.</li>
+<li><strong>Do you lift your own limits?</strong> Go strict (AppBlock) or give yourself a cost you care about (Forest, Island, Calamity).</li>
+<li><strong>Do you want numbers first?</strong> StayFree, or the Digital Wellbeing dashboard you already have.</li>
+<li><strong>Do you also struggle on a computer?</strong> StayFree, ScreenZen, Opal and one sec list desktop apps or browser extensions on their own sites or listings.</li>
+</ol>
+<p>Then give it two weeks before you judge. The app that helps is usually the one you leave on, which isn&rsquo;t always the strictest.</p>
+<h2 id="a-word-on-permissions-and-privacy">A word on permissions and privacy</h2>
+<p>Most blockers in this list use Android&rsquo;s Accessibility permission, which lets an app follow what&rsquo;s on screen. They use it to notice which app or website you just opened, and they say so on their listings. That&rsquo;s normal, but it&rsquo;s a lot of access for a screen time tool, so read each app&rsquo;s explanation and its Data safety section on Google Play before you grant it.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is the city builder you play by putting your phone down. Focus builds your city. Scrolling past your limit sends a calamity its way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/opal-android">Opal on Android: What Works and the Alternatives</a> and <a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 9, 2026. App details come from each app&rsquo;s US Google Play listing and official site on that date.</p>
+<ol>
+<li>Pew Research Center: <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">About half of Americans say they spend too much time on their smartphone, and some are trying to cut back</a>, September 1, 2026.</li>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing&amp;hl=en&amp;gl=US">Digital Wellbeing</a>, <a href="https://play.google.com/store/apps/details?id=com.burockgames.timeclocker&amp;hl=en&amp;gl=US">StayFree</a>, <a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a>, <a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a>, <a href="https://play.google.com/store/apps/details?id=com.withopal.opal&amp;hl=en&amp;gl=US">Opal</a>, <a href="https://play.google.com/store/apps/details?id=cz.mobilesoft.appblock&amp;hl=en&amp;gl=US">AppBlock</a>, <a href="https://play.google.com/store/apps/details?id=cc.forestapp&amp;hl=en&amp;gl=US">Forest</a>, <a href="https://play.google.com/store/apps/details?id=com.appsidekit.island&amp;hl=en&amp;gl=US">Island</a>.</li>
+<li>ScreenZen: <a href="https://www.screenzen.co/">screenzen.co</a> (price and platforms).</li>
+<li>Opal: <a href="https://opalapp.com/android">Opal for Android</a> (plans) and <a href="https://help.opalapp.com/v3/introducing-opal-for-android">Introducing Opal for Android</a> (feature parity, Emergency Pass).</li>
+<li>Google, The Keyword: <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Pause Point</a>, May 12, 2026.</li>
+<li>Grüning, Riedel and Lorenz-Spreen: <a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">Directing smartphone use through the self-nudge app one sec</a>, PNAS, 2023.</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/opal-android">Opal on Android: What Works and the Alternatives</a></li><li><a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

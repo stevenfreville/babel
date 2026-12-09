@@ -1,0 +1,144 @@
+<!-- L'accueil (direction A, « Plan-séquence », + la bande de confiance de B). Texte : site/propositions/accueil.md.
+     build.py remplace {{play}} par le badge ou « Coming soon to Google Play », et chaque <img data-slot> par une
+     <picture> en AVIF et WebP tirée de src/img/<slot>.jpg (data-wide : l'image de l'ordinateur). -->
+<main id="contenu">
+  <section class="ecran hero">
+    <img data-slot="hero" data-wide="hero-wide" class="fond" sizes="100vw" fetchpriority="high" alt="Calamity's tower and city in the desert, by day.">
+    <div class="voile"></div>
+    <p class="nom">Calamity</p>
+    <h1>The city builder you play by putting your phone down.</h1>
+    <p class="appui">Focus builds your city. Scrolling destroys it.</p>
+    <div class="cta">
+      {{play}}
+      <p class="note">For Android. No account, no ads.</p>
+    </div>
+  </section>
+
+  <ul class="faits" aria-label="At a glance">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-temps"/></svg>Focus for 25 min, 1 hr or 2 hr</li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-cadenas"/></svg>Blocks the apps you pick, only during a focus</li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-applis"/></svg>Your screen time stays on your phone</li>
+  </ul>
+
+  <div class="regles" id="how">
+    <section class="ecran jour regle-temps">
+      <img data-slot="rule-time" class="fond" sizes="(min-width: 900px) 34vw, 100vw" loading="lazy" alt="Close-up of the city: the sawmill with its log piles, the brickyard with bricks drying in rows.">
+      <div class="voile"></div>
+      <h2 class="legende">Time pays.</h2>
+      <p class="sous">Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect, no cap.</p>
+    </section>
+    <section class="ecran jour regle-focus">
+      <img data-slot="rule-focus" class="fond" sizes="(min-width: 900px) 34vw, 100vw" loading="lazy" alt="Builders laying bricks on the top floor of the tower during a focus.">
+      <div class="voile"></div>
+      <h2 class="legende">Focus builds.</h2>
+      <p class="sous">Start a focus for 25 min, 1 hr or 2 hr. Until it ends, the apps you picked are blocked and your build moves forward: a house, a villa, the next floor of your tower.</p>
+    </section>
+    <section class="ecran nuit regle-scroll">
+      <img data-slot="rule-scroll" class="fond" sizes="(min-width: 900px) 34vw, 100vw" loading="lazy" alt="Rain of fire falling on the tower and the city at night.">
+      <div class="voile"></div>
+      <h2 class="legende">Scrolling destroys.</h2>
+      <p class="sous">Outside a focus, your apps count toward your daily limit. Go 10 minutes past it and a calamity strikes: rain of fire, sandstorm, earthquake or flood. Tap Block 1 hr and it turns away.</p>
+    </section>
+  </div>
+
+  <section class="inter">
+    <h2>Then you go again.</h2>
+    <p>Repairs cost focus, not materials. Your first four buildings never fall, and the Threat goes back to zero at midnight.</p>
+  </section>
+
+  <div class="jour-type">
+    <section class="inter">
+      <h2>A day with Calamity.</h2>
+      <p>Most days, you open it for a minute and put your phone down.</p>
+    </section>
+    <div class="moments">
+      <section class="ecran jour m-matin" aria-label="Morning">
+        <img data-slot="day-morning" class="fond" sizes="(min-width: 900px) 25vw, 100vw" loading="lazy" alt="The tower in the morning, scaffolding on its top floor.">
+        <div class="voile"></div>
+        <p class="moment-label">Morning</p>
+        <p class="moment-texte">Your sawmill and brickyard worked while you slept. You open Calamity for a minute, pick the next build and where it goes.</p>
+      </section>
+      <section class="ecran jour m-midi" aria-label="Midday">
+        <img data-slot="day-midday" class="fond" sizes="(min-width: 900px) 25vw, 100vw" loading="lazy" alt="Builders at work on the top of the tower.">
+        <div class="voile"></div>
+        <p class="moment-label">Midday</p>
+        <p class="moment-texte">You start a 1 hr focus. The apps you picked stay blocked until it ends. Open one out of habit and Calamity comes back to the front.</p>
+      </section>
+      <section class="ecran nuit m-soir" aria-label="Evening">
+        <img data-slot="day-evening" class="fond" sizes="(min-width: 900px) 25vw, 100vw" loading="lazy" alt="A dark mass gathering over the city at night.">
+        <div class="voile"></div>
+        <p class="moment-label">Evening</p>
+        <p class="moment-texte">Your apps count toward your limit, and the Threat climbs from 0 to 100. At 75, a quiet heads-up: something stirs on the horizon.</p>
+      </section>
+      <section class="ecran jour m-lendemain" aria-label="Next morning">
+        <img data-slot="day-next" class="fond" sizes="(min-width: 900px) 25vw, 100vw" loading="lazy" alt="A sandstorm sweeping over the tower by day.">
+        <div class="voile"></div>
+        <p class="moment-label">Next morning</p>
+        <p class="moment-texte">If it struck, you watch it play out, then repair with focus. The Threat is back to zero, and you go again.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="donnees" id="data">
+    <h2>Your data stays on your phone.</h2>
+    <p class="intro">No account. No ads. Here's exactly what stays, what leaves, and how to stop it.</p>
+    <div class="colonnes">
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-applis"/></svg></span><h3>Stays on your phone</h3></div>
+        <ul>
+          <li>Your city: its buildings, materials and past calamities.</li>
+          <li>The apps you track and your daily limit.</li>
+          <li>Your time on those apps. Calamity reads it from Android's usage access, on the phone, and never sends it.</li>
+          <li>The picture of your city for the widget and the lock screen.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-fleche"/></svg></span><h3>Leaves, unless you turn it off</h3></div>
+        <ul>
+          <li>Anonymous stats: what you do in the game, with your daily limit and how many apps you track, never their names.</li>
+          <li>Your phone's make and model, Android version, screen size, language, time zone and app version.</li>
+          <li>A random ID that doesn't say who you are. No name, no email, no advertising ID, no location.</li>
+          <li>Crash reports.</li>
+        </ul>
+        <p>They go to PostHog, on servers in the EU, and to Firebase Crashlytics.</p>
+      </div>
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-reglages"/></svg></span><h3>How to turn it off</h3></div>
+        <p><b>Settings &gt; Privacy &gt; Anonymous stats.</b> Switch it off and nothing leaves your phone, not even crash reports.</p>
+        <p>Feedback you write in Settings &gt; Feedback is sent only when you tap Send.</p>
+      </div>
+    </div>
+    <a class="lien-pilule" href="/privacy">Read the privacy policy<svg class="ic" aria-hidden="true"><use href="#i-fleche"/></svg></a>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>Questions.</h2>
+    <div class="questions">
+      <details class="q" open><summary>Isn't this just another app blocker?{{bouton}}</summary>
+        <p>Not really. Calamity blocks your apps only during a focus you start, for 25 min, 1 hr or 2 hr. The rest of the time they open normally and count toward your daily limit. What's different is what happens next: a city you built, and a calamity if you go past your limit. If you want apps locked all day no matter what, a strict blocker will suit you better.</p></details>
+      <details class="q"><summary>A game to keep me on my phone?{{bouton}}</summary>
+        <p>It's made for short visits. Your city makes materials with the app closed, there's nothing to collect, and the only way to build is a focus, while your apps are blocked. A home screen widget shows your city and its Threat without opening anything. Most days you open Calamity for a minute.</p></details>
+      <details class="q"><summary>What if a calamity wrecks my city?{{bouton}}</summary>
+        <p>Nothing is lost for good. A calamity damages buildings, and the worst can leave some in ruins or knock the top floor off your tower. Repairs cost focus, not materials, and your first four buildings never fall. The Threat starts again from zero at midnight.</p></details>
+      <details class="q"><summary>Can't I just raise my limit?{{bouton}}</summary>
+        <p>You can, but a new limit counts from tomorrow. Same for the apps you track. That way the limit can't move in the middle of a scroll.</p></details>
+      <details class="q"><summary>Can I stop a focus early?{{bouton}}</summary>
+        <p>Yes. Tap Stop building whenever you need your apps back. The minutes you already put in still count toward your build.</p></details>
+      <details class="q"><summary>What happens to my data?{{bouton}}</summary>
+        <p>Your city, the apps you track and your screen time stay on your phone. There's no account and no ads. Anonymous stats and crash reports go out by default, never the names of your apps. Turn them off in Settings &gt; Privacy and nothing leaves your phone.</p></details>
+      <details class="q"><summary>Which permissions does it ask for?{{bouton}}</summary>
+        <p>Usage access, to count time on the apps you picked and notice when one opens during a focus. Display over other apps, to bring you back to your city when you open a blocked app. Notifications, for the focus countdown, finished builds and calamity warnings. Wallpaper, only if you put your city on your lock screen. No Accessibility service.</p></details>
+      <details class="q"><summary>Is there an iPhone version?{{bouton}}</summary>
+        <p>Not yet. Calamity is on Android only for now.</p></details>
+    </div>
+  </section>
+
+  <section class="ecran jour fin">
+    <img data-slot="final" data-wide="final-wide" class="fond" sizes="100vw" loading="lazy" alt="">
+    <div class="voile"></div>
+    <h2 class="legende">Put your phone<br>down. Build.</h2>
+    <div class="cta">
+      {{play}}
+    </div>
+  </section>
+</main>

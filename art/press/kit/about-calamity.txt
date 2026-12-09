@@ -1,0 +1,131 @@
+Calamity press kit. Updated December 9, 2026. https://calamityapp.com/press
+
+CALAMITY
+========
+
+Calamity is a city builder for Android that you play by putting your phone down: focus builds your city, and scrolling past your daily limit sends a calamity its way.
+
+
+FACT SHEET
+----------
+
+Name: Calamity
+Developer and publisher: Steven Freville, solo developer, publishing as Unfried
+Platform: Android. An iPhone version is planned.
+Release date: Coming soon
+Price: Free to download. No ads.
+Account: None needed
+Languages: English, French
+Google Play: Coming soon
+Website: calamityapp.com
+Press contact: support@calamityapp.com
+
+
+ABOUT CALAMITY
+--------------
+
+Three lengths, ready to use as they are.
+
+In one line:
+Calamity is a city builder for Android that you play by putting your phone down: focus builds your city, and scrolling past your daily limit sends a calamity its way.
+
+In one paragraph:
+Calamity is a city builder for Android that runs on your screen time. You pick the apps that take up too much of your day and set a daily limit. A focus of 25 min, 1 hr or 2 hr blocks those apps and moves a build forward: a house, a villa, the next floor of a tower in the desert. Go past your limit and a calamity walks toward your city and strikes: rain of fire, sandstorm, earthquake or flood. Repairs cost focus, nothing is lost for good, and nobody lectures you. No account, no ads, and your screen time never leaves your phone.
+
+In 300 words:
+Calamity is a city builder for Android that you play by putting your phone down. Steven Freville, a solo developer publishing as Unfried, made it for people who scroll more than they'd like, have already tried to cut back on their own, and are tired of apps that lecture them.
+
+You pick the apps that take up too much of your day and set a daily limit, from 30 min to 2 hr. Then three rules run the game.
+
+Time pays. A sawmill, a brickyard and later a marble quarry make materials all day, even with the app closed. There's nothing to collect and no cap, so there's no reason to keep checking.
+
+Focus builds. To build anything, you start a focus of 25 min, 1 hr or 2 hr. Until it ends, the apps you picked are blocked: open one out of habit and Calamity comes back to the front. Meanwhile your build moves forward: a house, a villa, the next floor of a spiral tower with no top.
+
+Scrolling destroys. Outside a focus, your apps open normally and count toward your limit. The Threat, from 0 to 100, shows how much of it you've used. At 75, a calamity starts walking toward your city. Ten minutes past the limit, it strikes: rain of fire, sandstorm, earthquake or flood. It comes back every 30 minutes, harder, and lightning can take the top floor of the tower. Tap Block 1 hr and it turns away.
+
+A bad night isn't the end. Repairs cost focus, not materials, the first four buildings never fall, and the Threat resets at midnight. Over the weeks, a village grows into a town, a city and an empire, which you can check on from a home screen widget or your lock screen.
+
+There's no account and no ads. Your screen time stays on your phone, and the anonymous stats can be switched off in Settings.
+
+
+KEY FEATURES
+------------
+
+- A city that's yours. You choose every building and the tile it goes on: houses, workshops, a villa, a marble palace, and a spiral tower that has no top.
+- Focus to build. A focus lasts 25 min, 1 hr or 2 hr. It blocks the apps you picked and moves your build forward. You can stop anytime, and the minutes you put in still count.
+- A daily limit you set. 30 min, 1 hr, 1 hr 30 min or 2 hr on the apps you choose. The Threat, from 0 to 100, shows how much of it you've used, never a chart of your hours.
+- Calamities you can see coming. Past the limit, a calamity walks toward your city and strikes: rain of fire, sandstorm, earthquake or flood. Lightning can hit the tower. Block 1 hr sends it away.
+- Nothing lost for good. Repairs cost focus, not materials. The first four buildings never fall, and the Threat resets at midnight.
+- A city that earns on its own. Workshops make wood, bricks and marble with the app closed. Nothing to collect, no cap.
+- Village to empire. Four tiers, each with new buildings and more room to build.
+- Without opening the app. A home screen widget shows your city and its Threat, and you can put your city on your lock screen.
+- No moving the goalposts. A new limit or app list counts from the next day.
+- Honest by design. No account and no ads. Your screen time stays on your phone. Anonymous stats can be turned off in Settings. No Accessibility service.
+
+
+HOW CALAMITY STARTED
+--------------------
+
+Calamity is made by Steven Freville, a solo developer, under the name Unfried.
+
+It started in early December 2026 as a city builder about the Tower of Babel, where calamities hit the city and the tower climbs as high as you can take it. On December 7, 2026, it became an app against scrolling. The city, the tower and the calamities stayed. What changed is where they come from: you build while the apps you picked are blocked, and the calamities come from the time you spend scrolling.
+
+Two rules guide the design. The game stays simple and doesn't eat the time it saves, so most days you open it for a minute. And it measures screen time only: no steps, no workouts, no chores. Data follows the same idea: no account, no ads, and your screen time never leaves the phone.
+
+
+TRAILER
+-------
+
+A 30-second trailer is on its way. It will be posted on calamityapp.com/press.
+
+
+CONTACT
+-------
+
+For questions, interviews or anything missing from this page, write to support@calamityapp.com.
+
+You're welcome to use the texts, screenshots, artwork, logo and icon in this press kit in anything you write or film about Calamity.
+
+
+WHAT'S IN THIS KIT
+------------------
+
+screenshots/: The eight Google Play screenshots with their captions, 1080 x 1920, in story order.
+- calamity-screenshot-01-build.png
+- calamity-screenshot-02-focus.png
+- calamity-screenshot-03-calamity-coming.png
+- calamity-screenshot-04-strike.png
+- calamity-screenshot-05-repair.png
+- calamity-screenshot-06-place.png
+- calamity-screenshot-07-tiers.png
+- calamity-screenshot-08-lock-widget.png
+
+screens/: The app without captions, on an Android phone (status bar removed), plus the home screen widget.
+- calamity-screen-after-a-calamity.jpg
+- calamity-screen-focus.jpg
+- calamity-screen-lock-screen.png
+- calamity-screen-place.jpg
+- calamity-screen-tiers.jpg
+- calamity-screen-widget.png
+
+artwork/: The Google Play banner (1024 x 500) and renders of the city from the game, with no interface.
+- calamity-city-day.jpg
+- calamity-city-wide.jpg
+- calamity-feature-graphic-1024x500.png
+- calamity-rain-of-fire.jpg
+- calamity-tower-focus.jpg
+
+logo/: The logo and the tower on its own, for dark and for light backgrounds, PNG (transparent) and SVG.
+- calamity-logo-for-dark-backgrounds.png
+- calamity-logo-for-dark-backgrounds.svg
+- calamity-logo-for-light-backgrounds.png
+- calamity-logo-for-light-backgrounds.svg
+- calamity-tower-for-dark-backgrounds.png
+- calamity-tower-for-dark-backgrounds.svg
+- calamity-tower-for-light-backgrounds.png
+- calamity-tower-for-light-backgrounds.svg
+
+icon/: The app icon, PNG 1024 and 512, and SVG.
+- calamity-icon-1024.png
+- calamity-icon-512.png
+- calamity-icon.svg

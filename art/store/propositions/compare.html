@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Calamity · visuels du store · trois directions</title>
+<style>
+@font-face { font-family: Jost; font-weight: 300; src: url(fonts/Jost_300Light.ttf) format("truetype"); }
+@font-face { font-family: Jost; font-weight: 400; src: url(fonts/Jost_400Regular.ttf) format("truetype"); }
+@font-face { font-family: Jost; font-weight: 500; src: url(fonts/Jost_500Medium.ttf) format("truetype"); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3efe8; color: #2e2216; font: 400 16px/1.5 Jost, system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 40px 32px 80px; }
+h1 { margin: 0 0 6px; font-weight: 500; font-size: 28px; }
+.sous { margin: 0 0 36px; color: #5e4e3b; }
+.dir { margin: 0 0 44px; padding: 28px; background: #fff; border-radius: 18px; }
+.dir h2 { margin: 0 0 4px; font-weight: 500; font-size: 22px; }
+.dir .ligne { margin: 0 0 20px; color: #5e4e3b; max-width: 1080px; }
+.dir .ligne b { color: #2e2216; font-weight: 500; }
+.rang { display: flex; gap: 22px; align-items: flex-start; }
+/* Même échelle pour la bannière et les captures : 0,32. */
+.rang img { display: block; border-radius: 6px; box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 24px rgba(60,40,20,.12); }
+.rang .f { width: 328px; height: 160px; }
+.rang .s { width: 346px; height: 614px; }
+.leg { margin: 8px 0 0; font-size: 13px; color: #8a7a66; }
+.vignettes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 0 0 44px; padding: 28px; background: #fff; border-radius: 18px; }
+.vignettes h3 { grid-column: 1 / -1; margin: 0; font-weight: 500; font-size: 18px; }
+.vignettes .col p { margin: 0 0 8px; font-weight: 500; }
+.vignettes .col div { display: flex; gap: 8px; align-items: flex-start; }
+.vignettes img { display: block; border-radius: 4px; }
+.vignettes .vf { width: 128px; height: 63px; }
+.vignettes .vs { width: 68px; height: 120px; }
+.reco { margin: 0 0 44px; padding: 28px; background: #2e2216; color: #f4ede2; border-radius: 18px; }
+.reco h2 { margin: 0 0 8px; font-weight: 500; font-size: 22px; color: #f2c27e; }
+.reco p { margin: 6px 0; max-width: 1040px; }
+.notes { padding: 0 28px; color: #5e4e3b; }
+.notes h3 { margin: 0 0 6px; font-weight: 500; font-size: 18px; color: #2e2216; }
+.notes li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Visuels du store : trois directions</h1>
+  <p class="sous">La bannière 1024 × 500 et deux captures 1080 × 1920 par direction, à la même échelle. Les mêmes deux images partout, pour comparer le gabarit et pas l'image. Les légendes sont provisoires (T2 écrira les huit).</p>
+
+  <section class="dir">
+    <h2>A · Plein cadre</h2>
+    <p class="ligne"><b>Ce qu'elle dit :</b> le jeu fait la vitrine. La cité occupe tout l'écran, la légende en Jost léger, centrée, posée sur le voile crème ou bleu nuit de l'accueil de l'appli, sans cadre de téléphone. <b>Son risque :</b> tout repose sur le rendu, et le jour du jeu est pâle et brumeux ; les captures avec l'interface (Bâtir, focus) devront loger le bandeau du haut de l'appli sous la légende.</p>
+    <div class="rang">
+      <div><img class="f" src="a/feature.png" alt="Bannière A"><p class="leg">Bannière</p></div>
+      <div><img class="s" src="a/shot-1.png" alt="Capture A 1"><p class="leg">Capture 1</p></div>
+      <div><img class="s" src="a/shot-2.png" alt="Capture A 2"><p class="leg">Capture 2</p></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>B · Néon de nuit</h2>
+    <p class="ligne"><b>Ce qu'elle dit :</b> la famille de l'icône, de l'écran de chargement et du site. Bleu nuit, la tour et le téléphone dessinés en trait d'or qui luit, le sujet de la règle en or (« Focus », « Scrolling »). <b>Son risque :</b> le bleu est la couleur de toute la catégorie (Opal, ScreenZen, StayFree), on s'y fond ; la bannière ne montre pas le jeu, elle pourrait vendre une appli de sommeil.</p>
+    <div class="rang">
+      <div><img class="f" src="b/feature.png" alt="Bannière B"><p class="leg">Bannière</p></div>
+      <div><img class="s" src="b/shot-1.png" alt="Capture B 1"><p class="leg">Capture 1</p></div>
+      <div><img class="s" src="b/shot-2.png" alt="Capture B 2"><p class="leg">Capture 2</p></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>C · Sable et arche</h2>
+    <p class="ligne"><b>Ce qu'elle dit :</b> une affiche calme et adulte. Papier de sable mat, la cité dans une arche de Babel au filet ocre, une grande légende à l'encre brune alignée à gauche, un numéro et une phrase qui explique la règle. <b>Son risque :</b> un langage qu'on ne voit nulle part dans l'appli (Jost plus gras, texte à gauche, papier) ; l'arche rogne les coins du haut des vraies captures, là où sont le cadran et les réglages ; ça fait marque de bien-être plus que jeu.</p>
+    <div class="rang">
+      <div><img class="f" src="c/feature.png" alt="Bannière C"><p class="leg">Bannière</p></div>
+      <div><img class="s" src="c/shot-1.png" alt="Capture C 1"><p class="leg">Capture 1</p></div>
+      <div><img class="s" src="c/shot-2.png" alt="Capture C 2"><p class="leg">Capture 2</p></div>
+    </div>
+  </section>
+
+  <section class="vignettes">
+    <h3>En vignette (25 %), comme dans une liste de résultats</h3>
+    <div class="col"><p>A</p><div><img class="vf" src="verif/a-feature-25.png" alt=""><img class="vs" src="verif/a-shot-1-25.png" alt=""><img class="vs" src="verif/a-shot-2-25.png" alt=""></div></div>
+    <div class="col"><p>B</p><div><img class="vf" src="verif/b-feature-25.png" alt=""><img class="vs" src="verif/b-shot-1-25.png" alt=""><img class="vs" src="verif/b-shot-2-25.png" alt=""></div></div>
+    <div class="col"><p>C</p><div><img class="vf" src="verif/c-feature-25.png" alt=""><img class="vs" src="verif/c-shot-1-25.png" alt=""><img class="vs" src="verif/c-shot-2-25.png" alt=""></div></div>
+  </section>
+
+  <section class="reco">
+    <h2>Ma recommandation : A, Plein cadre</h2>
+    <p>C'est celle qui montre le plus le jeu, et c'est le jeu qui fait installer (Thomas, « I want to build a house »). Elle parle comme l'appli (Jost léger, centré, voiles crème et nuit de l'accueil), donc la fiche et l'appli se ressemblent dès l'ouverture. Et c'est la seule pleine et chaude dans une catégorie bleue et violette ; à côté de l'icône bleu nuit, le désert fait contraste.</p>
+    <p>Honnêtement, face au vrai jeu : ce sont de vrais rendus Godot, à la caméra du focus et de la frappe, mais ils restent en dessous des maquettes (bâtiments simples, ciel de jour laiteux). A les met le plus en avant, donc c'est elle qui demandera le plus de soin dans le choix des plans. B est la plus sûre pour la cohérence de marque mais se perd sur l'étagère ; C se distingue le mieux mais parle une autre langue que l'appli.</p>
+  </section>
+
+  <section class="notes">
+    <h3>Notes</h3>
+    <ul>
+      <li>Matière : rendus Godot à 1080 × 1920 (et 2048 × 1000 pour la bannière A), depuis une copie du jeu actuel, sur des cités de démonstration simulées, jamais la tienne. Aucune image générée, aucun texte dessiné par une IA.</li>
+      <li>Pas encore d'interface dans les captures : l'appli est en français. Les vraies captures anglaises (émulateur, après T1) entreront dans le gabarit choisi.</li>
+      <li>Vérifié : tailles exactes, PNG 24 bits sans transparence, lisible à 25 %, centre de la bannière laissé calme (bouton lecture d'une vidéo), rien d'important collé aux bords.</li>
+      <li>Sources : <code>gen.py</code> écrit les gabarits HTML (<code>a/</code>, <code>b/</code>, <code>c/</code>) et les rend avec Chrome sans fenêtre ; Jost est dans <code>fonts/</code>, les images dans <code>img/</code>.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

@@ -2,11 +2,13 @@
   "hosting": {
     "public": "public",
     "cleanUrls": true,
-    "redirects": [
-      { "source": "/privacy", "destination": "/confidentialite", "type": 301 }
-    ],
+    "trailingSlash": false,
     "headers": [
-      { "source": "**/*.@(ttf|png)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+      { "source": "**/*.@(woff2|avif|webp|jpg|png|svg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+      { "source": "**", "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ] }
     ]
   }
 }

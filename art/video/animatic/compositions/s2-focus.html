@@ -1,0 +1,60 @@
+<template>
+  <style>
+    @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; background: #f4e6cf; }
+    .s2-bg { position: absolute; inset: 0; overflow: hidden; }
+    .s2-bg img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 35%; }
+    #s2-veil { position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(250,242,228,.94) 0, rgba(250,242,228,.82) 480px, rgba(250,242,228,.36) 720px, rgba(250,242,228,0) 860px); }
+    #s2-title { position: absolute; left: 120px; top: 380px; width: 700px; color: #2E2216;
+      font-weight: 300; font-size: 88px; line-height: 1.1; }
+    #s2-title .l { display: block; }
+    .s2-ui { position: absolute; }
+    #s2-start { left: 1040px; top: 540px; width: 840px; height: 490px; }
+    #s2-start img { width: 840px; height: 490px; display: block; }
+    #s2-pill { left: 1050px; top: 70px; width: 820px; height: 351px; }
+    #s2-pill img { width: 820px; height: 351px; display: block; }
+  </style>
+  <div id="root" data-composition-id="s2-focus" data-width="1920" data-height="1080">
+    <div id="s2-bga" class="s2-bg clip" data-start="0" data-duration="4.8" data-track-index="0">
+      <img id="s2-imga" src="assets/crew-a.jpg" alt="" />
+    </div>
+    <div id="s2-bgb" class="s2-bg clip" data-start="2.4" data-duration="2.4" data-track-index="1">
+      <img id="s2-imgb" src="assets/crew-b.jpg" alt="" />
+    </div>
+    <div id="s2-veil" class="clip" data-start="0" data-duration="4.8" data-track-index="2"></div>
+    <h1 id="s2-title" class="clip" data-start="0" data-duration="4.8" data-track-index="3">
+      <span class="l" id="s2-l1">Start a focus.</span>
+      <span class="l" id="s2-l2">Your apps wait.</span>
+    </h1>
+    <!-- Vrais morceaux de l'appli (émulateur, anglais) : la feuille Bâtir, puis la pilule du focus. -->
+    <div id="s2-start" class="s2-ui clip" data-start="0.2" data-duration="1.9" data-track-index="4">
+      <img id="s2-start-img" src="assets/ui-start.png" alt="" />
+    </div>
+    <div id="s2-pill" class="s2-ui clip" data-start="1.9" data-duration="2.9" data-track-index="5">
+      <img id="s2-pill-img" src="assets/ui-focus.png" alt="" />
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Arrivée du plongeon de la scène 1 : l'image arrive grande et se pose.
+    tl.fromTo("#s2-imga", { scale: 1.3, y: -60, filter: "blur(8px)" },
+      { scale: 1.02, y: 0, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }, 0);
+    tl.fromTo("#s2-imga", { scale: 1.02 }, { scale: 1.07, duration: 4.1, ease: "none", immediateRender: false }, 0.7);
+    // Les bâtisseurs bougent : deuxième image une seconde plus tard dans le rendu, en fondu court.
+    tl.fromTo("#s2-imgb", { opacity: 0, scale: 1.045 }, { opacity: 1, scale: 1.07, duration: 2.4, ease: "none" }, 2.4);
+    tl.fromTo("#s2-veil", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.1);
+    tl.fromTo("#s2-l1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.3);
+    tl.fromTo("#s2-l2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 1.95);
+    // START FOCUS : la feuille monte, puis le bouton est « pressé » et la feuille s'efface.
+    tl.fromTo("#s2-start-img", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.2);
+    tl.to("#s2-start-img", { scale: 0.97, duration: 0.08, ease: "power2.in", transformOrigin: "72% 75%" }, 1.5);
+    tl.to("#s2-start-img", { scale: 1, duration: 0.12, ease: "power2.out" }, 1.58);
+    tl.to("#s2-start-img", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 1.85);
+    // La pilule « Focus in progress » et « 3 apps blocked » arrivent en haut.
+    tl.fromTo("#s2-pill-img", { opacity: 0, filter: "blur(8px)", scale: 1.04 },
+      { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.25, ease: "power3.out" }, 1.9);
+    tl.to("#s2-l1, #s2-l2, #s2-pill-img", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 4.55);
+    window.__timelines["s2-focus"] = tl;
+  </script>
+</template>

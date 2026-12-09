@@ -1,0 +1,52 @@
+<template>
+  <style>
+    @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; background: #f4e6cf; }
+    .s3-bg { position: absolute; inset: 0; overflow: hidden; }
+    .s3-bg img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 45%; }
+    #s3-veil { position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(250,242,228,.92) 0, rgba(250,242,228,.78) 430px, rgba(250,242,228,.3) 680px, rgba(250,242,228,0) 860px); }
+    .s3-num { position: absolute; left: 112px; top: 200px; height: 330px; color: #2E2216;
+      font-weight: 300; font-size: 320px; line-height: 1; letter-spacing: -0.02em; overflow: hidden; }
+    .s3-num span { display: block; }
+    #s3-unit { position: absolute; left: 124px; top: 540px; color: #5E4E3B; font-weight: 300; font-size: 52px; }
+    #s3-line { position: absolute; left: 120px; top: 700px; width: 760px; color: #2E2216; font-weight: 300; font-size: 76px; line-height: 1.1; }
+    #s3-line .w { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="s3-climb" data-width="1920" data-height="1080">
+    <!-- La même cité simulée, de son premier jour à un an : 0, 4, 14, 29 puis 45 étages (Village à Empire). -->
+    <div id="s3-bg1" class="s3-bg clip" data-start="0" data-duration="1.3" data-track-index="0"><img id="s3-i1" src="assets/climb-1.jpg" alt="" /></div>
+    <div id="s3-bg2" class="s3-bg clip" data-start="1.3" data-duration="1.3" data-track-index="0"><img id="s3-i2" src="assets/climb-2.jpg" alt="" /></div>
+    <div id="s3-bg3" class="s3-bg clip" data-start="2.6" data-duration="1.3" data-track-index="0"><img id="s3-i3" src="assets/climb-3.jpg" alt="" /></div>
+    <div id="s3-bg4" class="s3-bg clip" data-start="3.9" data-duration="1.3" data-track-index="0"><img id="s3-i4" src="assets/climb-4.jpg" alt="" /></div>
+    <div id="s3-bg5" class="s3-bg clip" data-start="5.2" data-duration="1.3" data-track-index="0"><img id="s3-i5" src="assets/climb-5.jpg" alt="" /></div>
+    <div id="s3-veil" class="clip" data-start="0" data-duration="6.5" data-track-index="1"></div>
+    <div id="s3-n1" class="s3-num clip" data-start="0" data-duration="1.3" data-track-index="2"><span id="s3-t1">0</span></div>
+    <div id="s3-n2" class="s3-num clip" data-start="1.3" data-duration="1.3" data-track-index="2"><span id="s3-t2">4</span></div>
+    <div id="s3-n3" class="s3-num clip" data-start="2.6" data-duration="1.3" data-track-index="2"><span id="s3-t3">14</span></div>
+    <div id="s3-n4" class="s3-num clip" data-start="3.9" data-duration="1.3" data-track-index="2"><span id="s3-t4">29</span></div>
+    <div id="s3-n5" class="s3-num clip" data-start="5.2" data-duration="1.3" data-track-index="2"><span id="s3-t5">45</span></div>
+    <div id="s3-unit" class="clip" data-start="0" data-duration="6.5" data-track-index="3"><span id="s3-unit-t">floors</span></div>
+    <h2 id="s3-line" class="clip" data-start="4.5" data-duration="2" data-track-index="4">
+      <span class="w">From</span> <span class="w">village</span><br /><span class="w">to</span> <span class="w">empire.</span>
+    </h2>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Coupes franches sur la tour : chaque plan pousse un peu, le suivant reprend la même avancée.
+    ["#s3-i1", "#s3-i2", "#s3-i3", "#s3-i4", "#s3-i5"].forEach((id, k) => {
+      tl.fromTo(id, { scale: 1.0 }, { scale: 1.035, duration: 1.3, ease: "none" }, k * 1.3);
+    });
+    // Le compteur roule d'un nombre au suivant, comme un compteur mécanique.
+    ["#s3-t1", "#s3-t2", "#s3-t3", "#s3-t4", "#s3-t5"].forEach((id, k) => {
+      tl.fromTo(id, { yPercent: 70, opacity: 0, filter: "blur(6px)" },
+        { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "expo.out" }, k * 1.3);
+    });
+    tl.fromTo("#s3-unit-t", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.1);
+    // « From village to empire. » : chaque mot passe du gris à l'encre.
+    tl.fromTo("#s3-line .w", { opacity: 0.0, color: "#b9ab97" },
+      { opacity: 1, color: "#2E2216", duration: 0.16, stagger: 0.09, ease: "power2.out" }, 4.55);
+    tl.to("#s3-t5, #s3-unit-t, #s3-line .w", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 6.3);
+    window.__timelines["s3-climb"] = tl;
+  </script>
+</template>

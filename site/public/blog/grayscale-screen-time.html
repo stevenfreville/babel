@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does Grayscale Reduce Screen Time? What Studies Show · Calamity</title>
+<meta name="description" content="Yes, modestly. Trials found 20 to 50 fewer minutes a day. What the studies measured, what didn&#x27;t change, and how to turn on grayscale on Android.">
+<link rel="canonical" href="https://calamityapp.com/blog/grayscale-screen-time">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Does Grayscale Reduce Screen Time? What Studies Show">
+<meta property="og:description" content="Yes, modestly. Trials found 20 to 50 fewer minutes a day. What the studies measured, what didn&#x27;t change, and how to turn on grayscale on Android.">
+<meta property="og:url" content="https://calamityapp.com/blog/grayscale-screen-time">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-grayscale-screen-time.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Does Grayscale Reduce Screen Time? What Studies Show">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Does Grayscale Reduce Screen Time? What Studies Show","description":"Yes, modestly. Trials found 20 to 50 fewer minutes a day. What the studies measured, what didn't change, and how to turn on grayscale on Android.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-grayscale-screen-time.jpg","mainEntityOfPage":"https://calamityapp.com/blog/grayscale-screen-time","url":"https://calamityapp.com/blog/grayscale-screen-time","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Does Grayscale Reduce Screen Time? What Studies Show</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 7 min read</p>
+<p>Yes, grayscale reduces screen time, but by less than its reputation suggests. In the most thorough recent trial, 84 Android users in the Netherlands spent about 20 fewer minutes a day on their phones during a week in grayscale, roughly 7% of their usual time. Earlier trials found drops between 22 and 50 minutes a day, and a small 2026 study of medical students found about 28. What grayscale didn&rsquo;t change in that main trial is just as telling: people unlocked their phones as often as before, and half said they&rsquo;d never or rarely use it again. It&rsquo;s a useful nudge, not a fix on its own.</p>
+<h2 id="what-the-studies-found">What the studies found</h2>
+<p>Here are the trials we could read in full or in their published abstracts. All of them are short, and most involve students.</p>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>Study</th>
+<th>Who</th>
+<th>How long</th>
+<th>How screen time was measured</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://pure.uva.nl/ws/files/227312734/Is_life_brighter_when_your_phone_is_not.pdf">Dekker and Baumgartner, 2024</a></td>
+<td>84 Android users in the Netherlands, average age about 22</td>
+<td>1 week normal, then 1 week grayscale</td>
+<td>Logged automatically by a research app</td>
+<td>About 20 minutes less per day, unlocks unchanged</td>
+</tr>
+<tr>
+<td><a href="https://pubmed.ncbi.nlm.nih.gov/36577008/">Zimmermann and Sobolev, 2023</a></td>
+<td>112 people in a preregistered field experiment</td>
+<td>Several weeks</td>
+<td>Measured objectively</td>
+<td>Grayscale cut screen time right away compared with a control group, more than setting time limits did</td>
+</tr>
+<tr>
+<td><a href="https://www.frontiersin.org/journals/digital-health/articles/10.3389/fdgth.2026.1816095/full">Hagerty et al., 2026</a></td>
+<td>51 first-year medical students in California</td>
+<td>1 week grayscale and 1 week color, in either order</td>
+<td>Copied by participants from their phone&rsquo;s own tracker</td>
+<td>About 28 minutes less per day</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Dekker and Baumgartner paper also sums up earlier work: across trials lasting a week or more, objectively measured screen time fell by 22 minutes a day in one study of 133 people and by 50 minutes in Zimmermann and Sobolev&rsquo;s study of 112.</p>
+<h3 id="the-main-trial-in-more-detail">The main trial, in more detail</h3>
+<p>Dekker and Baumgartner, at the University of Amsterdam, tracked phones for two weeks. In the first week nothing changed. In the second, participants switched their screens to grayscale. Daily screen time went from about 287 minutes to about 268. The researchers also asked people short questions every evening. In the grayscale week, people felt more in control of their phone use, felt they overused it less, felt less pulled to check it, and reported less stress.</p>
+<p>Two details stand out. First, the effects seemed to grow over the week rather than fade, which suggests people don&rsquo;t simply get used to the gray screen within a few days. Second, people didn&rsquo;t notice the change in their own numbers. When asked whether grayscale had reduced their screen time, they weren&rsquo;t sure, even though their logs showed it had.</p>
+<h3 id="the-trial-that-compared-grayscale-with-time-limits">The trial that compared grayscale with time limits</h3>
+<p>Zimmermann and Sobolev compared three groups: one turned on grayscale, one committed to time limits, and a control group that only tracked its usage. Grayscale led to an immediate, significant drop compared with the control group. Time limits led to a smaller and more gradual one. According to Dekker and Baumgartner&rsquo;s summary, people in the grayscale group kept it on for only about half the time, so the full effect may be larger.</p>
+<p>The same study found no immediate effect of the reduced use on well-being or academic performance. Using your phone less didn&rsquo;t, at least within a few weeks, make people feel better or do better in class.</p>
+<h3 id="the-newest-trial">The newest trial</h3>
+<p>Hagerty and colleagues ran a crossover trial with medical students in 2026: a week in grayscale, a week in color, with half the group starting each way. Screen time averaged about 319 minutes a day in grayscale against 347 in color. It&rsquo;s a small feasibility study, and the authors list its limits: participants reported their own numbers from their phone&rsquo;s tracker, there was no break between the two weeks, and nobody could be blinded, since you can see a gray screen.</p>
+<h2 id="what-grayscale-didnt-change">What grayscale didn&rsquo;t change</h2>
+<p>This is the part most articles skip.</p>
+<ul>
+<li><strong>Unlocks.</strong> In the Dekker and Baumgartner trial, people still unlocked their phones about 80 times a day, the same as before. The authors read this as a sign of deep-rooted checking habits. Grayscale made each visit shorter, but the reflex to pick up the phone stayed.</li>
+<li><strong>Sleep quality and productivity.</strong> Neither changed in that trial. In the 2026 study, sleep and productivity questions showed no consistent differences either. If you&rsquo;ve read that grayscale helps you sleep better, these studies don&rsquo;t support it.</li>
+<li><strong>How people felt about it.</strong> Participants rated grayscale as more &ldquo;annoying&rdquo; than &ldquo;helpful.&rdquo; Asked about the future, 31% said they&rsquo;d never use it again and 20% said rarely. Only 15% said always or often.</li>
+</ul>
+<p>That last point matters most in practice. A setting that works but annoys you will get switched off, usually on the evening you most needed it.</p>
+<h2 id="why-it-seems-to-work">Why it seems to work</h2>
+<p>The usual explanation is simple: color makes a phone more fun to look at. Take it away and photos, videos and bright app icons lose some of their pull, so each session ends a little sooner. Earlier work by Holte and Ferraro, cited in the Dekker and Baumgartner paper, described the gray screen as a less enjoyable experience.</p>
+<p>You might expect the effect to be strongest on image-heavy apps like Instagram or YouTube. Dekker and Baumgartner tested exactly that and found no clear difference between image-based apps and text or audio apps. Grayscale seemed to make the whole phone a bit less appealing, not just the visual apps.</p>
+<h2 id="how-to-turn-on-grayscale-on-android">How to turn on grayscale on Android</h2>
+<p>We checked these paths against Google&rsquo;s and Samsung&rsquo;s help pages on December 9, 2026. Menu names vary by phone and Android version.</p>
+<p><strong>All day, on Pixel and phones close to Google&rsquo;s Android.</strong> According to <a href="https://support.google.com/accessibility/android/answer/6151850?hl=en">Google&rsquo;s accessibility help</a>:</p>
+<ol>
+<li>Open <strong>Settings</strong> and tap <strong>Accessibility</strong>.</li>
+<li>Tap <strong>Color &amp; motion</strong>, then <strong>Color correction</strong>.</li>
+<li>Turn on <strong>Use color correction</strong>.</li>
+<li>Under correction types, select <strong>Grayscale</strong>.</li>
+</ol>
+<p>You can add an accessibility shortcut to switch color correction on and off quickly.</p>
+<p><strong>At night only, on a schedule.</strong> This is the gentlest way to try it. In <a href="https://support.google.com/android/answer/9346420?hl=en">Digital Wellbeing</a>, go to <strong>Bedtime mode &gt; Bedtime routine</strong>, choose a schedule (or &ldquo;Turn on while charging&rdquo;), and turn on <strong>Grayscale</strong> in the screen options. On newer Pixel software, Bedtime is under <strong>Settings &gt; Modes</strong>.</p>
+<p><strong>On a Samsung Galaxy.</strong> Samsung&rsquo;s documented route is Sleep mode: <strong>Settings &gt; Modes and Routines &gt; Sleep</strong>, where <strong>Grayscale</strong> is one of the options (<a href="https://www.samsung.com/us/support/answer/ANS10001357/">Samsung help</a>). Samsung&rsquo;s <a href="https://www.samsung.com/us/support/answer/ANS10002540/">vision settings page</a> points to <strong>Settings &gt; Accessibility &gt; Vision enhancements</strong> for color adjustments, but it doesn&rsquo;t name a grayscale option, so check what your model offers there.</p>
+<p>One practical warning: some tasks need color. Maps, photos, charts and anything with color-coded labels get harder to read. The 2026 study&rsquo;s participants mentioned trouble with color-dependent apps. A shortcut or a night-only schedule keeps that from being a daily headache.</p>
+<h2 id="making-it-stick">Making it stick</h2>
+<p>If you want to try grayscale, a few things make it more likely to last:</p>
+<ul>
+<li><strong>Start with the evening.</strong> A bedtime schedule turns it on when you&rsquo;re most likely to scroll and off when you need maps and photos. Our <a href="/blog/stop-scrolling-in-bed">plan for scrolling in bed</a> pairs it with a Focus mode schedule.</li>
+<li><strong>Give it two weeks.</strong> The main trial saw effects grow over the first week, and you won&rsquo;t notice the minutes yourself, so check your Digital Wellbeing dashboard before and after.</li>
+<li><strong>Pair it with something that stops the pick-up.</strong> In the main trial, grayscale shortened sessions but didn&rsquo;t cut how often people checked. A pause before chosen apps, a scheduled block, or a focus timer goes after the other half.</li>
+</ul>
+<p>That last point is where our own app comes in. We make Calamity, a city builder for Android, and it takes the opposite approach to grayscale. Instead of making the phone duller, it gives you something to look after while it&rsquo;s down: a focus blocks your chosen apps and your city grows, and going past your daily limit sends a calamity its way. The two can work together. Fair warning, though: with grayscale on, your desert city goes gray too.</p>
+<p><em>This article sums up published research for general information. It isn&rsquo;t medical advice. If your phone use is affecting your sleep, mood or work in a way that worries you, talk to a health professional. Last reviewed December 9, 2026.</em></p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is the city builder you play by putting your phone down. Focus builds your city. Scrolling past your daily limit sends a calamity its way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/stop-scrolling-in-bed">How to Stop Scrolling in Bed: An Android Plan</a> and <a href="/blog/why-app-limits-dont-work">Why App Limits Don&rsquo;t Work, and What Works Instead</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 9, 2026.</p>
+<ol>
+<li>Dekker and Baumgartner: <a href="https://pure.uva.nl/ws/files/227312734/Is_life_brighter_when_your_phone_is_not.pdf">Is life brighter when your phone is not? The efficacy of a grayscale smartphone intervention addressing digital well-being</a>, Mobile Media &amp; Communication, 2024 (open access via the University of Amsterdam). Also the source for the summaries of Holte et al. (2023), Holte and Ferraro (2020), and the 50-minute figure from Zimmermann and Sobolev.</li>
+<li>Zimmermann and Sobolev: <a href="https://pubmed.ncbi.nlm.nih.gov/36577008/">Digital Strategies for Screen Time Reduction: A Randomized Field Experiment</a>, Cyberpsychology, Behavior, and Social Networking, 2023 (abstract).</li>
+<li>Hagerty, Saretha, Phung, Le, Vargas, Khan and Wright: <a href="https://www.frontiersin.org/journals/digital-health/articles/10.3389/fdgth.2026.1816095/full">A cross-over feasibility trial of smartphone grayscale mode in medical students</a>, Frontiers in Digital Health, July 6, 2026.</li>
+<li>Google, Accessibility Help: <a href="https://support.google.com/accessibility/android/answer/6151850?hl=en">Use color correction</a>.</li>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/9346420?hl=en">Manage how you spend time on your Android phone with Digital Wellbeing</a> (Bedtime mode).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Use Digital Wellbeing features on your Galaxy phone or tablet</a> (Sleep mode) and <a href="https://www.samsung.com/us/support/answer/ANS10002540/">Galaxy device Visibility enhancement features</a>.</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/stop-scrolling-in-bed">How to Stop Scrolling in Bed: An Android Plan</a></li><li><a href="/blog/why-app-limits-dont-work">Why App Limits Don&#x27;t Work, and What Works Instead</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

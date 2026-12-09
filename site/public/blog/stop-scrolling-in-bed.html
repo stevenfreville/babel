@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Stop Scrolling in Bed: An Android Plan · Calamity</title>
+<meta name="description" content="A night plan for Android: schedule Focus mode for the apps you scroll, turn on Bedtime mode, charge across the room, and know what to do when it slips.">
+<link rel="canonical" href="https://calamityapp.com/blog/stop-scrolling-in-bed">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="How to Stop Scrolling in Bed: An Android Plan">
+<meta property="og:description" content="A night plan for Android: schedule Focus mode for the apps you scroll, turn on Bedtime mode, charge across the room, and know what to do when it slips.">
+<meta property="og:url" content="https://calamityapp.com/blog/stop-scrolling-in-bed">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-stop-scrolling-in-bed.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How to Stop Scrolling in Bed: An Android Plan">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How to Stop Scrolling in Bed: An Android Plan","description":"A night plan for Android: schedule Focus mode for the apps you scroll, turn on Bedtime mode, charge across the room, and know what to do when it slips.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-stop-scrolling-in-bed.jpg","mainEntityOfPage":"https://calamityapp.com/blog/stop-scrolling-in-bed","url":"https://calamityapp.com/blog/stop-scrolling-in-bed","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>How to Stop Scrolling in Bed: An Android Plan</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 8 min read</p>
+<p>To stop scrolling in bed, make the decision before you get into bed, because at 11:45 PM the feed usually wins. On Android that means a few settings you can set up this afternoon: schedule Focus mode to pause the apps you scroll from your cutoff time until morning, turn on Bedtime mode (Sleep mode on Samsung) so the screen goes gray and quiet, and charge the phone across the room with a separate alarm clock. Then plan for the night you break the rule, because there will be one. The steps below were checked against Google&rsquo;s and Samsung&rsquo;s help pages on December 9, 2026.</p>
+<h2 id="youre-far-from-the-only-one">You&rsquo;re far from the only one</h2>
+<p>Scrolling in bed is common, and plenty of people say it costs them sleep. A few recent numbers, all from surveys where people describe their own habits:</p>
+<ul>
+<li>In a <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">Pew Research Center survey</a> of 9,750 US adults in mid-2026, 41% said their smartphone hurts their sleep. Among adults under 30, it was 62%.</li>
+<li>In a survey of 2,007 US adults commissioned by the <a href="https://aasm.org/americans-are-doomscrolling-at-bedtime-prioritizing-screen-time-over-sleep/">American Academy of Sleep Medicine</a> and released in February 2026, half said they use a screen in bed every day.</li>
+<li><a href="https://yougov.com/en-us/articles/53735-for-many-americans-their-smartphone-is-the-last-thing-they-see-at-night-and-the-first-thing-they-see-in-the-morning">YouGov</a> found that 43% of Americans, and 61% of adults under 30, always or often use their phone in the 10 minutes before they fall asleep.</li>
+</ul>
+<h2 id="why-bed-is-the-hardest-place-to-stop">Why bed is the hardest place to stop</h2>
+<p>Researchers have a name for part of this. In a 2014 paper, Kroese and colleagues described <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.00611/full">bedtime procrastination</a> as &ldquo;failing to go to bed at the intended time, while no external circumstances prevent a person from doing so.&rdquo; Online, the version where you stay up to get back some time for yourself after a long day is often called revenge bedtime procrastination.</p>
+<p>We make a game, so we think a lot about how a session ends. Games have natural stopping points: the level is over, the match is done, the building is finished. A feed has none. There&rsquo;s no last video and no moment that tells you you&rsquo;re done. During the day, something outside the phone usually ends the session for you: a meeting, a stop on the train, someone talking to you. In bed, at night, nothing does. So the stop has to be set up in advance: a setting, a place for the phone, a time you picked while you were still awake enough to care.</p>
+<p>Is the time in bed itself the issue? Researchers can&rsquo;t say for sure. A 2025 study of about 45,000 Norwegian students aged 18 to 28 found that each extra hour of screen use after going to bed went with 59% higher odds of insomnia symptoms and 24 minutes less sleep (<a href="https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2025.1548273/full">Hjetland et al., Frontiers in Psychiatry</a>). The link was the same for social media as for other screen activities. It&rsquo;s a snapshot survey, and the authors say plainly that it can&rsquo;t show cause and effect. Poor sleep could lead to more scrolling as easily as the other way around.</p>
+<h2 id="the-plan-step-by-step">The plan, step by step</h2>
+<h3 id="1-pick-your-cutoff-and-your-apps-in-daylight">1. Pick your cutoff and your apps, in daylight</h3>
+<p>Decide two things while you&rsquo;re not tired. First, the time your phone goes on the charger. The AASM&rsquo;s own tip is to power down electronics 30 to 60 minutes before bed. Second, the two to four apps that actually eat your nights. Leave out the ones you need: messages from family, your calendar, anything you&rsquo;d miss in an emergency. A short list is easier to keep.</p>
+<h3 id="2-schedule-focus-mode-for-those-apps">2. Schedule Focus mode for those apps</h3>
+<p>Focus mode pauses chosen apps, either by hand or on a schedule. Google&rsquo;s <a href="https://support.google.com/android/answer/9346420?hl=en">Android Help</a> gives these steps for Pixel and phones with Google&rsquo;s Digital Wellbeing:</p>
+<ol>
+<li>Open <strong>Settings</strong> and tap <strong>Digital Wellbeing</strong>.</li>
+<li>Tap <strong>Focus mode</strong> and select the apps from step 1.</li>
+<li>Tap <strong>Set a schedule</strong>. Set the start to your cutoff and the end to when you get up.</li>
+</ol>
+<p>While it runs, those apps won&rsquo;t open and won&rsquo;t send notifications. There&rsquo;s a <strong>Take a break</strong> button, and that&rsquo;s fine. You&rsquo;ll see in step 6 what to do with it.</p>
+<p>Don&rsquo;t rely on app timers for this. Google&rsquo;s help notes that app timers reset at midnight, so at 12:15 AM you have a fresh allowance. A schedule covers the night. A daily timer doesn&rsquo;t.</p>
+<p>On a <strong>Samsung Galaxy</strong>, the equivalent lives in Modes and Routines. Samsung&rsquo;s <a href="https://www.samsung.com/us/support/answer/ANS10002538/">guide</a> shows how to add a custom mode, set when it turns on, and choose <strong>Restrict app usage</strong> under <strong>Stay focused</strong>. The triggers available vary by model and software version.</p>
+<h3 id="3-turn-on-bedtime-mode">3. Turn on Bedtime mode</h3>
+<p>Bedtime mode doesn&rsquo;t block apps, but it makes the phone duller and quieter at night. On a Pixel, go to <strong>Settings &gt; Digital Wellbeing &gt; Bedtime mode &gt; Bedtime routine</strong>. On newer software, Google lists it under <strong>Settings &gt; Modes &gt; Bedtime</strong> (<a href="https://support.google.com/android/answer/9069335?hl=en">Modes help</a>). Then:</p>
+<ul>
+<li>Choose <strong>Use a schedule</strong>, or <strong>Turn on while charging</strong> with an &ldquo;after&rdquo; and &ldquo;before&rdquo; time. The second one pairs nicely with step 4: plug the phone in at your cutoff and bedtime starts.</li>
+<li>Under the screen options, turn on <strong>Grayscale</strong>. You can also keep the screen dark, dim the wallpaper and use the dark theme.</li>
+<li>Turn on <strong>Do Not Disturb</strong> for bedtime.</li>
+</ul>
+<p>On a <strong>Samsung Galaxy</strong>, it&rsquo;s <strong>Settings &gt; Modes and Routines &gt; Sleep</strong>. Set a sleep schedule, add Do not disturb under <strong>Stay focused</strong>, and turn on <strong>Grayscale</strong> (<a href="https://www.samsung.com/us/support/answer/ANS10001357/">Samsung&rsquo;s help page</a>).</p>
+<p>Will a gray screen stop you? Not by itself. Trials of grayscale found modest drops in daily screen time, and one found it didn&rsquo;t change how often people unlocked their phones. We go through the studies in <a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time?</a></p>
+<h3 id="4-move-the-charger">4. Move the charger</h3>
+<p>This is the least clever step and often the one that does the most work. The AASM suggests keeping phones in another room at bedtime and using a regular alarm clock. If the bedroom is the only option, put the charger where you&rsquo;d have to get up to reach it.</p>
+<p>If you need your phone close, say you&rsquo;re on call or caring for someone, keep it face down out of arm&rsquo;s reach and use Do Not Disturb with exceptions for the people who matter. That&rsquo;s one of the tips sleep experts gave in an <a href="https://www.ksl.com/article/news/utah/health/we-know-late-night-screens-are-bad-for-sleep-heres-how-to-stop-doomscrolling-in-bed/51006132">Associated Press guide</a> to this same problem.</p>
+<h3 id="5-have-something-else-for-your-hands">5. Have something else for your hands</h3>
+<p>A rule that only takes something away is hard to keep. The AASM&rsquo;s wind-down ideas include reading, journaling and a warm shower. The AP guide adds a paper notepad for tomorrow&rsquo;s to-do list, so you don&rsquo;t lie awake going over it. Keep a book where the phone used to be.</p>
+<h3 id="6-plan-for-the-night-you-break-it">6. Plan for the night you break it</h3>
+<p>Some night you&rsquo;ll tap <strong>Take a break</strong> or pick the phone back up. When it happens, look at what got you. Bored? Stressed? A group chat that kept buzzing? Then adjust one thing: move the cutoff earlier, add the app that slipped through, or move the charger farther away. Most people who try to cut back get partway, not all the way. In the Pew survey, 52% of those who tried called it somewhat successful.</p>
+<p>If your phone runs Android 17 and has Pause Point, it adds a <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">10-second pause</a> before apps you&rsquo;ve marked as distracting. Turning it off takes a restart, which is a good amount of hassle at midnight.</p>
+<h2 id="if-you-keep-turning-it-off">If you keep turning it off</h2>
+<p>Sometimes the settings work for a week and then quietly stop. Two things can help: a block that&rsquo;s harder to lift, or a reason to keep it that you actually care about.</p>
+<p>For a harder block, some apps make pausing physical. <a href="https://play.google.com/store/apps/details?id=com.wverlaek.block&amp;hl=en&amp;gl=US">Block</a>, for example, can ask you to scan a barcode that you keep in the kitchen before it lets you pause. At night, from under the covers, that&rsquo;s a long walk.</p>
+<p>For a reason, this is where we have to mention our own app. Calamity is a city builder for Android where focus builds your city. If you start a 2-hour focus when you get into bed, the apps you picked stay blocked, and your next build, maybe the next floor of your tower, moves forward while you fall asleep. If the day&rsquo;s scrolling has already taken you to your daily limit, ten more minutes on those apps and a calamity strikes your city, and you&rsquo;ll find the damage in the morning. You can&rsquo;t dodge it by raising your limit at 11 PM, because a new limit only counts from the next day. Like app timers, the daily limit starts over at midnight, so for the night itself it&rsquo;s the focus that does the work.</p>
+<h2 id="when-its-more-than-a-habit">When it&rsquo;s more than a habit</h2>
+<p>This is a plan for a habit, not medical advice or a treatment. If you put the phone away and still can&rsquo;t fall asleep most nights, or tiredness is getting in the way of your days, talk to a doctor. Trouble sleeping has many possible causes, and a professional can help you sort them out.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is the city builder you play by putting your phone down. Pick the apps that keep you up and a daily limit. Start a focus and those apps are blocked while your city grows. Go past your limit and a calamity comes your way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a> and <a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time? What Studies Show</a>.</p>
+<p><em>Last reviewed December 9, 2026.</em></p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 9, 2026.</p>
+<ol>
+<li>Pew Research Center: <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">About half of Americans say they spend too much time on their smartphone, and some are trying to cut back</a>, September 1, 2026 (9,750 US adults, May 26 to June 1, 2026).</li>
+<li>American Academy of Sleep Medicine: <a href="https://aasm.org/americans-are-doomscrolling-at-bedtime-prioritizing-screen-time-over-sleep/">Americans are doomscrolling at bedtime, prioritizing screen time over sleep</a>, February 23, 2026 (2,007 US adults, fielded June 2025 by Atomik Research).</li>
+<li>YouGov: <a href="https://yougov.com/en-us/articles/53735-for-many-americans-their-smartphone-is-the-last-thing-they-see-at-night-and-the-first-thing-they-see-in-the-morning">For many Americans, their smartphone is the last thing they see at night and the first thing they see in the morning</a>, December 15, 2025.</li>
+<li>Kroese, De Ridder, Evers and Adriaanse: <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.00611/full">Bedtime procrastination: introducing a new area of procrastination</a>, Frontiers in Psychology, 2014.</li>
+<li>Hjetland, Skogen, Hysing, Gradisar and Sivertsen: <a href="https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2025.1548273/full">study of screen use in bed and sleep among Norwegian students</a>, Frontiers in Psychiatry, March 31, 2025.</li>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/9346420?hl=en">Manage how you spend time on your Android phone with Digital Wellbeing</a> and <a href="https://support.google.com/android/answer/9069335?hl=en">Limit interruptions with Modes &amp; Do Not Disturb</a>.</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Use Digital Wellbeing features on your Galaxy phone or tablet</a> and <a href="https://www.samsung.com/us/support/answer/ANS10002538/">Use Modes and Routines on your Galaxy phone or tablet</a>.</li>
+<li>Associated Press, via KSL: <a href="https://www.ksl.com/article/news/utah/health/we-know-late-night-screens-are-bad-for-sleep-heres-how-to-stop-doomscrolling-in-bed/51006132">We know late-night screens are bad for sleep. Here&rsquo;s how to stop doomscrolling in bed</a>, May 13, 2024.</li>
+<li>Google, The Keyword: <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Pause Point</a>, May 12, 2026.</li>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=com.wverlaek.block&amp;hl=en&amp;gl=US">Block</a> (pausing with a barcode scan).</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a></li><li><a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time? What Studies Show</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Is My Screen Time So High on Android? · Calamity</title>
+<meta name="description" content="Android counts every minute an app is on screen, not just the minutes you touch it. Seven common reasons the number looks high, and how to find yours.">
+<link rel="canonical" href="https://calamityapp.com/blog/screen-time-high-android">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Why Is My Screen Time So High on Android?">
+<meta property="og:description" content="Android counts every minute an app is on screen, not just the minutes you touch it. Seven common reasons the number looks high, and how to find yours.">
+<meta property="og:url" content="https://calamityapp.com/blog/screen-time-high-android">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-screen-time-high-android.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Why Is My Screen Time So High on Android?">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Why Is My Screen Time So High on Android?","description":"Android counts every minute an app is on screen, not just the minutes you touch it. Seven common reasons the number looks high, and how to find yours.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-screen-time-high-android.jpg","mainEntityOfPage":"https://calamityapp.com/blog/screen-time-high-android","url":"https://calamityapp.com/blog/screen-time-high-android","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Why Is My Screen Time So High on Android?</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 6 min read</p>
+<p>Your Android screen time is probably high because Android counts every minute an app is on your screen, whether or not you&rsquo;re touching it. A map left open during a drive, a video playing while you cook, a screen that takes ten minutes to go dark: it all counts. Add the dozens of quick checks most of us make in a day, and the total climbs fast.</p>
+<p>Sometimes the number really is wrong, and we&rsquo;ll cover that too. But often it&rsquo;s accurate and just surprising. Here&rsquo;s what Android measures, the seven usual reasons the total runs high, and how to find yours in about five minutes.</p>
+<h2 id="what-android-counts-as-screen-time">What Android counts as screen time</h2>
+<p>Open Settings, then Digital Wellbeing (on some phones it&rsquo;s called Digital Wellbeing &amp; parental controls). Google describes the three numbers on the dashboard like this (<a href="https://support.google.com/android/answer/9346420?hl=en">Google Android Help</a>):</p>
+<ul>
+<li><strong>Screen time:</strong> &ldquo;What apps you&rsquo;ve had on screen and for how long&rdquo;</li>
+<li><strong>Times opened:</strong> how often you opened your phone and certain apps</li>
+<li><strong>Notifications received:</strong> how many notifications came in, and from which apps</li>
+</ul>
+<p>Notice the wording: on screen, not &ldquo;in use.&rdquo; Android&rsquo;s developer documentation makes the same distinction. It keeps one counter for the time an app is in the foreground, &ldquo;when the user is actively interacting with the app,&rdquo; and another for the time it is visible, noting that &ldquo;an app may be visible but not considered foreground&rdquo; (<a href="https://developer.android.com/reference/android/app/usage/UsageStats">Android Developers</a>).</p>
+<p>We read these counters every day, because <a href="/">Calamity</a> builds its Threat meter on them. When we checked our numbers against Digital Wellbeing, the visible counter was the one that matched. In other words, Digital Wellbeing counts screen presence, not attention.</p>
+<h3 id="your-gut-is-a-poor-judge-in-both-directions">Your gut is a poor judge, in both directions</h3>
+<p>A surprising number isn&rsquo;t proof of a bug. A 2021 review in <em>Nature Human Behaviour</em> pooled studies that compared people&rsquo;s own estimates of their media use with what their devices logged. In only 3 of 49 comparisons did the average estimate land within 5% of the logs. People guessed too high about as often as too low (<a href="https://ideas.repec.org/a/nat/nathum/v5y2021i11d10.1038_s41562-021-01117-5.html">Parry et al., 2021</a>). So before you assume the phone is lying, check the details.</p>
+<h2 id="7-reasons-your-screen-time-is-high-on-android">7 reasons your screen time is high on Android</h2>
+<h3 id="1-an-app-stayed-on-screen-while-you-did-something-else">1. An app stayed on screen while you did something else</h3>
+<p>Start with this one. Navigation during a drive, a recipe while you cook, a video call, a show playing while you fold laundry, a game left paused on the table. None of it feels like &ldquo;being on your phone,&rdquo; but the app was on screen, so it counts.</p>
+<h3 id="2-your-screen-stays-awake-longer-than-you-think">2. Your screen stays awake longer than you think</h3>
+<p>The longer your screen timeout, the longer the last app stays on screen after you stop touching it. On Samsung Galaxy phones the setting is under Settings &gt; Display &gt; Screen timeout, and it goes up to 10 minutes (<a href="https://www.samsung.com/uk/support/mobile-devices/how-to-stop-your-galaxy-phone-screen-going-dark-or-timing-out/">Samsung</a>). A few other settings keep the screen on too:</p>
+<ul>
+<li><strong>Screen attention</strong> on Pixel phones keeps the screen from turning off when the front camera sees someone looking at it (<a href="https://support.google.com/pixelphone/answer/9565916?hl=en">Google</a>). Handy for reading, but every one of those minutes counts.</li>
+<li><strong>Stay awake</strong>, in Developer options, keeps the screen on whenever the phone is plugged in (<a href="https://developer.android.com/studio/debug/dev-options">Android Developers</a>). If you turned it on once and forgot, the screen may stay on every time the phone charges.</li>
+</ul>
+<h3 id="3-lots-of-short-checks-add-up">3. Lots of short checks add up</h3>
+<p>Thirty seconds to check a message, a minute for the weather, two minutes for a notification that leads somewhere else. Each one is small. Look at &ldquo;Times opened&rdquo; on the dashboard: if it&rsquo;s high, many short visits are likely doing more of the work than one long scroll.</p>
+<h3 id="4-someone-else-used-your-phone">4. Someone else used your phone</h3>
+<p>A child watching videos, a partner looking up directions, a friend scrolling your photos. Digital Wellbeing counts the phone, not the person.</p>
+<h3 id="5-late-nights-land-on-the-next-day">5. Late nights land on the next day</h3>
+<p>Digital Wellbeing&rsquo;s day runs from midnight to midnight, the same boundary its app timers reset on. A scroll from 11:30 pm to 1 am counts half on one day and half on the next. If your &ldquo;morning&rdquo; looks heavy, check whether it&rsquo;s really last night.</p>
+<h3 id="6-a-different-app-is-counting-differently">6. A different app is counting differently</h3>
+<p>If the high number comes from a third-party tracker rather than Digital Wellbeing, the two may simply measure different things. Android offers more than one counter, plus a raw log of apps coming and going. Building Calamity, we&rsquo;ve seen Android skip the &ldquo;app left the screen&rdquo; event on some app switches, in the recent apps view, in split screen and in picture-in-picture. A tracker that rebuilds your day from that log can then count time that never happened. In one of our device logs, the same app read 12 minutes in Digital Wellbeing and more than 1,100 minutes on Android&rsquo;s foreground counter.</p>
+<p>Our rule of thumb: treat Digital Wellbeing as the reference. If another app disagrees with it by hours, the other app is the more likely one to be off.</p>
+<h3 id="7-a-real-glitch">7. A real glitch</h3>
+<p>It does happen. Samsung&rsquo;s community forum, for example, has a thread titled &ldquo;Incorrect screentime on Android 14,&rdquo; with other owners replying that they see it too (<a href="https://community.samsung.com/uk/conversations/galaxy-s22-series/incorrect-screentime-on-android-14/eu_8689506">Samsung Community</a>). The telltale sign is an app showing close to 24 hours, or hours you know you were asleep with the phone face down. Restart the phone, install pending updates, and check again the next day before you read anything into the number.</p>
+<h2 id="how-to-find-the-culprit-in-five-minutes">How to find the culprit in five minutes</h2>
+<ol>
+<li><strong>Open the dashboard.</strong> Settings &gt; Digital Wellbeing. Menu names vary a little by phone maker.</li>
+<li><strong>Tap the chart.</strong> You&rsquo;ll get more detail and a list of apps sorted by time. Start with the top one or two.</li>
+<li><strong>Tap the top app</strong> for its details and its recent days. Then ask what kind of app it is:<ul>
+<li>A map, video, call or recipe app points to reason 1 or 2.</li>
+<li>A messaging or social app with a lot of opens points to reason 3.</li>
+<li>An app you barely use, or a total close to 24 hours, points to reason 4, 6 or 7.</li>
+</ul>
+</li>
+<li><strong>Check &ldquo;Times opened.&rdquo;</strong> A high count with modest screen time means lots of short checks, not long scrolls.</li>
+<li><strong>Compare with your memory of the day.</strong> A long drive, a movie on your phone, a sick kid with your phone in their hands: if you can place the time, you have your answer.</li>
+</ol>
+<h2 id="what-to-do-once-you-know">What to do once you know</h2>
+<p><strong>If it&rsquo;s screen-on time you didn&rsquo;t notice,</strong> shorten the screen timeout to a minute or two, turn off Stay awake if you never meant to keep it, and close navigation or video apps when you&rsquo;re done. Your number should drop without your habits changing at all.</p>
+<p><strong>If it&rsquo;s lots of checks,</strong> turn off notifications for the apps that pull you in most often, and move them off your home screen. Fewer prompts usually means fewer visits.</p>
+<p><strong>If it&rsquo;s real scrolling you&rsquo;d like to cut,</strong> first decide what &ldquo;too much&rdquo; means for you. There&rsquo;s no official number for adults, and we wrote about <a href="/blog/how-much-screen-time-adults">how to judge your own screen time</a> without one. Then pick a tool that fits the habit. Android&rsquo;s built-in options are app timers, Focus mode and Bedtime mode, all in Digital Wellbeing, and some phones now add Pause Point, a short pause before apps you flag. Timers are easy to wave away, and we explain <a href="/blog/why-app-limits-dont-work">why app limits often don&rsquo;t stick</a> and what tends to work better.</p>
+<p>Calamity is one option, and it&rsquo;s built on the same numbers. It reads time per app from Android&rsquo;s Usage access on your phone, never sends it anywhere, and turns it into a Threat meter from 0 to 100 for the apps you choose. Pass your daily limit and a calamity heads for the city you&rsquo;ve been building. It only counts the apps you pick, so a map left open in the car won&rsquo;t bring a calamity.</p>
+<blockquote>
+<p><strong>About Calamity</strong></p>
+<p>Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. <a href="/">See how it works</a>.</p>
+</blockquote>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links checked December 9, 2026.</p>
+<ul>
+<li>Google, &ldquo;Manage how you spend time on your Android phone with Digital Wellbeing,&rdquo; Android Help. <a href="https://support.google.com/android/answer/9346420?hl=en">support.google.com</a></li>
+<li>Android Developers, &ldquo;UsageStats&rdquo; (getTotalTimeInForeground, getTotalTimeVisible). <a href="https://developer.android.com/reference/android/app/usage/UsageStats">developer.android.com</a></li>
+<li>Parry, Davidson, Sewall, Fisher, Mieczkowski and Quintana, &ldquo;A systematic review and meta-analysis of discrepancies between logged and self-reported digital media use,&rdquo; Nature Human Behaviour 5, 1535 to 1547, 2021. <a href="https://doi.org/10.1038/s41562-021-01117-5">doi.org/10.1038/s41562-021-01117-5</a></li>
+<li>Samsung UK, &ldquo;How to stop your Galaxy phone or tablet screen going dark &amp; timing out?&rdquo; updated May 12, 2022. <a href="https://www.samsung.com/uk/support/mobile-devices/how-to-stop-your-galaxy-phone-screen-going-dark-or-timing-out/">samsung.com</a></li>
+<li>Google, &ldquo;Get personalized actions, app suggestions, and more with Device Personalization Services&rdquo; (Screen attention), Pixel Phone Help. <a href="https://support.google.com/pixelphone/answer/9565916?hl=en">support.google.com</a></li>
+<li>Android Developers, &ldquo;Configure on-device developer options&rdquo; (Stay awake). <a href="https://developer.android.com/studio/debug/dev-options">developer.android.com</a></li>
+<li>Samsung Community, &ldquo;Incorrect screentime on Android 14,&rdquo; Galaxy S22 Series forum. <a href="https://community.samsung.com/uk/conversations/galaxy-s22-series/incorrect-screentime-on-android-14/eu_8689506">community.samsung.com</a></li>
+<li>Calamity&rsquo;s own measurements: our usage code is checked against Digital Wellbeing on test phones; the 12-minute versus 1,100-plus-minute reading comes from one of our device logs.</li>
+</ul>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/how-much-screen-time-adults">How Much Screen Time Is Too Much for Adults?</a></li><li><a href="/blog/why-app-limits-dont-work">Why App Limits Don&#x27;t Work, and What Works Instead</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Calamity · le site · trois directions</title>
+<style>
+@font-face { font-family: Jost; font-weight: 300; src: url(fonts/Jost_300Light.ttf) format("truetype"); }
+@font-face { font-family: Jost; font-weight: 400; src: url(fonts/Jost_400Regular.ttf) format("truetype"); }
+@font-face { font-family: Jost; font-weight: 500; src: url(fonts/Jost_500Medium.ttf) format("truetype"); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3efe8; color: #2e2216; font: 400 16px/1.5 Jost, system-ui, sans-serif; }
+main { max-width: 1560px; margin: 0 auto; padding: 40px 32px 80px; }
+h1 { margin: 0 0 6px; font-weight: 500; font-size: 28px; }
+.sous { margin: 0 0 32px; color: #5e4e3b; max-width: 1100px; }
+.trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+.dir { padding: 24px; background: #fff; border-radius: 18px; }
+.dir h2 { margin: 0 0 4px; font-weight: 500; font-size: 22px; }
+.dir .ligne { margin: 0 0 16px; color: #5e4e3b; font-size: 15px; min-height: 140px; }
+.dir .ligne b { color: #2e2216; font-weight: 500; }
+.dir img { display: block; width: 100%; border-radius: 8px; box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 24px rgba(60,40,20,.12); }
+.leg { margin: 8px 0 18px; font-size: 13px; color: #8a7a66; }
+.leg a { color: #8a5414; }
+.mobile { height: 820px; overflow-y: auto; border-radius: 10px; background: #e9e2d6; padding: 0; }
+.mobile img { width: 100%; border-radius: 0; box-shadow: none; }
+.etats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bande { margin: 28px 0 0; padding: 24px; background: #fff; border-radius: 18px; }
+.bande h3 { margin: 0 0 14px; font-weight: 500; font-size: 18px; }
+.vignettes { display: flex; gap: 40px; align-items: flex-start; }
+.vignettes div p { margin: 0 0 8px; font-weight: 500; }
+.vignettes img { width: 110px; display: block; border-radius: 4px; }
+.textes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.textes .v { padding: 16px 18px; border: 1px solid rgba(46,34,22,.12); border-radius: 14px; }
+.textes .v.choix { border-color: #a8691e; background: rgba(168,105,30,.06); }
+.textes .v h4 { margin: 0 0 6px; font-weight: 500; font-size: 15px; color: #8a5414; }
+.textes .v p { margin: 4px 0; }
+.textes .t { font-weight: 300; font-size: 20px; line-height: 1.25; }
+.reco { margin: 28px 0 0; padding: 28px; background: #2e2216; color: #f4ede2; border-radius: 18px; }
+.reco h2 { margin: 0 0 8px; font-weight: 500; font-size: 22px; color: #f2c27e; }
+.reco p { margin: 8px 0; max-width: 1180px; }
+.reco b { color: #f2c27e; font-weight: 500; }
+.notes { padding: 0 24px; margin-top: 28px; color: #5e4e3b; }
+.notes h3 { margin: 0 0 6px; font-weight: 500; font-size: 18px; color: #2e2216; }
+.notes li { margin: 4px 0; max-width: 1180px; }
+code { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Le site : trois directions pour l'accueil</h1>
+  <p class="sous">Le même texte anglais dans les trois (<code>accueil.md</code>), les mêmes rendus Godot de la vraie cité (cités de démonstration), la même police (Jost hébergée), aucun script ni traceur. En haut l'ordinateur (1440 px, les deux premiers écrans), dessous le téléphone (390 px, toute la page : faire défiler dans le cadre). Chaque maquette est une vraie page HTML/CSS : <code>a/index.html</code>, <code>b/index.html</code>, <code>c/index.html</code>.</p>
+
+  <div class="trois">
+    <section class="dir">
+      <h2>A · Plan-séquence</h2>
+      <p class="ligne"><b>Ce qu'elle dit :</b> la page est la suite des captures du store. Un écran, une image de la cité en plein cadre, une phrase en Jost léger sur le voile crème ou nuit ; l'en-tête sur ordinateur est la bannière du store. Le texte dense (données, questions) passe en intertitres sur fond uni. <b>Son risque :</b> elle met les rendus en plein écran, donc leurs défauts aussi (ciel laiteux, bâtiments simples), et la page est longue (9 800 px sur mobile) ; c'est la plus lourde en images.</p>
+      <img src="a/desktop.png" alt="A, ordinateur">
+      <p class="leg">Ordinateur, deux premiers écrans · <a href="a/desktop-full.png">toute la page</a></p>
+      <div class="mobile"><img src="a/mobile.png" alt="A, mobile"></div>
+      <p class="leg">Mobile, toute la page · <a href="a/mobile.png">en grand</a></p>
+      <div class="etats"><img src="a/soon.png" alt="A, bientôt"><img src="a/soon-desktop.png" alt="A, bientôt, ordinateur"></div>
+      <p class="leg">État « Coming soon to Google Play »</p>
+    </section>
+
+    <section class="dir">
+      <h2>B · Page de studio</h2>
+      <p class="ligne"><b>Ce qu'elle dit :</b> une page de produit nette sur le papier crème : texte aligné à gauche, grille, petites capitales et numéros en or, les images en planches encadrées sans voile, une frise pour la journée, une fiche pour les données. <b>Son risque :</b> la moins « store A » des trois (pas de plein cadre, pas de voile), donc la moins cinématique ; bien faite elle inspire confiance, moins bien faite elle ressemble à un modèle de page d'appli comme les autres.</p>
+      <img src="b/desktop.png" alt="B, ordinateur">
+      <p class="leg">Ordinateur, deux premiers écrans · <a href="b/desktop-full.png">toute la page</a></p>
+      <div class="mobile"><img src="b/mobile.png" alt="B, mobile"></div>
+      <p class="leg">Mobile, toute la page · <a href="b/mobile.png">en grand</a></p>
+      <div class="etats"><img src="b/soon.png" alt="B, bientôt"><img src="b/soon-desktop.png" alt="B, bientôt, ordinateur"></div>
+      <p class="leg">État « Coming soon to Google Play »</p>
+    </section>
+
+    <section class="dir">
+      <h2>C · Le fil du jour</h2>
+      <p class="ligne"><b>Ce qu'elle dit :</b> la page est une journée, de l'aube crème en haut à la nuit en bas (la nuit et la tour d'or de l'écran de chargement). Un fil d'or descend la page et relie des cadrans : la cité dans un cercle cerné d'or, comme l'anneau Bâtir de l'appli ; ses icônes au trait. <b>Son risque :</b> le cercle rogne la cité (on perd l'échelle et la ville autour de la tour), sept cadrans de suite finissent par se ressembler, le texte centré se lit moins bien, et le badge noir se pose sur la nuit à la fin.</p>
+      <img src="c/desktop.png" alt="C, ordinateur">
+      <p class="leg">Ordinateur, deux premiers écrans · <a href="c/desktop-full.png">toute la page</a></p>
+      <div class="mobile"><img src="c/mobile.png" alt="C, mobile"></div>
+      <p class="leg">Mobile, toute la page · <a href="c/mobile.png">en grand</a></p>
+      <div class="etats"><img src="c/soon.png" alt="C, bientôt"><img src="c/soon-desktop.png" alt="C, bientôt, ordinateur"></div>
+      <p class="leg">État « Coming soon to Google Play »</p>
+    </section>
+  </div>
+
+  <section class="bande">
+    <h3>En vignette, toute la page mobile, pour voir le rythme</h3>
+    <div class="vignettes">
+      <div><p>A</p><img src="a/mobile.png" alt=""></div>
+      <div><p>B</p><img src="b/mobile.png" alt=""></div>
+      <div><p>C</p><img src="c/mobile.png" alt=""></div>
+    </div>
+  </section>
+
+  <section class="bande">
+    <h3>Le texte d'en-tête : trois versions (le slogan B reste en tête dans les trois)</h3>
+    <div class="textes">
+      <div class="v choix"><h4>1 · La règle (mon choix)</h4><p class="t">Focus builds your city. Scrolling destroys it.</p><p>Sous le badge : <i>For Android. No account, no ads.</i></p><p>Mot pour mot l'écran d'ouverture de l'appli et les deux premières lignes de la fiche ; se lit en cinq secondes.</p></div>
+      <div class="v"><h4>2 · Le geste</h4><p class="t">Start a focus and the apps you picked stay blocked while your next build goes up. Go past your daily limit and a calamity comes your way.</p><p>La plus claire pour qui ne sait rien, mais quatre lignes de plus sur mobile.</p></div>
+      <div class="v"><h4>3 · L'aveu</h4><p class="t">There's no "15 more minutes" button. Focus and your city grows. Go past your daily limit and a calamity comes for it.</p><p>La meilleure accroche, mais ouvre le site sur l'échec : mieux dans une pub ou l'article 4.</p></div>
+    </div>
+  </section>
+
+  <section class="reco">
+    <h2>Ma recommandation : A, Plan-séquence</h2>
+    <p>C'est le même studio que le store, sans effort : la bannière devient l'en-tête, les captures deviennent les écrans, avec les mêmes voiles, la même police et les mêmes mots. Elle montre le plus le jeu, et c'est le jeu qui fait installer (Thomas, « I want to build a house »). Elle suit la première règle de l'appli, cinématique et épurée, et elle est prête pour la vidéo de T6 : une boucle de quelques secondes à la place de l'image de l'en-tête.</p>
+    <p><b>Honnêtement, face au site d'un vrai studio</b> (les sites de jeux en plein cadre comme ceux d'Alto's Odyssey ou de Monument Valley, les pages d'appli nettes comme celle de Things) : aucune des trois n'y est encore. Ce qui manque dans les trois : du mouvement (une vidéo en boucle), une image de la vraie interface (l'écran de blocage, la Menace : il faut l'appli en anglais, T1), et des plans plus variés (toutes les images montrent la tour de près ou de loin ; il manque une ruine après la frappe, Bâtir, la fête du palier, le widget sur un écran d'accueil). A expose le plus la qualité des rendus, donc c'est elle qui demandera le plus de soin dans le choix des plans, et sa page mobile reste la plus longue.</p>
+    <p><b>B</b> est le choix sûr : la plus lisible, la plus courte à construire et à tenir à 95 sur Lighthouse, et le gabarit du blog en découle tout seul ; mais elle parle moins comme le store. <b>C</b> est la plus originale et la plus proche de l'interface de l'appli, mais le cercle rapetisse la cité et le motif fatigue sur la longueur.</p>
+  </section>
+
+  <section class="notes">
+    <h3>Notes</h3>
+    <ul>
+      <li>Le contenu (anglais, avec mes notes) : <code>accueil.md</code>. Le plan de construction après ton choix : <code>README.md</code>. Les rendus se refont avec <code>python site/propositions/gen.py</code> (Chrome sans fenêtre ; il recopie aussi les icônes au trait de l'appli dans les pages).</li>
+      <li>Images : des rendus Godot de la vraie cité, sur des cités de démonstration simulées, jamais la tienne (repris des rendus du store, T3). Aucune image générée, aucun texte dessiné par une IA. Pas encore d'interface : l'appli anglaise n'est pas finie.</li>
+      <li>Le badge est le fichier officiel de Google (téléchargé, hébergé avec la page), 48 px de haut sur mobile, 52 px sur ordinateur (28 px au minimum), avec une marge libre de plus d'un quart de sa hauteur, sur du crème. Tant que l'appli n'est pas sur le Play Store, une ligne de statut « Coming soon to Google Play » le remplace, sans logo de Google et sans lien ; elle n'a pas l'air d'un bouton, parce qu'elle ne se touche pas. Une seule valeur dans le script de construction fait passer le site d'un état à l'autre.</li>
+      <li>Contraste vérifié (AA) : encre sur crème 13,9:1, texte secondaire 7,2:1, petit texte doré #8A5414 5,6:1 ; sur la nuit, texte 14,7:1, or 9,6:1. L'or clair de l'appli (#A8691E) ne sert qu'aux traits et aux icônes (4,0:1).</li>
+      <li>Les boutons des questions sont dessinés ouverts et fermés pour la maquette ; sur le site ce sont de vrais <code>&lt;details&gt;</code>, utilisables au clavier, sans script.</li>
+      <li>Rien n'est mis en ligne, rien n'est commité, je n'ai pas touché à <code>site/public</code>.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why App Limits Don&#x27;t Work, and What Works Instead · Calamity</title>
+<meta name="description" content="App timers ask you to choose again at the worst moment. Here&#x27;s what studies say works better, and what to look for in a screen time app.">
+<link rel="canonical" href="https://calamityapp.com/blog/why-app-limits-dont-work">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Why App Limits Don&#x27;t Work, and What Works Instead">
+<meta property="og:description" content="App timers ask you to choose again at the worst moment. Here&#x27;s what studies say works better, and what to look for in a screen time app.">
+<meta property="og:url" content="https://calamityapp.com/blog/why-app-limits-dont-work">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-why-app-limits-dont-work.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Why App Limits Don&#x27;t Work, and What Works Instead">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Why App Limits Don't Work, and What Works Instead","description":"App timers ask you to choose again at the worst moment. Here's what studies say works better, and what to look for in a screen time app.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-why-app-limits-dont-work.jpg","mainEntityOfPage":"https://calamityapp.com/blog/why-app-limits-dont-work","url":"https://calamityapp.com/blog/why-app-limits-dont-work","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Why App Limits Don&#x27;t Work, and What Works Instead</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 7 min read</p>
+<p>App limits usually fail for one simple reason: they make you decide twice, and the second time is the worst possible moment. You set a 30-minute timer in the morning, calm and sure of yourself. At 11 pm, halfway through a video, the timer asks again, and &ldquo;five more minutes&rdquo; costs you a single tap.</p>
+<p>What works better tends to share three traits. It puts a short pause in front of the app instead of a wall you can walk around. It locks in the decision ahead of time, with a session or a schedule you started yourself. And it gives you a reason to keep the deal that you actually care about. Below is what research says about each one, and how to pick an app that has them.</p>
+<h2 id="if-your-limits-didnt-stick-you-have-company">If your limits didn&rsquo;t stick, you have company</h2>
+<p>In a Pew Research Center survey of 9,750 US adults from mid-2026, 45% said they had tried to cut back on their smartphone use in the past year. Among people who feel they spend too much time on their phone, that rose to 62%. Of everyone who tried, only 25% said it went extremely or very well. Another 52% said &ldquo;somewhat,&rdquo; and 23% said not too well or not at all (<a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">Pew Research Center, 2026</a>).</p>
+<p>So most people who try get partway there. Wanting to change clearly isn&rsquo;t the problem. The usual tools just break in predictable places.</p>
+<h2 id="why-app-limits-stop-working">Why app limits stop working</h2>
+<h3 id="the-override-is-one-tap-away">The override is one tap away</h3>
+<p>On Android, when a Digital Wellbeing app timer runs out, the app closes and its icon dims. To use it again before midnight, you delete the timer (<a href="https://support.google.com/android/answer/9346420?hl=en">Google Android Help</a>). That&rsquo;s a few seconds in Settings. Writing for 9to5Google, Will Sattelberg called these timers &ldquo;more of a speed bump than a solution, bypassed within a couple of taps&rdquo; (<a href="https://9to5google.com/2026/02/20/google-has-ignored-androids-digital-wellbeing-tools-for-years-so-whats-next/">9to5Google, February 2026</a>).</p>
+<p>People describe the same thing in their own words. One Hacker News commenter put it this way: &ldquo;Time limits never worked for me. I&rsquo;d always ask for five more minutes&rdquo; (<a href="https://news.ycombinator.com/item?id=43646598">Hacker News, April 2025</a>).</p>
+<h3 id="the-limit-speaks-up-at-the-worst-time">The limit speaks up at the worst time</h3>
+<p>The person who sets the limit and the person who meets it are in very different moods. The timer only appears at the end of your allowance, when the video, the feed and your own tiredness are all pulling the same way. Asking for a fresh decision right then is asking a lot.</p>
+<h3 id="going-over-costs-nothing">Going over costs nothing</h3>
+<p>Ignore a timer and nothing changes. You don&rsquo;t lose anything, nobody sees it, and the count resets at midnight. After a few nights, the limit starts to read as a polite suggestion.</p>
+<h3 id="strict-limits-fail-in-a-different-way">Strict limits fail in a different way</h3>
+<p>The obvious fix is to remove the override. That works, for a while, and then many people give up on the tool itself.</p>
+<p>Researchers at KAIST studied this with an app called GoalKeeper: 36 people, four weeks, different strengths of lockout once a daily limit was reached. Restrictive lockouts beat simple warnings, but they also caused more frustration and pressure, mostly because people&rsquo;s needs changed from day to day (<a href="https://doi.org/10.1145/3314403">Kim et al., 2019</a>).</p>
+<p>A 2025 trial pushed it further. 467 people agreed to block all mobile internet on their phones for two weeks. The block helped: 91% improved on at least one of attention, mental health or well-being. But only 119 of them, about a quarter, kept the block on for at least 10 of the 14 days. In the group that started first, average daily screen time fell from 314 minutes to 161 during the block, then climbed back to 265 at the final check (<a href="https://academic.oup.com/pnasnexus/article/4/2/pgaf017/8016017">Castelo et al., PNAS Nexus, 2025</a>).</p>
+<p>Limits can work. They just need to sit somewhere between a suggestion and a cage.</p>
+<h2 id="what-works-better-according-to-research">What works better, according to research</h2>
+<h3 id="a-short-pause-beats-a-wall">A short pause beats a wall</h3>
+<p>One well-studied approach is a small delay before an app opens. In a six-week field study of 280 people, the app one sec showed a short wait and a choice to back out each time someone opened an app they had picked. Actual openings of those apps dropped by 57%. A second experiment with 500 people found the option to cancel did the most work, the delay helped too, and the reflective message on its own didn&rsquo;t (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/">Grüning, Riedel and Lorenz-Spreen, PNAS, 2023</a>). One of the authors, Frederik Riedel, works at riedel.wtf, the company that publishes one sec, so keep that in mind.</p>
+<p>A later study of 1,039 one sec users over about 13 weeks found the same pattern in everyday life: fewer attempts to open target apps over time. People also took breaks from the tool, their use went back up during those breaks, and it came down again when they resumed (<a href="https://www.medien.ifi.lmu.de/pubdb/publications/pub/haliburton2024chi/haliburton2024chi.pdf">Haliburton et al., CHI 2024</a>).</p>
+<p>A friction doesn&rsquo;t even have to be a pop-up. In a five-week study of 42 Android users, small changes to how taps and swipes respond in chosen apps cut usage time by an extra 15.6% compared with a timed lockout, with a 25.3% higher acceptance rate among participants (<a href="https://arxiv.org/abs/2401.16668">Lu et al., CHI 2024</a>).</p>
+<p>Android now has its own version. Pause Point, announced in May 2026, asks for a 10-second pause when you open an app you&rsquo;ve marked as a distraction, and turning it off takes a phone restart (<a href="https://techcrunch.com/2026/05/12/android-adds-a-feature-to-stop-you-from-doomscrolling/">TechCrunch, May 2026</a>). It started on the Pixel 11 and has since reached other Pixels and some OnePlus phones (<a href="https://www.androidauthority.com/pause-point-expanding-3724620/">Android Authority, October 2026</a>). If your phone has it, it costs nothing to try.</p>
+<h3 id="decide-before-the-moment-comes">Decide before the moment comes</h3>
+<p>A pause gives you a moment to choose. The other half is making choices when you&rsquo;re calm and letting them hold later. A focus session you start yourself, a schedule that blocks apps during work hours, or a bedtime mode that turns on at the same time every night all do this. So does a rule that a change to your limit only counts from tomorrow: you can still adjust it, but you can&rsquo;t raise it in the middle of a scroll.</p>
+<h3 id="give-yourself-a-reason-to-keep-the-deal">Give yourself a reason to keep the deal</h3>
+<p>Rewards help, within limits. In a 2024 study, 132 people tried to build a small habit (drinking water before meals). Those who earned points did it on 14.7 of 21 days on average, against 11.6 in the comparison groups. Habit strength at the end, though, was no different (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10998180/">Lieder et al., JMIR Serious Games, 2024</a>).</p>
+<p>That&rsquo;s an honest picture of what a game can do. It helps you show up more often. It doesn&rsquo;t build the habit for you. So a reward is worth having if it&rsquo;s one you&rsquo;ll still care about in month two, and if it sits on top of a plan.</p>
+<h2 id="what-to-look-for-in-a-screen-time-app-that-actually-works">What to look for in a screen time app that actually works</h2>
+<ul>
+<li><strong>An override that takes more than a tap, plus a real way out.</strong> Too easy and you&rsquo;ll skip it. Too strict and you&rsquo;ll delete the app the first day your plans change.</li>
+<li><strong>Decisions made ahead of time.</strong> Sessions, schedules, and limit changes that don&rsquo;t take effect in the moment.</li>
+<li><strong>Something that happens when you go over.</strong> Not a guilt trip. A consequence you can see and recover from.</li>
+<li><strong>Friction where your habit starts.</strong> If you open apps on reflex, you want a pause before opening. If you lose whole evenings, you want a daily limit with some stakes.</li>
+<li><strong>Clear permissions and data.</strong> On Android, blockers rely on Usage access, Display over other apps, or the Accessibility service. Check which one an app asks for, and read what leaves your phone.</li>
+</ul>
+<h3 id="match-the-tool-to-the-problem">Match the tool to the problem</h3>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>If this sounds like you</th>
+<th>Start with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You open apps without deciding to</td>
+<td>A pause before opening: Pause Point if your phone has it, or one sec</td>
+</tr>
+<tr>
+<td>You lose an hour or two most evenings</td>
+<td>A daily limit on a few apps, with a consequence you care about</td>
+</tr>
+<tr>
+<td>You can&rsquo;t get through a work block</td>
+<td>A focus session that blocks apps until it ends</td>
+</tr>
+<tr>
+<td>You want an app gone for a while</td>
+<td>A strict blocker or a schedule, knowing it will feel heavy</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="where-calamity-fits-and-where-it-doesnt">Where Calamity fits, and where it doesn&rsquo;t</h2>
+<p>We make <a href="/">Calamity</a>, so take this section with that in mind. It&rsquo;s built around the third trait: a reason to keep the deal. You pick the apps that eat your time and a daily limit between 30 minutes and 2 hours. Your city earns materials even with the app closed. When you start a focus (25 minutes, 1 hour or 2 hours), those apps are blocked and a build moves forward. Go past your limit and a calamity comes your way: you can see it approaching from 75 on the Threat meter, it strikes 10 minutes after your limit, and you repair with more focus. Changes to your limit or your app list count from the next day.</p>
+<p>It isn&rsquo;t the right tool for everyone. Outside a focus, your apps open normally, so if you want them locked all day no matter what, a strict blocker will suit you better. If your main issue is opening apps on reflex dozens of times a day, a pause tool aims right at that. And if games don&rsquo;t motivate you, a simpler tool is a better fit.</p>
+<h2 id="a-one-week-plan">A one-week plan</h2>
+<ol>
+<li>Open Digital Wellbeing and look at last week. Note the one to three apps that took time you didn&rsquo;t plan to give them. (<a href="/blog/screen-time-high-android">Here&rsquo;s how to read those numbers</a>.)</li>
+<li>Put a pause in front of the apps you open on reflex.</li>
+<li>Set one daily limit for the apps that take your evenings, a little under your current average.</li>
+<li>Start one focus block a day yourself, even a short one.</li>
+<li>After a week, check the numbers again and adjust the limit for tomorrow, not tonight.</li>
+</ol>
+<p>If you want to understand why the pull is so strong in the first place, we wrote about <a href="/blog/why-cant-i-stop-scrolling">why it&rsquo;s so hard to stop scrolling</a> from the point of view of people who design games.</p>
+<blockquote>
+<p><strong>About Calamity</strong></p>
+<p>Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. <a href="/">See how it works</a>.</p>
+</blockquote>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links checked December 9, 2026.</p>
+<ul>
+<li>Pew Research Center, &ldquo;About half of Americans say they spend too much time on their smartphone,&rdquo; September 1, 2026. <a href="https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone-and-some-are-trying-to-cut-back/">pewresearch.org</a></li>
+<li>Google, &ldquo;Manage how you spend time on your Android phone with Digital Wellbeing,&rdquo; Android Help. <a href="https://support.google.com/android/answer/9346420?hl=en">support.google.com</a></li>
+<li>Will Sattelberg, &ldquo;Google has ignored Android&rsquo;s Digital Wellbeing tools for years, so what&rsquo;s next?&rdquo; 9to5Google, February 20, 2026. <a href="https://9to5google.com/2026/02/20/google-has-ignored-androids-digital-wellbeing-tools-for-years-so-whats-next/">9to5google.com</a></li>
+<li>Comment by ronnieboy493 on &ldquo;A guide to reduce screen time,&rdquo; Hacker News, April 10, 2025. <a href="https://news.ycombinator.com/item?id=43646598">news.ycombinator.com</a></li>
+<li>Kim, Jung, Ko and Lee, &ldquo;GoalKeeper: Exploring Interaction Lockout Mechanisms for Regulating Smartphone Use,&rdquo; Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 3(1), 2019. <a href="https://doi.org/10.1145/3314403">doi.org/10.1145/3314403</a></li>
+<li>Castelo, Kushlev, Ward, Esterman and Reiner, &ldquo;Blocking mobile internet on smartphones improves sustained attention, mental health, and subjective well-being,&rdquo; PNAS Nexus 4(2), 2025. <a href="https://academic.oup.com/pnasnexus/article/4/2/pgaf017/8016017">academic.oup.com</a></li>
+<li>Grüning, Riedel and Lorenz-Spreen, &ldquo;Directing smartphone use through the self-nudge app one sec,&rdquo; PNAS, 2023. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/">pmc.ncbi.nlm.nih.gov</a></li>
+<li>Haliburton, Grüning, Riedel, Schmidt and Terzimehić, &ldquo;A Longitudinal In-the-Wild Investigation of Design Frictions to Prevent Smartphone Overuse,&rdquo; CHI 2024. <a href="https://www.medien.ifi.lmu.de/pubdb/publications/pub/haliburton2024chi/haliburton2024chi.pdf">PDF, LMU Munich</a></li>
+<li>Lu, Zheng, Zhang, Xu and Guo, &ldquo;InteractOut: Leveraging Interaction Proxies as Input Manipulation Strategies for Reducing Smartphone Overuse,&rdquo; CHI 2024. <a href="https://arxiv.org/abs/2401.16668">arxiv.org</a></li>
+<li>Sarah Perez, &ldquo;Android adds a feature to stop you from doomscrolling,&rdquo; TechCrunch, May 12, 2026. <a href="https://techcrunch.com/2026/05/12/android-adds-a-feature-to-stop-you-from-doomscrolling/">techcrunch.com</a></li>
+<li>Stephen Schenck and AssembleDebug, &ldquo;Google&rsquo;s latest anti-doomscrolling tool is shedding its Pixel exclusivity,&rdquo; Android Authority, October 16, 2026. <a href="https://www.androidauthority.com/pause-point-expanding-3724620/">androidauthority.com</a></li>
+<li>Lieder, Chen, Prentice, Amo and Tošić, &ldquo;Gamification of Behavior Change: Mathematical Principle and Proof-of-Concept Study,&rdquo; JMIR Serious Games 12, 2024. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10998180/">pmc.ncbi.nlm.nih.gov</a></li>
+</ul>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/why-cant-i-stop-scrolling">Why You Can&#x27;t Stop Scrolling, From People Who Design Games</a></li><li><a href="/blog/screen-time-high-android">Why Is My Screen Time So High on Android?</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

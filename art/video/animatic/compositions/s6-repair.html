@@ -1,0 +1,51 @@
+<template>
+  <style>
+    @font-face { font-family: Jost; font-weight: 300; src: url('assets/fonts/Jost_300Light.ttf') format('truetype'); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Jost, sans-serif; background: #faf2e4; }
+    #s6-bg { position: absolute; inset: 0; overflow: hidden; }
+    #s6-img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
+    #s6-veil { position: absolute; inset: 0;
+      background:
+        linear-gradient(to right, rgba(250,242,228,.93) 0, rgba(250,242,228,.8) 430px, rgba(250,242,228,.25) 700px, rgba(250,242,228,0) 820px),
+        linear-gradient(to left, rgba(250,242,228,.95) 0, rgba(250,242,228,.85) 760px, rgba(250,242,228,0) 1000px); }
+    #s6-flood { position: absolute; inset: 0; background: #ffe7c2; }
+    #s6-title { position: absolute; left: 120px; top: 390px; width: 700px; color: #2E2216; font-weight: 300; font-size: 88px; line-height: 1.1; }
+    #s6-title .l { display: block; }
+    .s6-ui { position: absolute; }
+    #s6-replay { left: 1000px; top: 60px; width: 816px; height: 931px; }
+    #s6-replay img { width: 816px; height: 931px; display: block; }
+    #s6-card { left: 1100px; top: 250px; width: 780px; height: 577px; }
+    #s6-card img { width: 780px; height: 577px; display: block; }
+  </style>
+  <div id="root" data-composition-id="s6-repair" data-width="1920" data-height="1080">
+    <div id="s6-bgbox" class="clip" data-start="0" data-duration="4" data-track-index="0">
+      <div id="s6-bg"><img id="s6-img" src="assets/morning.jpg" alt="" /></div>
+    </div>
+    <div id="s6-veil" class="clip" data-start="0" data-duration="4" data-track-index="1"></div>
+    <!-- Le matin dans l'appli : le rejeu (la tour perd son dernier étage), puis la carte et REBUILD. -->
+    <div id="s6-replay" class="s6-ui clip" data-start="0" data-duration="1.7" data-track-index="2"><img id="s6-replay-img" src="assets/ui-replay.png" alt="" /></div>
+    <div id="s6-card" class="s6-ui clip" data-start="1.6" data-duration="2.4" data-track-index="3"><img id="s6-card-img" src="assets/ui-card.png" alt="" /></div>
+    <h1 id="s6-title" class="clip" data-start="0" data-duration="4" data-track-index="4">
+      <span class="l" id="s6-l1">Repair with focus.</span>
+      <span class="l" id="s6-l2">Go again.</span>
+    </h1>
+    <div id="s6-floodbox" class="clip" data-start="0" data-duration="0.5" data-track-index="5"><div id="s6-flood"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-flood", { opacity: 1 }, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s6-img", { opacity: 0, scale: 1.06, x: -90 }, { opacity: 0, scale: 1.05, x: -90, duration: 1.5, ease: "none" }, 0);
+    tl.to("#s6-img", { opacity: 1, scale: 1.0, duration: 2.5, ease: "power1.out" }, 1.5);
+    tl.fromTo("#s6-replay-img", { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" }, 0.1);
+    tl.to("#s6-replay-img", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 1.5);
+    tl.fromTo("#s6-card-img", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 1.6);
+    // REBUILD pressé.
+    tl.to("#s6-card-img", { scale: 0.975, duration: 0.08, ease: "power2.in", transformOrigin: "50% 92%" }, 3.1);
+    tl.to("#s6-card-img", { scale: 1, duration: 0.14, ease: "power2.out" }, 3.18);
+    tl.fromTo("#s6-l1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.35);
+    tl.fromTo("#s6-l2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 1.4);
+    // Sortie en échange flou vers la fin, sur le même désert.
+    tl.to("#s6-l1, #s6-l2, #s6-card-img", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 3.75);
+    window.__timelines["s6-repair"] = tl;
+  </script>
+</template>

@@ -1,0 +1,55 @@
+/* La page presse (T8), sur la colonne de texte.css : le bouton du kit, la fiche, les textes à copier, les
+   galeries d'images et les logos. Chaque lien à toucher montre sa zone (pilule ou vignette), 44 px au moins. */
+.telecharger { margin: 28px 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.texte .bouton-kit { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 24px 0 26px; border-radius: 999px; background: var(--or-texte); color: #fffaf1; text-decoration: none; font-size: 17px; font-weight: 500; }
+.texte .bouton-kit:hover { background: var(--encre); color: #fffaf1; }
+.bouton-kit .ic { width: 22px; height: 22px; }
+.texte .telecharger .note { margin: 0; }
+
+.sommaire { margin: 36px 0 0; padding: 4px 0; display: flex; flex-wrap: wrap; border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.texte .sommaire a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px 0 0; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.texte .sommaire a:hover { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); }
+
+.fiche { margin: 20px 0 0; border-top: 1px solid var(--filet); }
+.fiche div { display: grid; align-items: baseline; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--filet); }
+.fiche dt { font-size: 14px; color: var(--encre-2); }
+.fiche dd { margin: 0; }
+
+.texte .intro { color: var(--encre-2); }
+.copie { margin: 12px 0 0; padding: 20px 24px; border-radius: 18px; background: var(--carte); }
+.texte .copie p:first-child { margin-top: 0; }
+
+.texte .points li { margin-top: 10px; }
+
+
+.texte .galerie { margin: 20px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px 14px; }
+.texte .galerie li { margin: 0; }
+.galerie .double { grid-column: span 2; }
+.galerie a { display: block; overflow: hidden; border-radius: 12px; background: var(--carte); outline-offset: 3px; }
+.galerie img { width: 100%; }
+.texte .galerie p { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--encre-2); }
+
+.logos { margin: 20px 0 0; display: grid; gap: 14px; }
+.carte-logo { margin: 0; padding: 26px 16px 12px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.carte-logo img { width: 100%; max-width: 230px; }
+.carte-logo.nuit { background: var(--fond-nuit); color: var(--texte-nuit); }
+.carte-logo.jour { background: #f6ebd8; border: 1px solid var(--filet); }
+.carte-logo.icone { background: var(--carte); }
+.carte-logo.icone img { max-width: 132px; border-radius: 23%; }
+.carte-logo.duo { padding-top: 16px; background: var(--carte); }
+.carte-logo .deux { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.carte-logo .deux div { display: grid; place-items: center; padding: 18px 12px; border-radius: 12px; }
+.carte-logo .deux .nuit { background: var(--fond-nuit); }
+.carte-logo .deux .jour { background: #f6ebd8; border: 1px solid var(--filet); }
+.carte-logo .deux img { max-width: 96px; }
+.carte-logo figcaption { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; text-align: center; }
+.carte-logo figcaption span { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.texte .carte-logo figcaption a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .carte-logo.nuit figcaption a { color: var(--or-nuit); border-color: var(--filet-nuit); }
+.texte .petit { font-size: 15px; color: var(--encre-2); }
+
+@media (min-width: 640px) {
+  .fiche div { grid-template-columns: 210px 1fr; gap: 16px; }
+  .texte .galerie { grid-template-columns: repeat(4, 1fr); }
+  .logos { grid-template-columns: repeat(2, 1fr); }
+}

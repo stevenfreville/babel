@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opal on Android: What Works and the Alternatives · Calamity</title>
+<meta name="description" content="Opal is on Google Play, but Android doesn&#x27;t have every iPhone feature yet. What works as of December 2026, and how ScreenZen and one sec compare.">
+<link rel="canonical" href="https://calamityapp.com/blog/opal-android">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Opal on Android: What Works and the Alternatives">
+<meta property="og:description" content="Opal is on Google Play, but Android doesn&#x27;t have every iPhone feature yet. What works as of December 2026, and how ScreenZen and one sec compare.">
+<meta property="og:url" content="https://calamityapp.com/blog/opal-android">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-opal-android.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Opal on Android: What Works and the Alternatives">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Opal on Android: What Works and the Alternatives","description":"Opal is on Google Play, but Android doesn't have every iPhone feature yet. What works as of December 2026, and how ScreenZen and one sec compare.","datePublished":"2026-12-09","dateModified":"2026-12-09","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-opal-android.jpg","mainEntityOfPage":"https://calamityapp.com/blog/opal-android","url":"https://calamityapp.com/blog/opal-android","author":{"@type":"Organization","name":"The Calamity team at Unfried","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.barre .large { display: none; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .barre .large { display: inline-flex; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/#how" class="large">How it works</a><a href="/#data" class="large">Your data</a><a href="/#faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Opal on Android: What Works and the Alternatives</h1>
+<p class="meta">The Calamity team at Unfried · <time datetime="2026-12-09">December 9, 2026</time> · 7 min read</p>
+<p>Yes, Opal is on Android. It&rsquo;s on Google Play as &ldquo;Opal Screen Time Limit &amp; Timer&rdquo; from Opal: The Focus Company. On Android it does the core of what Opal is known for: focus sessions that block apps, recurring schedules, daily app limits, a Pomodoro timer, weekly reports and streaks. But Opal&rsquo;s own help center says the Android app hasn&rsquo;t reached feature parity with iPhone yet. Emergency Pass isn&rsquo;t there, and neither are the social features. The free plan covers 3 rules, and more needs Opal Pro. If that&rsquo;s a dealbreaker, ScreenZen and one sec are two well-known alternatives on Android, and both are covered below.</p>
+<p>Everything here comes from Opal&rsquo;s Google Play listing, its website and its help center, read on December 9, 2026. Apps change quickly, so check the listing before you decide.</p>
+<h2 id="what-opal-does-on-android-today">What Opal does on Android today</h2>
+<h3 id="sessions-and-schedules">Sessions and schedules</h3>
+<p>A session blocks the apps you choose for a set time. According to Opal&rsquo;s <a href="https://help.opalapp.com/v3/introducing-opal-for-android">help center</a>, you create one from <strong>+ New Block</strong> on the Home tab, then pick <strong>Block Now</strong> for a focus timer or <strong>Create Schedule</strong> for something that repeats, like work hours or bedtime. Each session has a name, a duration, the apps it blocks, and a <strong>Breaks Allowed</strong> setting with three levels: &ldquo;Yes, make it easy,&rdquo; &ldquo;Yes, but make it harder,&rdquo; and &ldquo;No way, I&rsquo;m hardcore.&rdquo; In the hardcore mode you can&rsquo;t edit a session until it ends.</p>
+<h3 id="time-limits">Time limits</h3>
+<p>Separately from sessions, <strong>Set Time Limit</strong> gives an app a daily allowance. You choose the time allowed per day, until when the app stays blocked once you hit it (&ldquo;Then Block Until&rdquo;), whether you can reset it, and which days it applies.</p>
+<h3 id="reports-streaks-and-the-rest">Reports, streaks and the rest</h3>
+<p>The <a href="https://play.google.com/store/apps/details?id=com.withopal.opal&amp;hl=en&amp;gl=US">Play listing</a> also lists a Pomodoro timer, weekly reports of screen time and focus hours, a streak that grows each day you stay focused, and parental controls. As of December 2026 the listing shows more than a million downloads.</p>
+<h2 id="whats-missing-compared-with-iphone">What&rsquo;s missing compared with iPhone</h2>
+<p>Opal is clear that Android is still catching up. Its help center says: &ldquo;Currently, our Android app is in the development phase, so we have not yet implemented feature parity.&rdquo; Two gaps are named:</p>
+<ul>
+<li><strong>Emergency Pass.</strong> The help center says Android &ldquo;does not yet have an Emergency Pass, but it&rsquo;s coming soon.&rdquo;</li>
+<li><strong>Social features.</strong> Opal&rsquo;s page on <a href="https://help.opalapp.com/v3/how-to-invite-friends-or-family-to-opal">inviting friends</a> says there are no social features in the Android or Mac versions, so you can&rsquo;t add friends from Android.</li>
+</ul>
+<p>The help center doesn&rsquo;t publish a full list of differences, so if one specific iPhone feature matters to you, ask Opal support before you pay.</p>
+<h2 id="permissions-and-setup">Permissions and setup</h2>
+<p>On Android 14 and later, Opal&rsquo;s listing says it uses Android&rsquo;s AccessibilityService API to manage the apps on your block list. Accessibility is the permission that lets an app follow what&rsquo;s on screen, which is how it notices you&rsquo;ve opened a blocked app. Most Android blockers rely on it, and Opal explains its use on the listing. It&rsquo;s still worth reading that explanation before you turn it on.</p>
+<h2 id="what-it-costs">What it costs</h2>
+<p>Opal&rsquo;s <a href="https://opalapp.com/android">Android page</a> lists two tiers as of December 2026:</p>
+<ul>
+<li><strong>Free:</strong> 3 rules, app blocking and basic timers.</li>
+<li><strong>Opal Pro:</strong> unlimited rules and more, as a yearly, monthly or lifetime plan, with a free trial.</li>
+</ul>
+<p>Opal doesn&rsquo;t publish Android prices on that page. It says prices depend on your country and show in Google Play before you pay. Subscriptions go through Google Play, and the help center says cancellations and refunds are handled by Google, not by Opal.</p>
+<h2 id="the-alternatives-screenzen-and-one-sec">The alternatives: ScreenZen and one sec</h2>
+<p>If Opal&rsquo;s gaps or its pricing don&rsquo;t work for you, start with these two. Both put friction in front of an app rather than only walling it off.</p>
+<h3 id="screenzen">ScreenZen</h3>
+<p><a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a> makes you wait before an app or website opens, and the wait can grow each time you come back. It can also keep your sessions to short bursts, set daily limits per app that optionally block when you hit them, and change all of this by day of the week and hour of the day. Prompts like &ldquo;Is this important?&rdquo; appear before apps open. ScreenZen&rsquo;s <a href="https://www.screenzen.co/">website</a> says the app is completely free and supported by donations, and that it runs on iOS, macOS, Windows and Android. The listing says it uses Accessibility to block websites.</p>
+<h3 id="one-sec">one sec</h3>
+<p><a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a> asks you to take a deep breath before a chosen app opens. It also blocks apps instantly or on a schedule, sets time limits for apps and websites, can block YouTube Shorts and Instagram Reels while leaving the rest of those apps alone, and schedules phone-free &ldquo;focus times.&rdquo; Its <a href="https://one-sec.app/">website</a> says the essentials are free, and the listing says you can try it free with one app and upgrade to Pro for unlimited apps.</p>
+<p>one sec is also the only app here with a peer-reviewed field study. In a six-week experiment with 280 people, the pop-up cut actual openings of the chosen apps by 57% (<a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">Grüning et al., PNAS 2023</a>). One of the three authors created one sec, which the paper discloses. The listing says one sec uses Accessibility to detect the apps you pick, and that all data stays offline and on your device.</p>
+<h3 id="screenzen-vs-one-sec-side-by-side">ScreenZen vs one sec, side by side</h3>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th></th>
+<th>ScreenZen</th>
+<th>one sec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main idea</td>
+<td>A wait before opening that can grow</td>
+<td>A breathing pause before opening</td>
+</tr>
+<tr>
+<td>Daily limits</td>
+<td>Per app, can block when reached</td>
+<td>Time limits for apps and websites</td>
+</tr>
+<tr>
+<td>Schedules</td>
+<td>Per app, by day and hour</td>
+<td>Blocks on a schedule, focus times</td>
+</tr>
+<tr>
+<td>Websites</td>
+<td>Yes</td>
+<td>Yes, plus a desktop browser extension</td>
+</tr>
+<tr>
+<td>Shorts and Reels</td>
+<td>Not on the listing</td>
+<td>Can remove them inside the app</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>iOS, macOS, Windows, Android</td>
+<td>iOS, Android, browser extension for computers</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Completely free, donations</td>
+<td>Free for one app, Pro for more</td>
+</tr>
+<tr>
+<td>Published study</td>
+<td>None listed</td>
+<td>PNAS 2023, co-authored by its creator</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both rely on Accessibility on Android. Neither claims a game or a reward. They&rsquo;re tools that slow you down at the moment you reach for an app.</p>
+<h2 id="other-directions-worth-a-look">Other directions worth a look</h2>
+<ul>
+<li><strong>Digital Wellbeing, already on your phone.</strong> Focus mode can pause apps on a schedule, and app timers give daily allowances, at no cost. Phones with Android 17 may also have Pause Point, Google&rsquo;s own <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">10-second pause</a> before distracting apps, which takes a restart to turn off. Our guide to <a href="/blog/block-apps-android">blocking apps on Android at certain times</a> has the steps.</li>
+<li><strong>A strict blocker.</strong> If you want a block you can&rsquo;t talk your way out of, <a href="https://play.google.com/store/apps/details?id=cz.mobilesoft.appblock&amp;hl=en&amp;gl=US">AppBlock</a> runs schedules by time, place or Wi-Fi network and has a Strict Mode.</li>
+<li><strong>A game.</strong> We make Calamity, a city builder for Android. A focus you start blocks your chosen apps while your city grows, and going past your daily limit sends a calamity its way. It has no schedules and doesn&rsquo;t block websites, so it&rsquo;s a different tool from Opal, not a copy of it. It&rsquo;s for people who want a reason to put the phone down more than a lock.</li>
+</ul>
+<h2 id="which-one-should-you-pick">Which one should you pick?</h2>
+<ul>
+<li><strong>You liked Opal on iPhone and want the same thing on Android:</strong> try Opal&rsquo;s free plan first. Three rules may be enough, and you&rsquo;ll see whether the missing Emergency Pass matters to you.</li>
+<li><strong>You want lots of control without a subscription:</strong> ScreenZen.</li>
+<li><strong>You open apps on reflex and want something with research behind it:</strong> one sec.</li>
+<li><strong>You use both an iPhone and an Android phone:</strong> all three list both platforms, so check which one covers the computer you also use.</li>
+</ul>
+<p>You don&rsquo;t have to choose forever. Install one, give it two weeks, and switch if you find yourself turning it off.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is the city builder you play by putting your phone down. Pick the apps that take too much of your time and a daily limit. A focus of 25 minutes, 1 hour or 2 hours blocks them and moves a build forward. Go past your limit and a calamity comes your way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/screen-time-apps-android">Screen Time Apps for Android, Compared</a> and <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 9, 2026.</p>
+<ol>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=com.withopal.opal&amp;hl=en&amp;gl=US">Opal Screen Time Limit &amp; Timer</a> (features, Accessibility note, downloads).</li>
+<li>Opal: <a href="https://opalapp.com/android">Opal for Android</a> (free and Pro plans).</li>
+<li>Opal Help Center: <a href="https://help.opalapp.com/v3/introducing-opal-for-android">Introducing Opal for Android</a> (sessions, time limits, feature parity, Emergency Pass, subscriptions).</li>
+<li>Opal Help Center: <a href="https://help.opalapp.com/v3/how-to-invite-friends-or-family-to-opal">How to invite friends or family to Opal</a> (no social features on Android).</li>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a> and ScreenZen&rsquo;s site, <a href="https://www.screenzen.co/">screenzen.co</a>.</li>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a> and one sec&rsquo;s site, <a href="https://one-sec.app/">one-sec.app</a>.</li>
+<li>Grüning, Riedel and Lorenz-Spreen: <a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">Directing smartphone use through the self-nudge app one sec</a>, PNAS, 2023.</li>
+<li>Google, The Keyword: <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Pause Point</a>, May 12, 2026.</li>
+<li>Google Play: <a href="https://play.google.com/store/apps/details?id=cz.mobilesoft.appblock&amp;hl=en&amp;gl=US">AppBlock</a>.</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/screen-time-apps-android">Screen Time Apps for Android, Compared</a></li><li><a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/press">Press</a><a href="/blog">Blog</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>
