@@ -73,11 +73,23 @@ function localDay(at: number): number {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
 }
 
+/** Panneau de test : la calamité imposée à tous les soirs (null : le tirage). En mémoire seulement. */
+let forcedKind: CalamityKind | null = null;
+
+export function forceCalamityKind(kind: CalamityKind | null): void {
+  forcedKind = kind;
+}
+
+export function forcedCalamityKind(): CalamityKind | null {
+  return forcedKind;
+}
+
 /**
  * La calamité d'un soir : la même pour tout le monde ce jour-là, tirée au hasard, jamais la même que la
  * veille. Chaque jour avance de 1 à 3 crans dans la liste, jamais de 0 ni d'un tour complet.
  */
 export function calamityOfDay(at: number): CalamityKind {
+  if (forcedKind) return forcedKind;
   const day = localDay(at);
   let step = 0;
   for (let d = EPOCH_DAY + 1; d <= day; d++) step += 1 + (hash(`calamite-${d}`) % (CALAMITY_KINDS.length - 1));
