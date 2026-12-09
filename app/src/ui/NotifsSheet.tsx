@@ -6,13 +6,14 @@ import { StyleSheet, View } from 'react-native';
 import { askNotifications } from '@/guard';
 import { usePermissions } from '@/guard/usePermissions';
 import { NotifKind, setNotif, useSettings } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { Check, IconName, ListRow, Sheet, SheetHead } from './kit';
 
-const KINDS: { kind: NotifKind; icon: IconName; title: string; sub: string }[] = [
-  { kind: 'calamites', icon: 'calamite', title: 'Les calamités', sub: 'Quand une calamité approche, puis quand elle frappe' },
-  { kind: 'signes', icon: 'menace', title: 'Les signes', sub: 'Sans bruit, quand quelque chose se lève à l’horizon' },
-  { kind: 'chantiers', icon: 'chantier', title: 'Les chantiers finis', sub: 'Quand un focus finit, appli fermée' },
-];
+const KINDS = [
+  { kind: 'calamites', icon: 'calamite', title: 'notifs.calamities', sub: 'notifs.calamitiesSub' },
+  { kind: 'signes', icon: 'menace', title: 'notifs.signs', sub: 'notifs.signsSub' },
+  { kind: 'chantiers', icon: 'chantier', title: 'notifs.builds', sub: 'notifs.buildsSub' },
+] as const satisfies readonly { kind: NotifKind; icon: IconName; title: string; sub: string }[];
 
 export function NotifsSheet({ onClose, onHeight }: { onClose: () => void; onHeight?: (h: number) => void }) {
   const { quiet = [] } = useSettings();
@@ -22,12 +23,12 @@ export function NotifsSheet({ onClose, onHeight }: { onClose: () => void; onHeig
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Notifications" onClose={onClose} closeLabel="Revenir aux réglages" />
+        <SheetHead label={t('notifs.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
         {refused && (
           <ListRow
             icon="cloche"
-            title="Notifications refusées"
-            sub="Touche pour les autoriser, sinon rien n’arrive."
+            title={t('notifs.refused')}
+            sub={t('notifs.refusedSub')}
             subTone="loss"
             onPress={() => { askNotifications().then(refresh, refresh); }}
           />
@@ -38,12 +39,12 @@ export function NotifsSheet({ onClose, onHeight }: { onClose: () => void; onHeig
             <ListRow
               key={k.kind}
               icon={k.icon}
-              title={k.title}
-              sub={k.sub}
+              title={t(k.title)}
+              sub={t(k.sub)}
               right={<Check on={on} />}
               selected={on}
               onPress={() => setNotif(k.kind, !on)}
-              accessibilityLabel={`${k.title}, ${on ? 'allumées' : 'coupées'}`}
+              accessibilityLabel={t('a11y.onOff', t(k.title), on)}
             />
           );
         })}

@@ -14,9 +14,10 @@ import {
   repairMinutes, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
+import { t } from '@/i18n';
 import { ActionRow, Amount, Choices, Progress, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
-import { buildingIcon, focusNum, minutes, ownGain, stateText, theName } from './words';
+import { buildingIcon, buildingName, focusNum, minutes, ownGain, stateText, theName } from './words';
 
 export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove, onBand }: {
   kingdom: Kingdom;
@@ -68,24 +69,23 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
   const hurt = isDamaged(b) || b.state === 'ruin';
   const gain = ownGain(b);
   const up = b.state === 'built' && !isDamaged(b) ? upgradeSpec(b.type) : null;
-  const fem = b.type !== 'palace';
   const the = theName(b.type);
 
   let primary: string;
   let hint: string;
   let hintLoss = false;
   if (b.state === 'ruin' || (q?.kind === 'building' && q.rebuild)) {
-    primary = 'Relever';
-    hint = finishes?.get(chosen) ? `${the} sera relevé${fem ? 'e' : ''} pendant ce focus.` : 'Ce focus en fait une partie, rien ne se perd.';
+    primary = t('action.rebuild');
+    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'rebuilt') : t('will.part');
   } else if (isDamaged(b)) {
-    primary = 'Réparer';
-    hint = finishes?.get(chosen) ? `${the} sera réparé${fem ? 'e' : ''} pendant ce focus.` : 'Ce focus en fait une partie, rien ne se perd.';
+    primary = t('action.repair');
+    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'repaired') : t('will.part');
   } else {
-    primary = 'Lancer le focus';
-    hint = finishes?.get(chosen) ? `${the} sera fini${fem ? 'e' : ''} pendant ce focus.` : 'Ce focus en fait une partie, rien ne se perd.';
+    primary = t('action.startFocus');
+    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'finished') : t('will.part');
   }
   if (work && !finishes) {
-    hint = 'File pleine : lance un focus pour la vider.';
+    hint = t('queue.full');
     hintLoss = true;
   }
 
@@ -97,12 +97,12 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
         <SheetHead
           icon={buildingIcon(b.type)}
           ring={hurt ? 'loss' : 'plain'}
-          title={def.name}
+          title={buildingName(b.type)}
           sub={(
             <>
               <T v="caption" tone={hurt ? 'loss' : 'dim'}>{stateText(b)}</T>
               {b.state !== 'site' && !def.spared && (
-                <View accessible accessibilityLabel={`Solidité ${hp} sur ${def.hp}`}>
+                <View accessible accessibilityLabel={t('building.durability', hp, def.hp)}>
                   <Amount icon="solidite" text={`${hp}/${def.hp}`} tone={hurt ? 'loss' : 'dim'} />
                 </View>
               )}
@@ -115,36 +115,36 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
 
         {work && (
           <>
-            <View style={s.work} accessible accessibilityLabel={`encore ${minutes(work.left)} de focus`}>
+            <View style={s.work} accessible accessibilityLabel={t('focus.leftSaid', minutes(work.left))}>
               <Progress value={1 - work.left / work.total} style={s.grow} />
               <Amount icon="temps" text={focusNum(work.left)} />
             </View>
             {finishes && (
               <>
-                <SectionLabel>Durée du focus</SectionLabel>
+                <SectionLabel>{t('focus.length')}</SectionLabel>
                 <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
               </>
             )}
             <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
-            <SecondaryButton label="Déplacer" onPress={onMove} />
+            <SecondaryButton label={t('action.move')} onPress={onMove} />
             {finishes ? (
               <ActionRow
-                secondary={{ label: 'Retour', onPress: onBack }}
-                primary={{ label: primary, sub: 'Tes applis se bloquent', onPress: () => onStart(chosen) }}
+                secondary={{ label: t('action.back'), onPress: onBack }}
+                primary={{ label: primary, sub: t('action.blocksApps'), onPress: () => onStart(chosen) }}
               />
             ) : (
-              <SecondaryButton label="Retour" onPress={onBack} />
+              <SecondaryButton label={t('action.back')} onPress={onBack} />
             )}
           </>
         )}
-        {!work && <SecondaryButton label="Déplacer" onPress={onMove} />}
+        {!work && <SecondaryButton label={t('action.move')} onPress={onMove} />}
         {!work && (up ? (
           <ActionRow
-            secondary={{ label: 'Retour', onPress: onBack }}
-            primary={{ label: 'Améliorer', sub: BUILDINGS[up.to].name, onPress: onUpgrade }}
+            secondary={{ label: t('action.back'), onPress: onBack }}
+            primary={{ label: t('action.upgrade'), sub: buildingName(up.to), onPress: onUpgrade }}
           />
         ) : (
-          <SecondaryButton label="Retour" onPress={onBack} />
+          <SecondaryButton label={t('action.back')} onPress={onBack} />
         ))}
       </Sheet>
     </View>

@@ -131,24 +131,30 @@ object Storm {
           day.level = level
           day.presage = true
           day.away = false
-          if ("calamites" !in w.quiet) notify(ctx, level, calamityTitle(w, level), calamityText(w, level), block = true)
+          if ("calamites" !in w.quiet) notify(ctx, level, calamityTitle(ctx, w, level), calamityText(ctx, w, level), block = true)
           "calamité de niveau $level"
         }
         minutes >= w.limit && !day.presage -> {
           day.presage = true
           day.away = false
-          if ("calamites" !in w.quiet) notify(ctx, 0, "Une calamité approche de ta cité", "Lâche tes applis dans les ${w.first.toInt()} min pour l'éloigner.", block = true)
+          if ("calamites" !in w.quiet) {
+            notify(ctx, 0, ctx.getString(R.string.calamity_omen_title), ctx.getString(R.string.calamity_omen_text, w.first.toInt()), block = true)
+          }
           "présage"
         }
         minutes >= w.limit * w.omen && !day.omen && !day.presage -> {
           day.omen = true
           val left = kotlin.math.ceil(w.limit - minutes).toInt().coerceAtLeast(1)
-          if ("signes" !in w.quiet) notify(ctx, 0, "Quelque chose se lève à l'horizon de ta cité", "Encore $left min d'applis avant ta limite.", block = false, silent = true)
+          if ("signes" !in w.quiet) {
+            notify(ctx, 0, ctx.getString(R.string.calamity_sign_title), ctx.getString(R.string.calamity_sign_text, left), block = false, silent = true)
+          }
           "signe à l'horizon"
         }
         day.presage && !day.away && !day.calm && quietFor >= CALM_AFTER_MS -> {
           day.away = true
-          if ("calamites" !in w.quiet) notify(ctx, 0, "La calamité s'éloigne de ta cité", "Elle reviendra si tu retournes sur tes applis.", block = false)
+          if ("calamites" !in w.quiet) {
+            notify(ctx, 0, ctx.getString(R.string.calamity_away_title), ctx.getString(R.string.calamity_away_text), block = false)
+          }
           "calamité éloignée"
         }
         else -> "rien (${minutes.toInt()} min sur ${w.limit.toInt()})"
@@ -179,26 +185,28 @@ object Storm {
   }
 
   // --- Les textes (docs/temps-ecran.md, « Les notifications ») ---------------------------------------
-
-  private fun hitsText(n: Int): String = if (n == 1) "1 bâtiment touché" else "$n bâtiments touchés"
+  // Dans res/values (anglais) et res/values-fr (français), selon la langue du téléphone.
 
   // Jamais le nom de la calamité dans une notification (docs/calamites.md, 8 décembre) : il ne se dévoile
   // que dans l'appli, après la frappe.
-  private fun calamityTitle(w: Watch, level: Int): String = when {
-    level <= 1 -> "Une calamité frappe ta cité"
-    level >= w.floorLevel && w.floors > 0 -> "La calamité frappe ta tour"
-    else -> "La calamité frappe encore"
-  }
+  private fun calamityTitle(ctx: Context, w: Watch, level: Int): String = ctx.getString(
+    when {
+      level <= 1 -> R.string.calamity_strike_title_first
+      level >= w.floorLevel && w.floors > 0 -> R.string.calamity_strike_title_tower
+      else -> R.string.calamity_strike_title_again
+    },
+  )
 
-  private fun calamityText(w: Watch, level: Int): String {
+  private fun calamityText(ctx: Context, w: Watch, level: Int): String {
     val n = w.hitsAt(level)
-    val hurt = if (n > 0) "${hitsText(n)}." else "Ta cité tient bon, cette fois."
+    val res = ctx.resources
+    val hurt = if (n > 0) res.getQuantityString(R.plurals.calamity_hits, n, n) else ctx.getString(R.string.calamity_held)
     return when {
-      level <= 1 -> "$hurt Elle reviendra plus forte si tu continues."
+      level <= 1 -> ctx.getString(R.string.calamity_strike_text_first, hurt)
       level >= w.floorLevel && w.floors > 0 ->
-        "Elle perd son dernier étage${if (n > 0) ", et ${hitsText(n)}" else ""}. Elle ne faiblit pas, lâche tes applis."
-      level == w.floorLevel - 1 && w.floors > 0 -> "$hurt Dans ${w.every.toInt()} min d'applis, elle visera ta tour."
-      else -> "$hurt Elle ne faiblit pas, lâche tes applis."
+        if (n > 0) res.getQuantityString(R.plurals.calamity_strike_text_tower_hits, n, n) else ctx.getString(R.string.calamity_strike_text_tower)
+      level == w.floorLevel - 1 && w.floors > 0 -> ctx.getString(R.string.calamity_strike_text_warn, hurt, w.every.toInt())
+      else -> ctx.getString(R.string.calamity_strike_text_again, hurt)
     }
   }
 
@@ -211,12 +219,12 @@ object Storm {
   private fun notify(ctx: Context, level: Int, title: String, text: String, block: Boolean, silent: Boolean = false) {
     val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(CHANNEL, "Les calamités", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "Quand une calamité approche de ta cité, puis quand elle frappe"
+      val channel = NotificationChannel(CHANNEL, ctx.getString(R.string.calamity_channel_calamities), NotificationManager.IMPORTANCE_HIGH).apply {
+        description = ctx.getString(R.string.calamity_channel_calamities_desc)
       }
       nm.createNotificationChannel(channel)
-      val signs = NotificationChannel(CHANNEL_SIGNS, "Les signes", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Sans bruit, quand quelque chose se lève à l'horizon de ta cité"
+      val signs = NotificationChannel(CHANNEL_SIGNS, ctx.getString(R.string.calamity_channel_signs), NotificationManager.IMPORTANCE_LOW).apply {
+        description = ctx.getString(R.string.calamity_channel_signs_desc)
       }
       nm.createNotificationChannel(signs)
     }
@@ -242,7 +250,7 @@ object Storm {
       } else {
         PendingIntent.getService(ctx, 100 + level, i, flags)
       }
-      b.addAction(Notification.Action.Builder(null, "Bloquer ${blockMinutes(ctx) / 60} h", pi).build())
+      b.addAction(Notification.Action.Builder(null, ctx.getString(R.string.calamity_block, blockMinutes(ctx) / 60), pi).build())
     }
     try {
       nm.notify(NOTIFICATION_ID, b.build())

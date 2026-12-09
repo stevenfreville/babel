@@ -19,7 +19,7 @@ import { plusOn, plusReady } from '@/plus';
 import { checkStormNow, setFocusDone, setFocusLive, startFocusGuard, stopFocusGuard, widgetPreview } from '@/guard';
 import { takeCityPhoto } from '@/city/photo';
 import { getFocus } from '@/kingdom/focus';
-import { CALAMITY_NAME, siteWhat } from '@/ui/words';
+import { calamityName, siteWhat } from '@/ui/words';
 import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
 import { Icon, type IconName } from '@/ui/kit';
@@ -56,7 +56,7 @@ const PHASES: [string, (limit: number) => number][] = [
   ['Tour', (l) => l + MENACE.firstCalamityAfter + (FLOOR_LOSS_LEVEL - 1) * MENACE.calamityEvery],
 ];
 
-const tonight = () => CALAMITY_NAME[calamityOfDay(Date.now())].toLowerCase();
+const tonight = () => calamityName(calamityOfDay(Date.now())).toLowerCase();
 
 /** Le scroll du jour passe au seuil d'une phase. La calamité ne frappe pas pour autant : le natif seul la note. */
 function jumpTo(label: string, at: (limit: number) => number): string {
@@ -211,7 +211,7 @@ function calamity(level: number): string {
   playCalamity(c);
   const n = c.ruined.length;
   const d = c.damaged.length;
-  return `${CALAMITY_NAME[calamityOfDay(now)]} ${level} : ${n} ruine${s(n)}, ${d} abîmé${s(d)}${c.floorLost ? ', un étage perdu' : ''}`;
+  return `${calamityName(calamityOfDay(now))} ${level} : ${n} ruine${s(n)}, ${d} abîmé${s(d)}${c.floorLost ? ', un étage perdu' : ''}`;
 }
 
 /**

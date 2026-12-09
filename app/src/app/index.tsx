@@ -59,7 +59,8 @@ import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
-import { headSite, siteTag, theName } from '@/ui/words';
+import { doneHow, headSite, siteTag, theName } from '@/ui/words';
+import { t } from '@/i18n';
 import { feelPlace } from '@/feel';
 import { askReviewOnce } from '@/review';
 import { startStats, track } from '@/stats';
@@ -120,18 +121,13 @@ const LOAD_CAP_MS = 20_000;
 function doneText(r: Report, k: Kingdom): string | null {
   const parts: string[] = [];
   for (const d of r.done) {
-    if (d.kind === 'floor') parts.push(`${theName('floor', d.floors)} est bâti.`);
-    else if (d.upgrade) {
-      const type = building(k, d.id)?.type ?? 'brickHouse';
-      parts.push(`${theName(type)} est ${type === 'palace' ? 'prêt' : 'prête'}.`);
-    } else {
-      const type = building(k, d.id)?.type ?? 'house';
-      const fem = type !== 'palace';
-      const what = d.repair ? 'réparé' : d.rebuild ? 'relevé' : 'debout';
-      parts.push(`${theName(type)} est ${what}${what !== 'debout' && fem ? 'e' : ''}.`);
+    if (d.kind === 'floor') parts.push(`${t('done.floor', theName('floor', d.floors))}.`);
+    else {
+      const type = building(k, d.id)?.type ?? (d.upgrade ? 'brickHouse' : 'house');
+      parts.push(`${t('done.building', theName(type), type, doneHow(d))}.`);
     }
   }
-  if (parts.length > 2) return `${r.done.length} chantiers terminés.`;
+  if (parts.length > 2) return `${t('done.many', r.done.length)}.`;
   return parts.length ? parts.join(' ') : null;
 }
 
@@ -240,7 +236,7 @@ export default function Home() {
   // elle a dessiné le royaume (son « ready »). Toutes les 250 ms au chargement, puis chaque seconde.
   useEffect(() => {
     startCity()
-      .then((ok) => { if (!ok) setError('La cité ne démarre pas (voir adb logcat)'); })
+      .then((ok) => { if (!ok) setError(t('home.cityError')); })
       .catch((e) => setError(String(e)));
     let drawn = false;
     let settle: ReturnType<typeof setTimeout> | undefined;
@@ -282,7 +278,7 @@ export default function Home() {
     if (r) {
       const text = doneText(r, getKingdom());
       if (r.tierUps.length) feteDone.current = text;
-      else setToast(text ?? 'Focus terminé.');
+      else setToast(text ?? t('home.focusDone'));
     }
   }, []);
 
@@ -546,7 +542,7 @@ export default function Home() {
     const type = mode.type;
     const r = update((k) => (type === 'floor' ? startFloor(k) : pick ? startBuild(k, type, pick.i, pick.j) : null));
     if (!r?.ok) {
-      setToast('Ce chantier ne peut pas être lancé.');
+      setToast(t('home.buildCannot'));
       return;
     }
     showPlacement(null, getKingdom());
@@ -555,7 +551,7 @@ export default function Home() {
     if (minutes != null) startFocus(minutes);
     else {
       feelPlace();
-      setToast('Le chantier attend ton prochain focus.');
+      setToast(t('home.buildWaits'));
     }
   };
 
@@ -598,7 +594,7 @@ export default function Home() {
     const id = mode.id;
     const r = update((k) => putFirst(k, id));
     if (!r.ok) {
-      setToast('File pleine : lance un focus pour la vider.');
+      setToast(t('queue.full'));
       return;
     }
     showBuilding(null);
@@ -639,7 +635,7 @@ export default function Home() {
     const { id, back } = mode;
     const r = update((k) => moveBuilding(k, id, pick.i, pick.j));
     if (!r.ok) {
-      setToast('Il ne tient pas ici.');
+      setToast(t('home.noFit'));
       return;
     }
     showPlacement(null, getKingdom());
@@ -653,7 +649,7 @@ export default function Home() {
     const id = mode.id;
     const r = update((k) => startUpgrade(k, id));
     if (!r.ok) {
-      setToast('Cette amélioration ne peut pas être lancée.');
+      setToast(t('home.upgradeCannot'));
       return;
     }
     showBuilding(null);
@@ -661,7 +657,7 @@ export default function Home() {
     if (minutes != null) startFocus(minutes);
     else {
       feelPlace();
-      setToast('L’amélioration attend ton prochain focus.');
+      setToast(t('home.upgradeWaits'));
     }
   };
 
@@ -670,10 +666,10 @@ export default function Home() {
     const r = stopFocus();
     if (!r) return;
     const head = headSite(getKingdom());
-    const where = head && head.left < head.total - 1e-6 ? ` ${theName(head.type, head.floor)} : encore ${siteTag(head.left)}.` : '';
+    const where = head && head.left < head.total - 1e-6 ? t('home.stopWhere', theName(head.type, head.floor), siteTag(head.left)) : '';
     const done = doneText(r, getKingdom());
     if (r.tierUps.length) feteDone.current = done;
-    else setToast(done ? `${done}${where}` : `Focus arrêté, rien n'est perdu.${where}`);
+    else setToast(done ? `${done}${where}` : `${t('home.stopped')}${where}`);
   };
 
   // Le bouton crème du bilan : tout droit à la pose du bâtiment débloqué s'il est payable, sinon Bâtir

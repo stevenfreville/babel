@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { sendFeedback, statsReady } from '@/stats';
+import { t } from '@/i18n';
 import { Choices, PrimaryButton, SectionLabel, Sheet, SheetHead, T, TextField } from './kit';
 
 const NOTES = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
@@ -31,20 +32,20 @@ export function FeedbackSheet({ onClose, onHeight }: { onClose: () => void; onHe
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Ton avis" onClose={onClose} closeLabel="Revenir aux réglages" />
+        <SheetHead label={t('feedback.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
         {state === 'sent' ? (
-          <T v="body" center>Merci ! On lit chaque avis.</T>
+          <T v="body" center>{t('feedback.thanks')}</T>
         ) : (
           <>
-            <SectionLabel>Ta note</SectionLabel>
+            <SectionLabel>{t('feedback.rating')}</SectionLabel>
             <Choices options={NOTES} value={rating} onChange={setRating} />
-            <T v="caption" tone="dim" center>1 : pas pour moi, 5 : j’adore.</T>
-            <SectionLabel>En quelques mots</SectionLabel>
-            <TextField value={text} onChange={setText} placeholder="Ce qui te plaît, ce qui te gêne, ce qui manque" />
-            {state === 'failed' && <T v="caption" tone="loss" center>Pas parti. Vérifie ta connexion et réessaie.</T>}
-            {!statsReady && <T v="caption" tone="dim" center>L’envoi arrive avec la prochaine version.</T>}
+            <T v="caption" tone="dim" center>{t('feedback.scale')}</T>
+            <SectionLabel>{t('feedback.words')}</SectionLabel>
+            <TextField value={text} onChange={setText} placeholder={t('feedback.placeholder')} />
+            {state === 'failed' && <T v="caption" tone="loss" center>{t('feedback.failed')}</T>}
+            {!statsReady && <T v="caption" tone="dim" center>{t('feedback.later')}</T>}
             <PrimaryButton
-              label={state === 'sending' ? 'Envoi…' : 'Envoyer'}
+              label={state === 'sending' ? t('feedback.sending') : t('feedback.send')}
               onPress={send}
               disabled={empty || state === 'sending' || !statsReady}
             />

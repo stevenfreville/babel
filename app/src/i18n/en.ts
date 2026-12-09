@@ -1,0 +1,424 @@
+// The app's text in English (US), the default for every phone that isn't set to French.
+// Words follow the glossary in docs/marketing/fondations.md (section 5) and its tone (section 6):
+// one English term per French term, short and concrete, no em dashes.
+
+import type { BuildingType, CalamityKind, Material } from '../rules';
+import type { DoneHow, Strings, WillHow } from './fr';
+
+const s = (n: number) => (n === 1 ? '' : 's');
+
+const MAT: Record<Material, { one: string; many: string }> = {
+  wood: { one: 'wood', many: 'wood' },
+  brick: { one: 'brick', many: 'bricks' },
+  marble: { one: 'marble', many: 'marble' },
+};
+const matName = (m: Material, n: number) => (n === 1 ? MAT[m].one : MAT[m].many);
+
+/** "+3/hr", "+1.5/hr", "0/hr" (already rounded to a tenth). */
+const rate = (n: number) => (n > 0 ? `+${n}/hr` : '0/hr');
+const signed = (n: number) => (n > 0 ? `+${n}` : '0');
+
+/** "25 min", "1 hr", "1 hr 5 min" (Android's style). */
+function minutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r === 0 ? `${h} hr` : `${h} hr ${r} min`;
+}
+
+/** Where room is short (a row of four choices): "1h 30m". */
+function minutesShort(m: number): string {
+  if (m < 60 || m % 60 === 0) return minutes(m);
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+const BUILDING: Record<BuildingType, string> = {
+  house: 'House',
+  sawmill: 'Sawmill',
+  brickworks: 'Brickyard',
+  garden: 'Garden',
+  brickHouse: 'Brick house',
+  villa: 'Villa',
+  quarry: 'Marble quarry',
+  palace: 'Marble palace',
+};
+
+/** The short name inside a sentence: "your house", "a quarry". */
+const SHORT: Record<BuildingType, string> = {
+  house: 'house',
+  sawmill: 'sawmill',
+  brickworks: 'brickyard',
+  garden: 'garden',
+  brickHouse: 'brick house',
+  villa: 'villa',
+  quarry: 'quarry',
+  palace: 'palace',
+};
+
+const own = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `floor ${floor}` : `your ${SHORT[type]}`);
+const the = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `Floor ${floor}` : `Your ${SHORT[type]}`);
+const article = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
+const a = (type: BuildingType) => article(SHORT[type]);
+
+const TIER = ['Village', 'Town', 'City', 'Empire'];
+const tier = (t: number) => TIER[t] ?? '';
+
+const EMBELLISH: Record<string, string> = {
+  'Bordures de pierre': 'Stone borders',
+  'Fanions sur le rempart': 'Pennants on the wall',
+  'Rues pavées': 'Cobbled streets',
+  'Fontaine sur la place': 'Fountain in the square',
+  'Braseros dans les rues': 'Braziers in the streets',
+  'Rempart de pierre': 'Stone wall',
+  'Avenues et cyprès': 'Cypress avenues',
+  'Bannières sur la tour': 'Banners on the tower',
+  'Place de marbre': 'Marble square',
+  'Coupoles dorées': 'Golden domes',
+};
+
+const CALAMITY_NAME: Record<CalamityKind, string> = {
+  fire: 'Rain of fire', sand: 'Sandstorm', quake: 'Earthquake', flood: 'Flood',
+};
+
+const DONE: Record<DoneHow, string> = { built: 'built', ready: 'ready', repaired: 'repaired', rebuilt: 'rebuilt' };
+const WILL: Record<WillHow, string> = { finished: 'finished', ready: 'ready', repaired: 'repaired', rebuilt: 'rebuilt' };
+
+/** "Your village is now a town." */
+const becomes = (t: number) => `Your ${tier(t - 1).toLowerCase()} is now ${article(tier(t).toLowerCase())}`;
+
+export const en: Strings = {
+  // --- Formats and names ---------------------------------------------------------------------------
+  'fmt.minutes': (m) => minutes(m),
+  'fmt.minutesShort': (m) => minutesShort(m),
+  'fmt.rate': (n) => rate(n),
+  'name.mat': (m, n) => matName(m, n),
+  'name.building': (type) => BUILDING[type],
+  'name.tier': (t) => tier(t),
+  'name.embellish': (name) => EMBELLISH[name] ?? name,
+  'name.floor': (n) => `Floor ${n}`,
+  'name.own': (type, floor) => own(type, floor),
+  'name.the': (type, floor) => the(type, floor),
+  'name.a': (type) => a(type),
+  'name.calamity': (kind) => CALAMITY_NAME[kind],
+
+  // --- Gains, states -------------------------------------------------------------------------------
+  'gain.spared': 'calamities never touch it',
+  'gain.residents': (n) => `+${n} resident${s(n)}`,
+  'gain.residentsNow': (n) => `${n} resident${s(n)}`,
+  'gain.rateSaid': (n, m) => `${signed(n)} ${matName(m, n)} per hour`,
+  'gain.adorns': 'Decorates your city',
+  'cost.free': 'free',
+  'state.ruin': 'In ruins',
+  'state.site': 'Under construction',
+  'state.badly': () => 'Badly damaged',
+  'state.damaged': () => 'Damaged',
+  'state.ok': 'Intact',
+
+  // --- What a focus finished, what it will finish ----------------------------------------------------
+  'done.floor': (subject) => `${subject} is built`,
+  'done.building': (subject, _type, how) => `${subject} is ${DONE[how]}`,
+  'done.many': (n) => `${n} builds finished`,
+  'done.focus': 'Your focus is done',
+  'done.appsOpen': 'Your apps are unblocked.',
+  'done.comeSee': 'Come see your city.',
+  'will.finish': (subject, _type, how) => `${subject} will be ${WILL[how]} during this focus.`,
+  'will.many': (n) => `${n} builds will be finished during this focus.`,
+  'will.part': 'This focus does part of it. Nothing is lost.',
+  'will.another': () => 'It will take another focus to finish.',
+
+  // --- The build in progress, placing ------------------------------------------------------------------
+  'site.floor': (n) => `Floor ${n} is under construction`,
+  'site.building': (name, how) =>
+    `${name} ${how === 'repair' ? 'is being repaired' : how === 'rebuild' ? 'is being rebuilt' : 'is under construction'}`,
+  'place.taken': 'This tile is taken.',
+  'place.tower': 'This spot belongs to the tower.',
+  'place.outside': 'Outside the build area.',
+  'place.water': 'That’s the river: pick a tile on the sand.',
+  'place.tapTile': 'Tap an empty tile',
+  'place.topFloor': 'At the top of the tower',
+  'place.noMaterials': 'Not enough materials.',
+  'place.cannot': 'This build can’t start right now.',
+  'place.tip': 'Focus builds: your build only moves forward during a focus, now or later.',
+  'move.free': 'Free. Nothing is lost.',
+
+  // --- Common buttons ------------------------------------------------------------------------------
+  'action.back': 'Back',
+  'action.close': 'Close',
+  'action.later': 'Later',
+  'action.continue': 'Continue',
+  'action.done': 'Done',
+  'action.skip': 'Skip',
+  'action.build': 'Build',
+  'action.upgrade': 'Upgrade',
+  'action.repair': 'Repair',
+  'action.rebuild': 'Rebuild',
+  'action.move': 'Move',
+  'action.placeHere': 'Place here',
+  'action.resume': 'Resume',
+  'action.startFocus': 'Start focus',
+  'action.blocksApps': 'Blocks your apps',
+  'action.stopBuilding': 'Stop building',
+  'action.seeCity': 'See my city',
+  'action.block': 'Block 1 hr',
+  'action.backToSettings': 'Back to settings',
+  'focus.length': 'Focus length',
+  'focus.leftSaid': (d) => `${d} of focus left`,
+  'focus.ofSaid': (d) => `${d} of focus`,
+  'queue.full': 'Queue full: start a focus to clear it.',
+  'a11y.onOff': (title, on) => `${title}, ${on ? 'on' : 'off'}`,
+  'kit.clearSearch': 'Clear search',
+  'kit.pillSaid': (text, d) => `${text}, it strikes in ${d} of app time`,
+
+  // --- Home ----------------------------------------------------------------------------------------
+  'home.cityError': 'The city won’t start (see adb logcat)',
+  'home.focusDone': 'Focus done.',
+  'home.buildCannot': 'This build can’t be started.',
+  'home.buildWaits': 'The build waits for your next focus.',
+  'home.noFit': 'It doesn’t fit here.',
+  'home.upgradeCannot': 'This upgrade can’t be started.',
+  'home.upgradeWaits': 'The upgrade waits for your next focus.',
+  'home.stopWhere': (subject, d) => ` ${subject}: ${d} left.`,
+  'home.stopped': 'Focus stopped. Nothing is lost.',
+  'hud.recapSaid': (threat, mats, open) =>
+    `Threat ${threat} of 100, ${mats}. ${open ? 'Close the city summary' : 'See what your city earns'}`,
+  'hud.tierSaid': (name, pop, next) =>
+    `${name}, ${next != null ? `${pop}/${next} residents` : `${pop} resident${s(pop)}`}. See tiers`,
+  'hud.away': 'While you were away',
+  'hud.buildSaid': (n) => (n > 0 ? `Build, ${n} build${s(n)} queued` : 'Build'),
+  'hud.recenter': 'Back to the tower',
+
+  // --- Build ---------------------------------------------------------------------------------------
+  'build.close': 'Close Build',
+  'build.queueSaid': (n, d) => `${n} build${s(n)} queued, ${d} of focus`,
+  'build.markHint': 'Tap a marked building to upgrade it.',
+  'build.center': (name) => `${name}, bring to center`,
+  'build.embellish': (now, floor, name) =>
+    (now ? `Your city gets ${name.toLowerCase()}` : `Floor ${floor}: ${name.toLowerCase()}`),
+  'build.floorSaid': (n, d, gain, emb) => `Floor ${n}, ${d} of focus, ${gain}${emb ? `. ${emb}` : ''}`,
+  'build.upSub': (has, type) => `${has ? 'on' : 'needs'} ${a(type)}`,
+  'build.upSaid': (name, sub, d, gain) => `${name}, ${sub}, ${d} of focus, ${gain}`,
+  'build.said': (name, d, gain) => `${name}, ${d} of focus, ${gain}`,
+  'build.on': (type) => `on ${a(type)}`,
+  'build.byUpgrading': (type) => `by upgrading ${a(type)}`,
+  'build.atPop': (pop) => `at ${pop} residents`,
+  'build.lockedSaid': (name, t, how) => `${name}, available at the ${tier(t)} tier, ${how}`,
+  'build.lockedAt': (t) => `${tier(t)} tier`,
+
+  // --- Building card, upgrade, Resume --------------------------------------------------------------
+  'building.durability': (hp, max) => `Durability ${hp} of ${max}`,
+  'upgrade.lockedTop': (t, pop) => `${tier(t)} tier, at ${pop} residents`,
+  'upgrade.top': (type) => `Upgrade ${own(type)}`,
+  'upgrade.noMaterials': 'Not enough materials: your workshops make them.',
+  'upgrade.needResidents': 'You need more residents: build houses and floors.',
+  'upgrade.cannot': 'This building can’t be upgraded right now.',
+  'upgrade.tip': 'It upgrades in place: you only pay the difference.',
+  'resume.then': (n) => `Then ${n} more build${s(n)}`,
+  'resume.thenSaid': (n, d) => `Then ${n} more build${s(n)}, ${d} of focus`,
+
+  // --- Focus ---------------------------------------------------------------------------------------
+  'focus.live': 'Focus in progress',
+  'focus.until': (hour) => ` · until ${hour}`,
+  'focus.noSite': 'No build queued: this focus builds nothing',
+  'focus.lockedOne': (app) => `${app} blocked`,
+  'focus.lockedTwo': (first, second) => `${first} and ${second} blocked`,
+  'focus.lockedMany': (n) => `${n} apps blocked`,
+  'focus.noneLocked': 'No apps blocked',
+  'focus.nothingLocked': 'Nothing is blocked',
+  'focus.allowUsage': 'Allow usage access',
+  'focus.allowOverlay': 'Allow display over other apps',
+  'focus.wait': (app) => `${app} can wait`,
+  'focus.reopens': (hour) => `It opens again at ${hour}, when the build ends.`,
+  'focus.backSub': (clock) => `${clock} left on the build`,
+  'focus.leftOf': (d) => `left of ${d}`,
+
+  // --- The calamity --------------------------------------------------------------------------------
+  'omen.coming': 'A calamity is coming',
+  'omen.lingers': 'The calamity lingers',
+  'omen.sub': (d, again) => `Another ${d} on your apps and it strikes${again ? ' again' : ''}.`,
+  'omen.tip': 'Scrolling destroys: every minute on your apps brings it closer. A focus drives it away.',
+  'omen.turnsAway': 'It turns away',
+  'calamity.when': (days) => (days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`),
+  'card.hits': (when, n) => `${when}, ${n} strikes`,
+  'card.ruinedSaid': (n) => `${n} building${s(n)} in ruins`,
+  'card.damagedSaid': (n) => `${n} damaged building${s(n)}`,
+  'card.lostSaid': (n) => `${n} resident${s(n)} lost`,
+  'card.floorsSaid': (n) => `The tower loses ${n} floor${s(n)}`,
+  'card.overSaid': (d) => `${d} of app time past your limit`,
+  'card.held': 'Your city held strong.',
+  'card.turnsAway': 'It turns away',
+  'card.turnsAwayRebuild': 'It turns away, your ruins get rebuilt',
+  'card.rebuild': 'Rebuild',
+  'scene.lightning': 'Lightning strikes your tower',
+
+  // --- Tiers ---------------------------------------------------------------------------------------
+  'fete.title': (pop) => `Your city celebrates ${pop} residents`,
+  'tier.becomes': (t) => becomes(t),
+  'tier.cardTitle': (t) => becomes(t),
+  'tier.new': 'New tier',
+  'tier.buildA': (type) => `Build ${a(type)}`,
+  'tier.upgradeA': (type) => `Upgrade ${a(type)}`,
+  'tier.newBuilding': 'new building',
+  'tier.moreRoom': 'More room',
+  'tier.aroundTower': 'all around the tower',
+  'tier.moreTilesSaid': (n) => `${n} more tile${s(n)}`,
+  'tier.tip': 'Tiers follow your residents. House more people to reach the next one.',
+  'tier.next': (name) => `Next tier: ${name}`,
+  'tiers.title': 'Tiers',
+  'tiers.close': 'Close tiers',
+  'tiers.popSaid': (pop, next) =>
+    (next != null ? `${pop} resident${s(pop)}, next tier at ${next}` : `${pop} resident${s(pop)}, every tier reached`),
+  'tiers.tiles': (n) => `+${n} tile${s(n)}`,
+  'tiers.start': 'Start',
+  'tiers.here': 'you are here',
+
+  // --- City summary ----------------------------------------------------------------------------------
+  'recap.title': 'Your city',
+  'recap.close': 'Close summary',
+  'recap.rateSaid': (n) => `${signed(n)} per hour`,
+  'recap.matsNote': 'It adds up on its own, even with the app closed.',
+  'recap.floorsSaid': (n) => `${n} floor${s(n)}`,
+  'recap.homesNote': 'Houses and floors give them a home.',
+
+  // --- First launch, How it works --------------------------------------------------------------------
+  'intro.rule1': 'Focus builds your city.',
+  'intro.rule2': 'Scrolling destroys it.',
+  'intro.start': 'Get started',
+  'limit.title': 'Your daily limit',
+  'limit.sub': 'How much app time you give yourself each day.',
+  'limit.past': 'Past it, a calamity comes your way.',
+  'how.title': 'How it works',
+  'how.time': 'Time pays',
+  'how.timeText': 'Your city earns, even with the app closed.',
+  'how.focus': 'Focus builds',
+  'how.focusText': 'A build moves forward while your apps are blocked.',
+  'how.scroll': 'Scrolling destroys',
+  'how.scrollText': 'Go past your limit and a calamity comes your way.',
+
+  // --- Settings ------------------------------------------------------------------------------------
+  'settings.title': 'Settings',
+  'settings.close': 'Close settings',
+  'settings.myApps': 'My apps',
+  'settings.noApps': 'No apps chosen',
+  'settings.appsTomorrow': (n) => `, ${n} from tomorrow`,
+  'settings.notifsSome': (on, all) => `${on} of ${all} on`,
+  'settings.notifsAll': 'All on',
+  'settings.notifsNone': 'All off',
+  'settings.plusSub': 'Jewels and your city’s style',
+  'settings.plusTrial': (date) => `Trial until ${date}`,
+  'settings.plusOn': 'Active',
+  'settings.limit': 'Daily limit',
+  'settings.limitTomorrow': (next, today) => `${next} from tomorrow. Today it stays ${today}.`,
+  'settings.permsSub': (n) => `${n} of 3 allowed`,
+  'settings.lock': 'Lock screen',
+  'settings.lockSub': 'Your city as wallpaper, updated every visit',
+  'settings.lockSaid': (on) => `Your city on the lock screen, ${on ? 'on' : 'off'}`,
+  'settings.cancelPlus': 'Cancel subscription',
+  'settings.inPlay': 'In Google Play',
+  'settings.howSub': 'Time, focus, scrolling',
+  'settings.feedbackSub': 'What you like, what bugs you',
+  'settings.privacySub': 'Your city and your apps stay on your phone',
+  'settings.devTools': 'Test tools',
+
+  // --- My apps -------------------------------------------------------------------------------------
+  'apps.tracked': (n) => `${n} tracked app${s(n)}`,
+  'apps.week': (d) => `${d} this week`,
+  'apps.loading': 'Loading your apps…',
+  'apps.noGuard': 'The app list comes with the next version you install.',
+  'apps.noMatch': 'No app by that name.',
+  'apps.none': 'No apps found.',
+  'apps.sub': 'They draw calamities and get blocked during a focus.',
+  'apps.seeMostUsed': 'See your most-used apps',
+  'apps.allowUsage': 'Allow usage access to put them at the top.',
+  'apps.search': 'Search apps',
+  'apps.fromTomorrow': 'Tracked from tomorrow',
+  'apps.untilTonight': 'Tracked until tonight',
+  'apps.trackedSaid': ', tracked',
+  'apps.count': (n, changed) => (n
+    ? `${n} tracked app${s(n)}${changed ? ' from tomorrow' : ''}`
+    : `No tracked apps ${changed ? 'from tomorrow' : 'yet'}`),
+
+  // --- Permissions, notifications ----------------------------------------------------------------------
+  'perms.title': 'Permissions',
+  'perms.allSet': 'All set.',
+  'perms.need': 'Calamity needs them to count and block your apps.',
+  'perms.usage': 'Usage access',
+  'perms.usageWhy': 'To count the time you spend on your apps.',
+  'perms.overlay': 'Display over other apps',
+  'perms.overlayWhy': 'To bring you back to your city during a focus.',
+  'perms.notifs': 'Notifications',
+  'perms.notifsWhy': 'For calamities and your finished builds.',
+  'perms.allowed': 'Allowed',
+  'perms.allow': 'Allow',
+  'perms.later': 'You can come back to this in Settings',
+  'notifs.title': 'Notifications',
+  'notifs.refused': 'Notifications are off',
+  'notifs.refusedSub': 'Tap to allow them, or nothing will come through.',
+  'notifs.calamities': 'Calamities',
+  'notifs.calamitiesSub': 'When a calamity is coming, then when it strikes',
+  'notifs.signs': 'Signs',
+  'notifs.signsSub': 'Silently, when something stirs on the horizon',
+  'notifs.builds': 'Finished builds',
+  'notifs.buildsSub': 'When a focus ends with the app closed',
+
+  // --- Feedback, Privacy ---------------------------------------------------------------------------
+  'feedback.title': 'Feedback',
+  'feedback.thanks': 'Thanks! We read every message.',
+  'feedback.rating': 'Your rating',
+  'feedback.scale': '1: not for me. 5: love it.',
+  'feedback.words': 'In a few words',
+  'feedback.placeholder': 'What you like, what bugs you, what’s missing',
+  'feedback.failed': 'Not sent. Check your connection and try again.',
+  'feedback.later': 'Sending comes with the next version.',
+  'feedback.sending': 'Sending…',
+  'feedback.send': 'Send',
+  'privacy.title': 'Privacy',
+  'privacy.stays': 'Stays on your phone',
+  'privacy.staysSub': 'Your city, your tracked apps, your screen time.',
+  'privacy.stats': 'Anonymous stats',
+  'privacy.statsSub': 'What you do in the game and crash reports, without your name, to make Calamity better.',
+  'privacy.feedback': 'Your feedback only leaves your phone if you send it.',
+  'privacy.readAll': 'Read the full policy',
+
+  // --- Calamity+ (dormant, PLUS_FOR_SALE) -----------------------------------------------------------
+  'plus.close': 'Close Calamity+',
+  'plus.houseTitle': 'Your first house is built',
+  'plus.houseSub': 'With Calamity+, give your city a style of its own.',
+  'plus.villeSub': 'Give it some character with Calamity+.',
+  'plus.settingsTitle': 'Make your city yours',
+  'plus.settingsSub': 'The whole game stays free. Calamity+ adds jewels.',
+  'plus.perYear': (price) => `${price} / year`,
+  'plus.perMonth': (price) => `${price} / month`,
+  'plus.forLife': (price) => `${price} for life`,
+  'plus.termsLifetime': (price) => `${price} once, for good. No subscription.`,
+  'plus.everyYear': 'per year, renews every year',
+  'plus.everyMonth': 'per month, renews every month',
+  'plus.cancel': 'Cancel anytime in Google Play',
+  'plus.termsTrial': (date, price, every, cancel) =>
+    `Free until ${date}, then ${price} ${every}. ${cancel}, even during the trial.`,
+  'plus.terms': (price, every, cancel) => `${price} ${every}. ${cancel}.`,
+  'plus.active': 'Active. Thanks for supporting Calamity.',
+  'plus.lifetimeThanks': 'For life. Thanks for supporting Calamity.',
+  'plus.trialUntil': (date) => `Free trial until ${date}.`,
+  'plus.renews': (date) => `Renews on ${date}.`,
+  'plus.until': (date) => `Until ${date}, no renewal.`,
+  'plus.isOn': 'Calamity+ is active',
+  'plus.manage': 'Manage subscription',
+  'plus.subscribe': 'Subscribe',
+  'plus.try': (days) => `Try it for ${days} days`,
+  'plus.buy': 'Buy',
+  'plus.bilanSaid': (houses, floors, pop) => `Your city: ${houses} houses, ${floors} floors, ${pop} residents`,
+  'plus.workshop': 'The jewel workshop',
+  'plus.workshopSub': 'One more building, and it makes jewels',
+  'plus.tower': 'Your tower’s style',
+  'plus.towerSub': 'Other towers, paid in jewels',
+  'plus.cachet': 'Your city’s style',
+  'plus.cachetSub': 'Buildings, gardens, roads and walls the way you like',
+  'plus.wait': 'One moment…',
+  'plus.thenPerYear': (price) => `then ${price} per year`,
+  'plus.loading': 'Loading offers…',
+  'plus.closed': 'Purchases aren’t open yet.',
+  'plus.failed': 'That didn’t work. Check your connection and try again.',
+  'plus.none': 'No Calamity+ purchase on this Google account.',
+  'plus.free': 'Continue for free',
+  'plus.restore': 'Restore purchases',
+};

@@ -20,7 +20,8 @@ import { Bubble, CalamityPill, Gauge, Icon, IconButton, Layer, Progress, RingBut
 import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
-import { MAT_ICON, matName, plural } from './words';
+import { t } from '@/i18n';
+import { MAT_ICON, matName, tierLabel } from './words';
 
 /** Où se posent les bulles (fin du focus, absence) : un cran plus bas quand la pilule de la calamité est là. */
 export function bubbleTop(insetTop: number, calamity: boolean): number {
@@ -52,7 +53,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
   const queued = kingdom.queue.length;
   const tier = TIERS[kingdom.tier]!;
-  const habitants = `${pop}${next ? `/${next.pop}` : ''} habitants`;
+  const tierName = tierLabel(kingdom.tier);
   // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
   const toNext = next ? (pop - tier.pop) / (next.pop - tier.pop) : 1;
   const res = (n: number) => Math.floor(n);
@@ -76,8 +77,8 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
             onPress={() => setOpen(!recap)}
             accessibilityRole="button"
             accessibilityState={{ expanded: recap }}
-            accessibilityLabel={`Menace ${threat} sur 100, ${mats.map((m) => `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}`).join(', ')}. ${
-              recap ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`}
+            accessibilityLabel={t('hud.recapSaid', threat, mats.map((m) => `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}`).join(', '),
+              recap)}
             style={({ pressed }) => [s.stats, pressed && s.pressed]}
           >
             <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
@@ -86,19 +87,19 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
               <Icon name="chevron" size={14} style={recap && s.flip} />
             </View>
           </Pressable>
-          <IconButton glyph="reglages" label="Réglages" onPress={leave(onSettings)} />
+          <IconButton glyph="reglages" label={t('settings.title')} onPress={leave(onSettings)} />
         </View>
         {/* Sous le récap ouvert, le fil du palier garde sa place (le cadrage de la cité ne bouge pas), caché. */}
         <Pressable
           onPress={onTiers}
           disabled={recap}
           accessibilityRole="button"
-          accessibilityLabel={`${tier.name}, ${habitants}. Voir les paliers`}
+          accessibilityLabel={t('hud.tierSaid', tierName, pop, next?.pop)}
           style={({ pressed }) => [s.tier, recap && s.hidden, pressed && s.pressed]}
         >
           <Progress hair value={toNext} />
           <View style={s.tierLine}>
-            <T v="label" onCity numberOfLines={1}>{tier.name.toUpperCase()}</T>
+            <T v="label" onCity numberOfLines={1}>{tierName.toUpperCase()}</T>
             <View style={s.pop}>
               <Icon name="population" size={13} />
               <T v="label" tone="dim" onCity style={s.popText}>{next ? `${pop} / ${next.pop}` : pop}</T>
@@ -116,7 +117,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
       {away && !recap && !bare && (
         <View style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
           <Bubble>
-            <T v="caption" tone="dim">Pendant ton absence</T>
+            <T v="caption" tone="dim">{t('hud.away')}</T>
             <View style={s.awayLine}>
               {MATERIALS.filter((m) => away[m]).map((m) => (
                 <Stat
@@ -145,15 +146,15 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
       >
         <RingButton
           icon="batir"
-          label="Bâtir"
+          label={t('action.build')}
           count={queued}
           breathe={queued > 0}
           onPress={leave(onBuild)}
-          accessibilityLabel={queued > 0 ? `Bâtir, ${queued} ${plural(queued, 'chantier', 'chantiers')} en file` : 'Bâtir'}
+          accessibilityLabel={t('hud.buildSaid', queued)}
         />
         {onRecenter && (
           <View style={s.recenter}>
-            <IconButton glyph="recentrer" label="Recentrer sur la tour" onPress={onRecenter} />
+            <IconButton glyph="recentrer" label={t('hud.recenter')} onPress={onRecenter} />
           </View>
         )}
       </View>

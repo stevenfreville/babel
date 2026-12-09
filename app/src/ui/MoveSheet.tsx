@@ -5,12 +5,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BUILDINGS, Kingdom, building } from '@/rules';
+import { Kingdom, building } from '@/rules';
 import type { Band } from '@/city/godot';
+import { t } from '@/i18n';
 import { ActionRow, Sheet, SheetHead, T, TopBar } from './kit';
 import { space } from './theme';
 import type { Pick } from './PlaceSheet';
-import { buildingIcon, placeErrorText } from './words';
+import { buildingIcon, buildingName, placeErrorText } from './words';
 
 export function MoveSheet({ kingdom, id, pick, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
@@ -38,20 +39,20 @@ export function MoveSheet({ kingdom, id, pick, onBack, onConfirm, onBand }: {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
       <TopBar
-        text="Touche une case libre"
+        text={t('place.tapTile')}
         icon="case"
         onBack={onBack}
         top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
-        <SheetHead icon={buildingIcon(b.type)} title={BUILDINGS[b.type].name} />
+        <SheetHead icon={buildingIcon(b.type)} title={buildingName(b.type)} />
         <T v="caption" tone={pick?.err ? 'loss' : 'dim'} center style={s.hint}>
-          {pick?.err ? placeErrorText(pick.err) : 'Gratuit, rien ne se perd.'}
+          {pick?.err ? placeErrorText(pick.err) : t('move.free')}
         </T>
         <ActionRow
-          secondary={{ label: 'Retour', onPress: onBack }}
-          primary={{ label: 'Poser ici', disabled: !canGo, onPress: onConfirm }}
+          secondary={{ label: t('action.back'), onPress: onBack }}
+          primary={{ label: t('action.placeHere'), disabled: !canGo, onPress: onConfirm }}
         />
       </Sheet>
     </View>

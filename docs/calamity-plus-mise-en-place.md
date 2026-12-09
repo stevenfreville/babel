@@ -61,3 +61,7 @@ l'essai dure quelques minutes au lieu de 7 jours.
   fois au seuil de la Ville (bilan, essai de 7 jours sur l'annuel, mensuel et à vie à côté), jamais dans la demi-heure d'une
   calamité, jamais pendant un focus, un seul par visite. Puis depuis Réglages.
 - Panneau de test, onglet Appli : forcer Calamity+ ouvert ou fermé, revoir les moments de vente.
+
+## Avant d’ouvrir l’offre : la permission d’achat
+
+La 1.0 sort sans la permission `com.android.vending.BILLING` (choix de Steven, 9 décembre 2026) : elle est bloquée par `android.blockedPermissions` dans `app/app.json`. Le jour où Calamity+ ouvre, retirer cette ligne, sinon RevenueCat ne peut rien vendre.

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les textes des notifications et du widget, en français : ceux d'avant la traduction, tels quels.
+     L'anglais (par défaut) est dans values/. -->
+<resources>
+  <!-- Storm : les canaux -->
+  <string name="calamity_channel_calamities">Les calamités</string>
+  <string name="calamity_channel_calamities_desc">Quand une calamité approche de ta cité, puis quand elle frappe</string>
+  <string name="calamity_channel_signs">Les signes</string>
+  <string name="calamity_channel_signs_desc">Sans bruit, quand quelque chose se lève à l\'horizon de ta cité</string>
+
+  <!-- Storm : le signe, le présage, l'éloignement -->
+  <string name="calamity_sign_title">Quelque chose se lève à l\'horizon de ta cité</string>
+  <string name="calamity_sign_text">Encore %1$d min d\'applis avant ta limite.</string>
+  <string name="calamity_omen_title">Une calamité approche de ta cité</string>
+  <string name="calamity_omen_text">Lâche tes applis dans les %1$d min pour l\'éloigner.</string>
+  <string name="calamity_away_title">La calamité s\'éloigne de ta cité</string>
+  <string name="calamity_away_text">Elle reviendra si tu retournes sur tes applis.</string>
+
+  <!-- Storm : les frappes. Jamais le nom de la calamité. -->
+  <string name="calamity_strike_title_first">Une calamité frappe ta cité</string>
+  <string name="calamity_strike_title_tower">La calamité frappe ta tour</string>
+  <string name="calamity_strike_title_again">La calamité frappe encore</string>
+  <plurals name="calamity_hits">
+    <item quantity="one">%1$d bâtiment touché.</item>
+    <item quantity="many">%1$d bâtiments touchés.</item>
+    <item quantity="other">%1$d bâtiments touchés.</item>
+  </plurals>
+  <string name="calamity_held">Ta cité tient bon, cette fois.</string>
+  <string name="calamity_strike_text_first">%1$s Elle reviendra plus forte si tu continues.</string>
+  <string name="calamity_strike_text_tower">Elle perd son dernier étage. Elle ne faiblit pas, lâche tes applis.</string>
+  <plurals name="calamity_strike_text_tower_hits">
+    <item quantity="one">Elle perd son dernier étage, et %1$d bâtiment touché. Elle ne faiblit pas, lâche tes applis.</item>
+    <item quantity="many">Elle perd son dernier étage, et %1$d bâtiments touchés. Elle ne faiblit pas, lâche tes applis.</item>
+    <item quantity="other">Elle perd son dernier étage, et %1$d bâtiments touchés. Elle ne faiblit pas, lâche tes applis.</item>
+  </plurals>
+  <string name="calamity_strike_text_warn">%1$s Dans %2$d min d\'applis, elle visera ta tour.</string>
+  <string name="calamity_strike_text_again">%1$s Elle ne faiblit pas, lâche tes applis.</string>
+  <string name="calamity_block">Bloquer %1$d h</string>
+
+  <!-- FocusGuardService -->
+  <string name="calamity_channel_focus">Focus en cours</string>
+  <string name="calamity_channel_focus_desc">Le chantier en cours et l\'heure où tes applis rouvrent</string>
+  <string name="calamity_channel_done">Focus fini</string>
+  <string name="calamity_channel_done_desc">Ce que ton focus a bâti, quand il finit appli fermée</string>
+  <string name="calamity_focus_title">Chantier en cours</string>
+  <string name="calamity_focus_apps">Tes applis rouvrent à %1$s.</string>
+  <string name="calamity_focus_ends">Il finit à %1$s.</string>
+  <string name="calamity_done_title">Ton focus est fini</string>
+  <string name="calamity_done_text">Tes applis sont rouvertes.</string>
+  <!-- « 14 h 45 » -->
+  <string name="calamity_hour_format">%1$d h %2$02d</string>
+
+  <!-- CityWidget -->
+  <string name="calamity_widget_said">Ta cité, Menace %1$d sur 100</string>
+</resources>

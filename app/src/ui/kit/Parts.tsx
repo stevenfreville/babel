@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Image, LayoutChangeEvent, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Cost, MATERIALS } from '@/rules';
+import { t } from '@/i18n';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
 import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
 import { IconButton, PrimaryButton, Ring, RingTone, SecondaryButton } from './Button';
@@ -19,7 +20,7 @@ import { T, Tone } from './Text';
  * Sans titre ni icône, une ligne de pièces (`sub` qui n'est pas un texte) se range sous le nom du panneau,
  * comme les chantiers en file de Bâtir. Tout est facultatif sauf le reste du panneau.
  */
-export function SheetHead({ label, onClose, closeLabel = 'Fermer', icon, ring = 'plain', title, sub }: {
+export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon, ring = 'plain', title, sub }: {
   label?: string; onClose?: () => void; closeLabel?: string; icon?: IconName; ring?: RingTone; title?: string; sub?: ReactNode;
 }) {
   const inRow = !title && !icon && sub != null && typeof sub !== 'string';
@@ -76,7 +77,7 @@ export function TopBar({ text, icon, onBack, top, onLayout }: {
 }) {
   return (
     <View pointerEvents="box-none" style={[s.top, { top }]} onLayout={onLayout}>
-      <IconButton glyph="back" label="Retour" onPress={onBack} />
+      <IconButton glyph="back" label={t('action.back')} onPress={onBack} />
       <View pointerEvents="box-none" style={s.middle}>
         <Pill style={s.hintPill}>
           {icon && <Icon name={icon} size={iconSize.bar} />}
@@ -115,7 +116,7 @@ export function CalamityPill({ text, strikeIn, onPress }: { text: string; strike
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={count != null ? `${text}, elle frappe dans ${minutes(strikeIn!)} d'applis` : text}
+      accessibilityLabel={count != null ? t('kit.pillSaid', text, minutes(strikeIn!)) : text}
       style={({ pressed }) => pressed && s.pressed}
     >
       <Pill tone="loss" style={s.calPill}>
@@ -160,7 +161,7 @@ export function CostLine({ cost, lack = {}, focusMin, tone = 'dim' }: {
   const mats = MATERIALS.filter((m) => (cost[m] ?? 0) > 0);
   const said = [
     ...mats.map((m) => `${cost[m]} ${matName(m, cost[m]!)}`),
-    ...(focusMin != null ? [`${minutes(focusMin)} de focus`] : []),
+    ...(focusMin != null ? [t('focus.ofSaid', minutes(focusMin))] : []),
   ];
   return (
     <View style={s.amounts} accessible accessibilityLabel={said.join(', ')}>
@@ -235,7 +236,7 @@ export function SearchField({ value, onChange, placeholder }: {
         returnKeyType="search"
         accessibilityLabel={placeholder}
       />
-      {value.length > 0 && <IconButton glyph="close" label="Effacer la recherche" onPress={() => onChange('')} />}
+      {value.length > 0 && <IconButton glyph="close" label={t('kit.clearSearch')} onPress={() => onChange('')} />}
     </View>
   );
 }

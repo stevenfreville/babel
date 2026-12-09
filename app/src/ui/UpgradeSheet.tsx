@@ -12,9 +12,10 @@ import {
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { ActionRow, Choices, CostLine, GainLine, SecondaryButton, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
-import { atTier, buildGain, buildingIcon, minutes, ownName, theName } from './words';
+import { buildGain, buildingIcon, buildingName, minutes, theName } from './words';
 
 export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
@@ -57,27 +58,26 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   const gain = buildGain(to, from);
   const lack = up ? missing(kingdom, up.cost) : {};
   const tier = BUILDINGS[to].tier;
-  const top = error === 'locked' ? `${atTier(tier)}, à ${TIERS[tier]!.pop} habitants` : `Améliorer ${ownName(from)}`;
+  const top = error === 'locked' ? t('upgrade.lockedTop', tier, TIERS[tier]!.pop) : t('upgrade.top', from);
 
-  const ready = to === 'palace' ? 'prêt' : 'prête';
   let hint: string;
   let hintLoss = false;
   if (error === 'cost') {
-    hint = 'Il manque des matériaux : tes ateliers les produisent.';
+    hint = t('upgrade.noMaterials');
     hintLoss = true;
   } else if (error === 'queueFull') {
-    hint = 'File pleine : lance un focus pour la vider.';
+    hint = t('queue.full');
     hintLoss = true;
   } else if (error === 'locked') {
-    hint = 'Il faut plus d’habitants : bâtis des maisons et des étages.';
+    hint = t('upgrade.needResidents');
   } else if (error) {
-    hint = 'Ce bâtiment ne peut pas être amélioré maintenant.';
+    hint = t('upgrade.cannot');
     hintLoss = true;
   } else {
     const the = theName(to);
     // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
     const finished = finishes?.get(chosen) ?? chosen >= total - 1e-6;
-    hint = finished ? `${the} sera ${ready} pendant ce focus.` : `Il faudra un autre focus pour ${to === 'palace' ? 'le' : 'la'} finir.`;
+    hint = finished ? t('will.finish', the, to, 'ready') : t('will.another', to);
   }
 
   return (
@@ -94,7 +94,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
         <SheetHead
           icon={buildingIcon(to)}
           ring="dashed"
-          title={BUILDINGS[to].name}
+          title={buildingName(to)}
           sub={(
             <>
               {up && <CostLine cost={up.cost} lack={lack} focusMin={up.focusMin} />}
@@ -105,18 +105,18 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
 
         {!error && (
           <>
-            {firstUp && <Tip icon="batir" text="Il s’améliore sur place : tu ne paies que la différence." />}
-            <SectionLabel>Durée du focus</SectionLabel>
+            {firstUp && <Tip icon="batir" text={t('upgrade.tip')} />}
+            <SectionLabel>{t('focus.length')}</SectionLabel>
             <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
           </>
         )}
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
         {error ? (
-          <SecondaryButton label="Retour" onPress={onBack} />
+          <SecondaryButton label={t('action.back')} onPress={onBack} />
         ) : (
           <ActionRow
-            secondary={{ label: 'Plus tard', onPress: () => onConfirm(null) }}
-            primary={{ label: 'Améliorer', sub: 'Tes applis se bloquent', onPress: () => onConfirm(chosen) }}
+            secondary={{ label: t('action.later'), onPress: () => onConfirm(null) }}
+            primary={{ label: t('action.upgrade'), sub: t('action.blocksApps'), onPress: () => onConfirm(chosen) }}
           />
         )}
       </Sheet>

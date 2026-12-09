@@ -11,6 +11,7 @@ import type { Kingdom } from '@/rules';
 import { FocusSession, focusEnd } from '@/kingdom/focus';
 import type { TrackedApp } from '@/kingdom/settings';
 import { Blocked, Permissions, openOverlay, openUsageAccess } from '@/guard';
+import { hour, t } from '@/i18n';
 import { ActionRow, Badge, Icon, Layer, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
 import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
@@ -24,17 +25,11 @@ function clock(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-/** « 22 h 40 » */
-function hour(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 /** « Instagram bloquée », « Instagram et TikTok bloquées », « 4 applis bloquées ». */
 function lockedText(apps: TrackedApp[]): string {
-  if (apps.length === 1) return `${apps[0]!.name} bloquée`;
-  if (apps.length === 2) return `${apps[0]!.name} et ${apps[1]!.name} bloquées`;
-  return `${apps.length} applis bloquées`;
+  if (apps.length === 1) return t('focus.lockedOne', apps[0]!.name);
+  if (apps.length === 2) return t('focus.lockedTwo', apps[0]!.name, apps[1]!.name);
+  return t('focus.lockedMany', apps.length);
 }
 
 /** Le blocage du focus : les applis suivies et les autorisations ; null sans le module natif (iPhone). */
@@ -50,16 +45,16 @@ export interface FocusGuard {
 /** Sous la ligne du chantier : ce qui est bloqué, ou ce qui manque pour bloquer (à toucher pour le régler). */
 function LockLine({ guard }: { guard: FocusGuard }) {
   const { apps, perms } = guard;
-  if (!apps.length) return <View style={s.center}><Badge icon="cadenas" text="Aucune appli bloquée" /></View>;
+  if (!apps.length) return <View style={s.center}><Badge icon="cadenas" text={t('focus.noneLocked')} /></View>;
   if (perms && !perms.usage) {
     return (
-      <ListRow icon="cadenas" title="Rien n’est bloqué" sub="Autorise l’accès à l’usage" subTone="loss"
+      <ListRow icon="cadenas" title={t('focus.nothingLocked')} sub={t('focus.allowUsage')} subTone="loss"
         onPress={openUsageAccess} />
     );
   }
   if (perms && !perms.overlay) {
     return (
-      <ListRow icon="cadenas" title="Rien n’est bloqué" sub="Autorise la superposition" subTone="loss"
+      <ListRow icon="cadenas" title={t('focus.nothingLocked')} sub={t('focus.allowOverlay')} subTone="loss"
         onPress={openOverlay} />
     );
   }
@@ -81,7 +76,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   const done = 1 - left / (session.minutes * 60_000);
   const blocked = guard?.blocked ?? null;
 
-  const what = siteWhat(kingdom) ?? 'Aucun chantier en file : ce focus ne bâtit rien';
+  const what = siteWhat(kingdom) ?? t('focus.noSite');
   return (
     <Layer onLayout={band.onRoot}>
       {/* Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit. */}
@@ -92,7 +87,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
           <Pill style={s.bar}>
             <Icon name="temps" size={iconSize.bar} />
             <T v="body" numberOfLines={1} style={s.barText}>
-              Focus en cours<T v="body" tone="dim">{` · jusqu’à ${hour(end)}`}</T>
+              {t('focus.live')}<T v="body" tone="dim">{t('focus.until', hour(end))}</T>
             </T>
           </Pill>
           <T v="body" onCity center numberOfLines={2} style={s.what}>{what}</T>
@@ -103,19 +98,19 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
       </View>
       {blocked ? (
         <Sheet onLayout={band.onBottom}>
-          <SheetHead icon="cadenas" title={`${blocked.name} attendra`}
-            sub={`Elle rouvre à ${hour(end)}, à la fin du chantier.`} />
+          <SheetHead icon="cadenas" title={t('focus.wait', blocked.name)}
+            sub={t('focus.reopens', hour(end))} />
           <ActionRow
-            secondary={{ label: 'Arrêter le chantier', onPress: onStop }}
-            primary={{ label: 'Retour', sub: `encore ${clock(left)} de chantier`, onPress: guard!.onBack }}
+            secondary={{ label: t('action.stopBuilding'), onPress: onStop }}
+            primary={{ label: t('action.back'), sub: t('focus.backSub', clock(left)), onPress: guard!.onBack }}
           />
         </Sheet>
       ) : (
         <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
           <T v="display" onCity style={s.clock}>{clock(left)}</T>
-          <T v="body" tone="dim" onCity>restantes sur {minutes(session.minutes)}</T>
+          <T v="body" tone="dim" onCity>{t('focus.leftOf', minutes(session.minutes))}</T>
           <Progress hair value={done} width={220} style={s.progress} />
-          <SecondaryButton label="Arrêter le chantier" onPress={onStop} style={s.stop} />
+          <SecondaryButton label={t('action.stopBuilding')} onPress={onStop} style={s.stop} />
         </View>
       )}
     </Layer>

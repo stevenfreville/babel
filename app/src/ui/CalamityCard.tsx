@@ -8,8 +8,9 @@
 import { StyleSheet, View } from 'react-native';
 import { calamityOfDay } from '@/rules';
 import { Struck, struckTally } from '@/kingdom/struck';
+import { t } from '@/i18n';
 import { Badge, BadgeRow, PrimaryButton, SecondaryButton, Sheet, SheetHead, T } from './kit';
-import { CALAMITY_ICON, CALAMITY_NAME, minutes, plural, struckWhen } from './words';
+import { CALAMITY_ICON, calamityName, minutes, struckWhen } from './words';
 
 export function CalamityCard({ struck, prowling, over, hurt, onBlock, onRebuild, onClose, onHeight }: {
   struck: Struck;
@@ -41,27 +42,27 @@ export function CalamityCard({ struck, prowling, over, hurt, onBlock, onRebuild,
         <SheetHead
           icon={CALAMITY_ICON[kind]}
           ring="loss"
-          title={CALAMITY_NAME[kind]}
-          sub={hits > 1 ? `${when}, ${hits} frappes` : when}
+          title={calamityName(kind)}
+          sub={hits > 1 ? t('card.hits', when, hits) : when}
         />
 
         {r + d + p + floors + over > 0 && (
           <BadgeRow center>
-            {r > 0 && <Badge icon="ruine" tone="loss" text={String(r)} accessibilityLabel={`${r} bâtiment${plural(r, '', 's')} en ruines`} />}
-            {d > 0 && <Badge icon="solidite" tone="loss" text={String(d)} accessibilityLabel={`${d} bâtiment${plural(d, '', 's')} abîmé${plural(d, '', 's')}`} />}
-            {p > 0 && <Badge icon="population" tone="loss" text={`−${p}`} accessibilityLabel={`${p} habitant${plural(p, '', 's')} perdu${plural(p, '', 's')}`} />}
-            {floors > 0 && <Badge icon="etage" tone="loss" text={`−${floors}`} accessibilityLabel={`La tour perd ${floors} étage${plural(floors, '', 's')}`} />}
-            {over > 0 && <Badge icon="applis" text={`+${minutes(over)}`} accessibilityLabel={`${minutes(over)} d’applis au-delà de ta limite`} />}
+            {r > 0 && <Badge icon="ruine" tone="loss" text={String(r)} accessibilityLabel={t('card.ruinedSaid', r)} />}
+            {d > 0 && <Badge icon="solidite" tone="loss" text={String(d)} accessibilityLabel={t('card.damagedSaid', d)} />}
+            {p > 0 && <Badge icon="population" tone="loss" text={`−${p}`} accessibilityLabel={t('card.lostSaid', p)} />}
+            {floors > 0 && <Badge icon="etage" tone="loss" text={`−${floors}`} accessibilityLabel={t('card.floorsSaid', floors)} />}
+            {over > 0 && <Badge icon="applis" text={`+${minutes(over)}`} accessibilityLabel={t('card.overSaid', minutes(over))} />}
           </BadgeRow>
         )}
-        {r + d + floors === 0 && <T v="caption" tone="dim" center>Ta cité a tenu bon.</T>}
+        {r + d + floors === 0 && <T v="caption" tone="dim" center>{t('card.held')}</T>}
 
         {prowling ? (
-          <PrimaryButton label="Bloquer 1 h" sub={hurt ? 'Elle s’éloigne, tes ruines se relèvent' : 'Elle s’éloigne'} onPress={onBlock} />
+          <PrimaryButton label={t('action.block')} sub={hurt ? t('card.turnsAwayRebuild') : t('card.turnsAway')} onPress={onBlock} />
         ) : hurt ? (
-          <PrimaryButton label="Reconstruire" onPress={onRebuild} />
+          <PrimaryButton label={t('card.rebuild')} onPress={onRebuild} />
         ) : null}
-        <SecondaryButton label="Voir ma cité" onPress={onClose} />
+        <SecondaryButton label={t('action.seeCity')} onPress={onClose} />
       </Sheet>
     </View>
   );

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les textes des notifications (Storm, FocusGuardService) et du widget, en anglais : la langue par défaut.
+     Le français est dans values-fr/. Les textes de l'appli sont dans app/src/i18n (docs/marketing/i18n.md). -->
+<resources>
+  <!-- Storm : les canaux -->
+  <string name="calamity_channel_calamities">Calamities</string>
+  <string name="calamity_channel_calamities_desc">When a calamity is coming for your city, then when it strikes</string>
+  <string name="calamity_channel_signs">Signs</string>
+  <string name="calamity_channel_signs_desc">Silently, when something stirs on the horizon of your city</string>
+
+  <!-- Storm : le signe, le présage, l'éloignement -->
+  <string name="calamity_sign_title">Something stirs on the horizon of your city</string>
+  <string name="calamity_sign_text">%1$d more min on your apps before your limit.</string>
+  <string name="calamity_omen_title">A calamity is coming for your city</string>
+  <string name="calamity_omen_text">Step away from your apps in the next %1$d min to turn it away.</string>
+  <string name="calamity_away_title">The calamity turns away from your city</string>
+  <string name="calamity_away_text">It will come back if you return to your apps.</string>
+
+  <!-- Storm : les frappes. Jamais le nom de la calamité. -->
+  <string name="calamity_strike_title_first">A calamity strikes your city</string>
+  <string name="calamity_strike_title_tower">The calamity strikes your tower</string>
+  <string name="calamity_strike_title_again">The calamity strikes again</string>
+  <plurals name="calamity_hits">
+    <item quantity="one">%1$d building hit.</item>
+    <item quantity="other">%1$d buildings hit.</item>
+  </plurals>
+  <string name="calamity_held">Your city held strong this time.</string>
+  <string name="calamity_strike_text_first">%1$s It will come back stronger if you keep going.</string>
+  <string name="calamity_strike_text_tower">Your tower loses its top floor. It\'s not letting up. Step away from your apps.</string>
+  <plurals name="calamity_strike_text_tower_hits">
+    <item quantity="one">Your tower loses its top floor, and %1$d building is hit. It\'s not letting up. Step away from your apps.</item>
+    <item quantity="other">Your tower loses its top floor, and %1$d buildings are hit. It\'s not letting up. Step away from your apps.</item>
+  </plurals>
+  <string name="calamity_strike_text_warn">%1$s Another %2$d min on your apps and it goes for your tower.</string>
+  <string name="calamity_strike_text_again">%1$s It\'s not letting up. Step away from your apps.</string>
+  <string name="calamity_block">Block %1$d hr</string>
+
+  <!-- FocusGuardService -->
+  <string name="calamity_channel_focus">Focus in progress</string>
+  <string name="calamity_channel_focus_desc">The current build and when your apps open again</string>
+  <string name="calamity_channel_done">Focus done</string>
+  <string name="calamity_channel_done_desc">What your focus built, when it ends with the app closed</string>
+  <string name="calamity_focus_title">Build in progress</string>
+  <string name="calamity_focus_apps">Your apps open again at %1$s.</string>
+  <string name="calamity_focus_ends">It ends at %1$s.</string>
+  <string name="calamity_done_title">Your focus is done</string>
+  <string name="calamity_done_text">Your apps are unblocked.</string>
+  <!-- L'heure : vide = le format du téléphone (2:45 PM ou 14:45). Le français écrit « 14 h 45 ». -->
+  <string name="calamity_hour_format"></string>
+
+  <!-- CityWidget -->
+  <string name="calamity_widget_said">Your city, Threat %1$d of 100</string>
+</resources>

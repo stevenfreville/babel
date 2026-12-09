@@ -5,9 +5,10 @@
 import { StyleSheet, View } from 'react-native';
 import { BUILDINGS, BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, Sheet, SheetHead, T, Tip } from './kit';
 import { iconSize, space } from './theme';
-import { MAT_ICON, aName, buildingIcon, tierName } from './words';
+import { MAT_ICON, buildingIcon, buildingName, perHour, tierLabel } from './words';
 
 export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
   kingdom: Kingdom;
@@ -31,19 +32,19 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
   // Le bouton crème : un bâtiment qu'on construit d'abord, sinon une amélioration (elle part de Bâtir).
   const first = types.find((t) => !BUILDINGS[t].upgradeOf) ?? types[0] ?? null;
   const from = first ? BUILDINGS[first].upgradeOf : undefined;
-  const action = !first ? 'Bâtir' : from ? `Améliorer ${aName(from)}` : `Bâtir ${aName(first)}`;
+  const action = !first ? t('action.build') : from ? t('tier.upgradeA', from) : t('tier.buildA', first);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
-          label="Nouveau palier"
-          title={`Ta cité devient ${tierName(tier, 'un')}`}
+          label={t('tier.new')}
+          title={t('tier.cardTitle', tier)}
           sub={(
             <View style={s.step}>
-              {tier > 0 && <T v="body" tone="dim">{TIERS[tier - 1]!.name}</T>}
+              {tier > 0 && <T v="body" tone="dim">{tierLabel(tier - 1)}</T>}
               {tier > 0 && <Icon name="fleche" size={iconSize.badge} />}
-              <T v="body">{TIERS[tier]!.name}</T>
+              <T v="body">{tierLabel(tier)}</T>
               <Amount icon="population" text={TIERS[tier]!.pop} />
             </View>
           )}
@@ -55,16 +56,16 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
             const d = BUILDINGS[type];
             const base = d.upgradeOf ? BUILDINGS[d.upgradeOf] : null;
             const gain: { icon: IconName; text: string } = d.makes
-              ? { icon: MAT_ICON[d.makes.material], text: `+${d.makes.perHour}/h` }
+              ? { icon: MAT_ICON[d.makes.material], text: perHour(d.makes.perHour) }
               : d.spared ? { icon: 'solidite', text: '∞' }
                 : { icon: 'population', text: `+${d.pop - (base?.pop ?? 0)}` };
             return (
               <Card key={type} style={s.row}>
                 <Icon name={buildingIcon(type)} size={iconSize.card} />
                 <View style={s.rowText}>
-                  <T v="heading" numberOfLines={1}>{d.name}</T>
+                  <T v="heading" numberOfLines={1}>{buildingName(type)}</T>
                   <T v="caption" tone="dim" numberOfLines={1}>
-                    {base ? `en améliorant ${aName(d.upgradeOf!)}` : 'nouveau bâtiment'}
+                    {base ? t('build.byUpgrading', d.upgradeOf!) : t('tier.newBuilding')}
                   </T>
                 </View>
                 <Badge tone="gain" icon={gain.icon} text={gain.text} />
@@ -75,19 +76,19 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
             <Card style={s.row}>
               <Icon name="zone" size={iconSize.card} />
               <View style={s.rowText}>
-                <T v="heading" numberOfLines={1}>Plus de place</T>
-                <T v="caption" tone="dim" numberOfLines={1}>tout autour de la tour</T>
+                <T v="heading" numberOfLines={1}>{t('tier.moreRoom')}</T>
+                <T v="caption" tone="dim" numberOfLines={1}>{t('tier.aroundTower')}</T>
               </View>
-              <Badge icon="zone" text={`+${ring}`} accessibilityLabel={`${ring} cases de plus`} />
+              <Badge icon="zone" text={`+${ring}`} accessibilityLabel={t('tier.moreTilesSaid', ring)} />
             </Card>
           )}
         </View>
 
-        {firstTier && <Tip icon="population" text="Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant." />}
+        {firstTier && <Tip icon="population" text={t('tier.tip')} />}
         {next && (
           <View style={s.next}>
             <View style={[s.nextLine, s.centered]}>
-              <T v="caption" tone="dim">Prochain palier : {next.name}</T>
+              <T v="caption" tone="dim">{t('tier.next', tierLabel(tier + 1))}</T>
               <Amount icon="population" text={next.pop} />
             </View>
             <Progress value={toNext} />
@@ -95,7 +96,7 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
         )}
 
         <PrimaryButton label={action} onPress={() => onBuild(first)} />
-        <SecondaryButton label="Voir ma cité" onPress={onClose} />
+        <SecondaryButton label={t('action.seeCity')} onPress={onClose} />
       </Sheet>
     </View>
   );

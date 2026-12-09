@@ -1,0 +1,444 @@
+// Les textes de l'appli en français, tels qu'ils étaient écrits dans les écrans avant la version anglaise
+// (déplacés, pas réécrits). C'est la table de référence : en.ts doit avoir les mêmes clés.
+// Un texte simple est une chaîne ; un texte qui dépend d'un nombre ou d'un nom est une fonction.
+
+import { BUILDINGS, BuildingType, CalamityKind, Material, TIERS } from '../rules';
+
+const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+const MAT: Record<Material, { one: string; many: string }> = {
+  wood: { one: 'bois', many: 'bois' },
+  brick: { one: 'brique', many: 'briques' },
+  marble: { one: 'marbre', many: 'marbre' },
+};
+const matName = (m: Material, n: number) => (n > 1 ? MAT[m].many : MAT[m].one);
+
+/** « +3/h », « +1,5/h », « 0/h » (le nombre arrive déjà arrondi au dixième). */
+const rate = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}/h` : '0/h');
+
+/** « 25 min », « 1 h », « 1 h 05 » (les minutes arrivent déjà arrondies). */
+function minutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, '0')}`;
+}
+
+/** Avec l'article : « ta maison », « ton palais ». */
+const OWN: Record<BuildingType, string> = {
+  house: 'ta maison',
+  sawmill: 'ta scierie',
+  brickworks: 'ta briqueterie',
+  garden: 'ton jardin',
+  brickHouse: 'ta maison de brique',
+  villa: 'ta villa',
+  quarry: 'ta carrière',
+  palace: 'ton palais',
+};
+
+const own = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `l'étage ${floor}` : OWN[type]);
+
+/** « La maison », « Le palais » : en début de phrase. */
+function the(type: BuildingType | 'floor', floor?: number): string {
+  if (type === 'floor') return `L'étage ${floor}`;
+  const o = OWN[type];
+  return o.startsWith('ton ') ? `Le ${o.slice(4)}` : `La ${o.slice(3)}`;
+}
+
+/** Avec un article indéfini : « une villa », « un palais ». */
+function a(type: BuildingType): string {
+  const o = OWN[type];
+  return o.startsWith('ton ') ? `un ${o.slice(4)}` : `une ${o.slice(3)}`;
+}
+
+/** « Au Bourg », « À la Ville », « À l'Empire ». */
+function atTier(tier: number): string {
+  const name = TIERS[tier]!.name;
+  if (name === 'Bourg') return 'Au Bourg';
+  if (name === 'Ville') return 'À la Ville';
+  if (name === 'Empire') return "À l'Empire";
+  return `Au ${name}`;
+}
+
+/** Un palier avec son article : « une ville » (un) ou « la ville » (le). */
+const TIER_WORDS: Record<string, { un: string; le: string }> = {
+  Village: { un: 'un village', le: 'le village' },
+  Bourg: { un: 'un bourg', le: 'le bourg' },
+  Ville: { un: 'une ville', le: 'la ville' },
+  Empire: { un: 'un empire', le: "l'empire" },
+};
+
+function tierName(tier: number, article: 'un' | 'le'): string {
+  const name = TIERS[tier]!.name;
+  return TIER_WORDS[name]?.[article] ?? name.toLowerCase();
+}
+
+/** Le palais (et l'étage) au masculin, les autres au féminin. */
+const masc = (type: BuildingType | 'floor') => type === 'palace' || type === 'floor';
+
+/** Ce qu'un focus finit : debout, prêt (amélioré), réparé, relevé. */
+export type DoneHow = 'built' | 'ready' | 'repaired' | 'rebuilt';
+/** Ce qu'un focus finira : fini, prêt, réparé, relevé. */
+export type WillHow = 'finished' | 'ready' | 'repaired' | 'rebuilt';
+
+const CALAMITY_NAME: Record<CalamityKind, string> = {
+  fire: 'La pluie de feu', sand: 'La tempête de sable', quake: 'Le séisme', flood: 'La crue',
+};
+
+export const fr = {
+  // --- Formats et noms ----------------------------------------------------------------------------
+  'fmt.minutes': (m: number) => minutes(m),
+  /** dans une rangée de choix, où la place manque (en anglais seulement : ici, le même) */
+  'fmt.minutesShort': (m: number) => minutes(m),
+  'fmt.rate': (n: number) => rate(n),
+  'name.mat': (m: Material, n: number) => matName(m, n),
+  'name.building': (type: BuildingType): string => BUILDINGS[type].name,
+  'name.tier': (tier: number): string => TIERS[tier]!.name,
+  /** un embellissement (EMBELLISH), d'après son nom français */
+  'name.embellish': (name: string) => name,
+  'name.floor': (n: number) => `Étage ${n}`,
+  'name.own': (type: BuildingType | 'floor', floor?: number) => own(type, floor),
+  'name.the': (type: BuildingType | 'floor', floor?: number) => the(type, floor),
+  'name.a': (type: BuildingType) => a(type),
+  'name.calamity': (kind: CalamityKind) => CALAMITY_NAME[kind],
+
+  // --- Gains, états -------------------------------------------------------------------------------
+  'gain.spared': 'les calamités ne le touchent jamais',
+  'gain.residents': (n: number) => `+${n} habitants`,
+  'gain.residentsNow': (n: number) => `${n} habitants`,
+  'gain.rateSaid': (n: number, m: Material) => `${rate(n).replace('/h', '')} ${matName(m, n)} par heure`,
+  'gain.adorns': 'Embellit ta cité',
+  'cost.free': 'gratuit',
+  'state.ruin': 'En ruines',
+  'state.site': 'En chantier',
+  'state.badly': (type: BuildingType) => `Très abîmé${type === 'palace' ? '' : 'e'}`,
+  'state.damaged': (type: BuildingType) => `Abîmé${type === 'palace' ? '' : 'e'}`,
+  'state.ok': 'En bon état',
+
+  // --- Ce qu'un focus a fini, ce qu'il finira -------------------------------------------------------
+  'done.floor': (subject: string) => `${subject} est bâti`,
+  'done.building': (subject: string, type: BuildingType, how: DoneHow) => {
+    const m = type === 'palace';
+    const what = how === 'ready' ? (m ? 'prêt' : 'prête')
+      : how === 'repaired' ? (m ? 'réparé' : 'réparée')
+        : how === 'rebuilt' ? (m ? 'relevé' : 'relevée')
+          : 'debout';
+    return `${subject} est ${what}`;
+  },
+  'done.many': (n: number) => `${n} chantiers terminés`,
+  'done.focus': 'Ton focus est fini',
+  'done.appsOpen': 'Tes applis sont rouvertes.',
+  'done.comeSee': 'Viens voir ta cité.',
+  'will.finish': (subject: string, type: BuildingType | 'floor', how: WillHow) => {
+    const m = masc(type);
+    const what = how === 'ready' ? (m ? 'prêt' : 'prête')
+      : how === 'repaired' ? (m ? 'réparé' : 'réparée')
+        : how === 'rebuilt' ? (m ? 'relevé' : 'relevée')
+          : m ? 'fini' : 'finie';
+    return `${subject} sera ${what} pendant ce focus.`;
+  },
+  'will.many': (n: number) => `${n} chantiers seront finis pendant ce focus.`,
+  'will.part': 'Ce focus en fait une partie, rien ne se perd.',
+  'will.another': (type: BuildingType | 'floor') => `Il faudra un autre focus pour ${masc(type) ? 'le' : 'la'} finir.`,
+
+  // --- Le chantier du focus, la pose -------------------------------------------------------------------
+  'site.floor': (n: number) => `Étage ${n} en chantier`,
+  'site.building': (name: string, how: 'repair' | 'rebuild' | 'site') =>
+    `${name} ${how === 'repair' ? 'en réparation' : how === 'rebuild' ? 'se relève' : 'en chantier'}`,
+  'place.taken': 'Cette case est déjà prise.',
+  'place.tower': 'Cette place revient à la tour.',
+  'place.outside': 'Hors de la zone où l’on bâtit.',
+  'place.water': 'Dans le fleuve : choisis une case sur le sable.',
+  'place.tapTile': 'Touche une case libre',
+  'place.topFloor': 'Au sommet de la tour',
+  'place.noMaterials': 'Il manque des matériaux.',
+  'place.cannot': 'Impossible de lancer ce chantier maintenant.',
+  'place.tip': 'Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard.',
+  'move.free': 'Gratuit, rien ne se perd.',
+
+  // --- Boutons qui reviennent ---------------------------------------------------------------------
+  'action.back': 'Retour',
+  'action.close': 'Fermer',
+  'action.later': 'Plus tard',
+  'action.continue': 'Continuer',
+  'action.done': 'C’est fait',
+  'action.skip': 'Passer',
+  'action.build': 'Bâtir',
+  'action.upgrade': 'Améliorer',
+  'action.repair': 'Réparer',
+  'action.rebuild': 'Relever',
+  'action.move': 'Déplacer',
+  'action.placeHere': 'Poser ici',
+  'action.resume': 'Reprendre',
+  'action.startFocus': 'Lancer le focus',
+  'action.blocksApps': 'Tes applis se bloquent',
+  'action.stopBuilding': 'Arrêter le chantier',
+  'action.seeCity': 'Voir ma cité',
+  'action.block': 'Bloquer 1 h',
+  'action.backToSettings': 'Revenir aux réglages',
+  'focus.length': 'Durée du focus',
+  'focus.leftSaid': (d: string) => `encore ${d} de focus`,
+  'focus.ofSaid': (d: string) => `${d} de focus`,
+  'queue.full': 'File pleine : lance un focus pour la vider.',
+  'a11y.onOff': (title: string, on: boolean) => `${title}, ${on ? 'allumées' : 'coupées'}`,
+  'kit.clearSearch': 'Effacer la recherche',
+  'kit.pillSaid': (text: string, d: string) => `${text}, elle frappe dans ${d} d'applis`,
+
+  // --- L'accueil ----------------------------------------------------------------------------------
+  'home.cityError': 'La cité ne démarre pas (voir adb logcat)',
+  'home.focusDone': 'Focus terminé.',
+  'home.buildCannot': 'Ce chantier ne peut pas être lancé.',
+  'home.buildWaits': 'Le chantier attend ton prochain focus.',
+  'home.noFit': 'Il ne tient pas ici.',
+  'home.upgradeCannot': 'Cette amélioration ne peut pas être lancée.',
+  'home.upgradeWaits': 'L’amélioration attend ton prochain focus.',
+  'home.stopWhere': (the: string, d: string) => ` ${the} : encore ${d}.`,
+  'home.stopped': "Focus arrêté, rien n'est perdu.",
+  'hud.recapSaid': (threat: number, mats: string, open: boolean) =>
+    `Menace ${threat} sur 100, ${mats}. ${open ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`,
+  'hud.tierSaid': (name: string, pop: number, next?: number) =>
+    `${name}, ${pop}${next != null ? `/${next}` : ''} habitants. Voir les paliers`,
+  'hud.away': 'Pendant ton absence',
+  'hud.buildSaid': (n: number) => (n > 0 ? `Bâtir, ${n} ${plural(n, 'chantier', 'chantiers')} en file` : 'Bâtir'),
+  'hud.recenter': 'Recentrer sur la tour',
+
+  // --- Bâtir ----------------------------------------------------------------------------------------
+  'build.close': 'Fermer Bâtir',
+  'build.queueSaid': (n: number, d: string) => `${n} ${plural(n, 'chantier', 'chantiers')} en file, ${d} de focus`,
+  'build.markHint': 'Touche un bâtiment marqué pour l’améliorer.',
+  'build.center': (name: string) => `${name}, amener au centre`,
+  'build.embellish': (now: boolean, floor: number, name: string) =>
+    `${now ? 'Embellit la cité' : `Étage ${floor}`} : ${name.toLowerCase()}`,
+  'build.floorSaid': (n: number, d: string, gain: string, emb?: string) =>
+    `Étage ${n}, ${d} de focus, ${gain}${emb ? `. ${emb}` : ''}`,
+  'build.upSub': (has: boolean, type: BuildingType) => `${has ? 'sur' : 'il faut'} ${a(type)}`,
+  'build.upSaid': (name: string, sub: string, d: string, gain: string) => `${name}, ${sub}, ${d} de focus, ${gain}`,
+  'build.said': (name: string, d: string, gain: string) => `${name}, ${d} de focus, ${gain}`,
+  'build.on': (type: BuildingType) => `sur ${a(type)}`,
+  'build.byUpgrading': (type: BuildingType) => `en améliorant ${a(type)}`,
+  'build.atPop': (pop: number) => `à ${pop} habitants`,
+  'build.lockedSaid': (name: string, tier: number, how: string) => `${name}, se débloque ${atTier(tier).toLowerCase()}, ${how}`,
+  'build.lockedAt': (tier: number) => atTier(tier),
+
+  // --- La fiche d'un bâtiment, l'amélioration, Reprendre -------------------------------------------------
+  'building.durability': (hp: number, max: number) => `Solidité ${hp} sur ${max}`,
+  'upgrade.lockedTop': (tier: number, pop: number) => `${atTier(tier)}, à ${pop} habitants`,
+  'upgrade.top': (type: BuildingType) => `Améliorer ${own(type)}`,
+  'upgrade.noMaterials': 'Il manque des matériaux : tes ateliers les produisent.',
+  'upgrade.needResidents': 'Il faut plus d’habitants : bâtis des maisons et des étages.',
+  'upgrade.cannot': 'Ce bâtiment ne peut pas être amélioré maintenant.',
+  'upgrade.tip': 'Il s’améliore sur place : tu ne paies que la différence.',
+  'resume.then': (n: number) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}`,
+  'resume.thenSaid': (n: number, d: string) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}, ${d} de focus`,
+
+  // --- Le focus ------------------------------------------------------------------------------------
+  'focus.live': 'Focus en cours',
+  'focus.until': (hour: string) => ` · jusqu’à ${hour}`,
+  'focus.noSite': 'Aucun chantier en file : ce focus ne bâtit rien',
+  'focus.lockedOne': (app: string) => `${app} bloquée`,
+  'focus.lockedTwo': (first: string, second: string) => `${first} et ${second} bloquées`,
+  'focus.lockedMany': (n: number) => `${n} applis bloquées`,
+  'focus.noneLocked': 'Aucune appli bloquée',
+  'focus.nothingLocked': 'Rien n’est bloqué',
+  'focus.allowUsage': 'Autorise l’accès à l’usage',
+  'focus.allowOverlay': 'Autorise la superposition',
+  'focus.wait': (app: string) => `${app} attendra`,
+  'focus.reopens': (hour: string) => `Elle rouvre à ${hour}, à la fin du chantier.`,
+  'focus.backSub': (clock: string) => `encore ${clock} de chantier`,
+  'focus.leftOf': (d: string) => `restantes sur ${d}`,
+
+  // --- La calamité --------------------------------------------------------------------------------
+  'omen.coming': 'Une calamité approche',
+  'omen.lingers': 'La calamité rôde',
+  'omen.sub': (d: string, again: boolean) => `Encore ${d} d'applis et elle frappe${again ? ' encore' : ''}.`,
+  'omen.tip': 'Le scroll détruit : chaque minute d’applis la rapproche, un focus l’éloigne.',
+  'omen.turnsAway': "Elle s'éloigne",
+  'calamity.when': (days: number) => (days <= 0 ? 'Aujourd’hui' : days === 1 ? 'Hier' : `Il y a ${days} jours`),
+  'card.hits': (when: string, n: number) => `${when}, ${n} frappes`,
+  'card.ruinedSaid': (n: number) => `${n} bâtiment${plural(n, '', 's')} en ruines`,
+  'card.damagedSaid': (n: number) => `${n} bâtiment${plural(n, '', 's')} abîmé${plural(n, '', 's')}`,
+  'card.lostSaid': (n: number) => `${n} habitant${plural(n, '', 's')} perdu${plural(n, '', 's')}`,
+  'card.floorsSaid': (n: number) => `La tour perd ${n} étage${plural(n, '', 's')}`,
+  'card.overSaid': (d: string) => `${d} d’applis au-delà de ta limite`,
+  'card.held': 'Ta cité a tenu bon.',
+  'card.turnsAway': 'Elle s’éloigne',
+  'card.turnsAwayRebuild': 'Elle s’éloigne, tes ruines se relèvent',
+  'card.rebuild': 'Reconstruire',
+  'scene.lightning': 'La foudre frappe ta tour',
+
+  // --- Les paliers ----------------------------------------------------------------------------------
+  'fete.title': (pop: number) => `Ta cité fête ses ${pop} habitants`,
+  'tier.becomes': (tier: number) => `${capitalize(tierName(tier - 1, 'le'))} devient ${tierName(tier, 'un')}`,
+  'tier.cardTitle': (tier: number) => `Ta cité devient ${tierName(tier, 'un')}`,
+  'tier.new': 'Nouveau palier',
+  'tier.buildA': (type: BuildingType) => `Bâtir ${a(type)}`,
+  'tier.upgradeA': (type: BuildingType) => `Améliorer ${a(type)}`,
+  'tier.newBuilding': 'nouveau bâtiment',
+  'tier.moreRoom': 'Plus de place',
+  'tier.aroundTower': 'tout autour de la tour',
+  'tier.moreTilesSaid': (n: number) => `${n} cases de plus`,
+  'tier.tip': 'Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant.',
+  'tier.next': (name: string) => `Prochain palier : ${name}`,
+  'tiers.title': 'Paliers',
+  'tiers.close': 'Fermer les paliers',
+  'tiers.popSaid': (pop: number, next?: number) =>
+    (next != null ? `${pop} habitants, prochain palier à ${next}` : `${pop} habitants, tous les paliers sont atteints`),
+  'tiers.tiles': (n: number) => `+${n} cases`,
+  'tiers.start': 'Le départ',
+  'tiers.here': 'tu y es',
+
+  // --- Le récap de la cité -------------------------------------------------------------------------------
+  'recap.title': 'Ta cité',
+  'recap.close': 'Fermer le récap',
+  'recap.rateSaid': (n: number) => `${rate(n)} par heure`,
+  'recap.matsNote': 'Ça monte tout seul, même appli fermée.',
+  'recap.floorsSaid': (n: number) => `${n} étages`,
+  'recap.homesNote': 'Chaque maison et chaque étage en loge.',
+
+  // --- Le premier lancement, Comment ça marche -------------------------------------------------------
+  'intro.rule1': 'Le focus bâtit ta cité.',
+  'intro.rule2': 'Le scroll la détruit.',
+  'intro.start': 'Commencer',
+  'limit.title': 'Ta limite du jour',
+  'limit.sub': 'Le temps d’applis que tu t’accordes chaque jour.',
+  'limit.past': 'Au-delà, une calamité approche de ta cité.',
+  'how.title': 'Comment ça marche',
+  'how.time': 'Le temps donne',
+  'how.timeText': 'Ta cité produit, même appli fermée.',
+  'how.focus': 'Le focus bâtit',
+  'how.focusText': 'Un chantier avance pendant que tes applis sont bloquées.',
+  'how.scroll': 'Le scroll détruit',
+  'how.scrollText': 'Au-delà de ta limite, une calamité approche.',
+
+  // --- Réglages ------------------------------------------------------------------------------------
+  'settings.title': 'Réglages',
+  'settings.close': 'Fermer les réglages',
+  'settings.myApps': 'Mes applis',
+  'settings.noApps': 'Aucune appli choisie',
+  'settings.appsTomorrow': (n: number) => `, ${n} dès demain`,
+  'settings.notifsSome': (on: number, all: number) => `${on} sur ${all} allumées`,
+  'settings.notifsAll': 'Toutes allumées',
+  'settings.notifsNone': 'Toutes coupées',
+  'settings.plusSub': 'Les joyaux et le style de ta cité',
+  'settings.plusTrial': (date: string) => `Essai jusqu’au ${date}`,
+  'settings.plusOn': 'Ouvert',
+  'settings.limit': 'Limite du jour',
+  'settings.limitTomorrow': (next: string, today: string) => `${next} dès demain. Aujourd’hui, ça reste ${today}.`,
+  'settings.permsSub': (n: number) => `${n} sur 3 accordées`,
+  'settings.lock': 'Écran verrouillé',
+  'settings.lockSub': 'Ta cité en fond, à jour à chaque visite',
+  'settings.lockSaid': (on: boolean) => `Ta cité sur l’écran verrouillé, ${on ? 'allumé' : 'coupé'}`,
+  'settings.cancelPlus': 'Résilier mon abonnement',
+  'settings.inPlay': 'Dans Google Play',
+  'settings.howSub': 'Le temps, le focus, le scroll',
+  'settings.feedbackSub': 'Ce qui te plaît, ce qui te gêne',
+  'settings.privacySub': 'Ta cité et tes applis restent chez toi',
+  'settings.devTools': 'Outils de test',
+
+  // --- Mes applis ----------------------------------------------------------------------------------
+  'apps.tracked': (n: number) => `${n} ${plural(n, 'appli suivie', 'applis suivies')}`,
+  'apps.week': (d: string) => `${d} cette semaine`,
+  'apps.loading': 'Chargement de tes applis…',
+  'apps.noGuard': 'La liste des applis arrive avec la prochaine version installée.',
+  'apps.noMatch': 'Aucune appli à ce nom.',
+  'apps.none': 'Aucune appli trouvée.',
+  'apps.sub': 'Elles attirent les calamités et se bloquent pendant le focus.',
+  'apps.seeMostUsed': 'Voir tes applis les plus utilisées',
+  'apps.allowUsage': 'Autorise l’accès à l’usage : elles passeront en tête.',
+  'apps.search': 'Chercher une appli',
+  'apps.fromTomorrow': 'Suivie dès demain',
+  'apps.untilTonight': 'Suivie jusqu’à ce soir',
+  'apps.trackedSaid': ', suivie',
+  'apps.count': (n: number, changed: boolean) => (n
+    ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}${changed ? ' dès demain' : ''}`
+    : `Aucune appli suivie ${changed ? 'dès demain' : 'pour l’instant'}`),
+
+  // --- Autorisations, notifications ----------------------------------------------------------------------
+  'perms.title': 'Autorisations',
+  'perms.allSet': 'Tout est en place.',
+  'perms.need': 'Calamity en a besoin pour compter et bloquer tes applis.',
+  'perms.usage': 'Accès à l’usage',
+  'perms.usageWhy': 'Pour compter le temps passé sur tes applis.',
+  'perms.overlay': 'Par-dessus les applis',
+  'perms.overlayWhy': 'Pour te ramener à ta cité pendant un focus.',
+  'perms.notifs': 'Notifications',
+  'perms.notifsWhy': 'Pour les calamités et tes chantiers finis.',
+  'perms.allowed': 'Accordée',
+  'perms.allow': 'Autoriser',
+  'perms.later': 'Tu pourras y revenir dans Réglages',
+  'notifs.title': 'Notifications',
+  'notifs.refused': 'Notifications refusées',
+  'notifs.refusedSub': 'Touche pour les autoriser, sinon rien n’arrive.',
+  'notifs.calamities': 'Les calamités',
+  'notifs.calamitiesSub': 'Quand une calamité approche, puis quand elle frappe',
+  'notifs.signs': 'Les signes',
+  'notifs.signsSub': 'Sans bruit, quand quelque chose se lève à l’horizon',
+  'notifs.builds': 'Les chantiers finis',
+  'notifs.buildsSub': 'Quand un focus finit, appli fermée',
+
+  // --- Ton avis, Confidentialité -------------------------------------------------------------------
+  'feedback.title': 'Ton avis',
+  'feedback.thanks': 'Merci ! On lit chaque avis.',
+  'feedback.rating': 'Ta note',
+  'feedback.scale': '1 : pas pour moi, 5 : j’adore.',
+  'feedback.words': 'En quelques mots',
+  'feedback.placeholder': 'Ce qui te plaît, ce qui te gêne, ce qui manque',
+  'feedback.failed': 'Pas parti. Vérifie ta connexion et réessaie.',
+  'feedback.later': 'L’envoi arrive avec la prochaine version.',
+  'feedback.sending': 'Envoi…',
+  'feedback.send': 'Envoyer',
+  'privacy.title': 'Confidentialité',
+  'privacy.stays': 'Reste sur ton téléphone',
+  'privacy.staysSub': 'Ta cité, tes applis suivies, ton temps d’écran.',
+  'privacy.stats': 'Statistiques anonymes',
+  'privacy.statsSub': 'Ce que tu fais dans le jeu et les plantages, sans ton nom, pour améliorer Calamity.',
+  'privacy.feedback': 'Ton avis ne part que si tu l’envoies.',
+  'privacy.readAll': 'Tout lire',
+
+  // --- Calamity+ (en sommeil, PLUS_FOR_SALE) --------------------------------------------------------
+  'plus.close': 'Fermer Calamity+',
+  'plus.houseTitle': 'Ta première maison est debout',
+  'plus.houseSub': 'Avec Calamity+, donne à ta cité ton propre style.',
+  'plus.villeSub': 'Donne-lui son cachet avec Calamity+.',
+  'plus.settingsTitle': 'Le style de ta cité',
+  'plus.settingsSub': 'Tout le jeu reste gratuit. Calamity+ ajoute les joyaux.',
+  'plus.perYear': (price: string) => `${price} / an`,
+  'plus.perMonth': (price: string) => `${price} / mois`,
+  'plus.forLife': (price: string) => `${price} à vie`,
+  'plus.termsLifetime': (price: string) => `${price} une seule fois, pour toujours. Pas d’abonnement.`,
+  'plus.everyYear': 'par an, renouvelé chaque année',
+  'plus.everyMonth': 'par mois, renouvelé chaque mois',
+  'plus.cancel': 'Résilie quand tu veux dans Google Play',
+  'plus.termsTrial': (date: string, price: string, every: string, cancel: string) =>
+    `Gratuit jusqu’au ${date}, puis ${price} ${every}. ${cancel}, même pendant l’essai.`,
+  'plus.terms': (price: string, every: string, cancel: string) => `${price} ${every}. ${cancel}.`,
+  'plus.active': 'Actif, merci de soutenir Calamity.',
+  'plus.lifetimeThanks': 'À vie, merci de soutenir Calamity.',
+  'plus.trialUntil': (date: string) => `Essai gratuit jusqu’au ${date}.`,
+  'plus.renews': (date: string) => `Renouvelé le ${date}.`,
+  'plus.until': (date: string) => `Jusqu’au ${date}, sans renouvellement.`,
+  'plus.isOn': 'Calamity+ est ouvert',
+  'plus.manage': 'Gérer mon abonnement',
+  'plus.subscribe': 'S’abonner',
+  'plus.try': (days: number) => `Essayer ${days} jours`,
+  'plus.buy': 'Acheter',
+  'plus.bilanSaid': (houses: number, floors: number, pop: number) =>
+    `Ta cité : ${houses} maisons, ${floors} étages, ${pop} habitants`,
+  'plus.workshop': 'L’atelier à joyaux',
+  'plus.workshopSub': 'Un bâtiment de plus, qui produit des joyaux',
+  'plus.tower': 'Le style de ta tour',
+  'plus.towerSub': 'D’autres tours, payées en joyaux',
+  'plus.cachet': 'Le cachet de ta cité',
+  'plus.cachetSub': 'Bâtiments, jardins, routes et remparts à ton goût',
+  'plus.wait': 'Un instant…',
+  'plus.thenPerYear': (price: string) => `puis ${price} par an`,
+  'plus.loading': 'Chargement des offres…',
+  'plus.closed': 'Les achats ne sont pas encore ouverts.',
+  'plus.failed': 'Ça n’a pas marché. Vérifie ta connexion et réessaie.',
+  'plus.none': 'Aucun achat de Calamity+ sur ce compte Google.',
+  'plus.free': 'Continuer gratuitement',
+  'plus.restore': 'Restaurer mes achats',
+};
+
+export type Strings = typeof fr;

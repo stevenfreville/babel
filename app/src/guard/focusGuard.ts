@@ -10,6 +10,7 @@ import { focusEnd, getFocus, subscribeFocus } from '@/kingdom/focus';
 import { getSettings, subscribeSettings } from '@/kingdom/settings';
 import { getKingdom } from '@/kingdom/store';
 import { focusDoneNote, siteWhat } from '@/ui/words';
+import { t } from '@/i18n';
 import { Blocked, onBlocked, setFocusDone, setFocusLive, startFocusGuard, stopFocusGuard, takeBlocked } from './index';
 
 /** Une appli bloquée plus vieille que ça ne s'affiche plus (l'appli a été rouverte bien plus tard). */
@@ -36,7 +37,7 @@ function syncGuard(force = false): void {
     const after = previewFocus(getKingdom(), f.minutes);
     const note = focusDoneNote(after.report, after.kingdom, tracked);
     setFocusDone(end, note.title, note.text).catch(warn);
-    setFocusLive(end, siteWhat(getKingdom()) ?? 'Focus en cours').catch(warn);
+    setFocusLive(end, siteWhat(getKingdom()) ?? t('focus.live')).catch(warn);
     guardEnd = end;
   } else {
     // Fini à son heure, le service s'arrête seul et prévient si Calamity n'est pas à l'écran ; arrêté avant,

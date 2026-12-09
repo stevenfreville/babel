@@ -67,7 +67,7 @@ class CityWidget : AppWidgetProvider() {
       v.setTextViewText(R.id.calamity_widget_menace, m.toString())
       v.setTextColor(R.id.calamity_widget_menace, tone)
       v.setInt(R.id.calamity_widget_menace_icon, "setColorFilter", tone)
-      v.setContentDescription(R.id.calamity_widget_root, "Ta cité, Menace $m sur 100")
+      v.setContentDescription(R.id.calamity_widget_root, ctx.getString(R.string.calamity_widget_said, m))
       ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
         val open = PendingIntent.getActivity(ctx, 1, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         v.setOnClickPendingIntent(R.id.calamity_widget_root, open)

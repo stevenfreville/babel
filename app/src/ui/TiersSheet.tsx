@@ -4,10 +4,11 @@
 // deux lignes, pour laisser voir la cité. Entre le palier atteint et le suivant, le trait se remplit.
 
 import { StyleSheet, View } from 'react-native';
-import { BUILDINGS, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
+import { Kingdom, TIERS, population, tierUnlocks } from '@/rules';
+import { t } from '@/i18n';
 import { Amount, Badge, BadgeRow, Card, PrimaryButton, Progress, Sheet, SheetHead, StepDisc, T } from './kit';
 import { space } from './theme';
-import { buildingIcon } from './words';
+import { buildingIcon, buildingName, tierLabel } from './words';
 
 /** L'écart entre deux paliers : le trait du chemin le traverse. */
 const GAP = space.md + 2;
@@ -31,50 +32,51 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
-          label="Paliers"
+          label={t('tiers.title')}
           onClose={onClose}
-          closeLabel="Fermer les paliers"
+          closeLabel={t('tiers.close')}
           sub={(
-            <View accessible accessibilityLabel={next ? `${pop} habitants, prochain palier à ${next.pop}` : `${pop} habitants, tous les paliers sont atteints`}>
+            <View accessible accessibilityLabel={t('tiers.popSaid', pop, next?.pop)}>
               <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
             </View>
           )}
         />
         <View style={s.path}>
-          {order.map((t) => {
-            const tier = TIERS[t]!;
-            const { types, ring } = tierUnlocks(t);
-            const state = t < here ? 'done' : t === here ? 'here' : 'next';
+          {order.map((n) => {
+            const tier = TIERS[n]!;
+            const { types, ring } = tierUnlocks(n);
+            const state = n < here ? 'done' : n === here ? 'here' : 'next';
             // Le trait qui descend vers le palier d'en dessous : plein si ce palier est atteint.
-            const line = t === 0 ? null : t <= here ? 1 : t === here + 1 ? toNext : 0;
-            const names = types.map((type) => BUILDINGS[type].name);
-            const gains = [...names, ...(ring > 0 ? [`+${ring} cases`] : [])];
-            const threshold = t === 0 ? 'Le départ' : `${tier.pop} habitants`;
+            const line = n === 0 ? null : n <= here ? 1 : n === here + 1 ? toNext : 0;
+            const names = types.map((type) => buildingName(type));
+            const gains = [...names, ...(ring > 0 ? [t('tiers.tiles', ring)] : [])];
+            const threshold = n === 0 ? t('tiers.start') : t('gain.residentsNow', tier.pop);
+            const name = tierLabel(n);
             return (
-              <View key={tier.name} style={s.row} accessible accessibilityLabel={`${tier.name}, ${threshold}, ${gains.join(', ')}`}>
+              <View key={tier.name} style={s.row} accessible accessibilityLabel={`${name}, ${threshold}, ${gains.join(', ')}`}>
                 <View style={s.rail}>
                   <StepDisc state={state} />
                   {line !== null && <Progress vertical value={line} style={s.line} />}
                 </View>
                 {state === 'here' ? (
                   <Card selected style={s.body}>
-                    <Head name={tier.name} pop={t === 0 ? null : tier.pop} note="tu y es" />
+                    <Head name={name} pop={n === 0 ? null : tier.pop} note={t('tiers.here')} />
                     <T v="caption" tone="dim">{gains.join(' · ')}</T>
                   </Card>
-                ) : t === here + 1 ? (
+                ) : n === here + 1 ? (
                   // Le prochain palier, le but : ce qu'il débloque en badges, et combien d'habitants il manque.
                   <View style={[s.body, s.text]}>
-                    <Head name={tier.name} pop={tier.pop} />
+                    <Head name={name} pop={tier.pop} />
                     <View style={s.badges}>
                       <BadgeRow>
-                        {types.map((type) => <Badge key={type} icon={buildingIcon(type)} text={BUILDINGS[type].name} />)}
-                        {ring > 0 && <Badge icon="zone" text={`+${ring}`} accessibilityLabel={`${ring} cases de plus`} />}
+                        {types.map((type) => <Badge key={type} icon={buildingIcon(type)} text={buildingName(type)} />)}
+                        {ring > 0 && <Badge icon="zone" text={`+${ring}`} accessibilityLabel={t('tier.moreTilesSaid', ring)} />}
                       </BadgeRow>
                     </View>
                   </View>
                 ) : (
                   <View style={[s.body, s.text, state === 'next' && s.ahead]}>
-                    <Head name={tier.name} pop={t === 0 ? null : tier.pop} />
+                    <Head name={name} pop={n === 0 ? null : tier.pop} />
                     <T v="caption" tone="dim">{gains.join(' · ')}</T>
                   </View>
                 )}
@@ -82,7 +84,7 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
             );
           })}
         </View>
-        <PrimaryButton label="Bâtir" onPress={onBuild} />
+        <PrimaryButton label={t('action.build')} onPress={onBuild} />
       </Sheet>
     </View>
   );

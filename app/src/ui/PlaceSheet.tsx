@@ -13,9 +13,10 @@ import {
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
-import { buildGain, buildingIcon, minutes, placeErrorText, theName } from './words';
+import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, theName } from './words';
 
 export interface Pick {
   i: number;
@@ -45,8 +46,8 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   const isFloor = type === 'floor';
   const gain = buildGain(type);
   const spec = isFloor
-    ? { name: `Étage ${floor.n}`, cost: floor.cost, focusMin: floor.focusMin }
-    : { name: BUILDINGS[type].name, cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
+    ? { name: t('name.floor', floor.n), cost: floor.cost, focusMin: floor.focusMin }
+    : { name: buildingName(type), cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
   const lack = missing(kingdom, spec.cost);
   const ahead = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
   const total = ahead + spec.focusMin;
@@ -67,8 +68,6 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
     return { out } as const;
   })();
 
-  const fem = type !== 'palace' && type !== 'floor';
-  const done = fem ? 'finie' : 'fini';
   let hint: string;
   let hintLoss = false;
   // Avant de toucher une case, la barre du haut dit déjà quoi faire : ici on parle de la durée.
@@ -76,16 +75,16 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
     hint = placeErrorText(pick.err);
     hintLoss = true;
   } else if (finishes && 'error' in finishes) {
-    hint = finishes.error === 'cost' ? 'Il manque des matériaux.' : 'Impossible de lancer ce chantier maintenant.';
+    hint = finishes.error === 'cost' ? t('place.noMaterials') : t('place.cannot');
     hintLoss = true;
   } else {
     const the = theName(type, floor.n);
     // Sans case choisie, pas d'aperçu exact : la file passe dans l'ordre, donc le temps total suffit.
     // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
     const finished = finishes?.out.get(chosen) ?? chosen >= total - 1e-6;
-    hint = finished ? `${the} sera ${done} pendant ce focus.` : `Il faudra un autre focus pour ${fem ? 'la' : 'le'} finir.`;
+    hint = finished ? t('will.finish', the, type, 'finished') : t('will.another', type);
   }
-  const top = isFloor ? 'Au sommet de la tour' : 'Touche une case libre';
+  const top = isFloor ? t('place.topFloor') : t('place.tapTile');
   const canGo = ready && !(finishes && 'error' in finishes);
 
   return (
@@ -109,15 +108,15 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
             </>
           )}
         />
-        {firstSite && <Tip icon="chantier" text="Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard." />}
-        <SectionLabel>Durée du focus</SectionLabel>
+        {firstSite && <Tip icon="chantier" text={t('place.tip')} />}
+        <SectionLabel>{t('focus.length')}</SectionLabel>
         <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center style={s.hint}>{hint}</T>
         <ActionRow
-          secondary={canGo ? { label: 'Plus tard', onPress: () => onConfirm(null) } : { label: 'Retour', onPress: onBack }}
+          secondary={canGo ? { label: t('action.later'), onPress: () => onConfirm(null) } : { label: t('action.back'), onPress: onBack }}
           primary={{
-            label: 'Lancer le focus',
-            sub: 'Tes applis se bloquent',
+            label: t('action.startFocus'),
+            sub: t('action.blocksApps'),
             disabled: !canGo,
             onPress: () => onConfirm(chosen),
           }}

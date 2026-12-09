@@ -9,12 +9,13 @@ import { StyleSheet, View } from 'react-native';
 import type { MenacePhase } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
 import { track } from '@/stats';
+import { t } from '@/i18n';
 import { ActionRow, Sheet, SheetHead, Tip } from './kit';
 import { minutes } from './words';
 
 /** Ce que disent la petite pilule et le panneau, selon la phase : avant la première frappe, puis après. */
 export function omenTitle(phase: MenacePhase): string {
-  return phase === 'frappe' ? 'La calamité rôde' : 'Une calamité approche';
+  return phase === 'frappe' ? t('omen.lingers') : t('omen.coming');
 }
 
 export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
@@ -33,7 +34,6 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
     track('omen_seen', { phase, strike_in: Math.round(strikeIn) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const again = phase === 'frappe' ? ' encore' : '';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
@@ -41,12 +41,12 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
           icon="calamite"
           ring="loss"
           title={omenTitle(phase)}
-          sub={`Encore ${minutes(strikeIn)} d'applis et elle frappe${again}.`}
+          sub={t('omen.sub', minutes(strikeIn), phase === 'frappe')}
         />
-        {firstOmen && <Tip icon="menace" text="Le scroll détruit : chaque minute d’applis la rapproche, un focus l’éloigne." />}
+        {firstOmen && <Tip icon="menace" text={t('omen.tip')} />}
         <ActionRow
-          secondary={{ label: 'Plus tard', onPress: onClose }}
-          primary={{ label: 'Bloquer 1 h', sub: "Elle s'éloigne", onPress: onBlock }}
+          secondary={{ label: t('action.later'), onPress: onClose }}
+          primary={{ label: t('action.block'), sub: t('omen.turnsAway'), onPress: onBlock }}
         />
       </Sheet>
     </View>

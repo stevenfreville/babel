@@ -10,9 +10,10 @@ import { grantedCount, usePermissions } from '@/guard/usePermissions';
 import { LIMITS, setLimit, setLockCityOn, showDevTools, useSettings } from '@/kingdom/settings';
 import { PLUS_FOR_SALE, openPlusManage, usePlus } from '@/plus';
 import { appVersion } from '@/stats';
+import { dayMonth, t } from '@/i18n';
 import { DEV_TOOLS } from './DevMenu';
 import { Check, Choices, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
-import { minutes, plural } from './words';
+import { minutes, minutesShort } from './words';
 
 /** Les touchers sur la version qui montrent les outils de test. */
 const DEV_TAPS = 7;
@@ -40,18 +41,18 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
   // La limite et les applis ne changent qu'à minuit (kingdom/tomorrow.ts) : on montre le choix de demain.
   const nextLimit = settings.next?.limit;
   const nextApps = settings.next?.apps?.length;
-  let appsSub = n ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}` : 'Aucune appli choisie';
-  if (nextApps !== undefined) appsSub += `, ${nextApps} dès demain`;
+  let appsSub = n ? t('apps.tracked', n) : t('settings.noApps');
+  if (nextApps !== undefined) appsSub += t('settings.appsTomorrow', nextApps);
   const granted = grantedCount(perms);
   const notifsOn = NOTIF_KINDS - (settings.quiet?.length ?? 0);
-  let notifsSub = `${notifsOn} sur ${NOTIF_KINDS} allumées`;
-  if (notifsOn === NOTIF_KINDS) notifsSub = 'Toutes allumées';
-  else if (notifsOn === 0) notifsSub = 'Toutes coupées';
+  let notifsSub = t('settings.notifsSome', notifsOn, NOTIF_KINDS);
+  if (notifsOn === NOTIF_KINDS) notifsSub = t('settings.notifsAll');
+  else if (notifsOn === 0) notifsSub = t('settings.notifsNone');
   const plus = usePlus();
-  let plusSub = 'Les joyaux et le style de ta cité';
+  let plusSub = t('settings.plusSub');
   if (plus.on) {
     const end = plus.cache?.trialEnd;
-    plusSub = end ? `Essai jusqu’au ${new Date(end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Ouvert';
+    plusSub = end ? t('settings.plusTrial', dayMonth(end)) : t('settings.plusOn');
   }
   const taps = useRef(0);
   const onVersion = () => {
@@ -62,40 +63,40 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Réglages" onClose={onClose} closeLabel="Fermer les réglages" />
+        <SheetHead label={t('settings.title')} onClose={onClose} closeLabel={t('settings.close')} />
         <ListRow
           icon="applis"
-          title="Mes applis"
+          title={t('settings.myApps')}
           sub={appsSub}
           subTone={n || nextApps ? 'dim' : 'loss'}
           onPress={onApps}
         />
-        <SectionLabel>Limite du jour</SectionLabel>
+        <SectionLabel>{t('settings.limit')}</SectionLabel>
         <Choices
-          options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))}
+          options={LIMITS.map((l) => ({ value: l, label: minutesShort(l) }))}
           value={nextLimit ?? settings.limit}
           onChange={setLimit}
         />
         <T v="caption" tone={nextLimit !== undefined ? 'accent' : 'dim'} center>
           {nextLimit !== undefined
-            ? `${minutes(nextLimit)} dès demain. Aujourd’hui, ça reste ${minutes(settings.limit)}.`
-            : 'Au-delà, une calamité approche de ta cité.'}
+            ? t('settings.limitTomorrow', minutes(nextLimit), minutes(settings.limit))
+            : t('limit.past')}
         </T>
         {guardAvailable && (
           <ListRow
             icon="cadenas"
-            title="Autorisations"
-            sub={perms ? `${granted} sur 3 accordées` : ' '}
+            title={t('perms.title')}
+            sub={perms ? t('settings.permsSub', granted) : ' '}
             subTone={perms && granted < 3 ? 'loss' : 'dim'}
             onPress={onPerms}
           />
         )}
-        <ListRow icon="cloche" title="Notifications" sub={notifsSub} subTone={notifsOn === 0 ? 'loss' : 'dim'} onPress={onNotifs} />
+        <ListRow icon="cloche" title={t('notifs.title')} sub={notifsSub} subTone={notifsOn === 0 ? 'loss' : 'dim'} onPress={onNotifs} />
         {photoAvailable && (
           <ListRow
             icon="zone"
-            title="Écran verrouillé"
-            sub="Ta cité en fond, à jour à chaque visite"
+            title={t('settings.lock')}
+            sub={t('settings.lockSub')}
             right={<Check on={!!settings.lockCity} />}
             selected={!!settings.lockCity}
             onPress={() => {
@@ -103,7 +104,7 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
               setLockCityOn(on);
               setLockCity(on).catch((e) => console.warn('Écran verrouillé non changé', e));
             }}
-            accessibilityLabel={`Ta cité sur l’écran verrouillé, ${settings.lockCity ? 'allumé' : 'coupé'}`}
+            accessibilityLabel={t('settings.lockSaid', !!settings.lockCity)}
           />
         )}
         {(PLUS_FOR_SALE || plus.on) && (
@@ -111,12 +112,12 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
         )}
         {/* La résiliation en ligne, à portée de main (obligatoire en France) : pour un abonnement, pas l'achat à vie. */}
         {plus.cache?.active && plus.cache.plan !== 'lifetime' && (
-          <ListRow icon="fermer" title="Résilier mon abonnement" sub="Dans Google Play" onPress={openPlusManage} />
+          <ListRow icon="fermer" title={t('settings.cancelPlus')} sub={t('settings.inPlay')} onPress={openPlusManage} />
         )}
-        <ListRow icon="tour" title="Comment ça marche" sub="Le temps, le focus, le scroll" onPress={onHow} />
-        <ListRow icon="population" title="Ton avis" sub="Ce qui te plaît, ce qui te gêne" onPress={onFeedback} />
-        <ListRow icon="solidite" title="Confidentialité" sub="Ta cité et tes applis restent chez toi" onPress={onPrivacy} />
-        {DEV_TOOLS && (__DEV__ || settings.devTools) && <SecondaryButton label="Outils de test" onPress={onDev} />}
+        <ListRow icon="tour" title={t('how.title')} sub={t('settings.howSub')} onPress={onHow} />
+        <ListRow icon="population" title={t('feedback.title')} sub={t('settings.feedbackSub')} onPress={onFeedback} />
+        <ListRow icon="solidite" title={t('privacy.title')} sub={t('settings.privacySub')} onPress={onPrivacy} />
+        {DEV_TOOLS && (__DEV__ || settings.devTools) && <SecondaryButton label={t('settings.devTools')} onPress={onDev} />}
         <T v="caption" tone="dim" center onPress={onVersion} suppressHighlighting accessibilityRole="text">
           {`Calamity ${appVersion}`}
         </T>

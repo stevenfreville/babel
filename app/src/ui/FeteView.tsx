@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TIERS } from '@/rules';
+import { t } from '@/i18n';
 import { Progress, Scrim, SecondaryButton, T } from './kit';
 import { space } from './theme';
-import { capitalize, tierName } from './words';
 
 /** La fête dure le temps des gerbes (Fx.fete dans Godot), puis le bilan s'ouvre. */
 export const FETE_MS = 5200;
@@ -46,12 +46,12 @@ export function FeteView({ tier, running, onDone }: { tier: number; running: boo
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.bar}>
           <Progress hair value={elapsed / FETE_MS} style={s.progress} />
-          <SecondaryButton label="Passer" onPress={onDone} />
+          <SecondaryButton label={t('action.skip')} onPress={onDone} />
         </View>
         <View style={s.words} accessibilityLiveRegion="polite">
-          <T v="title" onCity center>Ta cité fête ses {TIERS[tier]!.pop} habitants</T>
+          <T v="title" onCity center>{t('fete.title', TIERS[tier]!.pop)}</T>
           {tier > 0 && (
-            <T v="body" onCity center>{capitalize(tierName(tier - 1, 'le'))} devient {tierName(tier, 'un')}</T>
+            <T v="body" onCity center>{t('tier.becomes', tier)}</T>
           )}
         </View>
       </View>

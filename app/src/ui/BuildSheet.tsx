@@ -12,11 +12,12 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import {
   BUILDINGS, BUILD_MENU, BuildingType, Cost, Kingdom, TIERS, isUnlocked, missing,
-  nextFloor, queueFull, upgradable, upgradeSpec,
+  nextEmbellish, nextFloor, queueFull, upgradable, upgradeSpec,
 } from '@/rules';
+import { t } from '@/i18n';
 import { Amount, CostLine, GainLine, IconName, PrimaryButton, RingButton, Sheet, SheetHead, T, UpMark } from './kit';
 import { size, space } from './theme';
-import { Gain, aName, atTier, buildGain, buildingIcon, focusNum, headSite, minutes, ownName, plural } from './words';
+import { Gain, atTier, buildGain, buildingIcon, buildingName, focusNum, headSite, minutes, ownName } from './words';
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -72,10 +73,13 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
     const floor = nextFloor(kingdom);
     const floorLack = Object.keys(missing(kingdom, floor.cost)).length > 0;
     const floorGain = buildGain('floor');
+    // La prochaine marche des embellissements (EMBELLISH) : ce que la tour donnera à la cité, et à quel étage.
+    const emb = nextEmbellish(kingdom);
+    const embSub = emb ? t('build.embellish', emb.floor === floor.n, emb.floor, t('name.embellish', emb.name)) : undefined;
     list.push({
-      key: 'floor', icon: 'etage', name: `Étage ${floor.n}`, cost: floor.cost, focusMin: floor.focusMin, gain: floorGain,
+      key: 'floor', icon: 'etage', name: t('name.floor', floor.n), sub: embSub, cost: floor.cost, focusMin: floor.focusMin, gain: floorGain,
       off: full || floorLack, act: full || floorLack ? undefined : () => onPick('floor'),
-      said: `Étage ${floor.n}, ${minutes(floor.focusMin)} de focus, ${floorGain.said}`,
+      said: t('build.floorSaid', floor.n, minutes(floor.focusMin), floorGain.said, embSub),
     });
     // Les améliorations débloquées : la fiche s'ouvre sur un bâtiment à améliorer, même trop chère (elle dit ce qui manque).
     for (const to of TYPES.filter((t) => BUILDINGS[t].upgradeOf && isUnlocked(kingdom, t))) {
@@ -84,11 +88,11 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
         ?? kingdom.buildings.find((b) => b.type === from && b.state === 'built');
       const spec = upgradeSpec(from)!;
       const gain = buildGain(to, from);
-      const sub = `${target ? 'sur' : 'il faut'} ${aName(from)}`;
+      const sub = t('build.upSub', !!target, from);
       list.push({
-        key: to, icon: buildingIcon(to), name: BUILDINGS[to].name, sub, cost: spec.cost, focusMin: spec.focusMin, gain,
+        key: to, icon: buildingIcon(to), name: buildingName(to), sub, cost: spec.cost, focusMin: spec.focusMin, gain,
         upgrade: true, off: full || !target, act: target && !full ? () => onUpgrade(target.id) : undefined,
-        said: `${BUILDINGS[to].name}, ${sub}, ${minutes(spec.focusMin)} de focus, ${gain.said}`,
+        said: t('build.upSaid', buildingName(to), sub, minutes(spec.focusMin), gain.said),
       });
     }
     for (const type of BUILD_MENU.filter((t) => isUnlocked(kingdom, t))) {
@@ -96,9 +100,9 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
       const gain = buildGain(type);
       const off = full || Object.keys(missing(kingdom, d.cost)).length > 0;
       list.push({
-        key: type, icon: buildingIcon(type), name: d.name, cost: d.cost, focusMin: d.focusMin, gain,
+        key: type, icon: buildingIcon(type), name: buildingName(type), cost: d.cost, focusMin: d.focusMin, gain,
         off, act: off ? undefined : () => onPick(type),
-        said: `${d.name}, ${minutes(d.focusMin)} de focus, ${gain.said}`,
+        said: t('build.said', buildingName(type), minutes(d.focusMin), gain.said),
       });
     }
     const nextTier = kingdom.tier + 1;
@@ -106,11 +110,11 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
       for (const type of TYPES.filter((t) => BUILDINGS[t].tier === nextTier)) {
         const d = BUILDINGS[type];
         const pop = TIERS[nextTier]!.pop;
-        const how = d.upgradeOf ? `en améliorant ${aName(d.upgradeOf)}` : `à ${pop} habitants`;
+        const how = d.upgradeOf ? t('build.byUpgrading', d.upgradeOf) : t('build.atPop', pop);
         list.push({
-          key: type, icon: buildingIcon(type), name: d.name, sub: d.upgradeOf ? `sur ${aName(d.upgradeOf)}` : undefined,
+          key: type, icon: buildingIcon(type), name: buildingName(type), sub: d.upgradeOf ? t('build.on', d.upgradeOf) : undefined,
           off: true, locked: { tier: nextTier, pop: d.upgradeOf ? undefined : pop },
-          said: `${d.name}, se débloque ${atTier(nextTier).toLowerCase()}, ${how}`,
+          said: t('build.lockedSaid', buildingName(type), nextTier, how),
         });
       }
     }
@@ -127,11 +131,11 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
-          label="Bâtir"
+          label={t('action.build')}
           onClose={onClose}
-          closeLabel="Fermer Bâtir"
+          closeLabel={t('build.close')}
           sub={queued > 0 ? (
-            <View style={s.queue} accessible accessibilityLabel={`${queued} ${plural(queued, 'chantier', 'chantiers')} en file, ${minutes(left)} de focus`}>
+            <View style={s.queue} accessible accessibilityLabel={t('build.queueSaid', queued, minutes(left))}>
               <Amount icon="chantier" text={queued} />
               <Amount icon="temps" text={focusNum(left)} />
             </View>
@@ -139,11 +143,11 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
         />
 
         {full ? (
-          <T v="caption" tone="dim" center>File pleine : lance un focus pour la vider.</T>
+          <T v="caption" tone="dim" center>{t('queue.full')}</T>
         ) : ready.length > 0 ? (
           <View style={s.hint}>
             <UpMark size={26} />
-            <T v="caption" tone="dim">Touche un bâtiment marqué pour l’améliorer.</T>
+            <T v="caption" tone="dim">{t('build.markHint')}</T>
           </View>
         ) : null}
 
@@ -178,7 +182,7 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
                       tone={centered && !ch.locked ? 'primary' : ch.upgrade ? 'dashed' : 'plain'}
                       off={ch.off}
                       onPress={centered ? ch.act : () => goTo(n)}
-                      accessibilityLabel={centered ? ch.said : `${ch.name}, amener au centre`}
+                      accessibilityLabel={centered ? ch.said : t('build.center', ch.name)}
                     />
                   </Animated.View>
                 );
@@ -206,13 +210,13 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
 
         {head ? (
           <PrimaryButton
-            label={started ? 'Reprendre' : 'Lancer le focus'}
+            label={started ? t('action.resume') : t('action.startFocus')}
             sub={started ? capital(ownName(head.type, head.floor)) : undefined}
             onPress={onResume}
           />
         ) : (
           <PrimaryButton
-            label={pick.upgrade ? 'Améliorer' : 'Bâtir'}
+            label={pick.upgrade ? t('action.upgrade') : t('action.build')}
             sub={pick.name}
             disabled={!pick.act}
             onPress={() => pick.act?.()}

@@ -8,9 +8,10 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feelStrike } from '@/feel';
 import { CalamityResult, calamityOfDay } from '@/rules';
+import { t } from '@/i18n';
 import { Progress, Scrim, SecondaryButton, T } from './kit';
 import { space } from './theme';
-import { CALAMITY_NAME } from './words';
+import { calamityName } from './words';
 
 /** Une seule frappe : le temps de la scène (Godot peut dire plus long, jusqu'à MAX_MS). */
 const SINGLE_MS = 4500;
@@ -91,11 +92,11 @@ export function CalamityView({ cals, play, onDone }: {
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.bar}>
           <Progress hair value={elapsed / total} style={s.progress} />
-          <SecondaryButton label="Passer" onPress={onDone} />
+          <SecondaryButton label={t('action.skip')} onPress={onDone} />
         </View>
         <View style={s.words} accessibilityLiveRegion="polite">
-          <T v="title" onCity center>{CALAMITY_NAME[calamityOfDay(cur.at)]}</T>
-          {cur.floorLost && <T v="body" onCity center>La foudre frappe ta tour</T>}
+          <T v="title" onCity center>{calamityName(calamityOfDay(cur.at))}</T>
+          {cur.floorLost && <T v="body" onCity center>{t('scene.lightning')}</T>}
         </View>
       </View>
     </View>

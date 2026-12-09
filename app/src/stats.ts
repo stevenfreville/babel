@@ -44,6 +44,8 @@ function get(): PostHog | null {
       const { PostHog: Client } = require('posthog-react-native') as typeof import('posthog-react-native');
       client = new Client(KEY, {
         host: HOST,
+        // Ni pays ni ville : PostHog les déduirait de l'adresse IP (choix de Steven, 9 décembre).
+        disableGeoip: true,
         errorTracking: {
           autocapture: { uncaughtExceptions: true, unhandledRejections: true, nativeCrashes: true, androidNdkCrashes: true },
         },
@@ -131,7 +133,7 @@ export async function sendFeedback(rating: number, text: string): Promise<void> 
       event: 'feedback_sent',
       distinct_id: distinctId,
       properties: {
-        rating, text, limit: s.limit, tracked_apps: s.apps.length, test: __DEV__, $app_version: appVersion, $lib: 'calamity-avis',
+        rating, text, limit: s.limit, tracked_apps: s.apps.length, test: __DEV__, $app_version: appVersion, $lib: 'calamity-avis', $geoip_disable: true,
       },
     }),
   });

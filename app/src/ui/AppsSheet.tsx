@@ -11,16 +11,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { InstalledApp, guardAvailable, installedApps, openUsageAccess } from '@/guard';
 import { usePermissions } from '@/guard/usePermissions';
 import { appsTomorrow, getSettings, toggleApp, useSettings } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { Check, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
 import { space, useColors, veil } from './theme';
-import { minutes, plural } from './words';
+import { minutes } from './words';
 
 /** Ce qui ne s'écrit pas pareil partout : majuscules et accents (« Télé » ≈ « tele »). */
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function weekText(ms: number): string | undefined {
   const min = Math.round(ms / 60_000);
-  return min >= 1 ? `${minutes(min)} cette semaine` : undefined;
+  return min >= 1 ? t('apps.week', minutes(min)) : undefined;
 }
 
 /** Les suivies d'abord (aujourd'hui ou demain), puis les plus utilisées de la semaine, puis par nom. */
@@ -67,29 +68,29 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
   const n = tomorrow.length;
   const changed = settings.next?.apps !== undefined;
 
-  let empty = 'Chargement de tes applis…';
-  if (!guardAvailable) empty = 'La liste des applis arrive avec la prochaine version installée.';
-  else if (apps && query) empty = 'Aucune appli à ce nom.';
-  else if (apps) empty = 'Aucune appli trouvée.';
+  let empty = t('apps.loading');
+  if (!guardAvailable) empty = t('apps.noGuard');
+  else if (apps && query) empty = t('apps.noMatch');
+  else if (apps) empty = t('apps.none');
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet tall>
         <SheetHead
-          label="Mes applis"
+          label={t('settings.myApps')}
           onClose={onNext ? undefined : onClose}
-          sub="Elles attirent les calamités et se bloquent pendant le focus."
+          sub={t('apps.sub')}
         />
         {perms && !perms.usage && (
           <ListRow
             icon="temps"
-            title="Voir tes applis les plus utilisées"
-            sub="Autorise l’accès à l’usage : elles passeront en tête."
+            title={t('apps.seeMostUsed')}
+            sub={t('apps.allowUsage')}
             subTone="loss"
             onPress={openUsageAccess}
           />
         )}
-        <SearchField value={query} onChange={setQuery} placeholder="Chercher une appli" />
+        <SearchField value={query} onChange={setQuery} placeholder={t('apps.search')} />
         <View style={s.list}>
           <FlatList
             data={shown}
@@ -102,8 +103,8 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
             renderItem={({ item }) => {
               const on = chosen.has(item.pkg);
               let when: string | undefined;
-              if (on && !today.has(item.pkg)) when = 'Suivie dès demain';
-              else if (!on && today.has(item.pkg)) when = 'Suivie jusqu’à ce soir';
+              if (on && !today.has(item.pkg)) when = t('apps.fromTomorrow');
+              else if (!on && today.has(item.pkg)) when = t('apps.untilTonight');
               return (
                 <ListRow
                   image={item.icon}
@@ -113,7 +114,7 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
                   selected={on}
                   right={<Check on={on} />}
                   onPress={() => toggleApp({ pkg: item.pkg, name: item.name })}
-                  accessibilityLabel={`${item.name}${on ? ', suivie' : ''}${when ? `, ${when}` : ''}`}
+                  accessibilityLabel={`${item.name}${on ? t('apps.trackedSaid') : ''}${when ? `, ${when}` : ''}`}
                 />
               );
             }}
@@ -122,10 +123,8 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
           <LinearGradient pointerEvents="none" colors={[veil(c, 0), veil(c, 0.95)]} style={s.fade} />
         </View>
         <PrimaryButton
-          label={onNext ? 'Continuer' : 'C’est fait'}
-          sub={n
-            ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}${changed ? ' dès demain' : ''}`
-            : `Aucune appli suivie ${changed ? 'dès demain' : 'pour l’instant'}`}
+          label={onNext ? t('action.continue') : t('action.done')}
+          sub={t('apps.count', n, changed)}
           onPress={onNext ?? onClose}
         />
       </Sheet>

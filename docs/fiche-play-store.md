@@ -57,8 +57,9 @@ Pas un mot sur Calamity+ tant que le paiement n'est pas branché.
 
 ## Les déclarations
 
-- **Politique de confidentialité** : https://calamity-cite.web.app/confidentialite (source : `site/public/confidentialite.html`).
-- **Contact** : support@unfried.app, éditeur « Unfried », comme Unfried (choix de Steven).
+- **Politique de confidentialité** : https://calamityapp.com/confidentialite (source : `site/public/confidentialite.html`).
+- **Site web** : https://calamityapp.com
+- **Contact** : support@calamityapp.com (redirigé vers la boîte Gmail d'Unfried), éditeur « Unfried » (choix de Steven).
 - **Accès aux données d'utilisation** (`PACKAGE_USAGE_STATS`) : cœur de l'appli, compter le temps sur les applis choisies et savoir quand l'une s'ouvre pendant un focus. Montrer l'écran qui l'explique avant d'envoyer vers les réglages d'Android.
 - **Service au premier plan, usage spécial** (`FOREGROUND_SERVICE_SPECIAL_USE`) : le blocage du focus lancé par l'utilisateur, jusqu'à la fin qu'il a choisie. Google demande une vidéo : lancer un focus, ouvrir une appli bloquée, l'écran de Calamity revient.
 - **Affichage par-dessus les autres applis** (`SYSTEM_ALERT_WINDOW`) : ramener l'écran de blocage pendant un focus.

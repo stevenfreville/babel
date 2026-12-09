@@ -11,51 +11,51 @@ import { StyleSheet, View } from 'react-native';
 import { type Kingdom, population, standingCount } from '@/rules';
 import { type Offer, type Plan, buyPlus, loadOffers, openPlusManage, plusReady, restorePlus, usePlus } from '@/plus';
 import { track } from '@/stats';
+import { type TextKey, dayMonth as date, t } from '@/i18n';
 import { Choices, ListRow, PrimaryButton, SecondaryButton, Sheet, SheetHead, Stat, T } from './kit';
 import { space } from './theme';
-import { tierName } from './words';
 
 /** D'où vient l'écran : il change son titre et les offres montrées. */
 export type PlusFrom = 'house' | 'ville' | 'settings';
 
 const DAY = 86_400_000;
-const date = (ms: number) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
-const HEAD: Record<PlusFrom, { title: string; sub: string }> = {
-  house: { title: 'Ta première maison est debout', sub: 'Avec Calamity+, donne à ta cité ton propre style.' },
-  ville: { title: 'Ta cité devient une Ville', sub: 'Donne-lui son cachet avec Calamity+.' }, // titre selon le palier
-  settings: { title: 'Le style de ta cité', sub: 'Tout le jeu reste gratuit. Calamity+ ajoute les joyaux.' },
+/** Le titre et la ligne de l'écran, selon d'où il vient (« ville » : le titre suit le palier). */
+const HEAD: Record<PlusFrom, { title: TextKey; sub: TextKey }> = {
+  house: { title: 'plus.houseTitle', sub: 'plus.houseSub' },
+  ville: { title: 'plus.houseTitle', sub: 'plus.villeSub' }, // titre selon le palier (tier.cardTitle)
+  settings: { title: 'plus.settingsTitle', sub: 'plus.settingsSub' },
 };
 
 const LABEL: Record<Plan, (price: string) => string> = {
-  annual: (p) => `${p} / an`,
-  monthly: (p) => `${p} / mois`,
-  lifetime: (p) => `${p} à vie`,
+  annual: (p) => t('plus.perYear', p),
+  monthly: (p) => t('plus.perMonth', p),
+  lifetime: (p) => t('plus.forLife', p),
 };
 
 /** Ce qu'on paie, écrit en entier sous le bouton (prix, renouvellement, fin d'essai, où résilier). */
 function terms(o: Offer, trialEnd: number | null): string {
-  if (o.plan === 'lifetime') return `${o.price} une seule fois, pour toujours. Pas d’abonnement.`;
-  const every = o.plan === 'annual' ? 'par an, renouvelé chaque année' : 'par mois, renouvelé chaque mois';
-  const cancel = 'Résilie quand tu veux dans Google Play';
-  if (trialEnd != null) return `Gratuit jusqu’au ${date(trialEnd)}, puis ${o.price} ${every}. ${cancel}, même pendant l’essai.`;
-  return `${o.price} ${every}. ${cancel}.`;
+  if (o.plan === 'lifetime') return t('plus.termsLifetime', o.price);
+  const every = o.plan === 'annual' ? t('plus.everyYear') : t('plus.everyMonth');
+  const cancel = t('plus.cancel');
+  if (trialEnd != null) return t('plus.termsTrial', date(trialEnd), o.price, every, cancel);
+  return t('plus.terms', o.price, every, cancel);
 }
 
 function Status({ onClose }: { onClose: () => void }) {
   const { cache } = usePlus();
-  let sub = 'Actif, merci de soutenir Calamity.';
-  if (cache?.plan === 'lifetime') sub = 'À vie, merci de soutenir Calamity.';
-  else if (cache?.trialEnd) sub = `Essai gratuit jusqu’au ${date(cache.trialEnd)}.`;
-  else if (cache?.until) sub = cache.renews ? `Renouvelé le ${date(cache.until)}.` : `Jusqu’au ${date(cache.until)}, sans renouvellement.`;
+  let sub = t('plus.active');
+  if (cache?.plan === 'lifetime') sub = t('plus.lifetimeThanks');
+  else if (cache?.trialEnd) sub = t('plus.trialUntil', date(cache.trialEnd));
+  else if (cache?.until) sub = cache.renews ? t('plus.renews', date(cache.until)) : t('plus.until', date(cache.until));
   return (
     <>
-      <T v="title" center>Calamity+ est ouvert</T>
+      <T v="title" center>{t('plus.isOn')}</T>
       <T v="body" tone="dim" center>{sub}</T>
       {cache?.plan !== 'lifetime' && cache?.product && (
-        <SecondaryButton label="Gérer mon abonnement" onPress={openPlusManage} />
+        <SecondaryButton label={t('plus.manage')} onPress={openPlusManage} />
       )}
-      <PrimaryButton label="Fermer" onPress={onClose} />
+      <PrimaryButton label={t('action.close')} onPress={onClose} />
     </>
   );
 }
@@ -115,49 +115,49 @@ export function PlusSheet({ from, kingdom, onClose, onHeight }: {
 
   const k = standingCount(kingdom);
   const houses = k.house + k.brickHouse;
-  let label = 'S’abonner';
-  if (trial) label = `Essayer ${offer!.trialDays} jours`;
-  else if (offer?.plan === 'lifetime') label = 'Acheter';
+  let label = t('plus.subscribe');
+  if (trial) label = t('plus.try', offer!.trialDays!);
+  else if (offer?.plan === 'lifetime') label = t('plus.buy');
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Calamity+" onClose={onClose} closeLabel="Fermer Calamity+" />
+        <SheetHead label="Calamity+" onClose={onClose} closeLabel={t('plus.close')} />
         {on ? (
           <Status onClose={onClose} />
         ) : (
           <>
-            <T v="title" center>{from === 'ville' ? `Ta cité devient ${tierName(kingdom.tier, 'un')}` : HEAD[from].title}</T>
-            <T v="body" tone="dim" center>{HEAD[from].sub}</T>
+            <T v="title" center>{from === 'ville' ? t('tier.cardTitle', kingdom.tier) : t(HEAD[from].title)}</T>
+            <T v="body" tone="dim" center>{t(HEAD[from].sub)}</T>
             {from === 'ville' && (
-              <View style={s.bilan} accessible accessibilityLabel={`Ta cité : ${houses} maisons, ${kingdom.floors} étages, ${population(kingdom)} habitants`}>
+              <View style={s.bilan} accessible accessibilityLabel={t('plus.bilanSaid', houses, kingdom.floors, population(kingdom))}>
                 <Stat icon="maison" value={houses} />
                 <Stat icon="etage" value={kingdom.floors} />
                 <Stat icon="population" value={population(kingdom)} />
               </View>
             )}
-            <ListRow icon="palais" title="L’atelier à joyaux" sub="Un bâtiment de plus, qui produit des joyaux" />
-            <ListRow icon="tour" title="Le style de ta tour" sub="D’autres tours, payées en joyaux" />
-            <ListRow icon="maison" title="Le cachet de ta cité" sub="Bâtiments, jardins, routes et remparts à ton goût" />
+            <ListRow icon="palais" title={t('plus.workshop')} sub={t('plus.workshopSub')} />
+            <ListRow icon="tour" title={t('plus.tower')} sub={t('plus.towerSub')} />
+            <ListRow icon="maison" title={t('plus.cachet')} sub={t('plus.cachetSub')} />
             {offers && offer ? (
               <>
                 <Choices options={shown.map((o) => ({ value: o.plan, label: LABEL[o.plan](o.price) }))} value={offer.plan} onChange={setPlan} />
                 <PrimaryButton
-                  label={state === 'busy' ? 'Un instant…' : label}
-                  sub={trial ? `puis ${offer.price} par an` : undefined}
+                  label={state === 'busy' ? t('plus.wait') : label}
+                  sub={trial ? t('plus.thenPerYear', offer.price) : undefined}
                   disabled={!live || state === 'busy'}
                   onPress={buy}
                 />
                 <T v="caption" tone="dim" center>{terms(offer, trialEnd)}</T>
               </>
             ) : (
-              <T v="caption" tone="dim" center>Chargement des offres…</T>
+              <T v="caption" tone="dim" center>{t('plus.loading')}</T>
             )}
-            {!live && offers && <T v="caption" tone="loss" center>Les achats ne sont pas encore ouverts.</T>}
-            {state === 'failed' && <T v="caption" tone="loss" center>Ça n’a pas marché. Vérifie ta connexion et réessaie.</T>}
-            {state === 'none' && <T v="caption" tone="dim" center>Aucun achat de Calamity+ sur ce compte Google.</T>}
-            <SecondaryButton label="Continuer gratuitement" onPress={onClose} />
-            {from === 'settings' && plusReady && <SecondaryButton label="Restaurer mes achats" onPress={restore} />}
+            {!live && offers && <T v="caption" tone="loss" center>{t('plus.closed')}</T>}
+            {state === 'failed' && <T v="caption" tone="loss" center>{t('plus.failed')}</T>}
+            {state === 'none' && <T v="caption" tone="dim" center>{t('plus.none')}</T>}
+            <SecondaryButton label={t('plus.free')} onPress={onClose} />
+            {from === 'settings' && plusReady && <SecondaryButton label={t('plus.restore')} onPress={restore} />}
           </>
         )}
       </Sheet>

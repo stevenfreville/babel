@@ -5,10 +5,11 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { setStatsOn, useSettings } from '@/kingdom/settings';
 import { statsOptIn } from '@/stats';
+import { lang, t } from '@/i18n';
 import { Check, ListRow, SecondaryButton, Sheet, SheetHead, T } from './kit';
 
-/** La politique complète, sur le site de Calamity (Firebase Hosting, projet calamity-cite). */
-export const PRIVACY_URL = 'https://calamity-cite.web.app/confidentialite';
+/** La politique complète, sur le site de Calamity (calamityapp.com, Firebase Hosting, projet calamity-cite), dans la langue de l'appli. */
+export const PRIVACY_URL = { en: 'https://calamityapp.com/privacy', fr: 'https://calamityapp.com/confidentialite' } as const;
 
 export function PrivacySheet({ onClose, onHeight }: { onClose: () => void; onHeight?: (h: number) => void }) {
   const { noStats } = useSettings();
@@ -21,19 +22,19 @@ export function PrivacySheet({ onClose, onHeight }: { onClose: () => void; onHei
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Confidentialité" onClose={onClose} closeLabel="Revenir aux réglages" />
-        <ListRow icon="cadenas" title="Reste sur ton téléphone" sub="Ta cité, tes applis suivies, ton temps d’écran." />
+        <SheetHead label={t('privacy.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
+        <ListRow icon="cadenas" title={t('privacy.stays')} sub={t('privacy.staysSub')} />
         <ListRow
           icon="loupe"
-          title="Statistiques anonymes"
-          sub="Ce que tu fais dans le jeu et les plantages, sans ton nom, pour améliorer Calamity."
+          title={t('privacy.stats')}
+          sub={t('privacy.statsSub')}
           right={<Check on={on} />}
           selected={on}
           onPress={toggle}
-          accessibilityLabel={`Statistiques anonymes, ${on ? 'allumées' : 'coupées'}`}
+          accessibilityLabel={t('a11y.onOff', t('privacy.stats'), on)}
         />
-        <T v="caption" tone="dim" center>Ton avis ne part que si tu l’envoies.</T>
-        <SecondaryButton label="Tout lire" onPress={() => void Linking.openURL(PRIVACY_URL)} />
+        <T v="caption" tone="dim" center>{t('privacy.feedback')}</T>
+        <SecondaryButton label={t('privacy.readAll')} onPress={() => void Linking.openURL(PRIVACY_URL[lang()])} />
       </Sheet>
     </View>
   );

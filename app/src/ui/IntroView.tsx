@@ -7,9 +7,10 @@
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIMITS, setLimit, useSettings } from '@/kingdom/settings';
+import { t } from '@/i18n';
 import { Choices, PrimaryButton, Scrim, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
-import { minutes } from './words';
+import { minutesShort } from './words';
 
 /** La promesse : le nom, une phrase, « Commencer ». Rien d'autre sur la cité. */
 export function PromiseView({ onStart }: { onStart: () => void }) {
@@ -20,12 +21,12 @@ export function PromiseView({ onStart }: { onStart: () => void }) {
       <View style={[s.top, { top: insets.top + space.xxl }]} pointerEvents="none" accessibilityRole="header">
         <T v="display" onCity center>Calamity</T>
         <View>
-          <T v="title" onCity center>Le focus bâtit ta cité.</T>
-          <T v="title" onCity center>Le scroll la détruit.</T>
+          <T v="title" onCity center>{t('intro.rule1')}</T>
+          <T v="title" onCity center>{t('intro.rule2')}</T>
         </View>
       </View>
       <View style={[s.bottom, { bottom: insets.bottom + space.xl }]}>
-        <PrimaryButton label="Commencer" large onPress={onStart} />
+        <PrimaryButton label={t('intro.start')} large onPress={onStart} />
       </View>
     </View>
   );
@@ -37,10 +38,10 @@ export function LimitSheet({ onNext, onHeight }: { onNext: () => void; onHeight?
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead title="Ta limite du jour" sub="Le temps d’applis que tu t’accordes chaque jour." />
-        <Choices options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))} value={limit} onChange={setLimit} />
-        <T v="caption" tone="dim" center>Au-delà, une calamité approche de ta cité.</T>
-        <PrimaryButton label="Continuer" onPress={onNext} />
+        <SheetHead title={t('limit.title')} sub={t('limit.sub')} />
+        <Choices options={LIMITS.map((l) => ({ value: l, label: minutesShort(l) }))} value={limit} onChange={setLimit} />
+        <T v="caption" tone="dim" center>{t('limit.past')}</T>
+        <PrimaryButton label={t('action.continue')} onPress={onNext} />
       </Sheet>
     </View>
   );

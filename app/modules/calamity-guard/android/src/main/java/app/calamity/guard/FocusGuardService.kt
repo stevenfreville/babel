@@ -169,11 +169,11 @@ class FocusGuardService : Service() {
     ActivityManager.getMyMemoryState(me)
     if (me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
     if ("chantiers" in GuardStore.quiet(this)) return // coupée dans Réglages
-    val (title, text) = GuardStore.focusDone(this, end) ?: (DONE_TITLE to DONE_TEXT)
+    val (title, text) = GuardStore.focusDone(this, end) ?: (getString(R.string.calamity_done_title) to getString(R.string.calamity_done_text))
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(DONE_CHANNEL, "Focus fini", NotificationManager.IMPORTANCE_DEFAULT).apply {
-        description = "Ce que ton focus a bâti, quand il finit appli fermée"
+      val channel = NotificationChannel(DONE_CHANNEL, getString(R.string.calamity_channel_done), NotificationManager.IMPORTANCE_DEFAULT).apply {
+        description = getString(R.string.calamity_channel_done_desc)
       }
       nm.createNotificationChannel(channel)
     }
@@ -222,8 +222,8 @@ class FocusGuardService : Service() {
     private fun notification(ctx: Context, start: Long, end: Long): Notification {
       val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val channel = NotificationChannel(CHANNEL, "Focus en cours", NotificationManager.IMPORTANCE_LOW).apply {
-          description = "Le chantier en cours et l'heure où tes applis rouvrent"
+        val channel = NotificationChannel(CHANNEL, ctx.getString(R.string.calamity_channel_focus), NotificationManager.IMPORTANCE_LOW).apply {
+          description = ctx.getString(R.string.calamity_channel_focus_desc)
           setShowBadge(false)
         }
         nm.createNotificationChannel(channel)
@@ -235,8 +235,10 @@ class FocusGuardService : Service() {
       val done = if (end > start) (((now - start).toDouble() / (end - start)) * STEPS).toInt().coerceIn(0, STEPS) else 0
       val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(ctx, CHANNEL) else Notification.Builder(ctx)
       b.setSmallIcon(R.drawable.calamity_focus)
-        .setContentTitle(GuardStore.focusLive(ctx, end) ?: "Chantier en cours")
-        .setContentText(if (GuardStore.tracked(ctx).isNotEmpty()) "Tes applis rouvrent à ${hour(end)}." else "Il finit à ${hour(end)}.")
+        .setContentTitle(GuardStore.focusLive(ctx, end) ?: ctx.getString(R.string.calamity_focus_title))
+        .setContentText(
+          ctx.getString(if (GuardStore.tracked(ctx).isNotEmpty()) R.string.calamity_focus_apps else R.string.calamity_focus_ends, hour(ctx, end)),
+        )
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setWhen(end)
@@ -261,10 +263,12 @@ class FocusGuardService : Service() {
       return b.build()
     }
 
-    /** « 14 h 45 » */
-    private fun hour(ms: Long): String {
+    /** « 14 h 45 » en français ; sinon le format du téléphone, « 2:45 PM » ou « 14:45 ». */
+    private fun hour(ctx: Context, ms: Long): String {
+      val format = ctx.getString(R.string.calamity_hour_format)
+      if (format.isEmpty()) return android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Date(ms))
       val c = Calendar.getInstance().apply { timeInMillis = ms }
-      return "${c.get(Calendar.HOUR_OF_DAY)} h ${c.get(Calendar.MINUTE).toString().padStart(2, '0')}"
+      return String.format(format, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
     }
 
     private const val TAG = "CalamityFocus"
@@ -272,9 +276,6 @@ class FocusGuardService : Service() {
     private const val NOTIFICATION_ID = 4210
     private const val DONE_CHANNEL = "fin"
     private const val DONE_NOTIFICATION_ID = 4213
-    /** la fin d'un focus lancé hors de l'appli (« Bloquer 1 h »), sans texte écrit par l'appli */
-    private const val DONE_TITLE = "Ton focus est fini"
-    private const val DONE_TEXT = "Tes applis sont rouvertes."
     /** ACTIVITY_RESUMED (Android 10), qui vaut MOVE_TO_FOREGROUND avant */
     private const val RESUMED = 1
     private const val POLL_MS = 1_000L

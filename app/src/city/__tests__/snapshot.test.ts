@@ -6,7 +6,11 @@ import {
   BUILDINGS, BuildingType, Kingdom, applyCalamity, applyFocus, nearestFree, newKingdom, startBuild, startFloor, startUpgrade,
 } from '../../rules';
 import { focusNum, siteTag } from '../../ui/words';
+import { setLang } from '../../i18n';
 import { citySnapshot } from '../snapshot';
+
+// Les textes vérifiés ici sont les français (l'anglais a son propre test, src/i18n/__tests__).
+setLang('fr');
 
 const T0 = Date.UTC(2026, 11, 8, 8);
 

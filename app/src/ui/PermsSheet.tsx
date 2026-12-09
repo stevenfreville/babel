@@ -5,16 +5,14 @@
 import { StyleSheet, View } from 'react-native';
 import { askNotifications, openOverlay, openUsageAccess, Permissions } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
+import { t } from '@/i18n';
 import { Badge, IconName, ListRow, PrimaryButton, Sheet, SheetHead } from './kit';
 
-const ITEMS: { key: keyof Permissions; icon: IconName; title: string; why: string }[] = [
-  { key: 'usage', icon: 'temps', title: 'Accès à l’usage', why: 'Pour compter le temps passé sur tes applis.' },
-  {
-    key: 'overlay', icon: 'applis', title: 'Par-dessus les applis',
-    why: 'Pour te ramener à ta cité pendant un focus.',
-  },
-  { key: 'notifications', icon: 'cloche', title: 'Notifications', why: 'Pour les calamités et tes chantiers finis.' },
-];
+const ITEMS = [
+  { key: 'usage', icon: 'temps', title: 'perms.usage', why: 'perms.usageWhy' },
+  { key: 'overlay', icon: 'applis', title: 'perms.overlay', why: 'perms.overlayWhy' },
+  { key: 'notifications', icon: 'cloche', title: 'perms.notifs', why: 'perms.notifsWhy' },
+] as const satisfies readonly { key: keyof Permissions; icon: IconName; title: string; why: string }[];
 
 export function PermsSheet({ onClose, onNext, onHeight }: {
   onClose: () => void;
@@ -35,9 +33,9 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
-          label="Autorisations"
+          label={t('perms.title')}
           onClose={onNext ? undefined : onClose}
-          sub={all ? 'Tout est en place.' : 'Calamity en a besoin pour compter et bloquer tes applis.'}
+          sub={all ? t('perms.allSet') : t('perms.need')}
         />
         {ITEMS.map((it) => {
           const on = perms?.[it.key] ?? false;
@@ -45,14 +43,14 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
             <ListRow
               key={it.key}
               icon={it.icon}
-              title={it.title}
-              sub={it.why}
+              title={t(it.title)}
+              sub={t(it.why)}
               onPress={on || !perms ? undefined : () => ask(it.key)}
-              right={perms ? <Badge icon={on ? 'coche' : undefined} text={on ? 'Accordée' : 'Autoriser'} tone={on ? 'gain' : 'neutral'} /> : null}
+              right={perms ? <Badge icon={on ? 'coche' : undefined} text={on ? t('perms.allowed') : t('perms.allow')} tone={on ? 'gain' : 'neutral'} /> : null}
             />
           );
         })}
-        {onNext && <PrimaryButton label="Continuer" sub={all ? undefined : 'Tu pourras y revenir dans Réglages'} onPress={onNext} />}
+        {onNext && <PrimaryButton label={t('action.continue')} sub={all ? undefined : t('perms.later')} onPress={onNext} />}
       </Sheet>
     </View>
   );
