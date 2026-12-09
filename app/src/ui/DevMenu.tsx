@@ -3,7 +3,7 @@
 // installe sur le Pixel) : à couper avant la sortie.
 
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FLOOR_LOSS_LEVEL, Fact, MENACE, Report, TIERS, calamityOfDay, menacePhase, population } from '@/rules';
 import { catchUp, getKingdom, resetKingdom, update } from '@/kingdom/store';
@@ -128,6 +128,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
   onIntro: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
   const [wasOpen, setWasOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const themeMode = useThemeMode();
@@ -170,7 +171,9 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
   if (!open) return null;
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+    // Plus haut que l'écran une fois toutes ses rangées : il s'arrête sous la marge du haut et ses rangées défilent,
+    // la tête (et sa croix) reste visible.
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: win.height - insets.top - 8 }]}>
       <View style={styles.head}>
         <Text style={styles.title}>Outils de test</Text>
         <Text style={styles.fps}>{fpsText}</Text>
@@ -179,6 +182,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
         </Pressable>
       </View>
       <Text style={styles.note} numberOfLines={2}>{note || ' '}</Text>
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
 
       <Row label="Heure (interface et cité)">
         {(['auto', 'day', 'night'] as const).map((m) => (
@@ -239,14 +243,14 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
       <Row label="Palier, premier lancement, réglages de demain">
         <Btn text="Palier +1" onPress={() => setNote(nextTier())} />
         <Btn text="1er lancement" onPress={onIntro} />
-      </Row>
-      <Row label="Statistiques (PostHog), note du store">
-        <Btn
-          text={statsDev ? 'Stats : envoi on' : 'Stats : envoi off'}
         <Btn
           text="Passer à minuit"
           onPress={() => setNote(promoteNow() ? 'La limite et les applis de demain comptent déjà' : 'Rien de changé pour demain')}
         />
+      </Row>
+      <Row label="Statistiques (PostHog), note du store">
+        <Btn
+          text={statsDev ? 'Stats : envoi on' : 'Stats : envoi off'}
           onPress={() => {
             if (!statsReady) { setNote('Aucun projet PostHog branché (clé absente de app/.env)'); return; }
             statsFromDev(!statsDev);
@@ -261,6 +265,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
         <Btn text="Focus" onPress={feelFocus} />
         <Btn text="Frappe" onPress={feelStrike} />
       </Row>
+      </ScrollView>
     </View>
   );
 }
@@ -297,6 +302,7 @@ const styles = StyleSheet.create({
   },
   closeText: { color: colors.text, fontSize: 18, fontFamily: font.bold },
   note: { color: colors.jade, fontSize: 13, marginTop: 6, minHeight: 34 },
+  scroll: { flexGrow: 0 },
   section: { marginTop: 8 },
   label: { color: colors.textDim, fontSize: 12, marginBottom: 6, fontFamily: font.bold },
   row: { flexDirection: 'row', gap: 8 },

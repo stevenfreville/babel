@@ -7,11 +7,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { InstalledApp, guardAvailable, installedApps, openUsageAccess } from '@/guard';
 import { usePermissions } from '@/guard/usePermissions';
 import { appsTomorrow, getSettings, toggleApp, useSettings } from '@/kingdom/settings';
 import { Check, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
-import { space } from './theme';
+import { space, useColors, veil } from './theme';
 import { minutes, plural } from './words';
 
 /** Ce qui ne s'écrit pas pareil partout : majuscules et accents (« Télé » ≈ « tele »). */
@@ -31,6 +32,7 @@ function order(apps: InstalledApp[]): InstalledApp[] {
 }
 
 export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: () => void }) {
+  const c = useColors();
   const settings = useSettings();
   const { perms } = usePermissions();
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
@@ -88,33 +90,37 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
           />
         )}
         <SearchField value={query} onChange={setQuery} placeholder="Chercher une appli" />
-        <FlatList
-          data={shown}
-          keyExtractor={(a) => a.pkg}
-          style={s.list}
-          contentContainerStyle={s.listContent}
-          keyboardShouldPersistTaps="handled"
-          initialNumToRender={12}
-          ListEmptyComponent={<T v="body" tone="dim" center style={s.empty}>{empty}</T>}
-          renderItem={({ item }) => {
-            const on = chosen.has(item.pkg);
-            let when: string | undefined;
-            if (on && !today.has(item.pkg)) when = 'Suivie dès demain';
-            else if (!on && today.has(item.pkg)) when = 'Suivie jusqu’à ce soir';
-            return (
-              <ListRow
-                image={item.icon}
-                title={item.name}
-                sub={when ?? weekText(item.weekMs)}
-                subTone={when ? 'accent' : 'dim'}
-                selected={on}
-                right={<Check on={on} />}
-                onPress={() => toggleApp({ pkg: item.pkg, name: item.name })}
-                accessibilityLabel={`${item.name}${on ? ', suivie' : ''}${when ? `, ${when}` : ''}`}
-              />
-            );
-          }}
-        />
+        <View style={s.list}>
+          <FlatList
+            data={shown}
+            keyExtractor={(a) => a.pkg}
+            style={s.fill}
+            contentContainerStyle={s.listContent}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={12}
+            ListEmptyComponent={<T v="body" tone="dim" center style={s.empty}>{empty}</T>}
+            renderItem={({ item }) => {
+              const on = chosen.has(item.pkg);
+              let when: string | undefined;
+              if (on && !today.has(item.pkg)) when = 'Suivie dès demain';
+              else if (!on && today.has(item.pkg)) when = 'Suivie jusqu’à ce soir';
+              return (
+                <ListRow
+                  image={item.icon}
+                  title={item.name}
+                  sub={when ?? weekText(item.weekMs)}
+                  subTone={when ? 'accent' : 'dim'}
+                  selected={on}
+                  right={<Check on={on} />}
+                  onPress={() => toggleApp({ pkg: item.pkg, name: item.name })}
+                  accessibilityLabel={`${item.name}${on ? ', suivie' : ''}${when ? `, ${when}` : ''}`}
+                />
+              );
+            }}
+          />
+          {/* Le bas de la liste se fond dans le voile : pas de rangée coupée net au-dessus du bouton. */}
+          <LinearGradient pointerEvents="none" colors={[veil(c, 0), veil(c, 0.95)]} style={s.fade} />
+        </View>
         <PrimaryButton
           label={onNext ? 'Continuer' : 'C’est fait'}
           sub={n
@@ -127,9 +133,15 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
   );
 }
 
+/** La hauteur du fondu en bas de la liste. */
+const FADE = space.xxl * 2;
+
 const s = StyleSheet.create({
   // La liste défile de bord à bord : on reprend la marge du panneau.
   list: { flex: 1, marginHorizontal: -space.xxl },
-  listContent: { gap: space.sm, paddingHorizontal: space.xxl, paddingBottom: space.sm },
+  fill: { flex: 1 },
+  // La dernière rangée remonte au-dessus du fondu quand on arrive en bas.
+  listContent: { gap: space.sm, paddingHorizontal: space.xxl, paddingBottom: FADE },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   empty: { marginTop: space.xxl, paddingHorizontal: space.xl },
 });
