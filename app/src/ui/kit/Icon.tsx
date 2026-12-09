@@ -21,7 +21,8 @@ export const ICON_PATHS = {
   scierie: 'M5.2 16.5L3.7 14.1L5.9 13.5L5.6 10.8L7.8 11.2L8.7 8.6L10.5 9.9L12.5 7.9L13.5 9.9L16.1 9L16.2 11.2L19 11.5L18.1 13.5L20.5 15L18.8 16.5M10.2 16.5a1.8 1.8 0 0 1 3.6 0M2.5 16.5h19M5 16.5v4.5M19 16.5v4.5',
   briqueterie: 'M4 19a8 8 0 0 1 16 0zM10 19v-3a2 2 0 0 1 4 0v3M13 8c1-1.2 0-2.3 1-3.5',
   etage: 'M7 20v-7h10v7M8.5 13V9h7v4M10 9V5h4v4M5 20h14',
-  tour: 'M5 20h14M7.5 20l1-5h7l1 5M9 15l.7-4h4.6l.7 4M10 11l.5-4h3l.5 4M11 7V4h2v3',
+  /** la tour de l'icône de l'appli (gradins et arcades, 9 déc.), réduite à trois gradins pour rester lisible en petit */
+  tour: 'M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20',
   villa: 'M3 20h18M5 20v-9h14v9M3.5 11.5L12 5l8.5 6.5M10 20v-4h4v4M8 14h1.5M14.5 14h1.5',
   carriere: 'M2 13.5h6.5V16H11v2.5h6V16h2.5v-2.5H22M4 13.5V3.5h12M4 7L7.5 3.5M14.5 3.5V8.5a1.6 1.6 0 1 1-1.6 1.6',
   palais: 'M4 20h16M6 20v-6M10 20v-6M14 20v-6M18 20v-6M5 14h14M7 14a5 5 0 0 1 10 0M12 9V6',

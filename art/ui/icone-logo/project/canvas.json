@@ -1,0 +1,97 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-09T10:00:00Z"
+  },
+  "title": "Calamity : icône et logo, 3 propositions",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 1000,
+      "title": "1. Néon de nuit"
+    },
+    "P2-Argile.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 1000,
+      "title": "2. Argile sous l’orage"
+    },
+    "P3-Aplat.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 1000,
+      "title": "3. Aplat fendu"
+    },
+    "Comparaison.dc.html": {
+      "x": 3840,
+      "y": 0,
+      "w": 900,
+      "h": 960,
+      "title": "Les trois, à taille réelle"
+    },
+    "Neon-A.dc.html": {
+      "x": 0,
+      "y": 1400,
+      "w": 1200,
+      "h": 1000,
+      "title": "A. Gradins et arcades"
+    },
+    "Neon-B.dc.html": {
+      "x": 1280,
+      "y": 1400,
+      "w": 1200,
+      "h": 1000,
+      "title": "B. La tour du chargement"
+    },
+    "Neon-C.dc.html": {
+      "x": 2560,
+      "y": 1400,
+      "w": 1200,
+      "h": 1000,
+      "title": "C. Tour et cadran"
+    },
+    "Neon-Comparaison.dc.html": {
+      "x": 3840,
+      "y": 1400,
+      "w": 900,
+      "h": 960,
+      "title": "Néon : les trois, à taille réelle"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "P2-Argile.dc.html",
+    "P3-Aplat.dc.html",
+    "Comparaison.dc.html",
+    "Neon-A.dc.html",
+    "Neon-B.dc.html",
+    "Neon-C.dc.html",
+    "Neon-Comparaison.dc.html"
+  ],
+  "notes": {
+    "titre": {
+      "x": 0,
+      "y": -300,
+      "text": "Icône et logo : trois pistes",
+      "kind": "title1",
+      "maxW": 4740
+    },
+    "neon": {
+      "x": 0,
+      "y": 1100,
+      "text": "Néon de nuit : trois versions",
+      "kind": "title1",
+      "maxW": 4740
+    }
+  },
+  "designSystems": []
+}

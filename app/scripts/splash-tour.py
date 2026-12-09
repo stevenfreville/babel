@@ -1,16 +1,24 @@
 # L'image du splash natif : la tour au trait doré. L'écran de chargement (src/ui/LoadingView.tsx) affiche la
 # même image, à la même taille (150 dp) et au même endroit : le passage de l'un à l'autre ne se voit pas.
-# Le carré couvre la grille 0..24 de l'icône « tour » (src/ui/kit/Icon.tsx).
+# La tour est celle de l'icône de l'appli (assets/icon.png, choisie le 2026-12-09) : quatre gradins à arcades
+# et une cabane, dessinés sur une grille 0..24 centrée dans le carré. Les arcades ont un trait plus fin.
+# Source de l'icône et de ses calques Android : art/ui/icone-logo/gen.py (mêmes cotes que TOUR ci-dessous).
 #
 #   python scripts/splash-tour.py      écrit assets/splash-tour.png (la tour)
 #                                      et assets/splash-tour-glow.png (sa lueur seule, qui respire au chargement)
 
+import math
 import os
-import re
 
 from PIL import Image, ImageDraw, ImageFilter
 
-PATH = 'M5 20h14M7.5 20l1-5h7l1 5M9 15l.7-4h4.6l.7 4M10 11l.5-4h3l.5 4M11 7V4h2v3'
+# Les cotes de l'icône, en pixels sur 1024 : (bas, haut, demi-largeur en bas, en haut, nombre d'arcades)
+TOUR = [(800, 665, 206, 196, 4), (665, 545, 160, 151, 3), (545, 440, 118, 111, 3), (440, 352, 80, 75, 2)]
+CABANE = (352, 292, 34)
+SOL = 280                  # demi-longueur du trait de sol
+ARCHE = 13                 # rayon d'une arcade
+PAR_UNITE = 36             # pixels de l'icône par unité de la grille
+CENTRE_Y = (CABANE[1] + 800) / 2
 ASSETS = os.path.join(os.path.dirname(__file__), '..', 'assets')
 PX = 1200                  # le carré final, en pixels (xxxhdpi : 150 dp x 4 = 600, on garde de la marge)
 SS = 3                     # suréchantillonnage, pour des bords lisses
@@ -18,38 +26,32 @@ UNIT = PX * SS / 24        # pixels par unité de la grille
 
 LINE = (0xEA, 0xB9, 0x7A)  # NIGHT.icon
 GLOW = (0xF2, 0xBE, 0x6E)  # NIGHT.iconGlow
-STROKE = 0.5               # le trait net, en unités
-HALO = [(2.0, 0.10), (1.1, 0.22)]  # les deux traits larges et pâles dessous : (épaisseur, opacité)
-BLOOM = [(3.4, 0.16, 0.7), (1.6, 0.3, 0.35)]  # la lueur qui respire : (épaisseur, opacité, flou), en unités
+STROKE = 0.6               # le trait net, en unités
+FIN = 0.62                 # les arcades, en part du trait
+HALO = [(1.0, 0.10), (0.5, 0.22)]  # les deux traits larges et pâles dessous : (épaisseur, opacité)
+BLOOM = [(1.8, 0.14, 0.5), (0.9, 0.28, 0.25)]  # la lueur qui respire : (épaisseur, opacité, flou), en unités
 
 
-def polylines(d):
-    """Les traits du chemin SVG (M, L, H, V en absolu ou relatif), en listes de points."""
-    out, cur, x, y = [], [], 0.0, 0.0
-    for cmd, args in re.findall(r'([MLHVmlhv])([^MLHVmlhv]*)', d):
-        nums = [float(n) for n in re.findall(r'-?\d*\.?\d+', args)]
-        if cmd in 'Mm':
-            if len(cur) > 1:
-                out.append(cur)
-            x, y = (x + nums[0], y + nums[1]) if cmd == 'm' else (nums[0], nums[1])
-            cur = [(x, y)]
-            nums = nums[2:]
-            cmd = 'l' if cmd == 'm' else 'L'
-        if cmd in 'Ll':
-            for k in range(0, len(nums), 2):
-                x, y = (x + nums[k], y + nums[k + 1]) if cmd == 'l' else (nums[k], nums[k + 1])
-                cur.append((x, y))
-        elif cmd in 'Hh':
-            for n in nums:
-                x = x + n if cmd == 'h' else n
-                cur.append((x, y))
-        elif cmd in 'Vv':
-            for n in nums:
-                y = y + n if cmd == 'v' else n
-                cur.append((x, y))
-    if len(cur) > 1:
-        out.append(cur)
-    return out
+def g(x, y):
+    """Un point de l'icône (1024 px) sur la grille 0..24."""
+    return 12 + (x - 512) / PAR_UNITE, 12 + (y - CENTRE_Y) / PAR_UNITE
+
+
+def tower():
+    """Les traits de la tour : (murs, rebords, cabane et sol), puis (arcades)."""
+    walls, arches = [[g(512 - SOL, 800), g(512 + SOL, 800)]], []
+    for yb, yh, lb, lh, n in TOUR:
+        walls.append([g(512 - lb, yb), g(512 - lh, yh), g(512 + lh, yh), g(512 + lb, yb)])
+        step, h = (lb + lh) / n, (yb - yh) * 0.46
+        for k in range(n):
+            cx = 512 - (n - 1) * step / 2 + k * step
+            y0 = yb - h + ARCHE
+            arc = [g(cx + ARCHE * math.cos(t), y0 + ARCHE * math.sin(t))
+                   for t in (math.pi + math.pi * i / 12 for i in range(13))]
+            arches.append([g(cx - ARCHE, yb)] + arc + [g(cx + ARCHE, yb)])
+    yb, yh, w = CABANE
+    walls.append([g(512 - w, yb), g(512 - w, yh), g(512 + w, yh), g(512 + w, yb)])
+    return walls, arches
 
 
 def stroke(lines, width, color, alpha):
@@ -74,14 +76,16 @@ def save(img, name):
 
 
 def main():
-    lines = polylines(PATH)
+    walls, arches = tower()
+    lines = walls + arches
     size = PX * SS
     # la tour : le trait net sur son halo, adouci comme la lueur du kit
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     for width, alpha in HALO:
         halo = stroke(lines, STROKE + width, GLOW, alpha).filter(ImageFilter.GaussianBlur(UNIT * 0.15))
         img = Image.alpha_composite(img, halo)
-    img = Image.alpha_composite(img, stroke(lines, STROKE, LINE, 1.0))
+    img = Image.alpha_composite(img, stroke(walls, STROKE, LINE, 1.0))
+    img = Image.alpha_composite(img, stroke(arches, STROKE * FIN, LINE, 0.9))
     save(img, 'splash-tour.png')
     # la lueur seule, large et floue
     glow = Image.new('RGBA', (size, size), (0, 0, 0, 0))

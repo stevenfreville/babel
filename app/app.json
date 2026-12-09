@@ -15,7 +15,7 @@
     "android": {
       "package": "app.calamity",
       "adaptiveIcon": {
-        "backgroundColor": "#1B1A2E",
+        "backgroundColor": "#121731",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
