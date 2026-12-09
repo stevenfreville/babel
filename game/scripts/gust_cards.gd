@@ -1,111 +1,89 @@
 class_name GustCards
 extends Node3D
-## Les rafales de la tempête de sable (Strike) : des traînées de sable générées (textures/vfx/sable-rafale,
-## grises et détourées) posées au ras du sol et éclairées par la scène comme la masse (mass_card.gdshader).
-## Elles balaient la cité dans le sens du vent : chacune naît, file, s'effiloche et renaît ailleurs.
+## Les flots de la tempête de sable (Strike) : de larges bandes de sable qui roulent au ras du sol dans
+## le sens du vent, à travers la cité et devant elle (maquette art/ui/calamites-phases/fonds/jour-4-frappe.jpg).
+## Une seule nappe, posée à TOP mètres au-dessus du sable : c'est le toit du volume que
+## shaders/sand_flow.gdshader traverse rayon par rayon (hauteur des flots, lumière, fondu contre les murs).
 
-const TEX := "res://textures/vfx/sable-rafale.png"
-const COUNT := 10
-const SPEED := 8.0      ## m/s
-const LIFE := 2.6       ## s : le temps de traverser une rue puis de se dissoudre
-const SQUASH := 0.45    ## au ras du sol : plus basses que l'image
+const NOISE := "res://textures/vfx/flot-bruit.png"
+const TOP := 2.4          ## hauteur des plus gros flots (m)
+const GRID := 40          ## mailles par côté : la nappe épouse le sable
+const REACH := 3.5        ## demi-côté de la nappe, en rayons de cité
 
 var ground_at := Callable()
-var amount := 0.0       ## 0 : aucune ; 1 : la tempête bat son plein
+var sun: DirectionalLight3D  ## les pentes s'éclairent de son côté
+var amount := 0.0            ## 0 : aucun ; 1 : la tempête bat son plein
 var tint := Color(0.92, 0.78, 0.6)
-var haze := Color(0.8, 0.65, 0.45)
-var _cards: Array[Dictionary] = []
-var _wind := Vector3.LEFT
-var _radius := 12.0
-var _t := 0.0
-var _rng := RandomNumberGenerator.new()
+var _mi: MeshInstance3D
+var _mat: ShaderMaterial
 
 
 func _ready() -> void:
-	var tex: Texture2D = load(TEX)
-	var aspect := float(tex.get_height()) / tex.get_width()
-	for k in COUNT:
-		var mesh := ArrayMesh.new()
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, aspect, 0), Vector3(-0.5, aspect, 0)])
-		arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
-		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
-		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://shaders/mass_card.gdshader")
-		mat.set_shader_parameter("mass_tex", tex)
-		mat.set_shader_parameter("seed", float(k) * 2.3)
-		mat.set_shader_parameter("grounded", true)
-		# Du sable fin dans la lumière : presque pas de relief, flou (les mèches de l'image fondues en
-		# traînées), traversé de lumière, un peu voilé de la couleur de l'air.
-		mat.set_shader_parameter("detail", 0.2)
-		mat.set_shader_parameter("relief", 1.6)
-		mat.set_shader_parameter("ao", 0.2)
-		mat.set_shader_parameter("under", 0.05)
-		mat.set_shader_parameter("backlight", 0.3)
-		# Elles portent leur couleur : éclairées par la scène, le GPU du Pixel les rendait sombres.
-		mat.set_shader_parameter("self_lit", 1.0)
-		mat.set_shader_parameter("up_normal", 1.0)
-		mat.set_shader_parameter("boil", 2.0)
-		mat.set_shader_parameter("soft", 0.9)
-		mat.set_shader_parameter("haze_amount", 0.15)
-		mat.set_shader_parameter("foot_veil", 0.3)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 30, 80))
-		mi.visible = false
-		add_child(mi)
-		_cards.append({"mi": mi, "mat": mat, "cycle": -1, "from": Vector3.ZERO, "w": 20.0, "off": float(k) / COUNT})
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://shaders/sand_flow.gdshader")
+	_mat.set_shader_parameter("noise_tex", load(NOISE))
+	_mat.set_shader_parameter("top", TOP)
+	_mi = MeshInstance3D.new()
+	_mi.top_level = true
+	_mi.material_override = _mat
+	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mi.visible = false
+	add_child(_mi)
 
 
-## Les rafales partent avec `wind` (à plat), sur une cité de `radius` mètres.
+## Les flots partent avec `wind` (à plat), sur une cité de `radius` mètres.
 func start(wind: Vector3, radius: float) -> void:
-	_wind = Vector3(wind.x, 0, wind.z).normalized()
-	_radius = radius
-	_rng.randomize()
-	for c in _cards:
-		c.cycle = -1
-
-
-func _process(delta: float) -> void:
-	_t += delta
+	var w := Vector3(wind.x, 0, wind.z).normalized()
+	# Centrés un peu vers la caméra : c'est devant la cité, entre elle et nous, qu'on les voit le mieux.
+	var center := Vector3.ZERO
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or amount <= 0.0:
-		for c in _cards:
-			(c.mi as MeshInstance3D).visible = false
+	if cam:
+		var to_cam := Vector3(cam.global_position.x, 0, cam.global_position.z)
+		if to_cam.length() > 0.1:
+			center = to_cam.normalized() * radius * 0.8
+	var half := radius * REACH
+	_mi.mesh = _grid(center, half)
+	_mi.global_transform = Transform3D.IDENTITY
+	_mat.set_shader_parameter("wind", Vector2(w.x, w.z))
+	_mat.set_shader_parameter("center", Vector2(center.x, center.z))
+	_mat.set_shader_parameter("radius", half)
+
+
+## Une nappe carrée posée sur le sable (le shader la monte à TOP).
+func _grid(center: Vector3, half: float) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in GRID + 1:
+		for i in GRID + 1:
+			var p := center + Vector3(lerpf(-half, half, float(i) / GRID), 0, lerpf(-half, half, float(j) / GRID))
+			p.y = float(ground_at.call(p)) if ground_at.is_valid() else 0.0
+			verts.append(p)
+	for j in GRID:
+		for i in GRID:
+			var a := j * (GRID + 1) + i
+			idx.append_array([a, a + 1, a + GRID + 1, a + 1, a + GRID + 2, a + GRID + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# Le shader monte la nappe : la boîte doit le savoir, sinon elle disparaît en bord d'écran.
+	mesh.custom_aabb = mesh.get_aabb().grow(TOP)
+	return mesh
+
+
+func _process(_delta: float) -> void:
+	_mi.visible = amount > 0.0 and _mi.mesh != null
+	if not _mi.visible:
 		return
-	# L'image file de sa partie dense vers ses mèches : on la retourne quand le vent va vers la gauche.
-	var flip := cam.global_transform.basis.x.dot(_wind) < 0.0
-	var side := _wind.cross(Vector3.UP)
-	# Le côté de la caméra : la plupart des traînées passent devant la cité, entre elle et nous.
-	var eye := cam.global_position
-	if side.dot(Vector3(eye.x, 0, eye.z)) < 0.0:
-		side = -side
-	for c in _cards:
-		var ph: float = _t / LIFE + float(c.off)
-		var cycle := int(floorf(ph))
-		var u := ph - cycle
-		if cycle != c.cycle:
-			# Une nouvelle traînée : en amont de la cité, sur une ligne au hasard à travers elle.
-			c.cycle = cycle
-			c.w = _rng.randf_range(30.0, 50.0)
-			c.from = -_wind * (_radius * 0.8 + _rng.randf_range(0.0, 8.0)) + side * _rng.randf_range(-_radius * 0.5, _radius * 2.3)
-		var w: float = c.w
-		var p: Vector3 = c.from + _wind * (SPEED * LIFE * u)
-		var g := float(ground_at.call(p)) if ground_at.is_valid() else 0.0
-		var h := w * SQUASH * 0.56
-		var mi: MeshInstance3D = c.mi
-		mi.visible = true
-		mi.position = Vector3(p.x, g - h * 0.12, p.z)
-		mi.scale = Vector3(w, w * SQUASH, 1.0)
-		var mat: ShaderMaterial = c.mat
-		mat.set_shader_parameter("flip", flip)
-		mat.set_shader_parameter("fade", sin(u * PI) * amount * 0.5)
-		mat.set_shader_parameter("tint", tint)
-		mat.set_shader_parameter("haze", haze)
-		mat.set_shader_parameter("base_y", g)
-		mat.set_shader_parameter("foot_h", h * 0.25)
+	var to_sun := Vector2(0.5, 0.5)
+	if sun:
+		var z := sun.global_transform.basis.z
+		if Vector2(z.x, z.z).length() > 0.01:
+			to_sun = Vector2(z.x, z.z)
+	_mat.set_shader_parameter("amount", amount)
+	_mat.set_shader_parameter("sun", to_sun)
+	# Le dessus clair, le cœur des flots plus sombre et plus chaud.
+	_mat.set_shader_parameter("crest", Color(tint.r * 1.0, tint.g * 0.98, tint.b * 0.94))
+	_mat.set_shader_parameter("trough", Color(tint.r * 0.66, tint.g * 0.58, tint.b * 0.52))

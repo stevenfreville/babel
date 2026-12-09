@@ -573,9 +573,11 @@ func _sand_storm(hits: Array[Vector3]) -> float:
 	var r_city := 6.0
 	for c: Vector3 in view.centers.values():
 		r_city = maxf(r_city, Vector2(c.x, c.z).length() + 2.5)
+	gusts.sun = cycle.sun
 	gusts.start(wind, r_city)
-	# Plus claires que le sable au sol, sinon elles s'y fondent (maquette jour-4-frappe).
-	gusts.tint = _dn(Color(0.84, 0.64, 0.4), Color(0.16, 0.15, 0.18))
+	# Du ton du sable au sol, la crête plus claire, le creux plus sombre (maquette jour-4-frappe) ;
+	# la nuit, du bleu de la lune sur le sable.
+	gusts.tint = _dn(Color(0.84, 0.64, 0.4), Color(0.24, 0.25, 0.36))
 	# Quand le plus fort passe, les bâtiments touchés fument encore de sable.
 	for k in hits.size():
 		var p := hits[k]
@@ -597,7 +599,6 @@ func _apply_sand() -> void:
 	cycle.grade_kind = "sand"
 	cycle.grade = a
 	gusts.amount = a
-	gusts.haze = env.fog_light_color
 	for e: Fx.Emitter in _sand_fx:
 		e.mat.set_shader_parameter("tint", Color(1, 1, 1, a))
 
