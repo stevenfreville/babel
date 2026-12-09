@@ -1,0 +1,99 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T13:39:54Z"
+  },
+  "title": "Calamity : production et habitants",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A · Taux toujours visible · jour"
+    },
+    "B-jour.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "B · Récap au toucher · jour",
+      "is_interactive": true
+    },
+    "Retour-jour.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "B · Message au retour · jour"
+    },
+    "C-jour.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "C · Le +1 qui monte · jour"
+    },
+    "A-nuit.dc.html": {
+      "x": 0,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "A · Taux toujours visible · nuit"
+    },
+    "B-nuit.dc.html": {
+      "x": 470,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "B · Récap au toucher · nuit",
+      "is_interactive": true
+    },
+    "Retour-nuit.dc.html": {
+      "x": 940,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "B · Message au retour · nuit"
+    },
+    "C-nuit.dc.html": {
+      "x": 1410,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "C · Le +1 qui monte · nuit"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "B-jour.dc.html",
+    "Retour-jour.dc.html",
+    "C-jour.dc.html",
+    "A-nuit.dc.html",
+    "B-nuit.dc.html",
+    "Retour-nuit.dc.html",
+    "C-nuit.dc.html"
+  ],
+  "notes": {
+    "titreJour": {
+      "x": 0,
+      "y": -300,
+      "text": "Jour",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "titreNuit": {
+      "x": 0,
+      "y": 964,
+      "text": "Nuit",
+      "kind": "title1",
+      "maxW": 1800
+    }
+  },
+  "designSystems": []
+}

@@ -65,7 +65,7 @@ var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case 
 var _ghost_mat: StandardMaterial3D
 var _marks: Array[Dictionary] = []  ## flèches d'amélioration : sprite, case d'origine, position de repos
 var _hits: Array[Dictionary] = []   ## bâtiments touchables : case d'origine, boîte du sol au toit
-var _tags: Array[Node] = []         ## « 30 min sur 1 h » au-dessus des chantiers
+var _tags: Array[Node] = []         ## le sablier et ses minutes au-dessus du chantier en tête de file (dans Bâtir)
 var _tag_font: Font
 var _shown_tags := ""
 var _mark_tex: Texture2D
@@ -232,7 +232,13 @@ func draw_state(d: Dictionary) -> void:
 		_island()
 		island_changed.emit()
 	var list: Array = d.get("buildings", [])
-	var key := JSON.stringify(list)
+	# Sans les étiquettes : elles vont et viennent avec Bâtir, ce n'est pas une raison de tout redessiner.
+	var bare: Array = []
+	for b: Dictionary in list:
+		var c := b.duplicate()
+		c.erase("tag")
+		bare.append(c)
+	var key := JSON.stringify(bare)
 	if key != _shown_buildings:
 		_shown_buildings = key
 		_buildings(list)
@@ -254,7 +260,7 @@ func draw_state(d: Dictionary) -> void:
 	else:
 		_site_wall.scale = Vector3(1, maxf(floor_site, 0.03), 1)
 	var floor_tag = d.get("floorTag", null)
-	var tags_key := "%s|%s|%d" % [key, floor_tag, floors]
+	var tags_key := "%s|%s|%d" % [JSON.stringify(list), floor_tag, floors]
 	if tags_key != _shown_tags:
 		_shown_tags = tags_key
 		_show_tags(list, floor_tag if floor_tag is String else "")
@@ -1018,11 +1024,15 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 		t.queue_free()
 	_tags.clear()
 	for b: Dictionary in list:
-		if b["state"] == "site" and b.has("tag"):
-			var id := int(b["id"])
-			var dm := KingdomMap.dims(b)
-			var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))
-			_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
+		# L'étiquette va au chantier en tête de file (une réparation aussi), et seulement quand l'appli la
+		# demande (dans Bâtir) : la vue par défaut n'affiche rien au-dessus des bâtiments. La solidité d'un
+		# bâtiment abîmé se lit sur son modèle, et en chiffres dans sa fiche.
+		if not b.has("tag"):
+			continue
+		var id := int(b["id"])
+		var dm := KingdomMap.dims(b)
+		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))
+		_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
 	if floor_tag != "":
 		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
 

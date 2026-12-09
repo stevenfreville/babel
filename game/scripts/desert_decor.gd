@@ -21,7 +21,11 @@ const REED_REACH := 140.0  ## les roseaux, le long du fleuve, de part et d'autre
 const PALM_GAP := 2.2      ## rien au pied d'un palmier
 
 ## Ce qu'on sème, et sa part : surtout de l'herbe sèche, qui se fond dans le sable ; peu de verts.
-const KINDS := [["grass", 0.5], ["pebbles", 0.2], ["shrub", 0.18], ["cactus", 0.12]]
+const KINDS := [["grass", 0.5], ["pebbles", 0.2], ["shrub", 0.18], ["cactus", 0.06], ["barrel", 0.06]]
+## Les sortes refaites par Meshy (art/ia-3d/meshy, cuites par tools/blender/meshy_import.py) : fichier de
+## game/models, objet, et échelle dans le jeu. Sans le fichier, la forme faite en code reprend sa place.
+const MODELS := {"cactus": ["decor-cactus", "decor_cactus", 1.25], "barrel": ["decor-tonneau", "decor_tonneau", 1.2],
+		"shrub": ["decor-buisson", "decor_buisson", 1.2], "pebbles": ["decor-galets", "decor_galets", 1.4]}
 
 const GRASS_BASE := "#c4a46a"
 const GRASS_TIP := "#e8d29c"
@@ -62,7 +66,7 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 			var roll := rng.randf()
 			var kind := _kind(rng.randf())
 			var rot := rng.randf() * TAU
-			var s := rng.randf_range(0.85, 1.2) * SIZE
+			var s := rng.randf_range(0.85, 1.2)
 			var v := rng.randi()
 			var d := Vector2(p.x, p.z).length()
 			if d > REACH or Vector2(p.x, p.z).dot(front) < BACK:
@@ -74,9 +78,9 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 			p.y = desert.height(p) - 0.04
 			var kit := _kit(kind)
 			v %= kit.size()
+			s *= kit[v][2]
 			_put(placed, kind, v, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s, s)), p))
-			var sh: Array = SHADOW[kind]
-			shadows.append(_shadow(desert, p, sh[0] * s, kit[v][1] * s, sh[1]))
+			shadows.append(_shadow(desert, p, kit[v][3] * s, kit[v][1] * s, SHADOW[kind][1]))
 	_reeds(placed, rng, desert, map, near_palm)
 	var node := Node3D.new()
 	node.name = "DesertDecor"
@@ -85,13 +89,14 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 		var xfs: Array = placed[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _kit(parts[0])[int(parts[1])][0]
+		var mesh: Mesh = _kit(parts[0])[int(parts[1])][0]
+		mm.mesh = mesh
 		mm.instance_count = xfs.size()
 		for k in xfs.size():
 			mm.set_instance_transform(k, xfs[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.material_override = mat
+		mmi.material_override = null if Models.is_model(mesh) else mat   # les modèles ont leur argile cuite
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mmi)
 	if not shadows.is_empty():
@@ -100,15 +105,24 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 
 
 ## Taille et opacité de l'ombre de chaque sorte (la hauteur vient du modèle).
-const SHADOW := {"grass": [0.8, 0.3], "pebbles": [0.75, 0.35], "shrub": [1.0, 0.45], "cactus": [0.55, 0.4]}
+const SHADOW := {"grass": [0.8, 0.3], "pebbles": [0.75, 0.35], "shrub": [1.0, 0.45], "cactus": [0.55, 0.4],
+		"barrel": [0.55, 0.4]}
 ## Combien de modèles différents pour chaque sorte : on les tire au hasard, tournés et à diverses tailles.
-const VARIANTS := {"grass": 4, "pebbles": 4, "shrub": 3, "cactus": 4, "reeds": 3}
-static var _kits := {}     ## sorte -> [[maillage, hauteur], ...], faits une fois pour toutes
+const VARIANTS := {"grass": 4, "pebbles": 4, "shrub": 3, "cactus": 2, "barrel": 3, "reeds": 3}
+static var _kits := {}     ## sorte -> [[maillage, hauteur, échelle, ombre], ...], faits une fois pour toutes
 
 
 static func _kit(kind: String) -> Array:
 	if _kits.has(kind):
 		return _kits[kind]
+	if MODELS.has(kind):
+		var m: Array = MODELS[kind]
+		var model := Models.mesh(m[0], m[1])
+		if model:
+			# L'ombre déborde un peu de l'emprise du modèle, comme pour les formes en code.
+			var box := model.get_aabb()
+			_kits[kind] = [[model, box.end.y, m[2], maxf(box.size.x, box.size.z) * 1.3]]
+			return _kits[kind]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
 	var list := []
@@ -127,12 +141,14 @@ static func _kit(kind: String) -> Array:
 				_shrub(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU)
 				h = 0.45
 			"cactus":
-				h = _cactus(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU)
+				h = _cactus(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU, false)
+			"barrel":
+				h = _cactus(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU, true)
 			"reeds":
 				_reed_clump(st, rng)
 				h = 0.9
 		st.index()
-		list.append([st.commit(), h])
+		list.append([st.commit(), h, REED_SIZE if kind == "reeds" else SIZE, SHADOW.get(kind, [0.0])[0]])
 	_kits[kind] = list
 	return list
 
@@ -307,10 +323,10 @@ static func _shrub(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: f
 	_blob(st, p + Vector3(0, r0 * 1.1, 0), Vector3(r0, r0 * 0.85, r0), Geo.col(SHRUB[0]).lightened(0.04), 0.0, 5, 10)
 
 
-## Un petit cactus : un tonneau rond, ou un fût avec un ou deux bras. Rend sa hauteur (ombre).
-static func _cactus(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: float, rot: float) -> float:
+## Un petit cactus : un tonneau rond (barrel), ou un fût avec un ou deux bras. Rend sa hauteur (ombre).
+static func _cactus(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: float, rot: float, barrel: bool) -> float:
 	var col := Geo.col(CACTUS).darkened(rng.randf_range(0.0, 0.08))
-	if rng.randf() < 0.5:
+	if barrel:
 		var r := 0.2 * s
 		_blob(st, p + Vector3(0, r * 0.9, 0), Vector3(r, r * 1.35, r), col, rot, 4, 10)
 		if rng.randf() < 0.6:
