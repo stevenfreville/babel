@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cités simulées Calamity</title>
+<meta name="claude:search" content="Rapport visuel sur des cités de jeu simulées du premier jour à un an, rendues dans le moteur et comparées. On fait défiler des planches d'images avant et après, des mesures par façon de poser les bâtiments et cinq recommandations classées pour une ville plus harmonieuse. Fond de nuit, images de désert et filet doré, comme une planche contact de photographe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* VOICE travail, rapport à lire puis à trancher : constat d'abord, puis quoi faire
+   IDEA la planche contact d'un photographe qui suit la même cité pendant un an
+   PICTURE la bande des cinq accueils, du jour 1 à un an, avec la part d'écran de la ville sous chacun
+   COLOUR nuit de l'appli #141a2b, texte sable clair, filet doré #d6b36a, un sable chaud pour les chiffres
+   TYPE Jost partout (la police de l'appli), quatre tailles
+   LAYOUT titre et constat en haut, bande pleine largeur dessous ; au téléphone la bande défile de côté */
+:root{color-scheme:dark;--bg:#141a2b;--panel:#1b2236;--ink:#efe6d6;--mute:#b3ab9c;--gold:#d6b36a;--sand:#e8c48a;--line:#2c3550}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute)}
+.rule{border:0;border-top:1px solid var(--gold);opacity:.55;margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px}
+nav a:hover,nav a:focus-visible{border-color:var(--gold);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.shot{margin:0}
+.shot img,.pair img,.four img,.three img{width:100%;display:block;border-radius:6px;cursor:zoom-in;background:#222a40}
+.shot figcaption{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:15px}
+.shot b{color:var(--sand);font-weight:600;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:3px}
+@media(max-width:600px){.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.strip .shot{flex:0 0 42%;scroll-snap-align:start}}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.keys div{border-top:1px solid var(--gold);padding-top:10px}
+@media(max-width:760px){.keys{grid-template-columns:1fr}}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.four figure,.three figure{margin:0}
+figcaption{font-size:15px;color:var(--mute);margin-top:6px}
+figcaption strong{color:var(--ink);font-weight:600}
+@media(max-width:760px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+td.v{text-align:left;white-space:normal;min-width:16em;color:var(--mute)}
+.plans{width:100%;border-radius:6px;display:block;margin-top:14px;cursor:zoom-in}
+.reco{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,40px);padding:30px 0;border-top:1px solid var(--line);align-items:start}
+.reco:first-of-type{border-top:0}
+@media(max-width:760px){.reco{grid-template-columns:1fr}}
+.num{display:inline-block;color:var(--gold);font-weight:600;font-size:19px;margin-right:6px}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:0 6px 8px 0;color:var(--mute)}
+.tag.g{border-color:var(--gold);color:var(--gold)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair figure{margin:0}
+.opts{margin:8px 0 12px;padding:0;list-style:none}
+.opts li{padding:6px 0 6px 14px;border-left:2px solid var(--line);margin-bottom:6px}
+.opts li.pick{border-left-color:var(--gold)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.big figure{margin:0}
+.big img{width:100%;display:block;border-radius:6px;cursor:zoom-in}
+ul.plain{padding-left:18px;margin:0 0 12px;max-width:70ch}
+ul.plain li{margin-bottom:6px}
+.note{font-size:14px;color:var(--mute)}
+#zoom{position:fixed;inset:0;background:rgba(8,10,18,.92);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;border-radius:6px}
+#zoom button{position:absolute;top:12px;right:12px;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--gold);background:var(--bg);color:var(--ink);font:inherit;font-size:22px;cursor:pointer}
+code{font-size:14px;overflow-wrap:anywhere;color:var(--sand)}
+</style>
+</head>
+<body>
+<header class="band wrap" style="padding-bottom:20px">
+  <h1>À un an, la cité ne tient plus que 2 % de l'écran d'accueil</h1>
+  <p class="lead">28 cités simulées (Léa, Thomas, Sophie ; quatre façons de poser ; du jour 1 à un an) et photographiées dans Godot, avec la vraie vue d'accueil de l'appli. Les premiers jours sont jolis. Ensuite, la tour repousse la caméra et la ville devient un ruban de petites boîtes sur du sable nu. Cinq leviers, classés, pour une ville qui donne envie de la regarder.</p>
+  <div class="strip" id="strip"></div>
+  <p class="note" style="margin-top:10px">Thomas (joueur moyen), bâtiments posés au plus près de la tour. Le chiffre : part approximative de l'écran couverte par la ville.</p>
+  <div class="keys">
+    <div><h3>Les débuts sont réussis</h3><p>Au jour 1 et à une semaine, le village sur sa place pavée ressemble à la maquette du désert.</p></div>
+    <div><h3>Puis la tour mange l'écran</h3><p>La caméra recule pour montrer la tour entière. À trois mois la ville n'est plus qu'une frange à son pied.</p></div>
+    <div><h3>Et la ville reste clairsemée</h3><p>À un an : 29 bâtiments, 21 % de la zone, rien qui les relie au sol, et la moitié sont la même maison de brique.</p></div>
+  </div>
+</header>
+<hr class="rule">
+<nav class="scroll" aria-label="Sections">
+  <a href="#fait">Fait : avant, après</a><a href="#poser">Quatre façons de poser</a><a href="#joueurs">Trois joueurs</a><a href="#leviers">Les cinq leviers</a><a href="#potentiel">Le potentiel</a><a href="#defauts">Petits défauts</a><a href="#methode">Méthode et limites</a>
+</nav>
+
+<section class="band wrap" id="fait">
+  <h2>Fait : les cinq leviers sont dans le jeu</h2>
+  <p class="lead">Les mêmes 28 cités, rendues à nouveau avec le jeu modifié. Les règles n'ont pas bougé, sauf un nouveau bâtiment : le jardin.</p>
+  <div class="strip" id="strip2"></div>
+  <p class="note" style="margin-top:10px">Thomas, la même cité que la bande du haut, aux mêmes jours. La ville reste en grand : passé 15 étages, le haut de la tour sort de l'image. En reculant du doigt, on retrouve la tour entière.</p>
+  <div class="big">
+    <figure><img src="img/strat-quartiers.jpg" alt="Avant : la cité de Thomas à un an, sur du sable nu"><figcaption><strong>Avant</strong> · à un an, cadrée sur la ville</figcaption></figure>
+    <figure><img src="img/apres-an1.jpg" alt="Après : la même cité avec chemins, jardinets, champs et rempart"><figcaption><strong>Après</strong> · la vraie vue d'accueil</figcaption></figure>
+  </div>
+  <div class="big">
+    <figure><img src="img/nuit-avant.jpg" alt="Avant : la cité de nuit, maisons sombres"><figcaption><strong>Avant</strong> · la nuit</figcaption></figure>
+    <figure><img src="img/apres-nuit.jpg" alt="Après : lanternes le long des chemins et lumière au pied des portes"><figcaption><strong>Après</strong> · la nuit</figcaption></figure>
+  </div>
+  <h3 style="margin-top:26px">Ce qui a changé</h3>
+  <ul class="plain">
+    <li><strong>Le cadrage.</strong> L'accueil cadre la ville, plus la tour entière.</li>
+    <li><strong>Le sol.</strong> Chaque porte a son chemin jusqu'à la place, et les chemins se rejoignent en rues. Devant chaque maison, un jardinet qui s'embellit à chaque amélioration : une jarre et un pot, puis des plates-bandes et un petit palmier, puis un bassin, puis des pelouses, une fontaine et deux cyprès. Un jardin clos dans les trous, un palmier aux carrefours.</li>
+    <li><strong>Les variantes.</strong> Les portes sont toutes sur les deux faces que montre l'accueil. Chaque maison a sa couleur (auvent, toile sur le toit, porte de la villa, bandeau du palais) et ses détails, selon son numéro.</li>
+    <li><strong>La nuit.</strong> Des lanternes sur bornes le long des chemins, la lumière au pied des portes, des braseros aux portes du rempart.</li>
+    <li><strong>Le rempart.</strong> Au bord de la zone, avec une porte sur chaque piste. À partir de la Ville, des champs et des palmeraies le longent sur trois cases. Il recule et sort du sable à chaque palier.</li>
+    <li><strong>Le jardin.</strong> Dans Bâtir : 20 bois, 15 minutes de focus, une case, personne dedans, jamais touché par une calamité.</li>
+  </ul>
+  <div class="four" id="four2"></div>
+  <p class="note">Sur le Pixel : 56 à 61 images par seconde de jour avec tout ça, téléphone tiède. La nuit n'a pas pu être mesurée (la liaison avec le téléphone coupait).</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="poser">
+  <h2>Laisser le joueur poser ne suffit pas : aucune façon de faire ne donne une vraie ville</h2>
+  <p>Le joueur choisit chaque case. J'ai simulé quatre comportements sur la même année de Thomas (mêmes bâtiments, mêmes ruines), vus ici avec un cadrage sur la ville (levier 1) pour juger la ville elle-même.</p>
+  <div class="four" id="four"></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>À un an</th><th>Rayon (cases)</th><th>Densité</th><th>Trous</th><th>Cachés par la tour</th><th>Voisins de même famille</th><th>Verdict</th></tr></thead>
+    <tbody id="stats"></tbody>
+  </table>
+  </div>
+  <p class="note">Densité : cases bâties dans le disque qu'occupe la ville. Trous : cases vides entourées d'au moins trois cases bâties. Cachés : bâtiments derrière la tour, vus de l'accueil.</p>
+  <img class="plans" src="img/plans-1an.jpg" alt="Plans vus de haut des cinq cités à un an, le joueur en bas : tour au centre, logis en brun, palais en blanc, production en gris">
+  <p class="note">Les mêmes cités vues de haut, tournées comme l'accueil. Le cercle est la zone constructible de l'Empire : à un an, la ville en utilise à peine le centre.</p>
+  <p>Ce qu'on en tire : <strong>des vides ne se lisent comme des rues ou des places que si le sol les dessine.</strong> Les « rues » laissées libres ressemblent au hasard, et les quartiers bien rangés tournent au lotissement quand le même bâtiment s'y répète.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="joueurs">
+  <h2>Plus on joue, plus la ville se ressemble</h2>
+  <p>L'économie pousse vers le logis le plus rentable : à un an, un type fait la moitié de la ville chez Thomas, 62 % chez Sophie (42 palais identiques). Léa garde quatre ruines en permanence.</p>
+  <div class="three" id="three"></div>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="leviers">
+  <h2>Cinq leviers, du plus rentable au plus optionnel</h2>
+  <p>Aucun n'ajoute de règle ni de chiffre au-dessus de la cité. Le premier est un vrai rendu Godot ; les autres sont des retouches Gemini de nos rendus, pour montrer l'intention.</p>
+  <div id="recos"></div>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="potentiel">
+  <h2>Le potentiel : la même année, les cinq leviers ensemble</h2>
+  <p>À gauche, ce que Thomas voit à un an avec un bon cadrage. À droite, l'intention. Attention : pour cette image Gemini a pris des libertés (palais plus grands et déplacés, place avec étals, bassin). C'est une direction, pas une promesse de rendu.</p>
+  <div class="big">
+    <figure><img src="img/strat-quartiers.jpg" alt="Rendu Godot de la cité de Thomas à un an"><figcaption><strong>Aujourd'hui</strong> · rendu Godot</figcaption></figure>
+    <figure><img src="img/g-potentiel-an1.jpg" alt="Retouche Gemini : la même cité avec chemins, jardins, palais variés, rempart et place animée"><figcaption><strong>Intention</strong> · retouche Gemini</figcaption></figure>
+  </div>
+  <p style="margin-top:16px">Ce qui sépare les deux, par ordre d'effet : le sol (chemins, cours, jardins, champs), la variété des palais, le cadre du rempart, la place qui s'anime. Les bâtiments eux-mêmes tiennent déjà la route.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="defauts">
+  <h2>Petits défauts vus en passant</h2>
+  <ul class="plain">
+    <li>Les traces de ruines brûlées font des taches noires qui se lisent comme de la saleté, surtout à côté de la tour (3 mois).</li>
+    <li>À 45 étages et plus, la tour devient une cheminée régulière : rien ne marque les paliers franchis. Un anneau ou une terrasse à chaque palier raconterait l'année.</li>
+    <li>Posés au plus près, 8 bâtiments sur 29 finissent derrière la tour, invisibles depuis l'accueil.</li>
+    <li>La place pavée, le plus joli morceau des débuts, disparaît sous la base élargie de la tour et les bâtiments.</li>
+    <li>La vue de haut est noyée par le flou de profondeur : pour une future vue « plan », il faudrait le couper.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="methode">
+  <h2>Méthode et limites</h2>
+  <ul class="plain">
+    <li>Qui bâtit quoi et quand : <code>tools/personas-sim.py</code> (graine médiane de 21 parties par joueur). Son bot monte toujours le plus gros logis, ce qui grossit la monotonie ; un vrai joueur variera un peu plus.</li>
+    <li>Ses dégâts suivent les anciens chiffres (150 habitants, 4 au plus), pas la solidité actuelle : les ruines sont indicatives.</li>
+    <li>Les quatre façons de poser sont mes hypothèses de joueurs, pas des mesures.</li>
+    <li>Rendus faits depuis une copie du jeu (<code>C:\dev\sim-game</code>, mode <code>--ksim</code>), car <code>game/</code> était en cours de modification. Outils dans <code>tools/cite-sim/</code>.</li>
+    <li>Retouches Gemini : des intentions. Au mois 1, Gemini a ajouté une maison ; pour le potentiel, il a déplacé et agrandi les palais.</li>
+  </ul>
+</section>
+
+<div id="zoom" role="dialog" aria-label="Image agrandie"><button type="button" id="zclose" aria-label="Fermer">×</button><img id="zimg" alt=""></div>
+
+<script>
+{
+const strip=[[1,'Jour 1',15],[7,'1 semaine',17],[30,'1 mois',10],[90,'3 mois',4],[365,'1 an',2]];
+const strip2=[[1,'Jour 1'],[7,'Une semaine'],[30,'Un mois'],[90,'Trois mois'],[365,'Un an']];
+document.getElementById('strip2').innerHTML=strip2.map(([d,l])=>`<figure class="shot"><img src="img/apres-accueil-${d}.jpg" alt="Accueil après les leviers, ${l}"><figcaption><span>${l}</span></figcaption></figure>`).join('');
+const four2=[['apres-peintures','Une couleur par maison','bandeaux des palais, portes, toiles'],['apres-jardins','Le jardin','posé depuis Bâtir, et ses chantiers'],['apres-plan','Vu d\'en haut','chemins, champs, rempart'],['apres-pres-nuit','De près, la nuit','lanternes et seuils éclairés']];
+document.getElementById('four2').innerHTML=four2.map(f=>`<figure><img src="img/${f[0]}.jpg" alt="${f[1]}"><figcaption><strong>${f[1]}</strong> · ${f[2]}</figcaption></figure>`).join('');
+document.getElementById('strip').innerHTML=strip.map(([d,l,p])=>`<figure class="shot"><img src="img/accueil-${d}.jpg" alt="Accueil de l'appli, ${l}"><figcaption><span>${l}</span><b>≈ ${p} %</b></figcaption><div class="bar"><i style="width:${p*5}%"></i></div></figure>`).join('');
+
+const strats=[
+ ['proche','Au plus près',6.4,'65 %',22,'8 sur 29','37 %','Serré et propre, mais un tiers caché derrière la tour et aucun souffle.'],
+ ['hasard','Au hasard',10.8,'21 %',38,'5','41 %','Un campement : des boîtes semées dans le sable. Le pire.'],
+ ['quartiers','Par quartiers',9.4,'28 %',17,'3','84 %','Le plus lisible. Mais le bloc de 8 palais identiques fait lotissement.'],
+ ['rues','En rues',8.2,'37 %',31,'6','54 %','Les allées laissées vides ne se voient pas : ça ressemble au hasard.']];
+document.getElementById('four').innerHTML=strats.map(s=>`<figure><img src="img/strat-${s[0]}.jpg" alt="Cité à un an, ${s[1]}"><figcaption><strong>${s[1]}</strong></figcaption></figure>`).join('');
+document.getElementById('stats').innerHTML=strats.map(s=>`<tr><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td><td>${s[4]}</td><td>${s[5]}</td><td>${s[6]}</td><td class="v">${s[7]}</td></tr>`).join('');
+
+const joueurs=[['lea-365','Léa, 1 an','520 habitants, 37 étages, 24 bâtiments dont 4 ruines'],['sophie-30','Sophie, 1 mois','468 habitants, 23 étages, 30 bâtiments'],['sophie-365','Sophie, 1 an','3 273 habitants, 110 étages, 70 bâtiments dont 42 palais']];
+document.getElementById('three').innerHTML=joueurs.map(j=>`<figure><img src="img/joueur-${j[0]}.jpg" alt="${j[1]}"><figcaption><strong>${j[1]}</strong> · ${j[2]}</figcaption></figure>`).join('');
+
+const recos=[
+ {t:'Cadrer la ville, pas la tour',e:'petit',k:'Vrai rendu Godot',a:['accueil-365','Aujourd\u2019hui · la tour entière'],b:['ville-365','Cadrage ville · même cité'],
+  p:'Aujourd\u2019hui la caméra recule jusqu\u2019à voir le sommet : à un an la ville tombe sous 2 % de l\u2019écran. Cadrée sur la ville, la même cité remonte à environ 20 %, la tour sort par le haut comme sur la maquette « an 1 ».',
+  o:[['A','Garder la tour entière (aujourd\u2019hui). La hauteur se voit, la ville disparaît.',0],['B','Cadrer la ville, la tour sort par le haut au-delà d\u2019une quinzaine d\u2019étages ; un glissé vers le haut et la fête d\u2019étage montrent le sommet.',1],['C','B, plus une lente montée vers le sommet quand l\u2019écran reste immobile. Plus cinématique, à essayer après B.',0]],
+  r:'Je recommande B : c\u2019est la ville qu\u2019on a bâtie qu\u2019on veut revoir chaque jour.'},
+ {t:'Un sol qui relie tout, sans rien demander',e:'moyen',k:'Retouche Gemini',a:['strat-hasard','Aujourd\u2019hui · au hasard'],b:['g-liant-hasard','Avec le liant'],
+  p:'Des chemins de terre battue de chaque porte à la place de la tour, des cours et murets devant les maisons, des palmiers et jardins dans les creux, des champs au bord à partir de la Ville. Tout se dessine seul d\u2019après les bâtiments posés : même une ville posée au hasard devient un bourg.',
+  x:'Règle simple : un chemin par porte vers la place (le plus court sur la grille), un jardin dans chaque case vide entourée sur trois côtés, rangés proprement.'},
+ {t:'Varier les bâtiments sans nouvelle règle',e:'moyen',k:'Retouche Gemini',a:['strat-quartiers','Aujourd\u2019hui · 8 palais clones'],b:['g-variete-quartiers','Trois variantes'],
+  p:'Trois variantes par bâtiment, tirées de son numéro : dôme or, turquoise ou toit-jardin ; bandeau bleu, terre cuite ou ocre ; auvent ou portique. Et les portes tournées vers la place. L\u2019économie pousse vers un seul type, la forme doit compenser.'},
+ {t:'Une nuit habitée',e:'petit',k:'Retouche Gemini',a:['nuit-avant','Aujourd\u2019hui · maisons éteintes'],b:['g-nuit-fenetres','Fenêtres et lampes'],
+  p:'La nuit, seule la tour vit : maisons et palais sont des blocs sombres, alors que la maquette allume chaque fenêtre. Des fenêtres chaudes partout et quelques lampes le long des chemins suffisent.'},
+ {t:'Un cadre qui grandit à chaque palier',e:'moyen, optionnel',k:'Retouche Gemini',a:['strat-proche','Aujourd\u2019hui · perdue dans le désert'],b:['g-enceinte','Avec le rempart'],
+  p:'Un rempart bas au bord de la zone, repoussé à chaque palier pendant la fête. Il donne une forme à la ville et un but visible : remplir ses murs. Avec lui, la zone devrait grandir au ras de ce qui est bâti, pour garder la ville dense.'}];
+document.getElementById('recos').innerHTML=recos.map((r,i)=>`<article class="reco"><div><h3><span class="num">${i+1}</span>${r.t}</h3><span class="tag g">${r.k}</span><span class="tag">effort ${r.e}</span><p>${r.p}</p>${r.x?`<p class="note">${r.x}</p>`:''}${r.o?`<ul class="opts">${r.o.map(o=>`<li class="${o[2]?'pick':''}"><strong>${o[0]}</strong> · ${o[1]}</li>`).join('')}</ul><p>${r.r}</p>`:''}</div><div class="pair"><figure><img src="img/${r.a[0]}.jpg" alt="${r.a[1]}"><figcaption>${r.a[1]}</figcaption></figure><figure><img src="img/${r.b[0]}.jpg" alt="${r.b[1]}"><figcaption>${r.b[1]}</figcaption></figure></div></article>`).join('');
+
+const z=document.getElementById('zoom'),zi=document.getElementById('zimg');
+document.addEventListener('click',e=>{const im=e.target.closest('img');if(im&&!z.contains(im)){zi.src=im.src;zi.alt=im.alt;z.classList.add('on')}else if(e.target===z||e.target.id==='zclose'){z.classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')z.classList.remove('on')});
+}
+</script>
+</body>
+</html>

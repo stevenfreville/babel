@@ -48,7 +48,21 @@ float hurt_noise(vec3 x) {
 
 #include "res://shaders/torch_light.gdshaderinc"
 
+// La peinture de la maison (TownGround.PAINTS, INSTANCE_CUSTOM.y ; 0 : celle du modèle) : elle remplace
+// le bleu des portes de villa et du bandeau des palais, à la même clarté.
+varying flat float v_paint;
+
+vec3 paint_color(float k) {
+	int i = int(k * 6.0);
+	if (i == 1) return vec3(0.114, 0.275, 0.258);
+	if (i == 2) return vec3(0.462, 0.136, 0.072);
+	if (i == 3) return vec3(0.238, 0.319, 0.147);
+	if (i == 4) return vec3(0.552, 0.323, 0.078);
+	return vec3(0.117, 0.184, 0.332);
+}
+
 void vertex() {
+	v_paint = INSTANCE_CUSTOM.y;
 	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
 	float th = fract(COLOR.a * 2.0833 + INSTANCE_CUSTOM.x) * mix(1.8, 1.05, night_blue);
@@ -72,6 +86,15 @@ void fragment() {
 	}
 #endif
 	ALBEDO = texture(albedo_tex, UV).rgb;
+	if (v_paint > 0.0) {
+		vec3 c = ALBEDO;
+		float mx = max(c.r, max(c.g, c.b));
+		float sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001);
+		float m = smoothstep(0.01, 0.05, c.b - c.r) * smoothstep(0.18, 0.32, sat);
+		vec3 paint = paint_color(v_paint);
+		float lum = dot(c, vec3(0.3, 0.55, 0.15));
+		ALBEDO = mix(c, paint * (lum / max(dot(paint, vec3(0.3, 0.55, 0.15)), 0.001)), m);
+	}
 #ifdef HURT
 	// Noirci par le haut, comme après un feu : la suie monte vers le toit, en bord doux et irrégulier
 	// (bruit pris dans le monde : deux bâtiments abîmés n'ont pas le même), plus haut et plus sombre

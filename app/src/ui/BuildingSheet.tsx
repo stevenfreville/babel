@@ -98,7 +98,7 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
           sub={(
             <>
               <T v="caption" tone={hurt ? 'loss' : 'dim'}>{stateText(b)}</T>
-              {b.state !== 'site' && (
+              {b.state !== 'site' && !def.spared && (
                 <View accessible accessibilityLabel={`Solidité ${hp} sur ${def.hp}`}>
                   <Amount icon="solidite" text={`${hp}/${def.hp}`} tone={hurt ? 'loss' : 'dim'} />
                 </View>

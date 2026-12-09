@@ -56,7 +56,8 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
             const base = d.upgradeOf ? BUILDINGS[d.upgradeOf] : null;
             const gain: { icon: IconName; text: string } = d.makes
               ? { icon: MAT_ICON[d.makes.material], text: `+${d.makes.perHour}/h` }
-              : { icon: 'population', text: `+${d.pop - (base?.pop ?? 0)}` };
+              : d.spared ? { icon: 'solidite', text: '∞' }
+                : { icon: 'population', text: `+${d.pop - (base?.pop ?? 0)}` };
             return (
               <Card key={type} style={s.row}>
                 <Icon name={buildingIcon(type)} size={iconSize.card} />

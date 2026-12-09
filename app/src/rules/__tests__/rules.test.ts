@@ -224,7 +224,7 @@ describe('le focus', () => {
   });
 
   it('dit ce que chaque palier débloque : ses bâtiments et 2 cases de plus autour', () => {
-    expect(tierUnlocks(0)).toEqual({ types: ['house', 'sawmill', 'brickworks'], ring: 0 });
+    expect(tierUnlocks(0)).toEqual({ types: ['house', 'sawmill', 'brickworks', 'garden'], ring: 0 });
     expect(tierUnlocks(1)).toEqual({ types: ['brickHouse'], ring: 2 });
     expect(tierUnlocks(2)).toEqual({ types: ['villa'], ring: 2 });
     expect(tierUnlocks(3)).toEqual({ types: ['quarry', 'palace'], ring: 2 });
@@ -249,6 +249,24 @@ describe('les calamités', () => {
     }
     return k;
   }
+
+  it('épargnent toujours les jardins : 20 bois, 15 min de focus, personne dedans', () => {
+    const k = rich(newKingdom(T0, 7));
+    const gardens: number[] = [];
+    for (let n = 0; n < 4; n++) {
+      const at = nearestFree(k, 'garden')!;
+      const r = startBuild(k, 'garden', at.i, at.j);
+      expect(r.ok).toBe(true);
+      if (r.ok && r.id != null) gardens.push(r.id);
+      applyFocus(k, 15);
+    }
+    expect(k.res.wood).toBe(10_000 - 80);
+    expect(population(k)).toBe(10);
+    expect(gardens.every((id) => building(k, id)?.state === 'built')).toBe(true);
+    expect(damageable(k).some((b) => b.type === 'garden')).toBe(false);
+    for (let n = 0; n < 5; n++) applyCalamity(k, 3, `g${n}`, T0);
+    expect(gardens.every((id) => building(k, id)?.state === 'built' && !building(k, id)?.damage)).toBe(true);
+  });
 
   it('ne touchent jamais le socle', () => {
     const k = rich(newKingdom(T0, 1));

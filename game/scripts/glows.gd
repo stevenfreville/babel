@@ -7,6 +7,8 @@ extends MeshInstance3D
 
 const TORCH := Color(1.0, 0.62, 0.26, 1.0)
 const KILN := Color(1.0, 0.45, 0.16, 1.0)
+const LANTERN := Color(1.0, 0.7, 0.36, 1.0)
+const DOOR := Color(1.0, 0.68, 0.34, 0.75)   ## la lumière qui sort d'une porte, posée au sol
 const LIGHTS := 20        ## points de lumière chaude sur les murs (4 par globale torch_N)
 const TORCH_REACH := 3.8  ## portée de la lumière d'une torche, en mètres
 const KILN_REACH := 6.5   ## d'un four (au-delà de 5 m, le shader le traite en four)
@@ -25,10 +27,17 @@ func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Refait toutes les lueurs : les torches de la tour et les fours (leurs centres au sol).
-func rebuild(torches: PackedVector3Array, kilns: Array[Vector3]) -> void:
+## Refait toutes les lueurs : les torches de la tour et les fours (leurs centres au sol), et ce que pose
+## TownGround : la flamme des lanternes et des braseros du rempart, la lumière au pied des portes.
+func rebuild(torches: PackedVector3Array, kilns: Array[Vector3], lanterns := PackedVector3Array(), doors := PackedVector3Array()) -> void:
 	set_lights(torches, kilns)
 	_spots.clear()
+	for p in lanterns:
+		_spots.append([p, 0.8, LANTERN, false])
+		_spots.append([Vector3(p.x, 0.0, p.z), 3.2, Color(LANTERN, 0.75), true])
+	for p in doors:
+		_spots.append([p, 3.2, Color(DOOR, 1.15), true])
+		_spots.append([p + Vector3(0, 0.95, 0), 2.2, Color(DOOR, 0.45), false])
 	for p in torches:
 		_spots.append([p + Vector3(0, 0.08, 0), 1.1, TORCH, false])
 	for k in kilns:

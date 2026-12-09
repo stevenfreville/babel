@@ -6,7 +6,7 @@ export type Material = 'wood' | 'brick' | 'marble';
 export const MATERIALS: readonly Material[] = ['wood', 'brick', 'marble'];
 export type Cost = Partial<Record<Material, number>>;
 
-export type BuildingType = 'house' | 'sawmill' | 'brickworks' | 'brickHouse' | 'villa' | 'quarry' | 'palace';
+export type BuildingType = 'house' | 'sawmill' | 'brickworks' | 'garden' | 'brickHouse' | 'villa' | 'quarry' | 'palace';
 
 export interface BuildingDef {
   name: string;
@@ -32,12 +32,16 @@ export interface BuildingDef {
    * L'amélioration coûte la différence de prix et de focus entre les deux.
    */
   upgradeOf?: BuildingType;
+  /** Les calamités ne le touchent jamais (le jardin : il ne loge personne, il embellit). */
+  spared?: boolean;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, hp: 2, w: 1, d: 1 },
   sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, hp: 2, w: 2, d: 1 },
   brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, hp: 3, w: 2, d: 1 },
+  // Un petit chantier pour embellir (simulations de cités, 9 déc.) : une case, ne loge personne, ne tombe jamais.
+  garden: { name: 'Jardin', cost: { wood: 20 }, focusMin: 15, pop: 0, tier: 0, hp: 1, w: 1, d: 1, spared: true },
   brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, hp: 3, w: 1, d: 1, upgradeOf: 'house' },
   villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, hp: 3, w: 2, d: 2 },
   quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, hp: 4, w: 3, d: 2 },
@@ -50,7 +54,7 @@ export const UPGRADE: Partial<Record<BuildingType, BuildingType>> = Object.fromE
 );
 
 /** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
-export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'villa', 'quarry'];
+export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'garden', 'villa', 'quarry'];
 
 /** Paliers du royaume : habitants pour l'atteindre, rayon de la zone constructible (en cases). */
 export const TIERS = [

@@ -124,9 +124,9 @@ export function tierUnlocks(tier: number): { types: BuildingType[]; ring: number
   return { types, ring };
 }
 
-/** Bâtiments qu'une calamité peut toucher : debout, hors socle. */
+/** Bâtiments qu'une calamité peut toucher : debout, hors socle, sauf ceux qu'elles épargnent (le jardin). */
 export function damageable(k: Kingdom): Building[] {
-  return k.buildings.filter((b) => b.state === 'built' && !b.base);
+  return k.buildings.filter((b) => b.state === 'built' && !b.base && !BUILDINGS[b.type].spared);
 }
 
 /** Bâtiments touchés par niveau de calamité, selon la population. */

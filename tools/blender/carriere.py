@@ -7,6 +7,9 @@ sont cuites dans la texture, comme pour la tour (models.py, dont on reprend les 
 Repère : l'origine au sol, au centre de la fosse. La grue se dresse sur le bord +X (Blender et jeu) : le jeu
 tourne le modèle pour qu'elle regarde la cour de la carrière, où s'empilent les blocs.
 
+Nœuds exportés : fosse (tout), fosse_creusee (sans la grue : le chantier), et pour la grue animée
+fosse_fixe (la fosse et le mât) plus grue_fleche, grue_corde, grue_bloc (KingdomView.CRANE_*).
+
 Lancer :
   blender -b --factory-startup -P tools/blender/carriere.py -- [--samples 96] [--tex 1024]
 """
@@ -272,30 +275,52 @@ def build(M):
     parts.append(block(M, "bloc", (0.55, -0.85, floor + 0.32), (0.95, 0.7, 0.64), 0.12))
     parts.append(block(M, "bloc", (-0.55, 0.85, floor + 0.22), (0.55, 0.48, 0.44), -0.3, "marble2"))
     parts.append(block(M, "bloc", (0.6, OPEN - LEDGE * 0.5, l1 + 0.22), (0.62, 0.42, 0.44), 0.05))
+    # Les pièces qui bougent dans le jeu (KingdomView.CRANE_*) : la flèche tourne autour du mât avec son hauban
+    # et sa poulie, la corde s'allonge, le bloc et son crochet descendent au fond de la fosse.
+    moving = {"fleche": "fleche", "hauban": "fleche", "poulie": "fleche", "corde": "corde",
+              "bloc_leve": "bloc", "crochet": "bloc"}
     for o in crane_parts:
-        g = o.vertex_groups.new(name="grue")
-        g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        idx = list(range(len(o.data.vertices)))
+        o.vertex_groups.new(name="grue").add(idx, 1.0, "REPLACE")
+        part = moving.get(o.name.split(".")[0])
+        if part:
+            o.vertex_groups.new(name=part).add(idx, 1.0, "REPLACE")
     ob = T.join(parts, "fosse", origin=(0, 0, 0))
     T.smooth(ob)
     T.bake(ob, T.TEX)
     # La fosse seule, sans la grue ni le bloc qu'elle lève : le chantier à l'étape des murs (on a creusé,
     # la grue n'est pas encore montée). Même texture : on retire les faces de la grue d'une copie.
-    dug = ob.copy()
-    dug.data = ob.data.copy()
-    dug.name = "fosse_creusee"
-    bpy.context.scene.collection.objects.link(dug)
-    gi = dug.vertex_groups["grue"].index
-    bm = bmesh.new()
-    bm.from_mesh(dug.data)
-    deform = bm.verts.layers.deform.verify()
-    gone = [v for v in bm.verts if gi in v[deform]]
-    bmesh.ops.delete(bm, geom=gone, context="VERTS")
-    bm.to_mesh(dug.data)
-    bm.free()
-    for o in (ob, dug):
+    dug = variant(ob, "fosse_creusee", drop=("grue",))
+    # La grue animée : la fosse avec le mât (fixe), puis chaque pièce qui bouge à part, même origine.
+    fixed = variant(ob, "fosse_fixe", drop=("fleche", "corde", "bloc"))
+    parts = [variant(ob, "grue_" + g, keep=g) for g in ("fleche", "corde", "bloc")]
+    out = [ob, dug, fixed] + parts
+    for o in out:
         o.vertex_groups.clear()
-    T.export([ob, dug], "carriere-fosse")
-    dug.hide_render = True
+    T.export(out, "carriere-fosse")
+    for o in out[1:]:
+        o.hide_render = True
+
+
+def variant(ob, name, drop=(), keep=""):
+    """Une copie de la fosse cuite (même texture) sans les sommets des groupes drop, ou avec ceux de keep seuls."""
+    v = ob.copy()
+    v.data = ob.data.copy()
+    v.name = name
+    bpy.context.scene.collection.objects.link(v)
+    bm = bmesh.new()
+    bm.from_mesh(v.data)
+    deform = bm.verts.layers.deform.verify()
+    if keep:
+        gi = v.vertex_groups[keep].index
+        gone = [x for x in bm.verts if gi not in x[deform]]
+    else:
+        ids = [v.vertex_groups[g].index for g in drop]
+        gone = [x for x in bm.verts if any(i in x[deform] for i in ids)]
+    bmesh.ops.delete(bm, geom=gone, context="VERTS")
+    bm.to_mesh(v.data)
+    bm.free()
+    return v
 
 
 def preview(path, yaw_deg=35.0):

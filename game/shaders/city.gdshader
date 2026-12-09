@@ -21,12 +21,27 @@ uniform vec2 ripple_dir = vec2(1.0, 0.0);
 uniform float ripple_len = 0.85;     // écart entre deux rides, en mètres
 uniform vec3 night_tint = vec3(0.8, 0.88, 1.0);   // la teinte de nuit (la pluie de feu la tire vers le mauve)
 uniform float blue_min = 0.0;   // le sable garde toujours sa nuit, même quand l'argile la perd (pluie de feu)
+// Pas de rides dans la ville (jusqu'à ce rayon autour de la tour, en mètres) : elles reviennent
+// doucement au-delà, sur ripple_fade mètres (Steven, 9 décembre : les rainures coupaient les maisons du sol).
+uniform float ripple_clear = 0.0;
+uniform float ripple_fade = 8.0;
+// La texture du sable (Steven, 9 décembre : A + B + C, art/progression/rendu-godot/sol-texture-propositions.jpg),
+// réglée par KingdomView._ground_texture : grain_k, un grain fin, des marbrures et de petits cailloux
+// peints ; relief_k, de petites bosses que le soleil modèle ; trail_k, la terre tassée des chemins
+// (trail_map, l'usure posée au sol par trail_rect : x0, z0, 1 / côté).
+uniform float grain_k = 0.0;
+uniform float relief_k = 0.0;
+uniform float trail_k = 0.0;
+uniform sampler2D trail_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 trail_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 varying vec3 v_albedo;
 varying vec3 v_albedo_day;   // la couleur de jour : celle que les torches éclairent
 varying float v_lamp;
 varying vec2 v_ground;       // position au sol (x, z) pour les rides du sable
 varying vec3 v_sand;         // sable : décalage lent des rides, leur netteté, la tache (voir sand_slow)
+varying vec2 v_slope;        // sable : la pente des petites bosses (sand_bump), prise aux sommets
+varying vec2 v_grain;        // sable : la teinte des grandes marbrures et où sèment les cailloux (sand_grain)
 
 #include "res://shaders/torch_light.gdshaderinc"
 #include "res://shaders/tremor.gdshaderinc"
@@ -48,8 +63,8 @@ float sand_noise(vec2 p) {
 }
 
 // Ce qui change lentement sur le sable, calculé aux sommets (le sol est fin près de la ville) :
-// x, le décalage qui tord les rides ; y, leur netteté (presque effacées par endroits) ;
-// z, de grandes taches à peine plus claires ou plus sombres.
+// x, le décalage qui tord les rides ; y, leur force : par plaques aux bords flous, rien entre elles ni
+// dans la ville ; z, de grandes taches à peine plus claires ou plus sombres.
 vec3 sand_slow(vec2 g) {
 	vec2 w = normalize(ripple_dir);
 	float a = dot(g, w);
@@ -57,21 +72,71 @@ vec3 sand_slow(vec2 g) {
 	float warp = 1.1 * sin(b * 0.21 + 0.8 * sin(a * 0.09))
 			+ 0.45 * sin(b * 0.57 + a * 0.13 + 1.7)
 			+ 0.6 * (sand_noise(g * 0.18) - 0.5);
-	float strength = mix(0.45, 1.0, sand_noise(g * 0.06 + 3.1));
+	// Des plaques de rides de 10 à 25 m, aux contours tordus (deux bruits), qui se fondent dans le sable lisse.
+	float clump = sand_noise(g * 0.05 + 3.1) * 0.7 + sand_noise(g * 0.13 + 8.4) * 0.3;
+	float strength = smoothstep(0.46, 0.72, clump);
+	strength *= smoothstep(ripple_clear, ripple_clear + ripple_fade, length(g));
 	float patch = (sand_noise(g * 0.07) - 0.5) * 0.07 + (sand_noise(g * 0.023 + 7.3) - 0.5) * 0.05;
 	return vec3(warp, strength, patch);
 }
 
-// Les rides de vent, toutes dans le même sens : un flanc clair face au vent, un creux fin et plus
-// sombre derrière la crête. Elles s'effacent quand elles deviennent trop fines à l'écran (pas de moiré).
+// Les rides de vent, toutes dans le même sens : un flanc clair face au vent, un creux plus sombre
+// derrière la crête, en pentes douces (pas de trait net). Elles s'effacent quand elles deviennent trop
+// fines à l'écran (pas de moiré).
 float sand_shade(vec2 g, vec3 slow) {
 	float phase = dot(g, normalize(ripple_dir)) / ripple_len + slow.x;
 	float f = fract(phase);
-	float lee = smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.1, 0.38, f));
-	float stoss = smoothstep(0.45, 0.85, f) * (1.0 - smoothstep(0.88, 1.0, f));
+	float lee = smoothstep(0.0, 0.2, f) * (1.0 - smoothstep(0.2, 0.55, f));
+	float stoss = smoothstep(0.5, 0.85, f) * (1.0 - smoothstep(0.85, 1.0, f));
 	float fade = 1.0 - smoothstep(0.12, 0.3, fwidth(phase));
-	float r = (stoss * 0.045 - lee * 0.085) * fade * slow.y;
+	float r = (stoss * 0.03 - lee * 0.06) * fade * slow.y;
 	return 1.0 + (r + slow.z) * ripple;
+}
+
+// A : un grain fin qui s'efface au loin, des marbrures de 1 à 3 m un peu plus roses ou plus jaunes,
+// et de petits cailloux sombres ou clairs, semés par endroits seulement (des plaques de quelques mètres).
+// slow : ce qui change lentement, pris aux sommets (grain_slow) : x la teinte, y où sèment les cailloux.
+vec2 grain_slow(vec2 g) {
+	return vec2(smoothstep(0.35, 0.75, sand_noise(g * 0.33 + 9.0)), smoothstep(0.55, 0.75, sand_noise(g * 0.25 + 5.0)));
+}
+
+vec3 sand_grain(vec2 g, vec2 slow) {
+	float fine = sand_noise(g * 7.0) - 0.5;
+	fine *= 1.0 - smoothstep(0.25, 0.7, fwidth(g.x * 7.0) + fwidth(g.y * 7.0));
+	float mott = sand_noise(g * 0.7 + 2.0) * 0.6 + sand_noise(g * 2.1) * 0.4 - 0.5;
+	vec3 k = vec3(1.0 + fine * 0.1 + mott * 0.12);
+	k *= mix(vec3(1.0), vec3(1.035, 0.97, 0.92), slow.x);
+	vec2 cell = floor(g * 2.5);
+	float h = sand_hash(cell);
+	if (h > 1.0 - 0.22 * slow.y) {
+		vec2 at = (cell + 0.2 + 0.6 * vec2(sand_hash(cell + 3.1), sand_hash(cell + 7.7))) / 2.5;
+		float r = 0.025 + 0.045 * sand_hash(cell + 1.3) * sand_hash(cell + 4.2);
+		float d = length((g - at) * vec2(1.0, 1.0 + 0.6 * sand_hash(cell + 2.2)));
+		float aa = fwidth(d) + 0.004;
+		float dot_k = 1.0 - smoothstep(r - aa, r + aa, d);
+		k *= mix(vec3(1.0), sand_hash(cell + 9.9) > 0.7 ? vec3(1.06, 1.04, 1.01) : vec3(0.8, 0.73, 0.68), dot_k);
+	}
+	return k;
+}
+
+// B : la hauteur des petites bosses du sable, de 2 à 6 m, allongées en travers du vent. Des ondes
+// lisses tordues les unes par les autres (un bruit par cases laisserait des cassures en escalier).
+float sand_bump(vec2 g) {
+	vec2 w = normalize(ripple_dir);
+	float a = dot(g, w);
+	float b = dot(g, vec2(-w.y, w.x));
+	float h = sin(a * 1.1 + 1.6 * sin(b * 0.31 + 0.7 * sin(a * 0.23)));
+	h += 0.6 * sin(a * 0.57 - b * 0.42 + 2.0 * sin(b * 0.19 + a * 0.11) + 1.3);
+	h += 0.35 * sin(b * 0.83 + a * 0.36 + 1.5 * sin(a * 0.41 - 0.6));
+	return h * 0.5;
+}
+
+// La pente des bosses, prise en avant sur 20 cm. Aux sommets : les bosses font plusieurs mètres et le
+// sol est fin près de la ville ; trois fois sand_bump par pixel coûterait cher au téléphone.
+vec2 bump_slope(vec2 g) {
+	float e = 0.2;
+	float h0 = sand_bump(g);
+	return vec2(sand_bump(g + vec2(e, 0.0)) - h0, sand_bump(g + vec2(0.0, e)) - h0) / e;
 }
 
 void vertex() {
@@ -85,8 +150,16 @@ void vertex() {
 	v_albedo = mix(v_albedo, lum * night_tint * night_dim, night * max(night_blue, blue_min));
 	v_ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	v_sand = vec3(0.0);
+	v_slope = vec2(0.0);
+	v_grain = vec2(0.0);
 	if (ripple > 0.0) {
 		v_sand = sand_slow(v_ground);
+		if (relief_k > 0.0) {
+			v_slope = bump_slope(v_ground);
+		}
+		if (grain_k > 0.0) {
+			v_grain = grain_slow(v_ground);
+		}
 	}
 }
 
@@ -94,6 +167,22 @@ void fragment() {
 	ALBEDO = v_albedo;
 	if (ripple > 0.0) {
 		ALBEDO *= sand_shade(v_ground, v_sand);
+		if (grain_k > 0.0) {
+			ALBEDO *= mix(vec3(1.0), sand_grain(v_ground, v_grain), grain_k);
+		}
+		if (trail_k > 0.0) {
+			// La terre tassée des chemins : plus sombre et plus rose, aux bords effilochés.
+			float wear = texture(trail_map, (v_ground - trail_rect.xy) * trail_rect.zw).r;
+			wear = smoothstep(0.3, 0.75, wear + (sand_noise(v_ground * 2.2) - 0.5) * 0.45);
+			float steps = sand_noise(v_ground * 5.0);
+			ALBEDO *= mix(vec3(1.0), vec3(0.88, 0.8, 0.74) * (0.96 + steps * 0.08), wear * trail_k);
+		}
+		if (relief_k > 0.0) {
+			// Le modelé des bosses : leur pente penche la normale du sol ; au loin, il s'efface.
+			vec2 slope = v_slope * 0.22 * relief_k * (1.0 - smoothstep(0.15, 0.6, fwidth(v_ground.x) + fwidth(v_ground.y)));
+			vec3 nw = normalize(vec3(-slope.x, 1.0, -slope.y));
+			NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		}
 	}
 	EMISSION = lamp_color * lamp_energy * v_lamp;
 	if (night > 0.01) {

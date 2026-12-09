@@ -37,6 +37,9 @@ export function focusNum(min: number): string {
 /** Ce que rapporte un chantier, en icône et en nombre : « [population] +7 », « [bois] +3/h ». `said` pour l'oreille. */
 export interface Gain { icon: IconName; text: string; said: string }
 
+/** Ce qu'apporte le jardin : rien à compter, mais les calamités ne le touchent jamais. */
+const SPARED: Gain = { icon: 'solidite', text: '∞', said: 'les calamités ne le touchent jamais' };
+
 export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Gain {
   if (type === 'floor') return { icon: 'population', text: `+${FLOOR_POP}`, said: `+${FLOOR_POP} habitants` };
   const d = BUILDINGS[type];
@@ -44,6 +47,7 @@ export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Ga
     const n = d.makes.perHour;
     return { icon: MAT_ICON[d.makes.material], text: `+${n}/h`, said: `+${n} ${matName(d.makes.material, n)} par heure` };
   }
+  if (d.spared) return SPARED;
   const n = d.pop - (from ? BUILDINGS[from].pop : 0);
   return { icon: 'population', text: `+${n}`, said: `+${n} habitants` };
 }
@@ -54,6 +58,7 @@ export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Ga
  */
 export function ownGain(b: Building): Gain & { full: boolean } {
   const d = BUILDINGS[b.type];
+  if (d.spared) return { ...SPARED, full: true };
   const share = b.state !== 'built' ? 0 : isDamaged(b) ? DAMAGED_SHARE : 1;
   if (d.makes) {
     const n = Math.round(d.makes.perHour * share * 10) / 10;
@@ -89,6 +94,7 @@ export function costText(cost: Cost): string {
 export function gainText(type: BuildingType): string {
   const d = BUILDINGS[type];
   if (d.makes) return `+${d.makes.perHour} ${matName(d.makes.material, d.makes.perHour)} par heure`;
+  if (d.spared) return 'Embellit ta cité';
   return `+${d.pop} habitants`;
 }
 
@@ -97,6 +103,7 @@ const OWN: Record<BuildingType, string> = {
   house: 'ta maison',
   sawmill: 'ta scierie',
   brickworks: 'ta briqueterie',
+  garden: 'ton jardin',
   brickHouse: 'ta maison de brique',
   villa: 'ta villa',
   quarry: 'ta carrière',
@@ -144,6 +151,7 @@ const ICON: Record<BuildingType, IconName> = {
   house: 'maison',
   sawmill: 'scierie',
   brickworks: 'briqueterie',
+  garden: 'jardin',
   brickHouse: 'maisonBrique',
   villa: 'villa',
   quarry: 'carriere',

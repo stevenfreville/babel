@@ -380,21 +380,14 @@ func _home_camera_desert(glide := 0.0) -> void:
 	var slant := rv / (0.94 * th * cos(a - p))
 	var top_ok := _home_band.x + 0.03
 	var bottom_ok := 1.0 - _home_band.y - 0.02
-	var h := view.tower.top_y()
-	# Puis on recule tant que le haut de la tour passe sous l'interface du haut, ou l'avant de la ville
-	# sous celle du bas.
-	for k in 40:
-		var hc := slant * sin(a)
-		var dc := slant * cos(a)
-		var top_frac := 0.5 + 0.5 * tan(atan2(hc - h * 1.05, dc) - p) / tv
-		var front := dc - rv * 0.85
-		var front_frac := 0.5 + 0.5 * tan(atan2(hc, front) - p) / tv if front > 0.5 else 2.0
-		if top_frac >= top_ok and front_frac <= bottom_ok:
-			break
-		slant *= 1.06
-	var d := maxf(slant * cos(a - p), CityCamera.DIST_MIN)
+	# L'accueil cadre la ville : passé HOME_TOWER_FLOORS étages, le haut de la tour sort de l'image, comme
+	# sur la maquette « an 1 » (art/progression/simulations : sinon la ville d'un an tient dans 2 % de
+	# l'écran). En reculant du doigt, on retrouve la tour entière.
+	var h := minf(view.tower.top_y(), HOME_TOWER_FLOORS * Tower.H)
+	var d := maxf(_home_slant(slant, a, p, tv, rv, h, top_ok, bottom_ok) * cos(a - p), CityCamera.DIST_MIN)
+	var d_all := _home_slant(slant, a, p, tv, rv, view.tower.top_y(), top_ok, bottom_ok) * cos(a - p)
 	cam.zoom_min = CityCamera.DIST_MIN
-	cam.zoom_max = d * 1.8
+	cam.zoom_max = maxf(d * 1.8, d_all * 1.15)
 	# Le pied de la tour vu sous DESERT_DEPRESS : la caméra monte le long de son axe vertical
 	# (le décalage suit la distance : en zoomant, la tour ne glisse pas à l'écran).
 	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": rad_to_deg(p), "fov": DESERT_FOV,
@@ -403,6 +396,25 @@ func _home_camera_desert(glide := 0.0) -> void:
 	_tilt_focus(base_frac - 0.12 * band / 0.69)
 	# La lune juste sous l'interface du haut, pour ce cadrage (la caméra change d'un coup, la lune aussi).
 	_place_moon(p, tv)
+
+
+## Au-delà de ce nombre d'étages, la vue d'accueil ne recule plus pour montrer le haut de la tour.
+const HOME_TOWER_FLOORS := 15
+
+
+## La distance (le long de la visée sous `a`) d'où le haut de la tour (hauteur h) passe sous l'interface du
+## haut et l'avant de la ville (rayon rv) au-dessus de celle du bas : on part de `slant` et on recule.
+func _home_slant(slant: float, a: float, p: float, tv: float, rv: float, h: float, top_ok: float, bottom_ok: float) -> float:
+	for k in 60:
+		var hc := slant * sin(a)
+		var dc := slant * cos(a)
+		var top_frac := 0.5 + 0.5 * tan(atan2(hc - h * 1.05, dc) - p) / tv
+		var front := dc - rv * 0.85
+		var front_frac := 0.5 + 0.5 * tan(atan2(hc, front) - p) / tv if front > 0.5 else 2.0
+		if top_frac >= top_ok and front_frac <= bottom_ok:
+			break
+		slant *= 1.06
+	return slant
 
 
 ## Où tombe l'horizon à l'écran (0 en haut, 1 en bas), -1 s'il n'y en a pas : au-dessus, le flou de
@@ -491,7 +503,7 @@ func _on_rebuilt() -> void:
 	fx.set_kilns(view.kilns)
 	fx.set_hurt(view.hurt)
 	if glows:
-		glows.rebuild(view.tower.torch_points(), view.kilns)
+		glows.rebuild(view.tower.torch_points(), view.kilns, view.town_lights(), view.town_doors())
 	# La ville s'est étendue (ou réduite) d'au moins une case : la vue d'accueil recadre, sauf si le doigt
 	# l'a déplacée (le bouton « recentrer » la recadrera).
 	if KingdomView.DESERT and _at_home and not _home_moved and view.placing_size == 0 \
@@ -501,7 +513,7 @@ func _on_rebuilt() -> void:
 
 func _on_tower_changed() -> void:
 	if glows:
-		glows.rebuild(view.tower.torch_points(), view.kilns)
+		glows.rebuild(view.tower.torch_points(), view.kilns, view.town_lights(), view.town_doors())
 	if view.floor_site >= 0.0:
 		fx.set_site(view.tower)
 	if fx.site_dust:

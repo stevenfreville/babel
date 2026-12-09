@@ -20,6 +20,8 @@ export const ICON_PATHS = {
   // Une grosse demi-lame sur son établi, et la carrière : la fosse en gradins et la grue à crochet (Steven, 8 déc.).
   scierie: 'M5.2 16.5L3.7 14.1L5.9 13.5L5.6 10.8L7.8 11.2L8.7 8.6L10.5 9.9L12.5 7.9L13.5 9.9L16.1 9L16.2 11.2L19 11.5L18.1 13.5L20.5 15L18.8 16.5M10.2 16.5a1.8 1.8 0 0 1 3.6 0M2.5 16.5h19M5 16.5v4.5M19 16.5v4.5',
   briqueterie: 'M4 19a8 8 0 0 1 16 0zM10 19v-3a2 2 0 0 1 4 0v3M13 8c1-1.2 0-2.3 1-3.5',
+  /** le jardin : un palmier derrière son muret */
+  jardin: 'M3 20h18M4.5 20v-3h15v3M12 17c0-3 .4-5.6-.2-8M11.8 9C10 6.8 7.3 6.2 4.8 7.2M11.8 9c1.8-2.2 4.5-2.8 7-1.8M11.8 9C10.2 8.2 7.6 8.6 6 10.6M11.8 9c1.6-.8 4.2-.4 5.8 1.6M11.8 9c-.2-1.9.4-3.6 1.6-4.8',
   etage: 'M7 20v-7h10v7M8.5 13V9h7v4M10 9V5h4v4M5 20h14',
   /** la tour de l'icône de l'appli (gradins et arcades, 9 déc.), réduite à trois gradins pour rester lisible en petit */
   tour: 'M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20',

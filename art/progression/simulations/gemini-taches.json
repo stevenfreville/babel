@@ -1,0 +1,44 @@
+{
+  "outDir": "out",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "1K",
+  "style": "Keep exactly the same art style as the input image: soft minimalist low-poly 3D, matte clay materials, the same warm desert daylight, the same soft shadows, the same tilt-shift depth of field, the same sky, river and dunes. Keep the camera, the framing and the Tower of Babel exactly as they are. Keep every existing building at its exact place and size. No text, no interface, no labels.",
+  "jobs": [
+    {
+      "id": "liant-hasard",
+      "refs": ["thomas-hasard-j365-ville.png"],
+      "prompt": "Edit this image. The buildings are scattered on bare sand and look disconnected. Tie them together into one town, WITHOUT adding any building:\n- light packed-earth paths, a little paler than the sand, with soft edges, that run from the door of every building to the round paved plaza at the foot of the tower, merging into a few gently curving lanes;\n- small low mud-brick yard walls and a doorstep in front of some houses;\n- date palms, a few small round shrubs and little green garden plots filling the gaps between neighbouring buildings;\n- two or three small irrigated green fields on the outskirts.\nThe empty sand far from the buildings stays empty."
+    },
+    {
+      "id": "liant-quartiers",
+      "refs": ["thomas-quartiers-j365-ville.png"],
+      "prompt": "Edit this image. The buildings stand on bare sand and look posed rather than rooted. Tie them together into one town, WITHOUT adding any building:\n- light packed-earth paths, a little paler than the sand, with soft edges, from every door to the round paved plaza at the foot of the tower, forming a few lanes between the blocks;\n- the space between the white marble palaces becomes a paved courtyard with a small square pool and two cypress trees;\n- date palms, small round shrubs and little green garden plots in the gaps between neighbouring buildings;\n- small low mud-brick yard walls around some brick houses.\nThe empty sand far from the buildings stays empty."
+    },
+    {
+      "id": "variete-quartiers",
+      "refs": ["thomas-quartiers-j365-ville.png"],
+      "prompt": "Edit this image. The eight white marble palaces in front of the tower are identical copies, which looks like a repeated stamp. Make each of them a variation of the same building, keeping its place, footprint and overall size:\n- vary the dome: gold on some, pale turquoise on others, one with a flat roof terrace with a small roof garden instead of a dome;\n- vary the coloured band under the roof: deep blue, terracotta red, ochre;\n- some get a striped fabric awning over the door, a column porch, potted plants or a small palm beside the entrance;\n- turn them so their doors face the tower plaza.\nAlso give the small brick houses slight variations: a wooden balcony on some, a different roof edge, a little rooftop parapet. Do not add any new building and do not add paths."
+    },
+    {
+      "id": "nuit-fenetres",
+      "refs": ["thomas-quartiers-j365-ville-nuit.png"],
+      "prompt": "Edit this image. At night the houses and palaces are dark blocks and the town feels empty. Bring it to life with warm light, WITHOUT adding any building:\n- warm golden light in the windows and doorways of every house and every palace, a few per building, each with a small soft bloom halo;\n- small oil lamps and torches scattered between the buildings, casting soft warm pools of light on the sand;\n- keep the deep blue night, the moon, the stars and the lit tower exactly as they are."
+    },
+    {
+      "id": "enceinte",
+      "refs": ["thomas-proche-j365-ville.png"],
+      "prompt": "Edit this image. The town is a small cluster lost in a vast desert. Give it a frame: a low rampart of mud brick with rounded crenellations, about as high as a house, forming a large circle around the town at some distance from the outermost buildings, with two arched gates and a short path leading out of each gate. Inside the rampart, between the buildings and the wall, add light packed-earth paths, palm groves and small green garden plots so that the ring reads as the town's own land. Do not add any new house or palace. Outside the rampart the sand stays bare."
+    },
+    {
+      "id": "mois1-liant",
+      "refs": ["thomas-proche-j030-ville.png"],
+      "prompt": "Edit this image. Tie the small town together WITHOUT adding any building: light packed-earth paths, a little paler than the sand, with soft edges, from the door of every building to the round paved plaza at the foot of the tower; a few date palms, small shrubs and one small green garden plot in the gaps; a low mud-brick yard wall in front of two houses; a couple of clay jars and baskets near the doors. The empty sand far from the buildings stays empty."
+    },
+    {
+      "id": "potentiel-an1",
+      "refs": ["thomas-quartiers-j365-ville.png"],
+      "prompt": "Edit this image to show the full potential of this town after one year, while keeping the tower, the camera and every building at its exact place and size:\n- light packed-earth paths from every door to the round paved plaza at the foot of the tower, a few lanes between blocks;\n- the eight identical white palaces become eight variations of the same building (gold, turquoise or no dome with a roof garden; deep blue, terracotta or ochre band; awnings, column porches, potted plants), doors facing the tower;\n- a paved courtyard with a small square pool and cypress trees between the palaces;\n- date palms, shrubs and green garden plots in the gaps, small irrigated fields on the outskirts towards the river;\n- a low mud-brick rampart with rounded crenellations circling the town at some distance, with one arched gate;\n- a few market stalls with striped awnings on the plaza, and a few more tiny inhabitants walking the paths.\nDo not add any new house or palace."
+    }
+  ]
+}

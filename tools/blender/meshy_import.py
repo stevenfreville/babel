@@ -28,6 +28,8 @@ La ruine du palais : --name ruine-marbre --fit 4.0 --rot 90 --clay "#e2d4c1" --t
 texture ensuite ×0,92 ; colonnes et dôme tournés vers la caméra).
 La ruine de brique : --name ruine-brique --fit 1.9 --rot 270 --clay "#b37856" --step 0 (la brique de la maison ;
 l'intérieur tourné vers la caméra, le jeu la pose sans rotation).
+La scierie de la maquette : --name scierie-scie --fit 2.3 --rot 80 --step 0 --clay "#8d6f56" --blade 1 (sa demi-lame
+figée est retirée, KingdomView.SAW_* donnent où poser la lame qui tourne ; la lame face à la caméra d'accueil).
 """
 import math
 import os
@@ -58,6 +60,8 @@ SHRINK = arg("--shrink", 1)      # cases de retrait des blocs lumineux derrière
 TOP = arg("--top", 0.0)          # > 0 : centré sur la partie au-dessus de cette fraction de la hauteur (la cage d'un
                                  # échafaudage, sans l'échelle qui dépasse en bas)
 DOOR = arg("--door", "")         # "axe,sens,u0,u1,z0,z1" : une porte qui luit la nuit, sur le côté axe (0 = x, 1 = y)
+BLADE = arg("--blade", 0)        # 1 : retire la lame de scie (le plus grand morceau gris debout) ; le jeu la remplace
+                                 # par un disque qui tourne, posé où elle était (le script l'écrit en fin de cuisson)
                                  # sens (1 ou -1), de u0 à u1 et de z0 à z1 en mètres du jeu (le palais : derrière ses
                                  # colonnes, la porte échappe à panes())
 
@@ -114,6 +118,93 @@ def import_model():
     me.transform(m)
     print(NAME, "taille", np.round((hi - lo) * k, 2))
     return ob
+
+
+def cut_blade(ob):
+    """Retire la lame de scie du modèle : parmi les faces grises (texture peu saturée et claire), le plus grand
+    morceau d'un seul tenant qui se tient debout (le dessous du toit est gris aussi, mais à plat). Écrit où
+    était la lame, dans le repère du jeu (y en haut) : le centre du disque au ras du sol, l'axe, le rayon."""
+    me = ob.data
+    img = next(n for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image
+    px = pixels(img)
+    h, w = px.shape[:2]
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.active
+    grey = set()
+    for f in bm.faces:
+        u = sum(lp[uv].uv.x for lp in f.loops) / len(f.loops)
+        v = sum(lp[uv].uv.y for lp in f.loops) / len(f.loops)
+        c = px[min(h - 1, max(0, int(v * h))), min(w - 1, max(0, int(u * w)))]
+        if c.max() > 0.45 and (c.max() - c.min()) / c.max() < 0.14:
+            grey.add(f)
+    groups, seen = [], set()
+    for f0 in grey:
+        if f0 in seen:
+            continue
+        seen.add(f0)
+        g, stack = [], [f0]
+        while stack:
+            f = stack.pop()
+            g.append(f)
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o in grey and o not in seen:
+                        seen.add(o)
+                        stack.append(o)
+        groups.append(g)
+    best = None
+    for g in sorted(groups, key=len, reverse=True):
+        p = np.array([v.co[:] for f in g for v in f.verts])
+        ev, evec = np.linalg.eigh(np.cov((p - p.mean(0)).T))
+        n = evec[:, 0]
+        if abs(n[2]) < 0.3:
+            best = (g, p, n)
+            break
+    if best is None:
+        bm.free()
+        raise SystemExit(NAME + " : pas de lame trouvée")
+    g, p, n = best
+    n = np.array([n[0], n[1], 0.0])
+    n /= np.linalg.norm(n)
+    side = np.cross([0.0, 0.0, 1.0], n)
+    s = p @ side
+    mid = (s.min() + s.max()) / 2
+    radius = (s.max() - s.min()) / 2
+    base = side * mid + n * float((p @ n).mean())
+    bottom = float(p[:, 2].min())
+    top = float(p[:, 2].max())
+    bmesh.ops.delete(bm, geom=g, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # Les miettes de la lame (dents claires détachées, bouts de la fente au sol) : tout morceau d'un seul
+    # tenant qui tient entier dans la tranche où était la lame. Les poteaux de l'abri tiennent au toit.
+    def inside(co):
+        q = np.array(co[:]) - base
+        return abs(q @ n) < 0.1 and abs(q @ side) < radius * 1.3 and co.z < top + 0.05
+    crumbs, seen = [], set()
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        seen.add(f0)
+        piece, stack, ok = [], [f0], True
+        while stack:
+            f = stack.pop()
+            piece.append(f)
+            ok = ok and all(inside(v.co) for v in f.verts)
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o not in seen:
+                        seen.add(o)
+                        stack.append(o)
+        if ok:
+            crumbs += piece
+    bmesh.ops.delete(bm, geom=crumbs, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(me)
+    bm.free()
+    # Blender (x, y, z) devient le jeu (x, z, -y) à l'export glTF.
+    print(NAME, "LAME centre", np.round([base[0], bottom, -base[1]], 3), "axe", np.round([n[0], 0.0, -n[1]], 3),
+          "rayon", round(float(radius), 3), "haut", round(top, 3), "faces retirées", len(g), "miettes", len(crumbs))
 
 
 def lighten(ob):
@@ -461,6 +552,8 @@ def add_glow(ob, parts, color="#2e1d12"):
 
 def main():
     ob = import_model()
+    if BLADE:
+        cut_blade(ob)
     glow = []
     if STEP > 0:
         glow.append(cavity(ob))  # sur le modèle complet et fermé (l'allègement ouvre le dessous)

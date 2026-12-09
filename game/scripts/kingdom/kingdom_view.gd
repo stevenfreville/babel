@@ -16,6 +16,29 @@ const HOME_YAW := 0.62   ## angle de la vue d'accueil (HOME_YAW dans app/src/rul
 const SITE_STAGES := 3
 ## À l'étape des murs, le modèle est coupé à cette part de sa hauteur : le toit n'est pas encore là.
 const WALLS_CUT := 0.55
+## La lame de la scierie de la maquette, dans le repère du modèle : mesurée à la cuisson (meshy_import.py
+## --blade 1 écrit le centre au ras du sol, l'axe et le rayon). Comme sur la maquette, un peu plus d'une
+## demi-lame sort du sable ; tournée de 18° vers la caméra d'accueil (axe cuit à 10°, la caméra à 54°),
+## pour qu'on la lise comme un disque et pas comme une crête.
+const SAW_CENTER := Vector3(-0.199, 0.06, -0.491)
+const SAW_AXIS := Vector3(0.883, 0.0, 0.469)
+const SAW_RADIUS := 0.5
+const SAW_TEETH := 32
+const SAW_SPEED := 2.4          ## radians par seconde en plein travail
+## La grue de la carrière creusée (tools/blender/carriere.py, nœuds fosse_fixe, grue_fleche, grue_corde,
+## grue_bloc) : la flèche tourne autour du mât, la corde s'allonge, le bloc descend au fond de la fosse,
+## remonte au ras du sol, la flèche le porte à son autre place, et ainsi de suite. Repère du modèle, mesuré
+## dans carriere.py (Blender x, y, z donne ici x, z, -y) ; hauteurs : le dessous du bloc.
+const CRANE_MAST := Vector3(2.29, 0.0, 0.0)  ## l'axe du mât (OPEN + 0,09)
+const CRANE_ROPE_TOP := 2.40    ## le haut de la corde, sous la poulie
+const CRANE_HOOK := -0.45       ## le haut du crochet, au repos
+const CRANE_BLOCK := -1.12      ## le dessous du bloc, au repos
+const CRANE_FLOOR := -1.78      ## posé au fond (DEPTH 1,8)
+const CRANE_CARRY := 0.12       ## porté juste au-dessus du sol quand la flèche tourne
+const CRANE_SWING := -0.5       ## la seconde place, vers -z (le côté sans le gros bloc du fond)
+## Les temps d'un tour : [durée, place (0 ou 1) au début, à la fin, hauteur au début, à la fin].
+const CRANE_STEPS := [[1.0, 0, 0, 1, 1], [3.2, 0, 0, 1, 0], [1.4, 0, 0, 0, 0], [3.2, 0, 0, 0, 1],
+		[3.4, 0, 1, 1, 1], [3.2, 1, 1, 1, 0], [1.4, 1, 1, 0, 0], [3.2, 1, 1, 0, 1], [3.4, 1, 0, 1, 1]]
 
 var map := KingdomMap.new()
 var mat: ShaderMaterial
@@ -41,6 +64,15 @@ var _holes: Array[Rect2] = []   ## ces ouvertures, en x, z
 var _holes_key := ""
 var _pit := false               ## la carrière est la fosse creusée (models/carriere-fosse.glb)
 var _pit_dug: ArrayMesh         ## la même fosse sans sa grue : le chantier à l'étape des murs
+var _saw := false               ## la scierie est celle de la maquette (models/scierie-scie.glb), sa lame à part
+var _blade: ArrayMesh           ## sa lame ronde (_blade_mesh)
+var _blades: Array[Dictionary] = []  ## les lames posées : nœud, transformée au repos, tourne ou non, phase
+var _saw_speed := 0.0           ## vitesse des lames, qui démarrent le matin et s'arrêtent le soir
+var _saw_angle := 0.0
+var _crane: Dictionary = {}     ## les pièces de la grue animée (fosse_fixe, grue_*), vide sans le modèle
+var _cranes: Array[Dictionary] = []  ## les grues posées : nœuds, transformée de la carrière, phase
+var _crane_t := 0.0             ## le temps des grues, qui n'avance que le jour
+var _crane_speed := 0.0
 var _skirt: MeshInstance3D
 var _falls: MeshInstance3D
 var _water: MeshInstance3D
@@ -49,6 +81,9 @@ var _palm_feet := PackedVector3Array()  ## pieds des palmiers : le décor du dé
 var _decor: Node3D              ## désert : galets, herbe sèche, cactus, roseaux (DesertDecor)
 var _decor_free: Array[Rect2] = []  ## l'emprise des bâtiments, où le décor ne pousse pas
 var _decor_queued := false
+var town: TownGround             ## chemins, jardinets, lanternes, champs et rempart (town_ground.gd)
+var _shown_town := ""
+var _town_wait: Array = []      ## [liste, clé] reçus pendant une pose : appliqués à sa fin (show_grid)
 var _tower_body: MeshInstance3D
 var _site_wall: MeshInstance3D
 var _wall_model: ArrayMesh          ## le mur de briques Blender de l'étage en chantier (null : mur fait en code)
@@ -103,6 +138,17 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 		meshes["mine"] = pit
 		_pit = true
 		_pit_dug = Models.mesh("carriere-fosse", "fosse_creusee")
+		for n in ["fosse_fixe", "grue_fleche", "grue_corde", "grue_bloc"]:
+			_crane[n] = Models.mesh("carriere-fosse", n)
+		if _crane.values().has(null):
+			_crane = {}
+	# Au désert, la scierie de la maquette : sa lame ronde, retirée du modèle à la cuisson, est un disque à
+	# part qui tourne (_add_blade).
+	var saw := Models.mesh("scierie-scie", "scierie_scie") if DESERT else null
+	if saw:
+		meshes["farm"] = saw
+		_saw = true
+		_blade = _blade_mesh()
 	island = Desert.new(map) if DESERT else Island.new(map)
 	# Une place ronde autour de la tour : pavée au désert, en terre battue claire sur l'île.
 	if DESERT:
@@ -112,6 +158,11 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 		var half := (2 + 0.5) * CELL - 0.1
 		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#e6d8bd"), true)
 		_add(st.commit(), false)
+	if DESERT:
+		meshes["garden"] = TownGround.garden_mesh()
+		town = TownGround.new()
+		town.setup(mat, meshes["palm"])
+		add_child(town)
 	_tower_body = _add(null, true)
 	_site_wall = _add(null, false)
 	_scaffold = _add(null, false)
@@ -209,6 +260,41 @@ func _queue_decor() -> void:
 		_build_decor.call_deferred()
 
 
+## La colle du sol (TownGround) : refaite quand les bâtiments ou la zone changent. Le décor du désert
+## évite aussi ce qu'elle pose.
+func _town(list: Array, k: String) -> void:
+	if town == null or k == _shown_town:
+		return
+	# Pendant une pose (un bâtiment soulevé pour être déplacé compris), le sol reste tel quel : sinon les
+	# champs pousseraient sur la place libérée. Refait à la fin de la pose.
+	if placing_size > 0:
+		_town_wait = [list, k]
+		return
+	_town_wait = []
+	_shown_town = k
+	var xforms := {}
+	for b: Dictionary in list:
+		if b["state"] == "built":
+			xforms[int(b["id"])] = _xform(b)
+	town.rebuild(list, map, island, built_r, xforms)
+	_decor_free = _footprints(list, 0.45)
+	_decor_free.append_array(town.taken)
+	_queue_decor()
+
+
+## Les flammes de la ville pour Glows : lanternes des rues et braseros des portes du rempart.
+func town_lights() -> PackedVector3Array:
+	if town == null:
+		return PackedVector3Array()
+	var out: PackedVector3Array = town.lanterns.duplicate()
+	out.append_array(town.rampart.fires)
+	return out
+
+
+func town_doors() -> PackedVector3Array:
+	return town.doors if town else PackedVector3Array()
+
+
 func _build_decor() -> void:
 	_decor_queued = false
 	if _decor:
@@ -266,8 +352,14 @@ func draw_state(d: Dictionary) -> void:
 	if key != _shown_buildings:
 		_shown_buildings = key
 		_buildings(list)
+		_town(list, key + ground_key)
 		_shadows_all(list)
 		rebuilt.emit()
+	else:
+		_town(list, key + ground_key)
+	if sand_mat and key + ground_key != _shown_sand:
+		_shown_sand = key + ground_key
+		_ground_texture(list)
 	var floors := int(d.get("floors", 0)) + 1   # l'étage 0, le socle, est toujours là
 	var site = d.get("floorSite", null)
 	floor_site = float(site) if site != null else -1.0
@@ -508,6 +600,8 @@ static func mesh_key(type: String, id: int) -> String:
 			return "mine"
 		"palace":
 			return "temple"
+		"garden":
+			return "garden"
 	return "house"
 
 
@@ -520,14 +614,18 @@ func _xform(b: Dictionary) -> Transform3D:
 	var tall := 1.0
 	match key:
 		"house", "house_white", "house_tall":
-			rot = (id % 4) * PI * 0.5
+			rot = TownGround.door_rot(b)
 			s = 0.94 + ((id * 31) % 10) * 0.012
 			# La maison du désert de Meshy est trapue (1 m de haut pour 2,2 m de long, cour comprise) :
 			# rehaussée, elle a le volume des maisons de la maquette à côté de la tour.
 			if key != "house_tall" and meshes[key].has_meta("model"):
 				tall = 1.45
 		"kiln", "farm":
-			rot = ((id * 3) % 4) * PI * 0.5
+			# La scierie de la maquette garde sa lame face à la caméra d'accueil.
+			if not (key == "farm" and _saw):
+				rot = ((id * 3) % 4) * PI * 0.5
+		"warehouse", "temple", "garden":
+			rot = TownGround.door_rot(b)
 		"mine":
 			if _pit:
 				rot = _pit_turn(b)
@@ -644,6 +742,16 @@ func _yard_props(st: SurfaceTool, b: Dictionary) -> bool:
 	var cx := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 	var turn := 0.0 if along_x else PI * 0.5
 	match String(b["type"]):
+		"sawmill" when _saw:
+			# Les grumes de la scierie de la maquette sont au pied de sa lame : la cour garde ce qui en sort,
+			# deux piles de planches, trois côte à côte par rang.
+			for pile in 2:
+				var at := c + ax * (pile - 0.5) * long * 0.42 + cx * (0.08 if pile else -0.08) * short
+				for layer in 3 - pile:
+					for k in 3:
+						var plank := Geo.col("#bb9d7c").darkened(rng.randf_range(0.0, 0.1))
+						var o := ax * (k - 1) * 0.25 + Vector3(0, 0.03 + layer * 0.06, 0)
+						Geo.box(st, at + o, Vector3(0.22, 0.05, 1.2), plank, 0.01, turn + rng.randf_range(-0.04, 0.04))
 		"sawmill":
 			# Deux piles de grumes en pyramide, et une pile de planches.
 			for pile in 2:
@@ -680,7 +788,98 @@ func _yard_props(st: SurfaceTool, b: Dictionary) -> bool:
 	return true
 
 
-func _multi(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance3D:
+## La lame ronde de la scierie, dans le plan xy, l'axe sur z : des dents toutes pareilles, nettes, le dos
+## en pente douce et la face droite, dans le sens où elle tourne. Acier gris clair, la tranche plus sombre.
+static func _blade_mesh() -> ArrayMesh:
+	var st := Geo.begin()
+	var half := 0.016
+	var steel := Geo.col("#e6e4de")
+	var edge := Geo.col("#b9b6ae")
+	var rim: Array[Vector2] = []
+	for k in SAW_TEETH:
+		var a := TAU * k / SAW_TEETH
+		var step := TAU / SAW_TEETH
+		rim.append(Vector2(cos(a), sin(a)) * SAW_RADIUS * 0.9)
+		rim.append(Vector2(cos(a + step * 0.78), sin(a + step * 0.78)) * SAW_RADIUS)
+	var front := Vector3(0, 0, half)
+	var back := Vector3(0, 0, -half)
+	for k in rim.size():
+		var p := rim[k]
+		var q := rim[(k + 1) % rim.size()]
+		var p3 := Vector3(p.x, p.y, 0)
+		var q3 := Vector3(q.x, q.y, 0)
+		Geo.tri(st, front, p3 + front, q3 + front, steel, Vector3.BACK)
+		Geo.tri(st, back, p3 + back, q3 + back, steel, Vector3.FORWARD)
+		# La tranche : sa normale pointe hors du disque (le contour tourne dans le sens direct).
+		var out := Vector3(q.y - p.y, p.x - q.x, 0)
+		Geo.quad(st, p3 + front, q3 + front, q3 + back, p3 + back, edge, out)
+	return st.commit()
+
+
+## Pose la flèche, la corde et le bloc d'une carrière de transformée xf (ils bougent dans _move_cranes).
+func _add_crane(xf: Transform3D, id: int) -> void:
+	var c := {"xf": xf, "phase": fposmod(id * 7.3, 1.0)}
+	for n in ["grue_fleche", "grue_corde", "grue_bloc"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _crane[n]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transform = xf
+		add_child(mi)
+		_groups.append(mi)
+		c[n] = mi
+	_cranes.append(c)
+
+
+## Une image des grues : où en est chacune dans son tour (CRANE_STEPS), d'où l'angle de la flèche et la
+## hauteur du bloc ; la corde s'étire de la poulie au crochet.
+func _move_cranes(delta: float) -> void:
+	var goal := 0.0 if _city_night() else 1.0
+	_crane_speed = move_toward(_crane_speed, goal, delta * 0.5)
+	_crane_t += delta * _crane_speed
+	var total := 0.0
+	for st: Array in CRANE_STEPS:
+		total += float(st[0])
+	for c in _cranes:
+		var u := fposmod(_crane_t + float(c["phase"]) * total, total)
+		var turn := 0.0
+		var high := 0.0
+		for st: Array in CRANE_STEPS:
+			if u <= float(st[0]):
+				var e := smoothstep(0.0, 1.0, u / float(st[0]))
+				turn = lerpf(float(st[1]), float(st[2]), e) * CRANE_SWING
+				high = lerpf(float(st[3]), float(st[4]), e)
+				break
+			u -= float(st[0])
+		var dy := lerpf(CRANE_FLOOR, CRANE_CARRY, high) - CRANE_BLOCK
+		var rot := Basis(Vector3.UP, turn)
+		var slew := Transform3D(rot, CRANE_MAST - rot * CRANE_MAST)
+		var k := (CRANE_ROPE_TOP - CRANE_HOOK - dy) / (CRANE_ROPE_TOP - CRANE_HOOK)
+		var stretch := Transform3D(Basis.from_scale(Vector3(1, k, 1)), Vector3(0, CRANE_ROPE_TOP * (1.0 - k), 0))
+		var xf: Transform3D = c["xf"]
+		(c["grue_fleche"] as Node3D).transform = xf * slew
+		(c["grue_corde"] as Node3D).transform = xf * slew * stretch
+		(c["grue_bloc"] as Node3D).transform = xf * slew * Transform3D(Basis(), Vector3(0, dy, 0))
+
+
+## Les lames posées, pour le scieur (Crew) : « rest », la transformée au repos (centre, axe de la lame sur
+## z, son plan sur x et y), et « spins », si elle tourne (scierie pas abîmée).
+func saws() -> Array[Dictionary]:
+	return _blades
+
+
+## Pose une lame sur la scierie de transformée xf ; elle tourne si la scierie travaille (pas abîmée).
+func _add_blade(xf: Transform3D, spins: bool, id: int) -> void:
+	var z := SAW_AXIS.normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var rest := xf * Transform3D(Basis(x, Vector3.UP, z), SAW_CENTER)
+	var mi := _add(_blade, false)
+	mi.transform = rest
+	_groups.append(mi)
+	_blades.append({"node": mi, "rest": rest, "spins": spins, "phase": fposmod(id * 0.618, 1.0) * TAU})
+
+
+## paints : la peinture de chaque instance (INSTANCE_CUSTOM.y, TownGround.paint_value), 0 par défaut.
+func _multi(mesh: Mesh, xforms: Array[Transform3D], paints: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -690,7 +889,7 @@ func _multi(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance3D:
 	for n in xforms.size():
 		mm.set_instance_transform(n, xforms[n])
 		mm.set_instance_color(n, Color.WHITE)
-		mm.set_instance_custom_data(n, Color(fposmod(n * 0.618, 1.0), 0, 0, 0))
+		mm.set_instance_custom_data(n, Color(fposmod(n * 0.618, 1.0), float(paints[n]) if n < paints.size() else 0.0, 0, 0))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = null if Models.is_model(mesh) else mat
@@ -703,6 +902,8 @@ func _buildings(list: Array) -> void:
 		g.queue_free()
 	_groups.clear()
 	_cages.clear()
+	_blades.clear()   # leurs nœuds sont dans _groups
+	_cranes.clear()
 	kilns.clear()
 	hurt.clear()
 	centers.clear()
@@ -739,24 +940,36 @@ func _buildings(list: Array) -> void:
 				else:
 					Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
 				any_pad = true
-				if stage == 0:
+				# Le jardin se plante sans échafaudage : la terre retournée, puis les murets à mi-hauteur.
+				if b["type"] == "garden":
+					if stage == 0:
+						tops[int(b["id"])] = 0.4
+						continue
+					xf = Transform3D(xf.basis.scaled(Vector3(1, 0.5 if stage == 1 else 1.0, 1)), xf.origin)
+				elif stage == 0:
 					_footing_at(pads, xf.origin, w, int(b["id"]))
 					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
 					var low := maxf(full_h * 0.8, 1.6)
 					_scaffold_at(pads, xf.origin, w * 0.84, low)
 					tops[int(b["id"])] = low
 					continue
-				if not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
+				if b["type"] == "garden":
+					pass
+				elif not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
 					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
 				if stage == 1 and dug and _pit_dug:
 					model = _pit_dug   # la fosse est creusée, la grue pas encore montée
-				elif stage == 1:
+				elif stage == 1 and b["type"] != "garden":
 					var cut := Models.cut(model, WALLS_CUT)
 					if cut:
 						model = cut
 					else:
 						xf = Transform3D(xf.basis.scaled(Vector3(1, WALLS_CUT, 1)), xf.origin)
 			_:
+				# La carrière qui travaille : la fosse avec son mât, la flèche, la corde et le bloc à part.
+				if not _crane.is_empty() and _is_pit(b) and hurt_level(b) == 0:
+					model = _crane["fosse_fixe"]
+					_add_crane(xf, int(b["id"]))
 				if b["type"] == "brickworks":
 					kilns.append(xf.origin)
 				if _yard_props(pads, b):
@@ -780,12 +993,15 @@ func _buildings(list: Array) -> void:
 			hurt.append({"pos": xf.origin + smoke, "heavy": level >= 2})
 		var key := str(model.get_instance_id()) + ("|abime" if overlay else "")
 		if not lists.has(key):
-			lists[key] = {"mesh": model, "xf": [], "hurt": overlay}
+			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": []}
 		lists[key]["xf"].append(xf)
+		lists[key]["paint"].append(TownGround.paint_value(b) if DESERT else 0.0)
+		if _saw and b["type"] == "sawmill" and b["state"] != "site":
+			_add_blade(xf, level == 0, int(b["id"]))
 	for key: String in lists:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[key]["xf"])
-		var group := _multi(lists[key]["mesh"], xf)
+		var group := _multi(lists[key]["mesh"], xf, lists[key]["paint"])
 		if lists[key]["hurt"]:
 			group.material_overlay = _hurt_material()
 		_groups.append(group)
@@ -999,6 +1215,81 @@ func _shadows_all(list: Array) -> void:
 	_shadows.add_child(Shadows.make_multimesh(rounds, Shadows.make_material(false)))
 
 
+# --- La texture du sable ------------------------------------------------------------------
+
+## Steven, 9 décembre : plus de texture sur le sol, sans rainures qui coupent les maisons du sable
+## (art/progression/rendu-godot/sol-texture-propositions.jpg, il a pris A + B + C). Dans city.gdshader :
+## pas de rides autour des bâtiments (elles reviennent par plaques au-delà), un grain fin avec marbrures
+## et cailloux, de petites bosses modelées par le soleil, et la terre tassée des chemins (_trail_map).
+const TRAIL_N := 256
+var _shown_sand := ""
+
+func _ground_texture(list: Array) -> void:
+	sand_mat.set_shader_parameter("ripple_clear", built_r + 1.0)
+	sand_mat.set_shader_parameter("grain_k", 1.0)
+	sand_mat.set_shader_parameter("relief_k", 1.0)
+	sand_mat.set_shader_parameter("trail_k", 1.0)
+	var half: float = island.radius + 14.0
+	sand_mat.set_shader_parameter("trail_map", _trail_map(list, half))
+	sand_mat.set_shader_parameter("trail_rect", Vector4(-half, -half, 0.5 / half, 0.5 / half))
+
+
+## L'usure du sol (255 : tassé) : un chemin court de chaque bâtiment à la place, un anneau piétiné
+## autour d'elle, et trois pistes qui sortent de la ville en serpentant (vers la vue d'accueil, à gauche
+## et vers le fleuve), par où il n'y a pas de bâtiment.
+func _trail_map(list: Array, half: float) -> ImageTexture:
+	var px := half * 2.0 / TRAIL_N
+	var data := PackedByteArray()
+	data.resize(TRAIL_N * TRAIL_N)
+	data.fill(0)
+	var segs: Array = []   # [début, fin, demi-largeur, usure]
+	# Les chemins des portes (TownGround), puis les pistes qui sortent de la ville par les portes du rempart.
+	if town:
+		segs.append_array(town.segs)
+	for best: float in (town.exits if town else []):
+		var dir := Vector2(cos(best), sin(best))
+		var side := Vector2(-dir.y, dir.x)
+		var prev := dir * PLAZA_R
+		var r := PLAZA_R
+		while r < half - 1.0:
+			r += 1.5
+			var wig := sin(r * 0.17 + best * 3.0) * 1.4 * smoothstep(built_r, built_r + 6.0, r)
+			var q := dir * r + side * wig
+			segs.append([prev, q, 0.55, 1.0 - smoothstep(half - 10.0, half - 1.0, r)])
+			prev = q
+	# L'anneau autour de la place, sur sa boîte seulement.
+	var ring := clampi(int((PLAZA_R + 2.0) / px) + 1, 0, TRAIL_N / 2)
+	for j in range(TRAIL_N / 2 - ring, TRAIL_N / 2 + ring):
+		var wz := -half + (j + 0.5) * px
+		for i in range(TRAIL_N / 2 - ring, TRAIL_N / 2 + ring):
+			var wx := -half + (i + 0.5) * px
+			var d := absf(Vector2(wx, wz).length() - PLAZA_R - 0.3)
+			if d < 1.6:
+				data[j * TRAIL_N + i] = int((1.0 - smoothstep(0.0, 1.6, d)) * 230.0)
+	# Les segments, chacun sur sa boîte seulement.
+	for sg: Array in segs:
+		var a: Vector2 = sg[0]
+		var e: Vector2 = sg[1]
+		var w: float = sg[2]
+		var top: float = sg[3]
+		var reach := w * 1.6
+		var i0 := clampi(int((minf(a.x, e.x) - reach + half) / px), 0, TRAIL_N - 1)
+		var i1 := clampi(int((maxf(a.x, e.x) + reach + half) / px), 0, TRAIL_N - 1)
+		var j0 := clampi(int((minf(a.y, e.y) - reach + half) / px), 0, TRAIL_N - 1)
+		var j1 := clampi(int((maxf(a.y, e.y) + reach + half) / px), 0, TRAIL_N - 1)
+		var ab := e - a
+		for j in range(j0, j1 + 1):
+			var wz := -half + (j + 0.5) * px
+			for i in range(i0, i1 + 1):
+				var p := Vector2(-half + (i + 0.5) * px, wz)
+				var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-4), 0.0, 1.0)
+				var v := int((1.0 - smoothstep(w * 0.6, reach, p.distance_to(a + ab * t))) * top * 255.0)
+				var n := j * TRAIL_N + i
+				if v > data[n]:
+					data[n] = v
+	return ImageTexture.create_from_image(Image.create_from_data(TRAIL_N, TRAIL_N, false, Image.FORMAT_L8, data))
+
+
 # --- Grille de pose et curseur -------------------------------------------------------------
 
 func _make_overlay() -> void:
@@ -1019,6 +1310,9 @@ func _make_overlay() -> void:
 func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 	placing_size = size
 	placing_dims = Vector2i(size, depth if depth > 0 else size) if size > 0 else Vector2i.ZERO
+	if size == 0 and not _town_wait.is_empty():
+		_town.callv(_town_wait)
+		rebuilt.emit()   # les lanternes et la lumière des portes ont pu changer (Glows)
 	_overlay.visible = size > 0 and cells != ""
 	if not _overlay.visible:
 		show_cursor(0, 0, 0, false)
@@ -1394,7 +1688,19 @@ func _tower_hides(o: Vector3, n: Vector3, t_max: float) -> bool:
 
 
 ## Le bâtiment fantôme respire doucement, les flèches flottent.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not _cranes.is_empty():
+		_move_cranes(delta)
+	# Les lames des scieries tournent le jour ; le soir elles ralentissent et s'arrêtent, comme les passants
+	# qui rentrent (Crew). Une scierie abîmée ne tourne pas. Un nœud par lame, pas de MultiMesh (le Pixel).
+	if not _blades.is_empty():
+		var goal := 0.0 if _city_night() else SAW_SPEED
+		_saw_speed = move_toward(_saw_speed, goal, delta * SAW_SPEED * 0.4)
+		_saw_angle = fmod(_saw_angle + _saw_speed * delta, TAU)
+		for bl in _blades:
+			if bl["spins"]:
+				var turn := Basis(Vector3.BACK, _saw_angle + float(bl["phase"]))
+				(bl["node"] as Node3D).transform = (bl["rest"] as Transform3D) * Transform3D(turn, Vector3.ZERO)
 	if _ghost and _ghost.visible:
 		_ghost_mat.albedo_color.a = 0.6 + 0.12 * sin(Time.get_ticks_msec() * 0.004)
 	if not _marks.is_empty():
