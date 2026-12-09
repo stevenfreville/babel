@@ -31,7 +31,7 @@
       android:foregroundServiceType="specialUse">
       <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="Bloque les applis choisies par l'utilisateur pendant une session de focus qu'il a lancée" />
+        android:value="Blocks the apps the user chose during a focus session the user started" />
     </service>
     <!-- Le widget d'accueil : la cité et sa Menace (CityWidget). -->
     <receiver
