@@ -6,6 +6,9 @@ extends Node3D
 ## entre les bâtiments, un petit jardin clos ; un palmier aux carrefours ; des lanternes le long des rues ;
 ## à partir de la Ville, des champs et des palmeraies entre la ville et le rempart (Rampart).
 ## Rien ne se chevauche : chaque objet réserve sa place (_claim) et renonce si elle est prise.
+## Elle s'embellit avec la tour (embellish, KingdomView.EMB_*) : une fontaine sur la place, des braseros à la
+## place des lanternes, des avenues plus larges bordées de cyprès. Le pavage des rues est peint par le sable
+## (KingdomView._street_map), le rempart a les siens (Rampart).
 ## Tout est refait quand les bâtiments ou la zone changent (rebuild) : un maillage, un MultiMesh fixe de
 ## palmiers et le rempart, rien qui bouge (docs : pas de MultiMesh animé sur le Pixel).
 
@@ -17,6 +20,11 @@ const LANTERN_STEP := 4.0    ## une lanterne tous les tant de mètres le long d'
 const LANTERN_MAX := 36
 const PALM_MAX := 14         ## palmiers des carrefours et des jardins
 const PX := 0.25             ## pas de la grille des chemins pour les réservations, en mètres
+const AVENUE_WIDEN := 1.35   ## les avenues (EMB_AVENUES) : les rues s'élargissent d'autant
+const EXIT_W := 0.55         ## demi-largeur des pistes qui sortent de la ville (celle de _trail_map)
+const FOUNTAIN_R := 7.6      ## la fontaine (EMB_FOUNTAIN), à cette distance de la tour, sur la place
+const CYPRESS_STEP := 2.3    ## un cyprès de chaque côté des avenues tous les tant de mètres
+const CYPRESS_MAX := 90
 
 # Couleurs de la maquette, éteintes (voir couleurs-douces-maquette) : terre, sauge, terre cuite.
 const MUD := "#d6b892"
@@ -44,6 +52,9 @@ var taken: Array[Rect2] = []             ## où le décor du désert ne pousse p
 var lanterns := PackedVector3Array()     ## la flamme de chaque lanterne (Glows)
 var doors := PackedVector3Array()        ## au pied de chaque porte habitée (Glows : la lumière qui en sort)
 var rampart: Rampart
+var embellish := 0                       ## marches d'embellissement franchies (KingdomView.EMB_*), posé avant rebuild
+var avenues: Array = []                  ## les pistes de sortie dans les murs, de la place aux portes : pavées aussi
+var fountain := Vector3.INF              ## le centre de la fontaine de la place, INF sans elle
 
 var _mat: Material
 var _palm: Mesh
@@ -129,6 +140,8 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	_claimed.clear()
 	_path_px.clear()
 	_palm_xf.clear()
+	avenues.clear()
+	fountain = Vector3.INF
 	_rects = KingdomView._footprints(list, 0.05)
 	var occ := {}
 	for b: Dictionary in list:
@@ -142,6 +155,9 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	exits = _exit_angles(built_r)
 	var net := _paths(list, map, occ)
 	var used: Dictionary = net["used"]
+	_exit_avenues(map, built_r)
+	if embellish >= KingdomView.EMB_FOUNTAIN:
+		_plaza_fountain(st, map, built_r)
 	# Les plus beaux d'abord : le jardin d'un palais passe avant le pot d'une maison.
 	var order := list.duplicate()
 	var rank := {"palace": 0, "villa": 1, "brickHouse": 2, "house": 3}
@@ -163,13 +179,15 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	_street_lanterns(st)
 	if map.radius >= FIELDS_FROM:
 		_fields(st, map, island, occ, used, built_r, rng)
+	if embellish >= KingdomView.EMB_AVENUES:
+		_avenue_trees(st)
 	_mesh.mesh = st.commit()
 	_set_palms()
 	taken.append_array(_claimed)
-	if map.radius != _radius:
+	if map.radius != _radius or embellish != rampart.built_emb:
 		var grew := _radius > 0 and map.radius > _radius
 		_radius = map.radius
-		rampart.build(map, island, exits, built_r)
+		rampart.build(map, island, exits, built_r, embellish)
 		if grew:
 			rampart.rise()
 
@@ -311,7 +329,7 @@ func _add_path(cells: Array[Vector3], used: Dictionary) -> void:
 			e = a.lerp(e, t)
 		var w := pts[k].y
 		segs.append([a, e, w, 0.85])
-		_mark_path(a, e, w + 0.12)
+		_mark_path(a, e, street_w(w) + 0.12)
 
 
 func _mark_path(a: Vector2, e: Vector2, w: float) -> void:
@@ -558,7 +576,7 @@ func _street_lanterns(st: SurfaceTool) -> void:
 			walked = 0.0
 			if lanterns.size() >= LANTERN_MAX:
 				return
-			var q := a + dir * t + Vector2(-dir.y, dir.x) * flip * (float(sg[2]) + 0.32)
+			var q := a + dir * t + Vector2(-dir.y, dir.x) * flip * (street_w(float(sg[2])) + 0.32)
 			flip = -flip
 			var p := Vector3(q.x, 0, q.y)
 			if q.length() < KingdomView.PLAZA_R + 0.6:
@@ -568,9 +586,123 @@ func _street_lanterns(st: SurfaceTool) -> void:
 				near = near or Vector2(l.x, l.z).distance_to(q) < 2.6
 			if near or not _claim(_box_at(p, Vector2(0.12, 0.12))):
 				continue
-			_lantern(st, p)
-			lanterns.append(p + Vector3(0, 0.84, 0))
+			if embellish >= KingdomView.EMB_BRAZIERS:
+				_brazier(st, p)
+				lanterns.append(p + Vector3(0, 0.82, 0))
+			else:
+				_lantern(st, p)
+				lanterns.append(p + Vector3(0, 0.84, 0))
 		walked += len - t
+
+
+# --- Embellissements ----------------------------------------------------------------------------
+
+## La demi-largeur pavée d'une rue de demi-largeur w : plus large une fois les avenues venues.
+func street_w(w: float) -> float:
+	return w * (AVENUE_WIDEN if embellish >= KingdomView.EMB_AVENUES else 1.0)
+
+
+## Les pistes de sortie, du bord de la place jusqu'aux portes du rempart (un peu au-delà, sous la porte) :
+## dans les murs, ce sont des rues comme les autres, pavées avec elles.
+func _exit_avenues(map: KingdomMap, built_r: float) -> void:
+	var r_wall := (map.radius + Rampart.MARGIN) * CELL + 0.4
+	for e in exits:
+		var prev := trail_point(e, KingdomView.PLAZA_R - 0.35, built_r)
+		var r := KingdomView.PLAZA_R - 0.35
+		while r < r_wall:
+			r = minf(r + 1.0, r_wall)
+			var q := trail_point(e, r, built_r)
+			avenues.append([prev, q, EXIT_W, 1.0])
+			_mark_path(prev, q, street_w(EXIT_W) + 0.12)
+			prev = q
+
+
+## La fontaine (EMB_FOUNTAIN), là où la vue d'accueil la voit : sur la place devant la porte de la tour ; si
+## des bâtiments la couvrent (une ville dense entoure la place), la place libre la plus proche de l'entrée de
+## la grande rue, du côté de la vue d'accueil : un petit square, hors des rues.
+func _plaza_fountain(st: SurfaceTool, map: KingdomMap, built_r: float) -> void:
+	var main: float = exits[0] if exits.size() > 0 else PI * 0.5 - KingdomView.HOME_YAW
+	for k in 7:
+		var a := main + (k / 2 + (k % 2)) * 0.26 * (1.0 if k % 2 == 0 else -1.0)
+		for r: float in [FOUNTAIN_R, FOUNTAIN_R - 0.6]:
+			if _try_fountain(st, Vector3(cos(a), 0, sin(a)) * r):
+				return
+	# Les places libres de la zone, de la plus proche de l'entrée de la grande rue à la plus loin.
+	var r_max := (map.radius + Rampart.MARGIN) * CELL - 1.9
+	var aim := trail_point(main, KingdomView.PLAZA_R + 2.5, built_r)
+	var spots: Array[Vector2] = []
+	var n := int(r_max / 0.5)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var q := Vector2(i, j) * 0.5
+			var d := q.length()
+			if d > KingdomView.PLAZA_R + 1.2 and d < r_max and q.dot(aim) > 0.0:
+				spots.append(q)
+	spots.sort_custom(func(u: Vector2, v: Vector2) -> bool: return u.distance_squared_to(aim) < v.distance_squared_to(aim))
+	for q in spots:
+		if _try_fountain(st, Vector3(q.x, 0, q.y)):
+			return
+
+
+func _try_fountain(st: SurfaceTool, c: Vector3) -> bool:
+	if not _claim(_box_at(c, Vector2(1.1, 1.1)), Vector2(c.x, c.z).length() > KingdomView.PLAZA_R):
+		return false
+	_big_fountain(st, c)
+	fountain = c
+	return true
+
+
+## Un bassin rond à margelle, une colonne, une vasque et son petit jet. Ivoire une fois la place en marbre.
+func _big_fountain(st: SurfaceTool, c: Vector3) -> void:
+	var stone := Geo.col("#efe6d8" if embellish >= KingdomView.EMB_MARBLE else STONE)
+	var water := Geo.col(WATER)
+	Geo.cylinder(st, c + Vector3(0, -0.02, 0), 1.05, 1.05, 0.26, 24, stone.darkened(0.04), true, false, water)
+	Geo.arc_wall(st, c + Vector3(0, -0.02, 0), 0.9, 1.05, 0.36, 0.0, TAU, 24, stone)
+	Geo.cylinder(st, c + Vector3(0, 0.22, 0), 0.14, 0.11, 0.56, 10, stone)
+	Geo.cylinder(st, c + Vector3(0, 0.76, 0), 0.09, 0.42, 0.11, 14, stone, true, false, water)
+	Geo.cylinder(st, c + Vector3(0, 0.87, 0), 0.05, 0.02, 0.3, 6, Geo.col("#c8d2d2"))
+
+
+## Un brasero de rue (EMB_BRAZIERS) : un socle de pierre carré, une coupe, une braise qui s'allume la nuit.
+static func _brazier(st: SurfaceTool, p: Vector3) -> void:
+	var stone := Geo.col(STONE).darkened(0.06)
+	Geo.box(st, p + Vector3(0, 0.27, 0), Vector3(0.26, 0.54, 0.26), stone, 0.03, 0.0, Geo.col(STONE))
+	Geo.box(st, p + Vector3(0, 0.05, 0), Vector3(0.34, 0.1, 0.34), stone.darkened(0.05), 0.02)
+	Geo.cylinder(st, p + Vector3(0, 0.54, 0), 0.08, 0.2, 0.16, 10, Geo.col("#8f6f55"), true, false, Geo.lamp("#ffc070", 0.0))
+	# Une petite flamme qu'on voit aussi de jour (la maquette en a) ; la nuit, elle s'allume avec la braise.
+	Geo.cylinder(st, p + Vector3(0, 0.69, 0), 0.1, 0.0, 0.22, 6, Geo.lamp("#f2a65a", 0.0), false)
+
+
+## Les avenues (EMB_AVENUES) : un cyprès de chaque côté des rues, à pas réguliers, hors de la place.
+func _avenue_trees(st: SurfaceTool) -> void:
+	var count := 0
+	for sg: Array in segs + avenues:
+		var a: Vector2 = sg[0]
+		var e: Vector2 = sg[1]
+		var len := a.distance_to(e)
+		if len < 0.01:
+			continue
+		var dir := (e - a) / len
+		var side := Vector2(-dir.y, dir.x) * (street_w(float(sg[2])) + 0.62)
+		var t := fposmod(-a.dot(dir), CYPRESS_STEP)   # le pas suit la rue, pas le segment : les rangs restent réguliers
+		while t <= len:
+			var q := a + dir * t
+			t += CYPRESS_STEP
+			if q.length() < KingdomView.PLAZA_R + 1.0:
+				continue
+			for s: float in [1.0, -1.0]:
+				var at := q + side * s
+				var p := Vector3(at.x, 0, at.y)
+				var near := false
+				for l in lanterns:
+					near = near or Vector2(l.x, l.z).distance_to(at) < 0.8
+				# _claim garde aussi les rues (_path_px) : pas de cyprès sur une autre rue.
+				if near or not _claim(_box_at(p, Vector2(0.26, 0.26))):
+					continue
+				_cypress(st, p, 1.6)
+				count += 1
+				if count >= CYPRESS_MAX:
+					return
 
 
 # --- Champs ---------------------------------------------------------------------------------------

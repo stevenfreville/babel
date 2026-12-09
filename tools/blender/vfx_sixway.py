@@ -53,8 +53,25 @@ SIDES = [("droite", Vector((1, 0, 0))), ("dessus", Vector((0, 0, 1))), ("derrier
          ("gauche", Vector((-1, 0, 0))), ("dessous", Vector((0, 0, -1))), ("devant", Vector((0, -1, 0)))]
 
 DOMAIN = 4.0     # côté du domaine (m)
+
+# Chaque effet : sa source et sa simulation. `--name` choisit le réglage du même nom.
+#   source : "galette" (une galette au sol, la bouffée s'ouvre en corolle) ou "rideau" (une bande au
+#   sol, au fond, d'où la poussière monte en roulant vers la caméra) ; vitesse le long des normales et
+#   vitesse fixe ; images où la source souffle, puis où elle s'éteint ; lourdeur (alpha), chaleur (beta),
+#   tourbillons ; cadre de la caméra (m).
+PRESETS = {
+    # Le séisme : une bouffée soulevée par le choc, qui gonfle et s'étale (FireCards.dust).
+    "poussiere-seisme": {"source": "galette", "normal": 5.5, "coord": (0.0, 0.0, 1.5), "on": 10, "off": 14,
+                         "alpha": -0.15, "beta": 0.65, "vorticity": 0.45, "frame": 2.4},
+    # La lisière du mur de sable : une colonne qui monte en roulant vers la cité, en volutes nettes
+    # (maquette jour-4-frappe). La source souffle longtemps : la colonne se nourrit.
+    "volutes-sable": {"source": "rideau", "normal": 2.2, "coord": (0.0, -2.6, 3.4), "on": 40, "off": 46,
+                      "alpha": -0.05, "beta": 0.45, "vorticity": 1.2, "frame": 4.0,
+                      "plaques": 0.6, "pouls": 12, "detail": 2, "lent": 0.6},
+}
+P = PRESETS[NAME]
 # Le cadre de la caméra (m), posé au sol : la bouffée finit par l'emplir presque (planches nettes).
-FRAME = arg("--frame", 2.4)
+FRAME = arg("--frame", float(P["frame"]))
 
 
 def clear():
@@ -76,13 +93,20 @@ def domain_obj():
     s.cache_frame_start = 1
     s.cache_frame_end = SIM_END
     # La poussière est lourde : elle monte poussée par le choc, puis s'étale et retombe un peu.
-    s.alpha = -0.15
-    s.beta = 0.65
-    s.vorticity = 0.45
+    s.alpha = P["alpha"]
+    s.beta = P["beta"]
+    s.vorticity = P["vorticity"]
     s.use_dissolve_smoke = True
     s.dissolve_speed = int(SIM_END * 1.2)
     s.use_dissolve_smoke_log = True
     s.use_collision_border_bottom = True
+    # Ralentie, la planche s'arrête avant que la fumée ne gonfle en un dôme lisse.
+    s.time_scale = P.get("lent", 1.0)
+    # Le détail fin (bruit ajouté au-dessus de la simulation) : des bords de lobes nets.
+    if P.get("detail"):
+        s.use_noise = True
+        s.noise_scale = P["detail"]
+        s.noise_strength = 1.2
     # Le volume : une poussière claire, qui diffuse beaucoup et absorbe peu.
     mat = bpy.data.materials.new("Poussiere")
     mat.use_nodes = True
@@ -99,12 +123,19 @@ def domain_obj():
 
 
 def flow_obj():
-    # Une galette posée au sol : ses normales partent en rond et vers le haut, la bouffée s'ouvre en
-    # corolle, comme la poussière soulevée par un choc.
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.75, location=(0, 0, 0.2))
-    f = bpy.context.active_object
+    if P["source"] == "galette":
+        # Une galette posée au sol : ses normales partent en rond et vers le haut, la bouffée s'ouvre
+        # en corolle, comme la poussière soulevée par un choc.
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.75, location=(0, 0, 0.2))
+        f = bpy.context.active_object
+        f.scale = (1.0, 1.0, 0.22)
+    else:
+        # Une bande au sol, au fond du domaine, aussi épaisse partout : un pan du mur qui se soulève
+        # en une rangée de volutes (une sphère aplatie donne un seul cône au milieu).
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.6, 0.15))
+        f = bpy.context.active_object
+        f.scale = (3.3, 0.6, 0.3)
     f.name = "Source"
-    f.scale = (1.0, 1.0, 0.22)
     m = f.modifiers.new("Fluide", "FLUID")
     m.fluid_type = "FLOW"
     s = m.flow_settings
@@ -113,8 +144,8 @@ def flow_obj():
     s.flow_source = "MESH"
     s.surface_distance = 0.6
     s.use_initial_velocity = True
-    s.velocity_normal = 5.5
-    s.velocity_coord = (0.0, 0.0, 1.5)
+    s.velocity_normal = P["normal"]
+    s.velocity_coord = P["coord"]
     s.density = 1.0
     s.temperature = 1.2
     s.smoke_color = (1, 1, 1)
@@ -122,13 +153,21 @@ def flow_obj():
     # plaques (texture de nuages) et entre les images (subframes).
     s.subframes = 3
     tex = bpy.data.textures.new("Plaques", "CLOUDS")
-    tex.noise_scale = 0.35
+    tex.noise_scale = P.get("plaques", 0.35)
     s.use_texture = True
     s.noise_texture = tex
     s.texture_map_type = "AUTO"
     s.texture_size = 1.0
-    # Une seule bouffée : la source s'éteint après quelques images.
-    for fr, dens in [(1, 1.0), (10, 1.0), (14, 0.0)]:
+    # La source souffle jusqu'à P["on"], puis s'éteint ; avec P["pouls"], elle souffle par bouffées de
+    # cette période (en images) : chaque bouffée roule en une volute.
+    keys = [(1, 1.0), (P["on"], 1.0), (P["off"], 0.0)]
+    if P.get("pouls"):
+        per = P["pouls"]
+        keys = [(1, 1.0)]
+        for k in range(1, P["on"] // per + 1):
+            keys += [(k * per - per // 2, 1.0), (k * per - per // 3, 0.0), (k * per - 1, 0.0), (k * per, 1.0)]
+        keys += [(P["off"], 0.0)]
+    for fr, dens in keys:
         s.density = dens
         s.temperature = 1.2 * dens
         s.keyframe_insert("density", frame=fr)

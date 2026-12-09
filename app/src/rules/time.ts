@@ -4,7 +4,7 @@
 import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
 import { calamityOfDay } from './phases';
 import {
-  Building, Kingdom, building, damageable, hitsPerLevel, hpLeft, population, ratesPerHour, tierForPop,
+  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, population, ratesPerHour, tierForPop,
 } from './kingdom';
 import { rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
 import { hash, rng } from './rng';
@@ -105,6 +105,7 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
       k.queue.shift();
       if (q.kind === 'floor') {
         k.floors++;
+        k.floorsBest = floorRecord(k);
         report.done.push({ kind: 'floor', floors: k.floors });
       } else {
         const b = building(k, q.id);
@@ -166,6 +167,8 @@ export function applyCalamity(k: Kingdom, level: number, factId: string, at: num
     else result.damaged.push({ id: b!.id, type: b!.type, hpLeft: hpLeft(b!) });
   }
   if (level >= FLOOR_LOSS_LEVEL && k.floors > 0) {
+    // Le record d'abord (une sauvegarde d'avant les embellissements n'en a pas) : l'étage perdu le garde.
+    k.floorsBest = floorRecord(k);
     k.floors--;
     result.floorLost = true;
   }

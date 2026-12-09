@@ -3,7 +3,8 @@
 // étages, ruisseau, taille de l'île) et renvoie les touchers.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Kingdom, creekOf, hpLeft, isDamaged, zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Kingdom, creekOf, embellishLevel, hpLeft, isDamaged,
+  zoneRadius,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -37,6 +38,8 @@ export interface CitySnapshot {
   floorSite: number | null;
   /** l'étiquette de l'étage en chantier s'il est en tête de file, sinon null */
   floorTag: string | null;
+  /** marches d'EMBELLISH franchies par le record de la tour (0 à EMBELLISH.length) */
+  embellish: number;
   buildings: CityBuilding[];
 }
 
@@ -67,6 +70,7 @@ export function citySnapshot(k: Kingdom, tags = true, lift?: number): CitySnapsh
     floors: k.floors,
     floorSite,
     floorTag,
+    embellish: embellishLevel(k),
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };

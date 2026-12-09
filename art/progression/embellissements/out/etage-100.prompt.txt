@@ -1,0 +1,7 @@
+Edit this image. Keep everything as it is, including the avenues, cypress trees, fountain, braziers, stone wall and banners, and give the town its final splendour:
+- the paved ground at the foot of the tower and the main avenue down to the gate become polished ivory marble slabs with thin soft gold joints; the fountain becomes ivory marble too;
+- the two gate towers at the bottom of the image are topped by small soft gold domes, and the double gate between them gets soft gold doors;
+- every tower along the town wall gets a small soft gold finial.
+The gold stays soft and warm, like old gilding, never shiny yellow.
+
+Keep exactly the same art style as the input image: soft minimalist low-poly 3D, matte clay materials, the same warm desert daylight, the same soft shadows, the same tilt-shift depth of field, the same sky, haze, river and dunes. Keep the camera, the framing and the Tower of Babel exactly as they are. Keep every existing building, field and palm tree at its exact place and size; add no building. Soft muted powdery palette like the input: no saturated or bright colors, no pure white. Full-bleed, no phone frame, no text, no interface, no labels.

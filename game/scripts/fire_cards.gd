@@ -33,8 +33,13 @@ const COOL := 4.0           ## les braises de la trace s'éteignent
 const GRAVITY := Vector3(0, -9.0, 0)
 const EMBERS := 7           ## les braises qui montent d'un feu
 
-## La poussière cuite dans Blender (dust) : planches six directions, shaders/sixway_puff.gdshader.
-const DUST_SHEET := "res://textures/vfx/poussiere-seisme-%s.png"
+## Les poussières cuites dans Blender (dust) : planches six directions, shaders/sixway_puff.gdshader
+## (tools/blender/vfx_sixway.py). Par planche : le fichier, et la part du début qu'on saute (les toutes
+## premières images sont une galette plate).
+const DUST_SHEETS := {
+	"seisme": ["res://textures/vfx/poussiere-seisme-%s.png", 0.1],
+	"sable": ["res://textures/vfx/volutes-sable-%s.png", 0.38],
+}
 
 ## Les langues d'un feu : [décalage, largeur, hauteur] en part de sa largeur.
 const TONGUES := [[0.0, 1.0, 1.2], [-0.24, 0.75, 0.8], [0.26, 0.7, 0.9]]
@@ -45,7 +50,8 @@ var wind := Vector3.ZERO      ## la fumée part avec le vent
 var sun: DirectionalLight3D   ## la poussière cuite prend sa lumière du soleil (ou de la lune)
 var dust_tint := Color(0.8, 0.7, 0.6)
 var dust_amb := Color(0.45, 0.45, 0.5)
-var _dust_mat: ShaderMaterial
+var dust_haze := Color(0.9, 0.8, 0.6, 0.0)   ## l'air chargé devant la poussière (a : sa part)
+var _dust_mats := {}   ## planche -> ShaderMaterial
 var _t := 0.0
 var _items: Array[Dictionary] = []
 var _batches := {}     ## clé -> [ImmediateMesh, MeshInstance3D, aspect (largeur / hauteur)]
@@ -67,13 +73,17 @@ func _ready() -> void:
 	proc.shader = load("res://shaders/fire_proc.gdshader")
 	proc.render_priority = 2
 	_add_batch("proc", proc, 1.0)
-	if ResourceLoader.exists(DUST_SHEET % "a"):
-		_dust_mat = ShaderMaterial.new()
-		_dust_mat.shader = load("res://shaders/sixway_puff.gdshader")
-		_dust_mat.set_shader_parameter("sheet_a", load(DUST_SHEET % "a"))
-		_dust_mat.set_shader_parameter("sheet_b", load(DUST_SHEET % "b"))
-		_dust_mat.render_priority = 2
-		_add_batch("sixway", _dust_mat, 1.0)
+	for sheet: String in DUST_SHEETS:
+		var path: String = DUST_SHEETS[sheet][0]
+		if not ResourceLoader.exists(path % "a"):
+			continue
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/sixway_puff.gdshader")
+		mat.set_shader_parameter("sheet_a", load(path % "a"))
+		mat.set_shader_parameter("sheet_b", load(path % "b"))
+		mat.render_priority = 2
+		_dust_mats[sheet] = mat
+		_add_batch("sixway-" + sheet, mat, 1.0)
 
 
 func _add_batch(key: String, mat: Material, aspect: float) -> void:
@@ -151,13 +161,14 @@ func puff(p: Vector3, at: float, size: float, dust := true, life := SMOKE_LIFE, 
 
 
 ## Une bouffée de poussière cuite (Blender) posée au sol en `p` : elle jaillit, roule et s'étale sur
-## `size` mètres en `life` secondes. Sans les planches, une bouffée calculée la remplace.
-func dust(p: Vector3, at: float, size: float, life := 2.6) -> void:
-	if _dust_mat == null:
+## `size` mètres en `life` secondes. `sheet` : la planche (DUST_SHEETS). Sans elle, une bouffée
+## calculée la remplace.
+func dust(p: Vector3, at: float, size: float, life := 2.6, sheet := "seisme") -> void:
+	if not _dust_mats.has(sheet):
 		puff(p, at, size * 0.55, true, life)
 		return
 	_items.append({"kind": "dust", "p": p, "at": at, "w": size, "life": life, "seed": _rng.randf(),
-			"flip": 1.0 if _rng.randf() < 0.5 else 0.0})
+			"flip": 1.0 if _rng.randf() < 0.5 else 0.0, "sheet": sheet})
 
 
 ## L'éclat blanc de la foudre en `p`, `size` mètres, `life` secondes.
@@ -251,19 +262,24 @@ func _process(delta: float) -> void:
 ## Les bouffées cuites, de la plus loin à la plus proche (elles se fondent l'une dans l'autre).
 func _draw_dust(quads: Dictionary, dusts: Array, right: Vector3) -> void:
 	dusts.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
-	var out := []
 	for d: Array in dusts:
 		var it: Dictionary = d[0]
 		var q: float = d[1] / it.life
 		var fade := smoothstep(0.0, 0.06, q) * (1.0 - smoothstep(0.8, 1.0, q)) * dim
-		# La planche part un peu après son début : les toutes premières images sont une galette plate.
-		_billboard(out, it.p, right, it.w, it.w, Color(0.1 + 0.9 * q, it.flip, fade, 1.0))
-	quads["sixway"] = out
-	if sun:
-		_dust_mat.set_shader_parameter("sun_dir", sun.global_transform.basis.z)
-		_dust_mat.set_shader_parameter("sun_col", sun.light_color * sun.light_energy)
-	_dust_mat.set_shader_parameter("tint", dust_tint)
-	_dust_mat.set_shader_parameter("amb_col", dust_amb)
+		var skip: float = DUST_SHEETS[it.sheet][1]
+		var key: String = "sixway-" + it.sheet
+		if not quads.has(key):
+			quads[key] = []
+		_billboard(quads[key], it.p, right, it.w, it.w, Color(skip + (1.0 - skip) * q, it.flip, fade, 1.0))
+	for sheet: String in _dust_mats:
+		var mat: ShaderMaterial = _dust_mats[sheet]
+		if sun:
+			mat.set_shader_parameter("sun_dir", sun.global_transform.basis.z)
+			mat.set_shader_parameter("sun_col", sun.light_color * sun.light_energy)
+		mat.set_shader_parameter("tint", dust_tint)
+		mat.set_shader_parameter("amb_col", dust_amb)
+		mat.set_shader_parameter("haze_col", Color(dust_haze, 1.0))
+		mat.set_shader_parameter("haze", dust_haze.a)
 
 
 func _draw_meteor(quads: Dictionary, it: Dictionary, age: float, eye: Vector3) -> void:

@@ -54,6 +54,23 @@ static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3
 	tri(st, a, c, d, color, outward)
 
 
+## Un triangle d'étoffe (fanion, bannière) : sa normale penche vers le ciel. À la vue d'accueil le soleil est
+## derrière ; avec sa vraie normale, une étoffe tournée vers la caméra tombe presque noire.
+static func tri_lit(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color, outward: Vector3, up := 0.9) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length_squared() < 1e-12:
+		return
+	if n.dot(outward) > 0.0:
+		var t := b
+		b = c
+		c = t
+	st.set_color(color)
+	st.set_normal((outward.normalized() * 0.5 + Vector3.UP * up).normalized())
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+
+
 ## Un pavé, avec des arêtes chanfreinées si bevel > 0, tourné de rot autour de l'axe vertical.
 static func box(st: SurfaceTool, center: Vector3, size: Vector3, color: Color, bevel := 0.0, rot := 0.0, top_color = null) -> void:
 	var h := size * 0.5

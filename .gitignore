@@ -19,3 +19,6 @@ tools/blender/bakes/
 
 # Cache des envois Firebase Hosting (site/)
 site/.firebase/
+
+# Fichier de bruit écrit par Blender (simulations de fumée)
+waveletNoiseTile.bin

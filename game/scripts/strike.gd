@@ -577,6 +577,7 @@ func _quake(hits: Array[Vector3]) -> float:
 	fire_cards.sun = cycle.sun
 	fire_cards.dust_tint = _dn(Color(0.8, 0.63, 0.48), Color(0.5, 0.47, 0.52))
 	fire_cards.dust_amb = _dn(Color(0.5, 0.47, 0.5), Color(0.13, 0.14, 0.22))
+	fire_cards.dust_haze.a = 0.0
 	var ground: Callable = fire_cards.ground_at
 	for i in 9:
 		var a := TAU * i / 9.0 + _rng.randf_range(-0.2, 0.2)
@@ -681,6 +682,24 @@ func _sand_storm(hits: Array[Vector3]) -> float:
 	# Du ton du sable au sol, la crête plus claire, le creux plus sombre (maquette jour-4-frappe) ;
 	# la nuit, du bleu de la lune sur le sable.
 	gusts.tint = _dn(Color(0.84, 0.64, 0.4), Color(0.24, 0.25, 0.36))
+	# La lisière du mur, posée au sol derrière le fleuve : des volutes cuites (Blender) qui montent et
+	# roulent vers la cité, relancées tout le long de la tempête (maquette jour-4-frappe).
+	fire_cards.clear()
+	fire_cards.sun = cycle.sun
+	# Du beige pâle de la maquette, voilé par l'air chargé comme le mur derrière.
+	fire_cards.dust_tint = _dn(Color(0.8, 0.7, 0.56), Color(0.6, 0.55, 0.55))
+	fire_cards.dust_amb = _dn(Color(0.72, 0.6, 0.48), Color(0.35, 0.33, 0.38))
+	fire_cards.dust_haze = _dn(Color(0.92, 0.78, 0.55, 0.3), Color(0.42, 0.37, 0.3, 0.55))
+	if front:
+		var ground: Callable = fire_cards.ground_at
+		var fwd := front.forward()
+		var side := fwd.cross(Vector3.UP).normalized()
+		var t := _sand.x - 0.6
+		while t < _sand.z - 1.0:
+			var p := fwd * (front.dist - _rng.randf_range(0.0, 10.0)) + side * _rng.randf_range(-45.0, 45.0)
+			p.y = (float(ground.call(p)) if ground.is_valid() else 0.0) - 2.5
+			fire_cards.dust(p, t, _rng.randf_range(26.0, 42.0), _rng.randf_range(3.2, 4.2), "sable")
+			t += 0.3
 	# Quand le plus fort passe, les bâtiments touchés fument encore de sable.
 	for k in hits.size():
 		var p := hits[k]

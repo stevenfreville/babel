@@ -48,6 +48,9 @@ float hurt_noise(vec3 x) {
 
 #include "res://shaders/torch_light.gdshaderinc"
 #include "res://shaders/clay_grain.gdshaderinc"
+#include "res://shaders/sun_map.gdshaderinc"
+
+varying float v_sun;     // au soleil (1) ou à l'ombre (0), pris dans fragment() pour light()
 
 varying vec3 v_cg_pos;   // pour le grain : la position et la normale dans le monde, avant la secousse
 varying vec3 v_cg_nrm;
@@ -102,6 +105,7 @@ void fragment() {
 		ALBEDO = mix(c, paint * (lum / max(dot(paint, vec3(0.3, 0.55, 0.15)), 0.001)), m);
 	}
 	ALBEDO *= clay_grain_k(v_cg_pos, normalize(v_cg_nrm));
+	v_sun = sun_lit(v_cg_pos, normalize(v_cg_nrm));
 #ifdef HURT
 	// Noirci par le haut, comme après un feu : la suie monte vers le toit, en bord doux et irrégulier
 	// (bruit pris dans le monde : deux bâtiments abîmés n'ont pas le même), plus haut et plus sombre
@@ -149,6 +153,6 @@ void moon_sheen(vec3 n, vec3 l, vec3 v, vec3 col, float att, mat4 inv_view, mat4
 
 void light() {
 	float d = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	DIFFUSE_LIGHT += d * d * ATTENUATION * LIGHT_COLOR / PI;
-	moon_sheen(NORMAL, LIGHT, VIEW, LIGHT_COLOR / PI, ATTENUATION, INV_VIEW_MATRIX, VIEW_MATRIX, DIFFUSE_LIGHT);
+	DIFFUSE_LIGHT += sun_wrap(d, v_sun) * ATTENUATION * LIGHT_COLOR / PI;
+	moon_sheen(NORMAL, LIGHT, VIEW, LIGHT_COLOR / PI, ATTENUATION * v_sun, INV_VIEW_MATRIX, VIEW_MATRIX, DIFFUSE_LIGHT);
 }

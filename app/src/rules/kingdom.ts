@@ -3,7 +3,7 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, FLOOR_POP, Material, START, TIERS,
+  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, Material, START, TIERS,
   TOWER_HALF, ZONE_MAX_FILL,
 } from './defs';
 import { Creek, creekOf, isCreek } from './creek';
@@ -43,6 +43,8 @@ export interface Kingdom {
   res: Record<Material, number>;
   buildings: Building[];
   floors: number;
+  /** le plus d'étages que la tour ait eus (absent : jamais plus que floors) ; les embellissements le suivent */
+  floorsBest?: number;
   /** palier atteint (index dans TIERS) : acquis pour de bon */
   tier: number;
   queue: QueueItem[];
@@ -88,6 +90,22 @@ export function population(k: Kingdom): number {
   let pop = FLOOR_POP * k.floors;
   for (const b of k.buildings) pop += popOf(b);
   return pop;
+}
+
+/** Le record de la tour : un étage perdu dans une calamité ne reprend pas ce qu'il a donné à la cité. */
+export function floorRecord(k: Kingdom): number {
+  return Math.max(k.floorsBest ?? 0, k.floors);
+}
+
+/** Combien de marches d'EMBELLISH la cité a franchies. */
+export function embellishLevel(k: Kingdom): number {
+  const best = floorRecord(k);
+  return EMBELLISH.filter((e) => best >= e.floor).length;
+}
+
+/** La prochaine marche d'EMBELLISH, ou rien quand la cité les a toutes. */
+export function nextEmbellish(k: Kingdom): (typeof EMBELLISH)[number] | undefined {
+  return EMBELLISH[embellishLevel(k)];
 }
 
 /** Revenu passif par heure. Les ruines et les chantiers ne produisent rien, un bâtiment abîmé moitié moins. */

@@ -1,0 +1,29 @@
+{
+  "outDir": "out",
+  "model": "gemini-3-pro-image",
+  "aspect": "9:16",
+  "size": "1K",
+  "style": "Keep exactly the same art style as the input image: soft minimalist low-poly 3D, matte clay materials, the same warm desert daylight, the same soft shadows, the same tilt-shift depth of field, the same sky, haze, river and dunes. Keep the camera, the framing and the Tower of Babel exactly as they are. Keep every existing building, field and palm tree at its exact place and size; add no building. Soft muted powdery palette like the input: no saturated or bright colors, no pure white. Full-bleed, no phone frame, no text, no interface, no labels.",
+  "jobs": [
+    {
+      "id": "etage-10",
+      "refs": ["base-etage-0.png"],
+      "prompt": "Edit this image. Show the same town after its first embellishments:\n- every packed-earth path and lane inside the town wall, including the wide path that runs from the foot of the tower down to the gate at the bottom of the image, becomes a neat cobbled street of small pale sandstone pavers laid in regular rows, with a thin slightly darker curb on each side; same route and width as the path it replaces;\n- small knee-high carved stone markers, evenly spaced, along both sides of these streets;\n- small triangular cloth pennants in muted terracotta, sage and dusty blue on short poles on top of the low mud town wall, one every few crenels, and one pennant on top of each round gate tower.\nThe dirt track outside the town wall stays plain dirt."
+    },
+    {
+      "id": "etage-30",
+      "refs": ["out/etage-10.jpg"],
+      "prompt": "Edit this image. Keep everything as it is, including the cobbled streets, the stone markers and the pennants, and embellish the town further:\n- a small round stone fountain with a low basin and a small water jet stands on the paving just in front of the tower door, between the door and the houses; it is about the size of one house roof, and every house stays in place;\n- the small dark posts along the streets become small stone braziers on short square pedestals, each holding a little flame;\n- the town wall keeps EXACTLY the same height, path and thickness as now (a low wall, about the height of a person), but its mud surface becomes neat warm sandstone blocks with visible joints, the same honey-sand color as the tower, and small regular square crenellations; the two round gate towers at the bottom keep their size and place but become sandstone towers with a crenellated rim, a small wooden gate between them. Not grey, not a European castle: a desert town wall."
+    },
+    {
+      "id": "etage-60",
+      "refs": ["out/etage-30.jpg"],
+      "prompt": "Edit this image. Keep everything as it is, including the fountain, braziers and stone wall, and embellish the town further:\n- the cobbled streets become wider avenues paved with large smooth pale flagstones laid in a regular grid, lined on both sides by evenly spaced slender cypress trees in muted sage green;\n- long vertical cloth banners in muted terracotta and dusty blue, each with a simple pale gold motif, hang from the ledge of the tower's spiral ramp on the face turned to the viewer, about one banner every two turns of the ramp, from the base up to the top of the image."
+    },
+    {
+      "id": "etage-100",
+      "refs": ["out/etage-60.jpg"],
+      "prompt": "Edit this image. Keep everything as it is, including the avenues, cypress trees, fountain, braziers, stone wall and banners, and give the town its final splendour:\n- the paved ground at the foot of the tower and the main avenue down to the gate become polished ivory marble slabs with thin soft gold joints; the fountain becomes ivory marble too;\n- the two gate towers at the bottom of the image are topped by small soft gold domes, and the double gate between them gets soft gold doors;\n- every tower along the town wall gets a small soft gold finial.\nThe gold stays soft and warm, like old gilding, never shiny yellow."
+    }
+  ]
+}

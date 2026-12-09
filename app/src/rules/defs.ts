@@ -71,6 +71,25 @@ export const TOWER_HALF = 2;
 
 /** Chaque étage loge des habitants. */
 export const FLOOR_POP = 5;
+/**
+ * La cité s'embellit avec la tour (art/progression/embellissements, choisi le 9 décembre) : chaque marche
+ * s'obtient en atteignant son étage, pour toute la ville d'un coup, et ne se perd plus (record de la tour).
+ * Rien que du décor : aucune règle n'en dépend. Godot reçoit le nombre de marches franchies (CitySnapshot.embellish)
+ * et garde le même ordre (KingdomView.EMB_*).
+ */
+export const EMBELLISH = [
+  { floor: 3, name: 'Bordures de pierre' },
+  { floor: 6, name: 'Fanions sur le rempart' },
+  { floor: 10, name: 'Rues pavées' },
+  { floor: 15, name: 'Fontaine sur la place' },
+  { floor: 20, name: 'Braseros dans les rues' },
+  { floor: 30, name: 'Rempart de pierre' },
+  { floor: 45, name: 'Avenues et cyprès' },
+  { floor: 60, name: 'Bannières sur la tour' },
+  { floor: 80, name: 'Place de marbre' },
+  { floor: 100, name: 'Coupoles dorées' },
+] as const;
+
 /** Prix et focus de l'étage n (le premier est l'étage 1). */
 export function floorSpec(n: number): { cost: Cost; focusMin: number } {
   return { cost: { brick: 20 + 10 * n }, focusMin: 30 + 5 * n };

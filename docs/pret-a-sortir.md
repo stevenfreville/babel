@@ -149,7 +149,7 @@ Où on en est (9 décembre), côté Android :
 1. Couper le panneau de test des versions publiques (`DEV_TOOLS` dans `DevMenu.tsx`).
 2. Icône, écran de démarrage, captures et texte du store.
 3. Politique de confidentialité, et les déclarations du Play Store pour l'accès à l'usage et l'accessibilité (Google les vérifie de près).
-4. Test sur un téléphone faible, puis test fermé sur le Play Store (12 testeurs pendant 14 jours pour un compte personnel).
+4. Test sur un téléphone faible, puis envoi sur le Play Store. Le compte est un compte pro (Steven, 9 décembre) : pas de test fermé obligatoire de 12 testeurs pendant 14 jours, on peut publier directement en production.
 5. iPhone (étape 5 de `plan-appli.md`) : vérifier que l'autorisation Family Controls a bien été demandée, elle peut prendre des semaines.
 6. Le paiement : en attente (section suivante). La sortie est gratuite, sans achat.
 
@@ -157,7 +157,7 @@ Où on en est (9 décembre), côté Android :
 - Outils de test coupés de la version du store : `DEV_TOOLS` vaut `__DEV__`, ou `EXPO_PUBLIC_DEV_TOOLS=1` pour une version de sortie d'essai.
 - Clé d'envoi créée hors du dépôt (`C:\Users\Steven-PC\keystores\calamity-upload.jks`, mots de passe dans `~/.gradle/gradle.properties`), branchée par `app/plugins/withReleaseSigning.js` (repris de Scrolless). À sauvegarder ailleurs que sur ce PC.
 - `node scripts/phone.mjs release` : la cité exportée et le code embarqués, signée, en `.aab` pour le store et `.apk` pour un essai (`--dev-tools` garde les outils de test). `versionCode` 1 dans `app.json`, à monter à chaque envoi.
-- Le site (`site/`) : accueil et politique de confidentialité, en ligne sur https://calamity-cite.web.app (Firebase Hosting, projet `calamity-cite`, `firebase deploy --only hosting` depuis `site/`). Éditeur et contacts repris d'Unfried (choix de Steven) : « Unfried », privacy@unfried.app, support@unfried.app. Confidentialité, dans l'appli, a un bouton « Tout lire » vers la politique.
+- Le site (`site/`) : accueil et politique de confidentialité, en ligne sur https://calamityapp.com (domaine OVH, www redirige vers la racine ; aussi https://calamity-cite.web.app ; Firebase Hosting, projet `calamity-cite`, `firebase deploy --only hosting` depuis `site/`). Éditeur « Unfried » (choix de Steven) ; contacts privacy@calamityapp.com et support@calamityapp.com, redirections OVH vers la boîte Gmail d'Unfried. Confidentialité, dans l'appli, a un bouton « Tout lire » vers la politique.
 - La fiche du store : `docs/fiche-play-store.md` (trois textes, déclarations, sécurité des données, captures).
 - Le paiement (choix de Steven : RevenueCat, écran dans le style des panneaux) : la mécanique est écrite (`src/plus.ts`, `src/ui/PlusSheet.tsx`, ligne de Réglages, « Résilier mon abonnement », deux moments de vente) mais en sommeil (`PLUS_FOR_SALE` faux) : rien du jeu n'est bloqué (Steven, 9 décembre), et Calamity+ attend son contenu, l'atelier à joyaux et la personnalisation. La Play Console et RevenueCat sont à remplir par Steven, étapes dans `docs/calamity-plus-mise-en-place.md`.
 

@@ -34,6 +34,12 @@ uniform float relief_k = 0.0;
 uniform float trail_k = 0.0;
 uniform sampler2D trail_map : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 trail_rect = vec4(0.0, 0.0, 1.0, 1.0);
+// Les rues de la ville, qui s'embellissent avec la tour (KingdomView.EMB_*) : pave_k 1, une bordure de pierre
+// sur la terre ; 2, des pavés ; 3, de grandes dalles ; 4, du marbre ivoire. street_map : 0,5 au bord de la
+// rue, plus vers son milieu (KingdomView._street_map, STREET_SOFT 1,2 m), posé par street_rect.
+uniform float pave_k = 0.0;
+uniform sampler2D street_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 street_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 varying vec3 v_albedo;
 varying vec3 v_albedo_day;   // la couleur de jour : celle que les torches éclairent
@@ -45,6 +51,9 @@ varying vec2 v_grain;        // sable : la teinte des grandes marbrures et où s
 
 #include "res://shaders/torch_light.gdshaderinc"
 #include "res://shaders/tremor.gdshaderinc"
+#include "res://shaders/sun_map.gdshaderinc"
+
+varying float v_sun;         // au soleil (1) ou à l'ombre (0), pris dans fragment() pour light()
 
 vec3 to_linear(vec3 c) {
 	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
@@ -139,6 +148,34 @@ vec2 bump_slope(vec2 g) {
 	return vec2(sand_bump(g + vec2(e, 0.0)) - h0, sand_bump(g + vec2(0.0, e)) - h0) / e;
 }
 
+// Le pavage d'une rue (pave_k 2 à 4), tiré de la couleur du sable `base` (linéaire, teinte de nuit comprise) :
+// le sable est plus éclairé que le reste (light_gain), une couleur fixe y paraît sombre. Plus pâle et plus
+// grise que lui, d'autant plus que la marche est haute ; le marbre ivoire a des joints d'or doux.
+// Des rangs décalés d'un demi-pavé, chaque pierre de sa teinte ; quand les joints deviennent trop fins à
+// l'écran, la teinte moyenne (pas de moiré).
+vec3 pave_color(vec2 g, float k, vec3 base) {
+	float size = k < 2.5 ? 0.3 : (k < 3.5 ? 0.62 : 0.8);
+	float lum = dot(base, vec3(0.3, 0.55, 0.15));
+	vec3 stone = mix(base, vec3(lum), k < 2.5 ? 0.42 : (k < 3.5 ? 0.5 : 0.62)) * (k < 2.5 ? 1.04 : (k < 3.5 ? 1.08 : 1.11));
+	vec3 joint = k < 3.5 ? stone * 0.78 : base * 0.95;
+	float jw = k < 2.5 ? 0.075 : 0.04;
+	vec2 q = g / size;
+	float row = floor(q.y);
+	q.x += mod(row, 2.0) * 0.5;
+	vec2 cell = vec2(floor(q.x), row);
+	vec2 f = fract(q);
+	float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+	float aa = fwidth(q.x) + fwidth(q.y);
+	float j = 1.0 - smoothstep(jw - aa * 0.5, jw + aa * 0.5, e);
+	float fade = 1.0 - smoothstep(0.2, 0.5, aa);
+	vec3 c = stone * (1.0 + (sand_hash(cell) - 0.5) * (k < 2.5 ? 0.12 : 0.06));
+	// Les pavés sont bombés : un peu plus sombres vers leurs bords.
+	c *= k < 2.5 ? 0.94 + 0.06 * smoothstep(0.0, 0.3, e) : 1.0;
+	float frac = 1.0 - (1.0 - 2.0 * jw) * (1.0 - 2.0 * jw);
+	vec3 avg = mix(stone, joint, frac);
+	return mix(avg, mix(c, joint, j), fade);
+}
+
 void vertex() {
 	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
@@ -177,14 +214,31 @@ void fragment() {
 			float steps = sand_noise(v_ground * 5.0);
 			ALBEDO *= mix(vec3(1.0), vec3(0.88, 0.8, 0.74) * (0.96 + steps * 0.08), wear * trail_k);
 		}
+		float flat_k = 0.0;
+		if (pave_k > 0.0) {
+			// Les rues : un bord net (la distance au bord, lissée au pixel), une bordure de pierre de 16 cm,
+			// et dedans la terre (pave_k 1) ou le pavage.
+			float s = texture(street_map, (v_ground - street_rect.xy) * street_rect.zw).r;
+			float aa = max(fwidth(s), 0.004);
+			float inside = smoothstep(0.5 - aa, 0.5 + aa, s);
+			if (inside > 0.0) {
+				float curb = 1.0 - smoothstep(0.633 - aa, 0.633 + aa, s);
+				float lum = dot(v_albedo, vec3(0.3, 0.55, 0.15));
+				vec3 kerb = mix(v_albedo, vec3(lum), 0.45) * (pave_k < 1.5 ? 1.1 : 0.86) * (0.95 + 0.1 * sand_hash(floor(v_ground * 3.3)));
+				vec3 fill = pave_k < 1.5 ? ALBEDO : pave_color(v_ground, pave_k, v_albedo);
+				ALBEDO = mix(ALBEDO, mix(fill, kerb, curb), inside);
+				flat_k = pave_k < 1.5 ? inside * curb : inside;
+			}
+		}
 		if (relief_k > 0.0) {
-			// Le modelé des bosses : leur pente penche la normale du sol ; au loin, il s'efface.
-			vec2 slope = v_slope * 0.22 * relief_k * (1.0 - smoothstep(0.15, 0.6, fwidth(v_ground.x) + fwidth(v_ground.y)));
+			// Le modelé des bosses : leur pente penche la normale du sol ; au loin, il s'efface. Plat sous les pavés.
+			vec2 slope = v_slope * 0.22 * relief_k * (1.0 - flat_k) * (1.0 - smoothstep(0.15, 0.6, fwidth(v_ground.x) + fwidth(v_ground.y)));
 			vec3 nw = normalize(vec3(-slope.x, 1.0, -slope.y));
 			NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 		}
 	}
 	EMISSION = lamp_color * lamp_energy * v_lamp;
+	v_sun = sun_lit((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (night > 0.01) {
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -212,6 +266,6 @@ void moon_sheen(vec3 n, vec3 l, vec3 v, vec3 col, float att, mat4 inv_view, mat4
 
 void light() {
 	float d = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	DIFFUSE_LIGHT += d * d * ATTENUATION * LIGHT_COLOR / PI * mix(light_gain, 1.0, night);
-	moon_sheen(NORMAL, LIGHT, VIEW, LIGHT_COLOR / PI, ATTENUATION, INV_VIEW_MATRIX, VIEW_MATRIX, DIFFUSE_LIGHT);
+	DIFFUSE_LIGHT += sun_wrap(d, v_sun) * ATTENUATION * LIGHT_COLOR / PI * mix(light_gain, 1.0, night);
+	moon_sheen(NORMAL, LIGHT, VIEW, LIGHT_COLOR / PI, ATTENUATION * v_sun, INV_VIEW_MATRIX, VIEW_MATRIX, DIFFUSE_LIGHT);
 }

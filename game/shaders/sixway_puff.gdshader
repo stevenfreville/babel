@@ -17,6 +17,9 @@ uniform float gain = 1.2;
 uniform float grid = 8.0;
 /** La poussière laisse deviner les maisons qu'elle enveloppe (maquette). */
 uniform float opacity = 1.0;
+/** L'air chargé entre la caméra et la bouffée : vers `haze_col`, de `haze` (0 à 1). */
+uniform vec3 haze_col : source_color = vec3(0.9, 0.8, 0.6);
+uniform float haze = 0.0;
 
 varying vec3 v_world;
 
@@ -52,6 +55,9 @@ void fragment() {
 	// Le ciel éclaire surtout le dessus, le sol renvoie un peu sur le dessous.
 	vec3 amb = amb_col * (a.g * 0.7 + b.b * 0.3 + b.g * 0.15);
 	vec3 col = tint * (sun_col * lit * gain + amb);
-	ALBEDO = col;
-	ALPHA = a.a * COLOR.b * opacity;
+	ALBEDO = mix(col, haze_col, haze);
+	// Les bords de la carte s'estompent : le filtrage lit sinon le bas de l'image voisine de la planche,
+	// un trait fin en haut de la carte.
+	float edge = smoothstep(0.0, 0.05, UV.y) * smoothstep(0.0, 0.04, UV.x) * smoothstep(1.0, 0.96, UV.x);
+	ALPHA = a.a * COLOR.b * opacity * edge;
 }

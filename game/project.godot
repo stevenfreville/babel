@@ -44,6 +44,18 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+sun_map={
+"type": "sampler2D",
+"value": ""
+}
+sun_map_xf={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+sun_map_k={
+"type": "float",
+"value": 0.0
+}
 tremor_0={
 "type": "mat4",
 "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

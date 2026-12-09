@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La cité s'embellit avec la tour</title>
+<meta name="claude:search" content="Une cité du désert au pied d'une tour en spirale, montrée cinq fois au fil de la hauteur de la tour, dans le jeu et en maquette : chemins de terre, puis rues pavées, fontaine, rempart de pierre, bannières et marbre. Une galerie d'images qu'on fait défiler, avec une bascule jeu ou maquette et la liste de ce qui apparaît à chaque étape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, un carnet de chantier de bâtisseur, peu de mots
+   IDEA: une frise de pierre gravée, l'échelle de la tour couchée de gauche à droite
+   PICTURE: les cinq maquettes en grand, côte à côte, chaque étage gravé dessous
+   COLOUR and TYPE: sable chaud plein champ, encre brun terre, or doux pour l'étage ; Marcellus + Alegreya Sans
+   LAYOUT: titre court, la frise d'images en premier écran, puis l'échelle complète et les réserves */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ecdcc0,#1c1820);--panel:light-dark(#f5ead6,#262029);--ink:light-dark(#3b2a1d,#ecdcc0);
+  --soft:light-dark(#6f5843,#b8a68e);--gold:light-dark(#a87a2e,#d9b46a);--line:light-dark(#d6bf98,#3d3440)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1400px;margin:0 auto}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+.lede{color:var(--soft);max-width:62ch;margin:12px 0 0}
+.frise{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;scrollbar-width:thin}
+.step{flex:0 0 clamp(230px,19vw,280px);scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.step button.shot{all:unset;cursor:zoom-in;display:block;aspect-ratio:9/16;overflow:hidden;background:#d9c3a0}
+.step button.shot:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.step img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.step button.shot:hover img{transform:scale(1.03)}
+.cap{padding:12px 14px 16px}
+.floor{font-family:Marcellus,Georgia,serif;font-size:26px;color:var(--gold);line-height:1}
+.floor small{font-size:15px;color:var(--soft);font-family:"Alegreya Sans",sans-serif;margin-left:6px}
+.cap ul{margin:8px 0 0;padding:0;list-style:none;font-size:15px}
+.cap li{padding:3px 0;border-top:1px dashed var(--line)}
+.cap li b{color:var(--gold);font-weight:700;display:inline-block;min-width:2.2em}
+.nav{display:flex;gap:10px;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-bottom:14px;background:var(--panel)}
+.seg button{font:inherit;font-size:16px;min-height:44px;padding:0 20px;border:0;background:transparent;color:var(--soft);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:light-dark(#fff8ec,#1c1820)}
+.seg button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.nav button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.nav button:focus-visible{outline:3px solid var(--gold)}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.ladder{list-style:none;margin:0;padding:0}
+.ladder li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ladder .n{font-family:Marcellus,Georgia,serif;font-size:22px;color:var(--gold);text-align:right;line-height:1.1}
+.ladder .w{color:var(--soft);font-size:14px}
+.notes p{margin:0 0 12px;max-width:60ch}
+dialog{border:0;padding:0;background:transparent;max-width:min(96vw,560px);width:100%}
+dialog::backdrop{background:rgba(20,14,10,.82)}
+dialog img{width:100%;height:auto;max-height:86vh;object-fit:contain;display:block;border-radius:10px}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;color:#ecdcc0;margin-top:8px;font-size:16px}
+dialog .bar button{font:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #6f5843;background:#2a2228;color:#ecdcc0;cursor:pointer}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.step{flex-basis:78vw}}
+@media(prefers-reduced-motion:reduce){.step img{transition:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:12px">
+  <h1>La cité s'embellit avec la tour</h1>
+  <p class="lede">La même cité (un mois de jeu) à cinq hauteurs de tour, maintenant dans le jeu. Chaque image garde tout ce que la précédente a gagné. Bascule sur « Maquette » pour comparer, touche une image pour la voir en grand.</p>
+</header>
+
+<main>
+<section class="band" style="padding-top:8px" aria-label="Les cinq étapes">
+  <div class="seg" role="group" aria-label="Images à montrer">
+    <button type="button" data-mode="jeu" aria-pressed="true">Dans le jeu</button>
+    <button type="button" data-mode="maquette" aria-pressed="false">Maquette</button>
+  </div>
+  <div class="frise" id="frise"></div>
+  <div class="nav"><button id="prev" type="button">‹ Précédente</button><button id="next" type="button">Suivante ›</button></div>
+</section>
+
+<section class="band cols">
+  <div>
+    <h2>L'échelle complète</h2>
+    <ul class="ladder" id="ladder"></ul>
+  </div>
+  <div class="notes">
+    <h2>Dans le jeu, par rapport à la maquette</h2>
+    <p>Moins de rues : le jeu ne pave que les chemins qui existent (des portes à la place, la grande rue jusqu'aux portes du rempart, le tour de la place). Gemini en inventait.</p>
+    <p>Les bornes sont devenues des bordures de pierre le long des chemins, et les guirlandes des fanions sur hampes.</p>
+    <p>La fontaine va sur la place devant la porte de la tour ; quand des bâtiments la couvrent, sur un petit square au bord de la grande rue, du côté qu'on voit.</p>
+    <p>Le marbre est ivoire aux joints d'or doux, pas blanc. Les bannières et l'or des coupoles sont éclairés par le haut, sinon le soleil de dos les rendait sombres.</p>
+    <p>La tour est la même sur les cinq images. En vrai, elle monte en même temps.</p>
+    <p>Rien ne recule : un étage perdu dans une calamité ne reprend pas les embellissements. Bâtir montre la prochaine marche sous l'étage à construire.</p>
+    <p style="color:var(--soft);font-size:14px">Rendus Godot du 9 décembre, cité « Sophie, 1 mois », niveaux forcés. Maquettes : Gemini 3 Pro Image.</p>
+  </div>
+</section>
+</main>
+
+<dialog id="zoom" aria-label="Image en grand">
+  <img id="zimg" alt="">
+  <div class="bar"><span id="zcap"></span><button type="button" id="zclose">Fermer</button></div>
+</dialog>
+
+<script>
+{
+const steps = [
+  {n:0, tag:"aujourd'hui", img:"img/etage-0.jpg", game:"img/jeu-0.jpg", items:[["","Chemins de terre tassée"],["","Rempart de terre crue"],["","Petites lanternes"]]},
+  {n:10, tag:"2 à 4 semaines", img:"img/etage-10.jpg", game:"img/jeu-10.jpg", items:[["3","Bordures de pierre le long des chemins"],["6","Fanions sur le rempart"],["10","Les chemins se pavent"]]},
+  {n:30, tag:"1 à 3 mois", img:"img/etage-30.jpg", game:"img/jeu-30.jpg", items:[["15","Fontaine"],["20","Braseros à la place des lanternes"],["30","Rempart de pierre, tours crénelées"]]},
+  {n:60, tag:"gros joueur, 4 à 6 mois", img:"img/etage-60.jpg", game:"img/jeu-60.jpg", items:[["45","Avenues dallées et cyprès"],["60","Bannières sur la tour"]]},
+  {n:100, tag:"gros joueur, 1 an", img:"img/etage-100.jpg", game:"img/jeu-100.jpg", items:[["80","Place et grande rue en marbre"],["100","Coupoles et portes dorées"]]},
+  {n:100, tag:"la nuit", img:null, game:"img/jeu-100-nuit.jpg", items:[["20","Les braseros éclairent les rues"],["100","Les coupoles brillent comme des phares"]]}
+];
+let mode = 'jeu';
+const pic = s => mode === 'jeu' ? s.game : s.img;
+const ladder = [
+  [3,"Bordures de pierre le long des chemins","petit, presque tout de suite"],
+  [6,"Fanions sur le rempart","de la couleur et du mouvement au bord"],
+  [10,"Les chemins de terre deviennent des rues pavées","le premier vrai changement"],
+  [15,"Fontaine sur la place","un point d'eau au pied de la tour"],
+  [20,"Braseros à la place des lanternes","surtout beau la nuit"],
+  [30,"Rempart de pierre, tours crénelées","le bord de la ville change de matière"],
+  [45,"Avenues dallées bordées de cyprès","la ville devient une capitale"],
+  [60,"Bannières le long de la tour","la tour elle-même s'habille"],
+  [80,"Place et grande rue en marbre ivoire","le luxe"],
+  [100,"Coupoles et portes dorées","le sommet"]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const frise = document.getElementById('frise');
+const render = () => {
+  frise.innerHTML = steps.map((s, i) => pic(s) ? `
+  <article class="step">
+    <button class="shot" type="button" data-i="${i}" aria-label="Voir l'étage ${s.n} en grand"><img src="${esc(pic(s))}" alt="La cité à l'étage ${s.n}, ${mode === 'jeu' ? 'dans le jeu' : 'maquette'}" loading="lazy"></button>
+    <div class="cap">
+      <div class="floor">Étage ${s.n}<small>${esc(s.tag)}</small></div>
+      <ul>${s.items.map(([k, t]) => `<li>${k ? `<b>${k}</b>` : ''}${esc(t)}</li>`).join('')}</ul>
+    </div>
+  </article>` : '').join('');
+};
+render();
+for (const b of document.querySelectorAll('.seg button')) {
+  b.addEventListener('click', () => {
+    mode = b.dataset.mode;
+    for (const o of document.querySelectorAll('.seg button')) o.setAttribute('aria-pressed', String(o === b));
+    const x = frise.scrollLeft;
+    render();
+    frise.scrollLeft = x;
+  });
+}
+document.getElementById('ladder').innerHTML = ladder.map(([n, t, w]) =>
+  `<li><span class="n">${n}</span><span>${esc(t)}<br><span class="w">${esc(w)}</span></span></li>`).join('');
+
+const current = () => {
+  const cards = [...frise.children];
+  const x = frise.scrollLeft;
+  let best = 0, d = Infinity;
+  cards.forEach((c, i) => { const dd = Math.abs(c.offsetLeft - frise.offsetLeft - x); if (dd < d) { d = dd; best = i; } });
+  return best;
+};
+const go = k => {
+  const cards = [...frise.children];
+  const i = Math.max(0, Math.min(cards.length - 1, current() + k));
+  frise.scrollTo({left: cards[i].offsetLeft - frise.offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+};
+document.getElementById('prev').addEventListener('click', () => go(-1));
+document.getElementById('next').addEventListener('click', () => go(1));
+
+const dlg = document.getElementById('zoom'), zimg = document.getElementById('zimg'), zcap = document.getElementById('zcap');
+let zi = 0;
+const shown = () => steps.map((s, i) => i).filter(i => pic(steps[i]));
+const show = i => {
+  const list = shown();
+  zi = list[(list.indexOf(i) + list.length) % list.length] ?? list[0];
+  const s = steps[zi];
+  zimg.src = pic(s); zimg.alt = `La cité à l'étage ${s.n}`; zcap.textContent = `Étage ${s.n}, ${s.tag}`;
+};
+const step = k => { const list = shown(); show(list[(list.indexOf(zi) + k + list.length) % list.length]); };
+frise.addEventListener('click', e => {
+  const b = e.target.closest('button.shot'); if (!b) return;
+  show(+b.dataset.i);
+  try { dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); }
+});
+document.getElementById('zclose').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const k = e.key === 'ArrowRight' ? 1 : -1;
+  if (dlg.open) step(k); else go(k);
+});
+}
+</script>
+</body>
+</html>

@@ -30,6 +30,9 @@ uniform float zenith_at = 0.7;
 // Nuages peints : 0 aucun, 1 bien visibles.
 uniform float clouds = 0.0;
 uniform float view_yaw = 0.0;
+// Le jour, le ciel s'éclaire et se dore du côté du soleil, à gauche de la vue d'accueil. 0 : pas.
+uniform float sun_side = 0.0;
+uniform vec3 sun_glow : source_color = vec3(1.0, 0.86, 0.64);
 uniform vec3 cloud_top : source_color = vec3(1.0, 0.98, 0.95);
 uniform vec3 cloud_low : source_color = vec3(0.93, 0.85, 0.8);
 uniform vec3 cloud_night : source_color = vec3(0.17, 0.21, 0.36);
@@ -59,6 +62,11 @@ void sky() {
 	float h = EYEDIR.y;
 	vec3 day = mix(horizon, middle, smoothstep(0.0, middle_at, h));
 	day = mix(day, zenith, smoothstep(middle_at * 0.8, zenith_at, h));
+	if (sun_side > 0.0) {
+		// Un halo très large, centré hors de l'image, en bas à gauche.
+		vec3 to_sun = normalize(vec3(-sin(view_yaw + 0.62), 0.16, -cos(view_yaw + 0.62)));
+		day = mix(day, sun_glow, smoothstep(0.62, 1.0, dot(EYEDIR, to_sun)) * 0.75 * sun_side);
+	}
 	// La nuit, l'horizon est celui que donne DayCycle : le même bleu que le lointain des nuages.
 	vec3 nite = mix(horizon, zenith_night, smoothstep(-0.05, zenith_at * 0.85, h));
 	vec3 c = mix(day, nite, night);

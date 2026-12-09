@@ -12,6 +12,18 @@ const CELL := KingdomMap.CELL
 ## Le désert de la maquette (Desert) ; false : l'île flottante dans les nuages (Island).
 const DESERT := true
 const HOME_YAW := 0.62   ## angle de la vue d'accueil (HOME_YAW dans app/src/rules/creek.ts)
+## La cité s'embellit avec la tour (EMBELLISH dans app/src/rules/defs.ts, même ordre) : CitySnapshot.embellish
+## dit combien de marches le record de la tour a franchies. Rien que du décor.
+const EMB_EDGE := 1          ## 3 étages : des bordures de pierre le long des chemins (city.gdshader, pave_k 1)
+const EMB_PENNANTS := 2      ## 6 : des fanions sur le rempart (Rampart)
+const EMB_PAVED := 3         ## 10 : les chemins deviennent des rues pavées (pave_k 2)
+const EMB_FOUNTAIN := 4      ## 15 : une fontaine sur la place (TownGround)
+const EMB_BRAZIERS := 5      ## 20 : des braseros à la place des lanternes (TownGround)
+const EMB_STONE_WALL := 6    ## 30 : le rempart en pierre, tours crénelées, vantaux (Rampart)
+const EMB_AVENUES := 7       ## 45 : des avenues dallées, plus larges, bordées de cyprès (pave_k 3, TownGround)
+const EMB_BANNERS := 8       ## 60 : des bannières le long de la tour (_banner_mesh)
+const EMB_MARBLE := 9        ## 80 : la place et les rues en marbre ivoire (pave_k 4, _paved_square)
+const EMB_GOLD := 10         ## 100 : des coupoles et des vantaux dorés aux portes (Rampart)
 ## Un chantier passe par trois étapes à égalité de focus : fondations, murs, toit.
 const SITE_STAGES := 3
 ## À l'étape des murs, le modèle est coupé à cette part de sa hauteur : le toit n'est pas encore là.
@@ -47,6 +59,7 @@ var meshes := {}
 var island   ## Desert, ou Island si DESERT est faux
 var tower := Tower.new(1)
 var floor_site := -1.0          ## avancée de l'étage en chantier, -1 s'il n'y en a pas
+var embellish := 0              ## marches d'embellissement franchies (EMB_*)
 var kilns: Array[Vector3] = []
 ## Les bâtiments abîmés, pour leur filet de fumée : [{"pos": haut du toit, "heavy": très abîmé}]
 var hurt: Array = []
@@ -91,6 +104,9 @@ var _scaffold: MeshInstance3D
 var _groups: Array[Node] = []
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
 var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les bâtiments changent
+var _plaza_list: Array = []     ## les bâtiments avec lesquels elle a été faite (refaite quand le marbre vient)
+var _banners: MeshInstance3D    ## les bannières le long de la tour (EMB_BANNERS)
+var _shown_banners := ""
 var _cages: Array[Transform3D] = []  ## les échafaudages Meshy des chantiers, dessinés en un MultiMesh
 var _ruins: MeshInstance3D
 var _ruin_models: MultiMeshInstance3D
@@ -164,6 +180,7 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 		town.setup(mat, meshes["palm"])
 		add_child(town)
 	_tower_body = _add(null, true)
+	_banners = _add(null, false)
 	_site_wall = _add(null, false)
 	_scaffold = _add(null, false)
 	_pads = _add(null, false)
@@ -187,7 +204,10 @@ func _paved_square(list: Array) -> ArrayMesh:
 	rng.seed = 12
 	var st := Geo.begin()
 	# La terre battue des joints, percée à l'ouverture des carrières creusées (le sable l'est aussi).
-	var dirt := Geo.col("#d8bd98")
+	_plaza_list = list
+	# Au marbre (EMB_MARBLE), des dalles ivoire aux joints d'or doux.
+	var marble := embellish >= EMB_MARBLE
+	var dirt := Geo.col("#d6bc8c" if marble else "#d8bd98")
 	var r := PLAZA_R + 0.1
 	for k in 96:
 		var d0 := Vector2(cos(TAU * k / 96.0), sin(TAU * k / 96.0)) * r
@@ -205,9 +225,9 @@ func _paved_square(list: Array) -> ArrayMesh:
 	var step := span / courses
 	for k in courses:
 		var r0 := PLAZA_IN + step * k
-		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#ecd9bf"), rects, rng)
+		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#efe6d8" if marble else "#ecd9bf"), rects, rng)
 	# Le rebord : de longues pierres un peu plus hautes.
-	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e6d0b2"), rects, rng)
+	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e6dac6" if marble else "#e6d0b2"), rects, rng)
 	return st.commit()
 
 
@@ -276,6 +296,7 @@ func _town(list: Array, k: String) -> void:
 	for b: Dictionary in list:
 		if b["state"] == "built":
 			xforms[int(b["id"])] = _xform(b)
+	town.embellish = embellish
 	town.rebuild(list, map, island, built_r, xforms)
 	_decor_free = _footprints(list, 0.45)
 	_decor_free.append_array(town.taken)
@@ -332,6 +353,13 @@ func _add(mesh: Mesh, shadows: bool) -> MeshInstance3D:
 
 ## Dessine l'état reçu de l'appli (voir CitySnapshot dans app/src/city/snapshot.ts).
 func draw_state(d: Dictionary) -> void:
+	# Les embellissements : la ville, le sable des rues, la place et les bannières sont refaits avec eux.
+	var emb := int(d.get("embellish", 0))
+	var emb_changed := emb != embellish
+	if emb_changed:
+		embellish = emb
+		_shown_town = ""
+		_shown_sand = ""
 	var ground_key := "%s:%s:%s" % [d.get("seed", 0), d.get("radius", 5), JSON.stringify(d.get("creek", {}))]
 	if ground_key != _shown_ground:
 		_shown_ground = ground_key
@@ -357,6 +385,8 @@ func draw_state(d: Dictionary) -> void:
 		rebuilt.emit()
 	else:
 		_town(list, key + ground_key)
+	if emb_changed and _plaza:
+		_plaza.mesh = _paved_square(_plaza_list)
 	if sand_mat and key + ground_key != _shown_sand:
 		_shown_sand = key + ground_key
 		_ground_texture(list)
@@ -368,6 +398,10 @@ func draw_state(d: Dictionary) -> void:
 		_tower(floors)
 		_shadows_all(list)
 		tower_changed.emit()
+	var banners_key := "%d:%d" % [floors, embellish]
+	if banners_key != _shown_banners:
+		_shown_banners = banners_key
+		_banners.mesh = _banner_mesh()
 	_site_wall.visible = floor_site >= 0.0
 	_scaffold.visible = floor_site >= 0.0
 	if _wall_model:
@@ -576,6 +610,10 @@ func _palms() -> void:
 	var entries := []
 	for p in xf:
 		var s := p.basis.get_scale().y
+		# Près de la ville, la palme fait sa vraie ombre (SunMap) ; au loin, une tache floue.
+		if DESERT and Vector2(p.origin.x, p.origin.z).length() < SunMap.reach(map) * 0.92:
+			entries.append(Shadows.entry(p.origin, Vector2(0.9, 0.9) * s, 0.0, 0.0, 1.0, 0.5))
+			continue
 		entries.append(Shadows.entry(p.origin, Vector2(2.6, 2.6) * s, 0.0, 2.7 * s, 1.0, 0.5, true))
 	_deco.add_child(Shadows.make_multimesh(entries, Shadows.make_material(false)))
 
@@ -1175,6 +1213,33 @@ func _tower(floors: int) -> void:
 	_scaffold.position = Vector3(0, tower.top_y(), 0)
 
 
+## Ce qui fait une ombre portée (SunMap) : tout ce qui est debout dans la cité, aux matières de la ville ou
+## des modèles. Ni le sol et ce qui y est posé à plat, ni les aides à la pose, ni les pièces qui bougent.
+func casters() -> Array[GeometryInstance3D]:
+	var flat: Array = [_ground, _ground_in, _skirt, _falls, _water, _plaza, _pads, _overlay, _cursor, _ghost]
+	for b in _blades:
+		flat.append(b.get("node"))
+	for c in _cranes:
+		flat.append_array([c["grue_fleche"], c["grue_corde"], c["grue_bloc"]])
+	var out: Array[GeometryInstance3D] = []
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		if not (n is MeshInstance3D or n is MultiMeshInstance3D) or flat.has(n) or n.is_queued_for_deletion() or not n.is_visible_in_tree():
+			continue
+		var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n.multimesh else null)
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
+		var m: Material = n.material_override if n.material_override else mesh.surface_get_material(0)
+		if m is ShaderMaterial and CAST_SHADERS.has(m.shader.resource_path.get_file()):
+			out.append(n)
+	return out
+
+## Les ombres floues au pied des bâtiments, au désert : hauteur (l'étirement) et opacité.
+const CONTACT_H := 0.12
+const CONTACT := 0.55
+
+const CAST_SHADERS := ["city.gdshader", "clay.gdshader", "clay_hurt.gdshader", "clay_site.gdshader", "damaged.gdshader"]
+
+
 # --- Ombres douces -------------------------------------------------------------------------
 
 func _shadows_all(list: Array) -> void:
@@ -1210,6 +1275,11 @@ func _shadows_all(list: Array) -> void:
 			"temple":
 				squares.append(Shadows.entry(p, Vector2(5.6, 5.6), 0.0, 3.0 * h, 0.5, 0.8))
 	rounds.append(Shadows.entry(Vector3.ZERO, Vector2.ONE * (Tower.R0 + 0.5) * 2.0, 0.0, tower.top_y() + 1.0, 0.6, 0.85))
+	if DESERT:
+		# L'ombre portée vient de SunMap : ici, il ne reste que le contact, un halo doux au pied des murs.
+		for e: Array in squares + rounds:
+			var c: Color = e[1]
+			e[1] = Color(minf(c.r, CONTACT_H), 1.0, c.b * CONTACT, c.a)
 	if not squares.is_empty():
 		_shadows.add_child(Shadows.make_multimesh(squares, Shadows.make_material(true)))
 	_shadows.add_child(Shadows.make_multimesh(rounds, Shadows.make_material(false)))
@@ -1232,6 +1302,21 @@ func _ground_texture(list: Array) -> void:
 	var half: float = island.radius + 14.0
 	sand_mat.set_shader_parameter("trail_map", _trail_map(list, half))
 	sand_mat.set_shader_parameter("trail_rect", Vector4(-half, -half, 0.5 / half, 0.5 / half))
+	# Les rues de la ville, pavées avec la tour (EMB_EDGE, EMB_PAVED, EMB_AVENUES, EMB_MARBLE).
+	var pave := 0.0
+	if embellish >= EMB_MARBLE:
+		pave = 4.0
+	elif embellish >= EMB_AVENUES:
+		pave = 3.0
+	elif embellish >= EMB_PAVED:
+		pave = 2.0
+	elif embellish >= EMB_EDGE:
+		pave = 1.0
+	sand_mat.set_shader_parameter("pave_k", pave)
+	if pave > 0.0 and town:
+		var sh := (map.radius + Rampart.MARGIN) * CELL + 1.5
+		sand_mat.set_shader_parameter("street_map", _street_map(sh))
+		sand_mat.set_shader_parameter("street_rect", Vector4(-sh, -sh, 0.5 / sh, 0.5 / sh))
 
 
 ## L'usure du sol (255 : tassé) : un chemin court de chaque bâtiment à la place, un anneau piétiné
@@ -1288,6 +1373,98 @@ func _trail_map(list: Array, half: float) -> ImageTexture:
 				if v > data[n]:
 					data[n] = v
 	return ImageTexture.create_from_image(Image.create_from_data(TRAIL_N, TRAIL_N, false, Image.FORMAT_L8, data))
+
+
+const STREET_N := 384
+const STREET_SOFT := 1.2   ## en mètres, de la valeur 0,5 (le bord de la rue) à 0 ou 1 : un bord net, lissé au pixel
+
+## Les rues de la ville pour le pavage (city.gdshader, street_map) : 0,5 au bord exact de chaque rue, plus
+## vers son milieu, moins au dehors (une distance au bord, pour un trait net même agrandi). Les chemins des
+## portes et les pistes de sortie jusqu'aux portes du rempart ; pas l'anneau piétiné ni les pistes du désert.
+func _street_map(half: float) -> ImageTexture:
+	var px := half * 2.0 / STREET_N
+	var data := PackedByteArray()
+	data.resize(STREET_N * STREET_N)
+	data.fill(0)
+	# La rue qui fait le tour de la place, là où le sable s'use déjà (_trail_map) : elle relie toutes les autres.
+	var ring: Array = []
+	for k in 64:
+		var r := PLAZA_R + 0.35
+		ring.append([Vector2(cos(TAU * k / 64.0), sin(TAU * k / 64.0)) * r,
+			Vector2(cos(TAU * (k + 1) / 64.0), sin(TAU * (k + 1) / 64.0)) * r, 0.45, 1.0])
+	for sg: Array in town.segs + town.avenues + ring:
+		var a: Vector2 = sg[0]
+		var e: Vector2 = sg[1]
+		var w := town.street_w(float(sg[2]))
+		var reach := w + STREET_SOFT * 0.5
+		var i0 := clampi(int((minf(a.x, e.x) - reach + half) / px), 0, STREET_N - 1)
+		var i1 := clampi(int((maxf(a.x, e.x) + reach + half) / px), 0, STREET_N - 1)
+		var j0 := clampi(int((minf(a.y, e.y) - reach + half) / px), 0, STREET_N - 1)
+		var j1 := clampi(int((maxf(a.y, e.y) + reach + half) / px), 0, STREET_N - 1)
+		var ab := e - a
+		var ab2 := maxf(ab.length_squared(), 1e-4)
+		for j in range(j0, j1 + 1):
+			var wz := -half + (j + 0.5) * px
+			for i in range(i0, i1 + 1):
+				var p := Vector2(-half + (i + 0.5) * px, wz)
+				var t := clampf((p - a).dot(ab) / ab2, 0.0, 1.0)
+				var v := int(clampf(0.5 + (w - p.distance_to(a + ab * t)) / STREET_SOFT, 0.0, 1.0) * 255.0)
+				var n := j * STREET_N + i
+				if v > data[n]:
+					data[n] = v
+	return ImageTexture.create_from_image(Image.create_from_data(STREET_N, STREET_N, false, Image.FORMAT_L8, data))
+
+
+## Les bannières (EMB_BANNERS) : pendues au parapet de la rampe, deux par tour de rampe, de part et d'autre
+## de la face que montre la vue d'accueil. Terre cuite et bleu poussière, un losange d'or doux, comme la maquette.
+const BANNERS := ["#b98068", "#7d93aa"]
+const BANNER_GOLD := "#e6d29e"
+
+func _banner_mesh() -> ArrayMesh:
+	if embellish < EMB_BANNERS:
+		return null
+	var st := Geo.begin()
+	var face := PI * 0.5 - HOME_YAW
+	var per_turn := 1.0 / Tower.TURNS_PER_FLOOR
+	var n := 0
+	for side: float in [-0.45, 0.45]:
+		var a := face + side
+		# Les étages u où la rampe passe à cet angle (a = A0 + u tiers de tour, comme Tower.torch_points).
+		var u := fposmod(a - Tower.A0, TAU) / (Tower.TURNS_PER_FLOOR * TAU)
+		while u < tower.floors - 0.7:
+			if u > 1.2:
+				_banner(st, a, u, Geo.col(BANNERS[n % 2]))
+			n += 1
+			u += per_turn
+	return st.commit()
+
+
+func _banner(st: SurfaceTool, a: float, u: float, color: Color) -> void:
+	var y := u * Tower.H
+	var out := Vector3(cos(a), 0, sin(a))
+	var along := Vector3(-sin(a), 0, cos(a))
+	var c := out * (tower.ramp_outer(y) + 0.05)
+	var top := y + Tower.H / Tower.STEPS + Tower.PARAPET_H + Tower.PARAPET_CAP - 0.03
+	var w := 0.4
+	var length := 1.8
+	var p0 := c - along * w + Vector3(0, top, 0)
+	var p1 := c + along * w + Vector3(0, top, 0)
+	var p2 := c + along * w + Vector3(0, top - length, 0)
+	var p3 := c - along * w + Vector3(0, top - length, 0)
+	var tip := c + Vector3(0, top - length - 0.3, 0)
+	for k in 2:
+		var o := out * (-0.006 * k)
+		var tone := color if k == 0 else color.darkened(0.15)
+		var face := out if k == 0 else -out
+		Geo.tri_lit(st, p0 + o, p1 + o, p2 + o, tone, face)
+		Geo.tri_lit(st, p0 + o, p2 + o, p3 + o, tone, face)
+		Geo.tri_lit(st, p3 + o, p2 + o, tip + o, tone, face)
+	# La tringle, et le losange d'or posé sur l'étoffe.
+	Geo.box(st, c + Vector3(0, top + 0.02, 0), Vector3(w * 2.0 + 0.14, 0.05, 0.05), Geo.col("#76604d"), 0.0, -(a + PI * 0.5))
+	var m := c + out * 0.008 + Vector3(0, top - length * 0.42, 0)
+	var gold := Geo.col(BANNER_GOLD)
+	Geo.tri_lit(st, m + Vector3(0, 0.19, 0), m + along * 0.14, m - Vector3(0, 0.19, 0), gold, out)
+	Geo.tri_lit(st, m + Vector3(0, 0.19, 0), m - Vector3(0, 0.19, 0), m - along * 0.14, gold, out)
 
 
 # --- Grille de pose et curseur -------------------------------------------------------------

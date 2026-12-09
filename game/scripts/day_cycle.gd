@@ -7,6 +7,7 @@ var t := 0.62         ## heure : 0 minuit, 0,25 lever, 0,5 midi, 0,75 coucher
 var speed := 1.0
 var night := 0.0      ## 0 en plein jour, 1 en pleine nuit
 var day := 1.0
+var cast := 0.0       ## force des ombres portées de la cité (SunMap), 0 à 1
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ShaderMaterial   ## ciel en dégradé (île dans les nuages), sinon null
@@ -15,11 +16,14 @@ var sea: CloudSea
 ## gauche de la vue d'accueil (`home_yaw`), ombres plus légères, nuit bleu profond éclairée par la lune.
 var desert := false
 var home_yaw := 0.0
-## Désert, le jour : un soleil franc, à peine jaune, et une ambiance plus faible, mauve, comme la maquette
-## (art/ui/ui-jour-nuit/fonds/jour-accueil.jpg, mesurée) : les faces à l'ombre y sont terre cuite, nettement
-## plus sombres que le côté au soleil, pas grises, et les ombres sur le sable tirent sur le mauve.
-var desert_sun := 1.4
-var desert_amb := 0.48
+## Désert, le jour : une lumière dorée de fin de journée, franche, et une ambiance faible et mauve, calées au
+## pixel sur la référence (art/bible/04-minimal/heros-v2-jour.jpg, Steven, 9 décembre 2026) : le sable au
+## soleil y est doré, les ombres portées (SunMap) mauves et nettement plus sombres.
+var desert_sun := 2.1
+var desert_amb := 0.45
+## Le soleil reste bas toute la journée : les ombres longues et les murs modelés de la référence.
+const DESERT_EL_LOW := 0.45    ## hauteur du soleil du désert au lever et au coucher, en radians (26°)
+const DESERT_EL_HIGH := 0.66   ## et à midi (38°)
 ## L'orage du scroll (appli Calamity) : 0 ciel normal, 1 plein orage. Il glisse vers `storm_target`
 ## en quelques secondes. Couleurs grises et douces, jamais vives : le ciel se voile, le soleil faiblit,
 ## les ombres s'estompent.
@@ -84,16 +88,16 @@ func _init() -> void:
 		Color("#f8d0b4"), Color("#efa08c"), Color("#5d5288"), Color("#33427a")])
 	_sand.offsets = PackedFloat32Array([0.0, 0.2, 0.26, 0.33, 0.5, 0.67, 0.74, 0.8, 1.0])
 	_sand.colors = PackedColorArray([
-		Color("#2a4572"), Color("#30497a"), Color("#ecb896"), Color("#ece0cf"), Color("#e9dfd0"),
-		Color("#eedac4"), Color("#e8a582"), Color("#45507f"), Color("#2a4572")])
+		Color("#2a4572"), Color("#30497a"), Color("#efb48e"), Color("#f7d2a6"), Color("#f8d4a2"),
+		Color("#f8cd98"), Color("#eda276"), Color("#45507f"), Color("#2a4572")])
 	_sand_light.offsets = PackedFloat32Array([0.0, 0.22, 0.26, 0.32, 0.4, 0.6, 0.68, 0.74, 0.78, 1.0])
 	_sand_light.colors = PackedColorArray([
-		Color("#9cc0ff"), Color("#9cc0ff"), Color("#ffb889"), Color("#efdec0"), Color("#eaeed8"),
-		Color("#eaeed8"), Color("#efdfb7"), Color("#ff9f6a"), Color("#9cc0ff"), Color("#9cc0ff")])
+		Color("#9cc0ff"), Color("#9cc0ff"), Color("#ffb889"), Color("#ffd3a8"), Color("#ffd9ae"),
+		Color("#ffd9ae"), Color("#ffcd98"), Color("#ff9f6a"), Color("#9cc0ff"), Color("#9cc0ff")])
 	_sand_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_sand_amb.colors = PackedColorArray([
-		Color("#304674"), Color("#384c78"), Color("#c0aeb4"), Color("#e6bec4"), Color("#e6bec4"),
-		Color("#b8a0aa"), Color("#45527c"), Color("#304674")])
+		Color("#304674"), Color("#384c78"), Color("#a99ac2"), Color("#af9ace"), Color("#af9ace"),
+		Color("#a08cb8"), Color("#45527c"), Color("#304674")])
 	_amb.offsets = PackedFloat32Array([0.0, 0.22, 0.27, 0.35, 0.65, 0.74, 0.8, 1.0])
 	_amb.colors = PackedColorArray([
 		Color("#3d4f8a"), Color("#4a4f86"), Color("#9a8fb8"), Color("#d8d2d6"), Color("#d8d2d6"),
@@ -124,6 +128,8 @@ func apply() -> void:
 	if desert:
 		# Le jour, de la gauche et un peu de derrière, comme la maquette ; il tourne un peu dans la journée.
 		# La nuit, la lune en face de la vue, sur la gauche.
+		if h >= 0.0:
+			el = DESERT_EL_LOW + (DESERT_EL_HIGH - DESERT_EL_LOW) * h
 		az = home_yaw - 1.75 + (t - 0.5) * 0.8 if h >= 0.0 else home_yaw + PI + 0.6
 	sun.rotation = Vector3(-el, az, 0.0)
 	# Ombres douces : direction au sol, longueur par mètre de hauteur, opacité.
@@ -131,6 +137,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("shadow_dir", Vector2(ld.x, ld.z))
 	RenderingServer.global_shader_parameter_set("shadow_len", clampf(Vector2(ld.x, ld.z).length() / maxf(-ld.y, 0.01), 0.2, 2.6))
 	var clear := 1.0 - storm
+	cast = (sun_e + moon_e * 0.6) * (1.0 - storm * 0.6)
 	var shadow_alpha := (sun_e * (0.5 if desert else 0.9) + moon_e * (0.4 if desert else 0.35)) * (1.0 - storm * 0.6)
 	RenderingServer.global_shader_parameter_set("rays", sun_e * (1.0 - smoothstep(0.25, 0.6, h)) * clear)
 	# Au désert, une lune franche : les toits et le sable tournés vers elle s'éclairent, comme la maquette.
@@ -146,6 +153,8 @@ func apply() -> void:
 		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)
 		sky_mat.set_shader_parameter("horizon", sky)
 		sky_mat.set_shader_parameter("below", sky)
+		if desert:
+			sky_mat.set_shader_parameter("sun_side", clear * clear)
 		_storm_sky()
 	else:
 		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)

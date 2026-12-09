@@ -1,0 +1,7 @@
+Edit this image. Show the same town after its first embellishments:
+- every packed-earth path and lane inside the town wall, including the wide path that runs from the foot of the tower down to the gate at the bottom of the image, becomes a neat cobbled street of small pale sandstone pavers laid in regular rows, with a thin slightly darker curb on each side; same route and width as the path it replaces;
+- small knee-high carved stone markers, evenly spaced, along both sides of these streets;
+- small triangular cloth pennants in muted terracotta, sage and dusty blue on short poles on top of the low mud town wall, one every few crenels, and one pennant on top of each round gate tower.
+The dirt track outside the town wall stays plain dirt.
+
+Keep exactly the same art style as the input image: soft minimalist low-poly 3D, matte clay materials, the same warm desert daylight, the same soft shadows, the same tilt-shift depth of field, the same sky, haze, river and dunes. Keep the camera, the framing and the Tower of Babel exactly as they are. Keep every existing building, field and palm tree at its exact place and size; add no building. Soft muted powdery palette like the input: no saturated or bright colors, no pure white. Full-bleed, no phone frame, no text, no interface, no labels.

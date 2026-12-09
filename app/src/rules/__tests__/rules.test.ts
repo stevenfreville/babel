@@ -3,7 +3,7 @@ import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, hitsFor, startBuild, startFloor, startRebuild, zoneRadius,
   building, buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
-  putFirst, repairMinutes, rebuildMinutes, moveBuilding, moveError,
+  putFirst, repairMinutes, rebuildMinutes, moveBuilding, moveError, EMBELLISH, embellishLevel, floorRecord, nextEmbellish,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -330,6 +330,30 @@ describe('les calamités', () => {
     expect(k.floors).toBe(0);
     expect(applyCalamity(k, 3, 'c2', T0).floorLost).toBe(false);
     expect(k.floors).toBe(0);
+  });
+
+  it('un étage perdu ne reprend pas les embellissements : la cité suit le record de la tour', () => {
+    const k = rich(village());
+    for (let n = 0; n < EMBELLISH[0].floor; n++) {
+      startFloor(k);
+      applyFocus(k, 1000);
+    }
+    expect(k.floors).toBe(EMBELLISH[0].floor);
+    expect(embellishLevel(k)).toBe(1);
+    expect(nextEmbellish(k)).toBe(EMBELLISH[1]);
+    applyCalamity(k, 3, 'c1', T0);
+    expect(k.floors).toBe(EMBELLISH[0].floor - 1);
+    expect(floorRecord(k)).toBe(EMBELLISH[0].floor);
+    expect(embellishLevel(k)).toBe(1);
+  });
+
+  it('une sauvegarde sans record garde ses étages quand une calamité en prend un', () => {
+    const k = village();
+    k.floors = 12;
+    delete k.floorsBest;
+    applyCalamity(k, 3, 'c1', T0);
+    expect(k.floors).toBe(11);
+    expect(floorRecord(k)).toBe(12);
   });
 
   it('une ruine se relève sur place sans matériaux, avec la moitié du focus', () => {

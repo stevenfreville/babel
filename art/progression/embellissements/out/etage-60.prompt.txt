@@ -1,0 +1,5 @@
+Edit this image. Keep everything as it is, including the fountain, braziers and stone wall, and embellish the town further:
+- the cobbled streets become wider avenues paved with large smooth pale flagstones laid in a regular grid, lined on both sides by evenly spaced slender cypress trees in muted sage green;
+- long vertical cloth banners in muted terracotta and dusty blue, each with a simple pale gold motif, hang from the ledge of the tower's spiral ramp on the face turned to the viewer, about one banner every two turns of the ramp, from the base up to the top of the image.
+
+Keep exactly the same art style as the input image: soft minimalist low-poly 3D, matte clay materials, the same warm desert daylight, the same soft shadows, the same tilt-shift depth of field, the same sky, haze, river and dunes. Keep the camera, the framing and the Tower of Babel exactly as they are. Keep every existing building, field and palm tree at its exact place and size; add no building. Soft muted powdery palette like the input: no saturated or bright colors, no pure white. Full-bleed, no phone frame, no text, no interface, no labels.

@@ -76,6 +76,8 @@ Planche : `art/calamites-vfx/etat-vs-maquettes.jpg` (maquette à gauche, jeu à 
 
 **Sur le Pixel (9 décembre, 13 h 30, téléphone frais) :** les quatre frappes, de jour et de nuit, masse au maximum, tiennent entre 55 et 61 fps (58 à 61 la plupart du temps ; le creux à 55 est la pluie de feu de jour). Les débris sortaient presque noirs la nuit : ils ont maintenant une faible lueur propre (`Debris.set_night`).
 
+**La lisière du mur de sable (9 décembre, soir) :** deuxième planche cuite, `volutes-sable` (`vfx_sixway.py --name volutes-sable`, réglages dans `PRESETS`) : une bande au sol qui souffle par bouffées, avec du détail fin (bruit de Mantaflow) et la simulation ralentie, pour que les 64 images restent dans la partie en volutes (plus tard, la fumée gonfle en un dôme lisse). Cuisson : 12 min. Dans le jeu, des cartes de 26 à 42 m relancées tout le long de la tempête au pied du mur, derrière le fleuve, voilées par l'air chargé (`dust_haze`) pour se fondre dans le mur, jour et nuit. `FireCards.dust` prend maintenant une planche (`DUST_SHEETS`). Le bord des cartes s'estompe : le filtrage lisait le bas de l'image voisine et laissait des traits fins dans le ciel. Sur le Pixel, elles se voient bien de jour comme de nuit ; elles ne coûtent rien de mesurable (sable 50 à 57 fps de jour pour 45 à 49 sans frappe), mais tout le téléphone était plus lent ce soir-là (tiède, 38 fps la nuit sans aucune frappe, contre 60 le matin).
+
 **Reste :** le voile clair entre le mur du séisme et l'horizon (la brume du fond, pas la masse) ; la poussière cuite se lit moins sur le téléphone que sur le PC ; les vecteurs de mouvement entre les images de la planche, si le fondu se voit.
 
 ## Les prompts prêts (payants, à valider)

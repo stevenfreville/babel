@@ -22,6 +22,7 @@ var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants d
 var fx: Fx
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
+var sun_map: SunMap   ## désert : les ombres portées de la cité
 var city_mist: CityMist   ## désert : brume qui passe autour de la tour et devant
 var front: Front   ## désert : la calamité qui marche de l'horizon vers la cité (rn_menace)
 var strike: Strike ## désert : les frappes (rn_calamity)
@@ -99,8 +100,8 @@ func _ready() -> void:
 		# Un fleuve pâle, presque gris, comme sur la maquette (#b6b7b9 mesuré, à peine bleu) : la lumière
 		# chaude et la brume y ajoutent du rouge et du vert, d'où un bleu un peu plus franc ici. La nuit,
 		# il garde le reflet de la lune.
-		water_mat.set_shader_parameter("deep", Color("#7f8e9c"))
-		water_mat.set_shader_parameter("light", Color("#a2aeb8"))
+		water_mat.set_shader_parameter("deep", Color("#7d93ab"))
+		water_mat.set_shader_parameter("light", Color("#a3b5c8"))
 		water_mat.set_shader_parameter("deep_night", Color("#26365e"))
 		water_mat.set_shader_parameter("night_sheen", Color("#34507e"))
 		water_mat.set_shader_parameter("moon_dir", _moon_dir())
@@ -174,6 +175,9 @@ func _ready() -> void:
 	_sync_clock()
 	cycle.apply()
 	if KingdomView.DESERT:
+		sun_map = SunMap.new()
+		add_child(sun_map)
+		sun_map.setup(view, sun, cam.cam)
 		# Après DayCycle : la tempête de sable reprend le brouillard qu'il vient de poser.
 		strike = Strike.new()
 		add_child(strike)
@@ -207,6 +211,8 @@ func _process(_delta: float) -> void:
 	fx.update(cycle.night, cycle.day)
 	life.update_day(cycle.night, sun.light_color)
 	crew.night = cycle.night
+	if sun_map:
+		sun_map.update(cycle.cast)
 	Look.tilt_for_distance(tilt, cam.dist)
 	# Pas de flou de maquette sur la grille de pose : le calque y garde le verre de l'appli, le vignettage
 	# et le lissage des bords. Au désert, le lointain a sa brume et son flou léger (_far_look).
@@ -238,7 +244,7 @@ func _process(_delta: float) -> void:
 
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
-## (no_sea no_city_mist no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
+## (no_sea no_city_mist no_sunmap no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
 ## pour jouer une frappe). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
@@ -289,6 +295,8 @@ func _poll_debug() -> void:
 		sea.visible = not f.has("no_sea")
 	if city_mist:
 		city_mist.off = f.has("no_city_mist")
+	if sun_map:
+		sun_map.off = f.has("no_sunmap")
 	fx.visible = not f.has("no_fx")
 	life.visible = not f.has("no_life")
 	view.visible = not f.has("no_view")
@@ -335,12 +343,12 @@ var _home_built := -1.0                 ## l'étendue bâtie pour laquelle la vu
 ## la zone constructible) : un village de départ remplit la largeur, une grande ville se recule.
 ## Avec une feuille ouverte en bas (Bâtir, Reprendre), la bande visible rétrécit : la caméra plonge un
 ## peu plus pour poser la ville dedans, et le ciel sort par le haut.
-const DESERT_FOV := 62.0
-const DESERT_BASE := 0.67      ## le pied de la tour, aux deux tiers de la bande visible (65 % de l'écran à l'accueil)
-const DESERT_DEPRESS := 24.0   ## angle sous lequel on voit le pied de la tour
-const DESERT_MIN_R := 4.5      ## largeur cadrée au moins, en cases autour de la tour
-const DESERT_CROP_R := 9.0     ## au-delà de ce rayon (en cases), une grande ville déborde sur les côtés
-const DESERT_CROP := 0.5       ## ... de moitié : on glisse du doigt pour voir ses bords
+const DESERT_FOV := 54.0
+const DESERT_BASE := 0.78      ## le pied de la tour, aux deux tiers de la bande visible (65 % de l'écran à l'accueil)
+const DESERT_DEPRESS := 29.0   ## angle sous lequel on voit le pied de la tour
+const DESERT_MIN_R := 4.8      ## largeur cadrée au moins, en cases autour de la tour
+const DESERT_CROP_R := 5.5     ## au-delà de ce rayon (en cases), une grande ville déborde sur les côtés
+const DESERT_CROP := 0.25       ## ... de moitié : on glisse du doigt pour voir ses bords
 
 
 ## `glide` : en secondes, la caméra y glisse (le bouton « recentrer ») ; 0, elle y est tout de suite.
@@ -434,7 +442,7 @@ func _home_slant(slant: float, a: float, p: float, tv: float, rv: float, h: floa
 		var hc := slant * sin(a)
 		var dc := slant * cos(a)
 		var top_frac := 0.5 + 0.5 * tan(atan2(hc - h * 1.05, dc) - p) / tv
-		var front := dc - rv * 0.85
+		var front := dc - rv * 0.5
 		var front_frac := 0.5 + 0.5 * tan(atan2(hc, front) - p) / tv if front > 0.5 else 2.0
 		if top_frac >= top_ok and front_frac <= bottom_ok:
 			break
@@ -1292,8 +1300,12 @@ func _place_moon(pitch: float, tv: float) -> void:
 func _desert_look(sky_mat: ShaderMaterial) -> void:
 	_sky_mat = sky_mat
 	if sky_mat:
-		sky_mat.set_shader_parameter("middle", Color("#dfe6e2"))
-		sky_mat.set_shader_parameter("zenith", Color("#a9cbe3"))
+		# Un ciel doré toute la journée, plus clair du côté du soleil, à gauche, et rosé de l'autre (la
+		# référence art/bible/04-minimal/heros-v2-jour.jpg).
+		sky_mat.set_shader_parameter("middle", Color("#fcd6a6"))
+		sky_mat.set_shader_parameter("zenith", Color("#f3c6a2"))
+		sky_mat.set_shader_parameter("cloud_top", Color("#fff1de"))
+		sky_mat.set_shader_parameter("cloud_low", Color("#f3cdb0"))
 		sky_mat.set_shader_parameter("zenith_night", Color("#0a1330"))
 		sky_mat.set_shader_parameter("middle_at", 0.12)
 		sky_mat.set_shader_parameter("zenith_at", 0.4)
