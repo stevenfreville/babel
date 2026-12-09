@@ -97,11 +97,13 @@ void fragment() {
 	ALBEDO = tint * mix(1.0 - ao, 1.0, smoothstep(0.3, 0.85, t.r)) * mix(1.0 - under, 1.0, smoothstep(0.0, 0.6, 1.0 - UV.y)) * mix(0.6, 1.25, sky);
 	if (fire > 0.0) {
 		// Le feu l'éclaire d'en bas : le bas de la masse et les dessous des boules, par plaques qui vacillent.
-		float low = smoothstep(0.0, 0.75, UV.y) * (1.0 - 0.6 * smoothstep(0.85, 1.0, UV.y));
+		// Seul le bas de la masse rougeoit, au-dessus des feux (maquette nuit-4-frappe) : le haut reste une
+		// fumée grise. À la hauteur du monde : les cartes en l'air ne s'allument pas par leur bord bas.
+		float low = 1.0 - smoothstep(6.0, 50.0, v_world.y);
 		float below = clamp(0.5 - n.y * 0.5, 0.0, 1.0);
 		float patch = 0.55 + 0.45 * sin(v_world.x * 0.045 + seed * 5.0 + TIME * 0.3) * sin(v_world.z * 0.05 + TIME * 0.21 + seed);
 		float flick = 0.85 + 0.15 * sin(TIME * 3.1 + seed * 7.0) * sin(TIME * 4.7 + seed);
-		float g = fire * (0.25 + 0.75 * low) * (0.35 + 0.65 * below) * patch * flick * mix(0.45, 1.0, smoothstep(0.2, 0.8, t.r));
+		float g = fire * (0.22 + 0.78 * low) * (0.3 + 0.7 * below) * patch * flick * mix(0.45, 1.0, smoothstep(0.2, 0.8, t.r));
 		// Le jour, la lueur se voit moins : sans quoi la fumée prend l'air d'un coucher de soleil.
 		EMISSION = fire_col * g * 3.0 * mix(0.4, 1.0, night);
 	}

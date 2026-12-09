@@ -44,6 +44,14 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+tremor_0={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+tremor_sway={
+"type": "float",
+"value": 0.0
+}
 night={
 "type": "float",
 "value": 0.0

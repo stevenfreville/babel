@@ -70,6 +70,16 @@ static func set_burns(burns: Array[Vector4]) -> void:
 				Projection(pts[m * 4], pts[m * 4 + 1], pts[m * 4 + 2], pts[m * 4 + 3]))
 
 
+## Les bâtiments qui tremblent (shaders/tremor.gdshaderinc) : jusqu'à quatre chocs (xyz, w : amplitude en
+## mètres) et l'oscillation de toute la cité au séisme.
+static func set_tremors(points: Array[Vector4], sway: float) -> void:
+	var pts := points.slice(0, 4)
+	while pts.size() < 4:
+		pts.append(Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("tremor_0", Projection(pts[0], pts[1], pts[2], pts[3]))
+	RenderingServer.global_shader_parameter_set("tremor_sway", sway)
+
+
 static func _upload() -> void:
 	var pts := _lights.duplicate()
 	while pts.size() < LIGHTS:

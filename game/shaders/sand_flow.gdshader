@@ -8,7 +8,7 @@ shader_type spatial;
 // ligne nette.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
-const int STEPS = 8;
+const int STEPS = 6;
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -60,6 +60,9 @@ void fragment() {
 	vec2 q0 = vec2((a0 - t * speed) * along, (b0 + warp) * across);
 	vec2 to_sun = normalize(sun) * 3.0;
 	float sun_lit = texture(noise_tex, q0).r - texture(noise_tex, q0 + vec2(dot(to_sun, w) * along, dot(to_sun, n) * across)).r;
+	// Le motif moyen, pris une fois lui aussi : il bossèle le dessus des flots.
+	float mid = texture(noise_tex, vec2((a0 - t * speed * 1.35) * along * 1.6, (b0 + warp) * across * 1.4 + 0.61)).r;
+	float bump = (mid - 0.5) * 1.0;
 	// Le rayon descend jusqu'au sable, ou s'arrête sur ce qui dépasse.
 	float s_ground = (cam.y - ground) / max(cam.y - wp.y, 0.001);
 	float scene = view_z(SCREEN_UV, texture(depth_tex, SCREEN_UV).r, INV_PROJECTION_MATRIX);
@@ -71,15 +74,19 @@ void fragment() {
 	float th = mix(0.64, 0.36, cover);
 	float trans = 1.0;
 	vec3 col = vec3(0.0);
+	// Une seule lecture par pas (le Pixel tombait sous 50 images par seconde avec deux et huit pas), et rien
+	// du tout hors des flots.
 	for (int i = 0; i < STEPS; i++) {
+		if (trans < 0.03 || fall * amount <= 0.0) {
+			break;
+		}
 		vec3 x = cam + ray * (1.0 + (s_end - 1.0) * (float(i) + jit) / float(STEPS));
 		vec2 p = x.xz - center;
 		float a = dot(p, w);
 		float b = dot(p, n) + warp;
 		float big = texture(noise_tex, vec2((a - t * speed) * along, b * across)).r;
-		float mid = texture(noise_tex, vec2((a - t * speed * 1.35) * along * 1.6, b * across * 1.4 + 0.61)).r;
 		// La hauteur du flot ici : haute où le sable est dense, bosselée par le motif moyen.
-		float h = top * fall * smoothstep(th - 0.1, th + 0.25, big * 0.8 + mid * 0.2) + (mid - 0.5) * 1.0;
+		float h = top * fall * smoothstep(th - 0.1, th + 0.25, big * 0.8 + mid * 0.2) + bump;
 		float inside = h - (x.y - ground);
 		float al = 1.0 - exp(-smoothstep(-0.6, 0.6, inside) * thick * seg);
 		// Le dessus dans la lumière, le cœur dans l'ombre.

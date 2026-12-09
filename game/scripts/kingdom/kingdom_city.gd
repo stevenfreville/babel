@@ -912,7 +912,7 @@ func _strike_shots() -> void:
 		await get_tree().process_frame
 	var ids := "[3, 6, 9]"
 	var scenes := {
-		"fire": [0.5, 1.1, 1.6, 2.2, 3.0, 4.0], "quake": [0.5, 0.9, 1.2, 1.6, 2.2, 3.0],
+		"fire": [0.5, 1.1, 1.6, 2.2, 3.0, 4.0], "quake": [0.3, 1.2, 1.6, 2.2, 3.0, 4.0],
 		"sand": [0.5, 1.1, 1.6, 2.2, 3.0, 4.0], "flood": [0.5, 1.6, 2.6, 3.4, 4.43, 4.56, 4.8, 5.3],
 	}
 	var only := strike_only.split(",", false)

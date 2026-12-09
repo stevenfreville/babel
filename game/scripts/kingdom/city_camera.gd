@@ -69,7 +69,9 @@ var _vel_yaw := 0.0
 var _prev_target := Vector3.ZERO
 var _prev_yaw := 0.0
 var _slop := 14.0            ## en pixels : au-delà, l'appui devient un glissé
-var _shake := 0.0            ## secousse d'un séisme, qui s'amortit
+var _shake := 0.0            ## secousse d'un séisme, qui s'amortit (le « trauma » : on bouge de son carré)
+var _shake_freq := 14.0      ## son rythme : vif pour un impact, lent pour un séisme qui roule
+var _shake_t := 0.0
 var _glide := {}             ## cadrage en cours (show_view) : départ, arrivée, durée
 var _glide_t := 0.0
 var _glide_pitch := 0.0
@@ -119,7 +121,10 @@ func _land(g: Dictionary) -> void:
 
 
 ## Secoue la caméra (séisme).
-func shake(amount: float) -> void:
+## Secoue la caméra : `amount` de 0 à 1,6 environ, `freq` le rythme (bas : elle roule plutôt qu'elle tremble).
+func shake(amount: float, freq := 14.0) -> void:
+	if amount >= _shake:
+		_shake_freq = freq
 	_shake = maxf(_shake, amount)
 
 
@@ -138,8 +143,13 @@ func apply() -> void:
 	cam.look_at(target, Vector3.UP)
 	cam.v_offset = shift * dist
 	if _shake > 0.0:
+		# Un bruit lisse plutôt qu'un saut au hasard à chaque image : elle roule et penche un peu.
 		var a := _shake * _shake * 0.6
-		cam.position += Vector3(randf_range(-a, a), randf_range(-a, a) * 0.5, randf_range(-a, a))
+		var t := _shake_t * _shake_freq
+		var n := Vector3(sin(t) + 0.5 * sin(t * 2.3 + 1.7), sin(t * 1.3 + 0.4) + 0.5 * sin(t * 2.9),
+				sin(t * 0.9 + 2.1) + 0.5 * sin(t * 2.1 + 0.3)) / 1.5
+		cam.position += Vector3(n.x * a, n.y * a * 0.5, n.z * a)
+		cam.rotate_object_local(Vector3.FORWARD, n.y * a * 0.035)
 
 
 func _process(delta: float) -> void:
@@ -169,6 +179,7 @@ func _process(delta: float) -> void:
 	_prev_target = target
 	_prev_yaw = yaw
 	_shake = maxf(_shake - delta * 0.6, 0.0)
+	_shake_t += delta
 	apply()
 
 

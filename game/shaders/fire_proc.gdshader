@@ -95,11 +95,12 @@ void fragment() {
 		vec2 d = (UV - 0.5) * 2.0;
 		float r = length(d);
 		float n = fbm(d * 2.2 + seed);
-		float soot = smoothstep(1.0, 0.4, r + (n - 0.5) * 0.55) * 0.7;
+		float soot = smoothstep(1.0, 0.4, r + (n - 0.5) * 0.55) * 0.25;
 		float hot = 1.0 - q;
-		float spots = smoothstep(0.55, 0.75, fbm(d * 4.5 + seed * 2.0 + vec2(0.0, t * 0.15))) * smoothstep(0.85, 0.2, r);
-		float core = smoothstep(0.55, 0.0, r);
-		float h = (spots * 0.8 + core * 0.7) * hot * hot;
+		// Pas d'anneau de lave : un cœur qui rougeoit et quelques braises, qui refroidissent vite.
+		float spots = smoothstep(0.6, 0.78, fbm(d * 4.5 + seed * 2.0 + vec2(0.0, t * 0.15))) * smoothstep(0.6, 0.1, r);
+		float core = smoothstep(0.35, 0.0, r);
+		float h = (spots * 0.15 + core * 0.55) * hot * hot * hot;
 		// Le jour, une suie brune et plus légère : sur le sable clair, du noir ferait des trous.
 		a = soot * mix(0.5, 1.0, night);
 		rgb = fire_ramp(h) * smoothstep(0.02, 0.15, h) * gain * COLOR.r + vec3(0.17, 0.12, 0.09) * a * (1.0 - night);

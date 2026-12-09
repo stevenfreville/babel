@@ -29,6 +29,7 @@ varying vec2 v_ground;       // position au sol (x, z) pour les rides du sable
 varying vec3 v_sand;         // sable : décalage lent des rides, leur netteté, la tache (voir sand_slow)
 
 #include "res://shaders/torch_light.gdshaderinc"
+#include "res://shaders/tremor.gdshaderinc"
 
 vec3 to_linear(vec3 c) {
 	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
@@ -74,6 +75,7 @@ float sand_shade(vec2 g, vec3 slow) {
 }
 
 void vertex() {
+	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
 	float th = fract(COLOR.a * 2.0833 + INSTANCE_CUSTOM.x) * mix(1.8, 1.05, night_blue);
 	v_lamp = step(COLOR.a, 0.49) * smoothstep(th, th + 0.08, night);

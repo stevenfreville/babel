@@ -9,6 +9,7 @@
 
 global uniform float night;
 global uniform float night_blue;   // désert : la nuit passe au bleu de lune (voir city.gdshader)
+#include "res://shaders/tremor.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.64, 0.3);
 uniform float lamp_energy = 1.8;
@@ -48,6 +49,7 @@ float hurt_noise(vec3 x) {
 #include "res://shaders/torch_light.gdshaderinc"
 
 void vertex() {
+	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
 	float th = fract(COLOR.a * 2.0833 + INSTANCE_CUSTOM.x) * mix(1.8, 1.05, night_blue);
 	v_lamp = step(COLOR.a, 0.49) * smoothstep(th, th + 0.08, night);

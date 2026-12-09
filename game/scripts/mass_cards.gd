@@ -49,7 +49,7 @@ const STOPS := [
 ## La teinte de la matière : la masse sans nom, puis celle de chaque calamité quand elle se dévoile.
 const LOOKS := {
 	"": Color(0.68, 0.65, 0.68),
-	"fire": Color(0.36, 0.3, 0.31),
+	"fire": Color(0.46, 0.38, 0.39),
 	"quake": Color(1.12, 1.04, 1.16),
 	"sand": Color(2.0, 1.9, 1.36),
 	"flood": Color(0.6, 0.6, 0.62),
@@ -60,14 +60,16 @@ const LOOK_MAT := {
 	"": {"relief": 6.0, "ao": 0.65, "under": 0.35, "haze": 0.0, "soft": 0.0, "backlight": 0.25, "edge": 0.0, "up_normal": 0.0, "low_out": 0.0, "foot": 0.12, "detail": 1.2, "low_grey": 0.5, "low_haze": 0.0},
 	"sand": {"relief": 7.0, "ao": 0.5, "under": 0.15, "haze": 0.16, "soft": 0.4, "backlight": 0.6, "edge": 0.12, "up_normal": 0.3, "low_out": 0.0, "foot": 0.12, "detail": 0.4, "low_grey": 0.0, "low_haze": 0.25},
 	"flood": {"relief": 5.0, "ao": 0.6, "under": 0.45, "haze": 0.05, "soft": 0.0, "backlight": 0.2, "edge": 0.1, "up_normal": 0.15, "low_out": 0.0, "foot": 0.12},
-	"quake": {"relief": 5.0, "ao": 0.5, "under": 0.25, "haze": 0.2, "soft": 0.1, "backlight": 0.4, "edge": 0.12, "up_normal": 0.2, "low_out": 0.0, "foot": 0.08},
+	"quake": {"relief": 5.0, "ao": 0.5, "under": 0.25, "haze": 0.2, "soft": 0.1, "backlight": 0.4, "edge": 0.12, "up_normal": 0.2, "low_out": 1.0, "foot": 0.04, "foot_veil": 0.15},
 }
 ## Où se tient la masse dévoilée, à la frappe : la tempête de sable est un mur qui monte du sol juste
 ## derrière la cité et emplit tout le fond (maquette jour-4-frappe), pas une masse suspendue à droite.
+## Le séisme aussi : un mur de poussière qui monte du sol (maquette jour-x-seisme), sans bancs bas (ils
+## faisaient un dôme derrière la tour).
 ## [distance (m), part des cartes qui restent en l'air, taille, distance des bancs bas (m)]
 const LOOK_STOP := {
 	"sand": [36.0, 0.0, 2.1, 24.0],
-	"quake": [50.0, 0.4, 1.1, 30.0],
+	"quake": [32.0, 0.0, 1.6, 26.0],
 }
 ## La lueur qui reste sous la masse quand elle rôde après la pluie de feu.
 const GLOW_REST := {"fire": 0.35}
@@ -186,6 +188,8 @@ func _tint() -> void:
 		c.foot = lerpf(m0.foot, m1.foot, _look_t)
 		c.low_out = float(m1.low_out) * _look_t if c.low else 0.0
 		c.extra_soft = float(m1.soft) * _look_t
+		# Le séisme : le pied du mur reste sombre, il ne se perd pas dans un voile clair (maquette).
+		c.mat.set_shader_parameter("foot_veil", lerpf(0.6, float(m1.get("foot_veil", 0.6)), _look_t))
 		if not c.low:
 			c.mat.set_shader_parameter("look_tex", tex)
 			c.mat.set_shader_parameter("look_mix", _look_t if tex else 0.0)

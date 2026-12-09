@@ -50,7 +50,11 @@ var gusts: GustCards        ## les rafales de la tempête de sable
 var _fire_on := false
 var _quake_on := false
 var _burns: Array = []     ## [pied du bâtiment touché, instant de l'impact]
+var debris: Debris          ## briques et planches qui volent
+var _tremors: Array = []    ## [point, instant, amplitude (m), durée] : les bâtiments qui vibrent sous le choc
+var _sway := 0.0            ## toute la cité qui oscille (séisme)
 const RAIN := 1.8          ## secondes de chute d'une boule de feu peinte
+const QUAKE_ROLL := 1.4    ## séisme : la grande secousse arrive après le premier coup sec
 
 
 func setup(p_fx: Fx, p_cam: CityCamera, p_env: Environment, p_front: Front, p_view: KingdomView,
@@ -94,6 +98,9 @@ func setup(p_fx: Fx, p_cam: CityCamera, p_env: Environment, p_front: Front, p_vi
 	gusts = GustCards.new()
 	gusts.ground_at = fire_cards.ground_at
 	add_child(gusts)
+	debris = Debris.new()
+	debris.ground_at = fire_cards.ground_at
+	add_child(debris)
 
 	_bolt = MeshInstance3D.new()
 	_bolt.material_override = _bolt_mat
@@ -152,6 +159,7 @@ func _process(delta: float) -> void:
 		fire_cards.dim = clampf((_end - _t) / 1.2, 0.0, 1.0)
 	_apply_flood()
 	_apply_bolt()
+	_apply_tremors()
 	if _t > _end and _events.is_empty():
 		_finish()
 
@@ -160,10 +168,41 @@ func _at(t: float, f: Callable) -> void:
 	_events.append([t, f])
 
 
+## L'arrêt sur l'impact : tout se fige presque `dur` secondes (vraies), puis repart. Le coup se lit,
+## surtout vu de loin.
+func _hitstop(at: float, dur: float) -> void:
+	_at(at, func() -> void:
+		Engine.time_scale = 0.05
+		get_tree().create_timer(dur, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0))
+
+
+## Ce qui est à moins de 5 m de `p` vibre d'un côté à l'autre à partir de `at`, de `amp` mètres au
+## sommet, et s'apaise en `length` secondes.
+func _tremble(p: Vector3, at: float, amp := 0.12, length := 0.7) -> void:
+	_tremors.append([p, at, amp, length])
+
+
+func _apply_tremors() -> void:
+	var pts: Array[Vector4] = []
+	for tr: Array in _tremors:
+		var age := _t - float(tr[1])
+		if age < 0.0 or age > float(tr[3]):
+			continue
+		var k := 1.0 - age / float(tr[3])
+		var p: Vector3 = tr[0]
+		pts.append(Vector4(p.x, p.y, p.z, float(tr[2]) * k * k))
+	pts.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.w > b.w)
+	Glows.set_tremors(pts, _sway)
+
+
 ## Remet tout en place : brouillard, nappe, éclair, pluie.
 func _finish() -> void:
 	_t = -1.0
 	_events.clear()
+	Engine.time_scale = 1.0
+	_tremors.clear()
+	_sway = 0.0
+	Glows.set_tremors([], 0.0)
 	if _sand_on:
 		_sand_on = false
 		env.fog_depth_end = _fog_end
@@ -342,13 +381,18 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 	var r_city := 6.0
 	for c: Vector3 in view.centers.values():
 		r_city = maxf(r_city, Vector2(c.x, c.z).length() + 2.5)
+	# Comme la maquette : beaucoup de petites boules à longue traînée fine, toutes du même côté, et une
+	# grosse qui tombe tout près de la cité (le temps fort : arrêt sur l'image, onde de choc, cailloux).
 	var targets: Array = []
 	var hit_n := mini(hits.size(), 6)
 	for k in hit_n:
 		targets.append([hits[k], true, lerpf(0.9, 3.2, (k + 0.5) / hit_n)])
-	for k in 24:
+	for k in 40:
 		targets.append([_miss_spot(fwd, side, r_city), false, _rng.randf_range(0.0, 4.0)])
-	var last := 0.0
+	var hero_at := 1.2
+	var hero_spot := fwd.rotated(Vector3.UP, 0.45 * (1.0 if _rng.randf() < 0.5 else -1.0)) * (r_city + 3.0)
+	_fire_hero(hero_spot, hero_at, back, side)
+	var last := hero_at + RAIN
 	for tg: Array in targets:
 		last = maxf(last, float(tg[2]) + RAIN)
 	var end := last + 3.5
@@ -359,23 +403,29 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 		var land := _roof(spot) if building else spot + Vector3(0, 0.2, 0)
 		var from := land + back * _rng.randf_range(44.0, 52.0) + side * _rng.randf_range(-3.0, 3.0)
 		var big := building or _rng.randf() < 0.4
-		fire_cards.meteor(from, land, at, RAIN * _rng.randf_range(0.92, 1.08), 3.2 if building else _rng.randf_range(1.8, 3.0), big)
+		fire_cards.meteor(from, land, at, RAIN * _rng.randf_range(0.92, 1.08),
+				2.2 if building else _rng.randf_range(0.9, 1.6), big, _rng.randf_range(3.0, 3.8))
 		var hit := at + RAIN
 		if building:
+			# Le toit visé rougeoit avant le coup, puis la maison tremble sous l'impact.
+			fire_cards.warn(land, hit - 1.4, hit, 3.0)
+			_tremble(spot, hit, 0.09, 0.6)
 			fire_cards.impact(land, hit, 4.5, false)
 			_embers(land, hit, 20)
-			_at(hit, func() -> void: cam.shake(0.45))
+			_at(hit, func() -> void: cam.shake(0.45, 16.0))
 			_debris(land, hit, 14, 0.5, 6.0)
 			fire_cards.flame(land, hit, end, 3.2)
 			_burns.append([spot, hit])
 			fire_cards.flame(land + side * 0.9, hit + 0.35, end, 2.3)
 			var wind := front.wind_dir() if front else Vector3.LEFT
-			var black := _dn(Color(0.24, 0.21, 0.2), Color(0.2, 0.18, 0.22))
+			# Une fumée grise que le feu éclaire par en dessous : orangée en sortant du toit, grise en montant.
+			var lit := _dn(Color(0.62, 0.4, 0.28), Color(0.62, 0.32, 0.18))
+			var grey := _dn(Color(0.42, 0.4, 0.41), Color(0.26, 0.25, 0.29))
 			fx.burst({
-				"kind": "strike", "amount": 30, "life": 3.6, "size": 2.0, "pos": land + Vector3(0, 2.0, 0), "sphere": 0.6,
+				"kind": "strike", "amount": 36, "life": 3.6, "size": 2.4, "pos": land + Vector3(0, 1.6, 0), "sphere": 0.6,
 				"dir": Vector3.UP, "spread": 12.0, "vmin": 1.0, "vmax": 1.6, "gravity": wind * 0.6 + Vector3(0, 0.05, 0),
-				"from": 0.5, "to": 3.0,
-				"ramp": _ramp([Color(black, 0), Color(black, 0.3), Color(black, 0)], [0.0, 0.25, 1.0]),
+				"from": 0.5, "to": 3.2,
+				"ramp": _ramp([Color(lit, 0), Color(lit, 0.45), Color(grey, 0.4), Color(grey, 0)], [0.0, 0.12, 0.45, 1.0]),
 			}, hit + 0.3, end - hit - 0.8, end)
 		else:
 			fire_cards.impact(spot, hit, _rng.randf_range(3.4, 4.6))
@@ -388,6 +438,36 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 				"ramp": _ramp([Color(sand, 0), Color(sand, 0.55), Color(sand, 0)], [0.0, 0.15, 1.0]),
 			}, hit, 0.1, hit + 1.8)
 	return end
+
+
+## La grosse boule de feu : elle tombe tout près de la cité, la lueur au sol la précède ; à l'impact,
+## l'image s'arrête un instant, une onde de sable file au ras du sol, des cailloux volent, la caméra roule.
+func _fire_hero(spot: Vector3, at: float, back: Vector3, side: Vector3) -> void:
+	var land := spot + Vector3(0, 0.2, 0)
+	var from := land + back * 50.0 + side * 2.0
+	fire_cards.meteor(from, land, at, RAIN, 3.4, true, 2.8)
+	var hit := at + RAIN
+	fire_cards.warn(land, hit - 0.9, hit, 5.0)
+	fire_cards.impact(land, hit, 7.5)
+	_embers(land, hit, 40)
+	_hitstop(hit + 0.01, 0.14)
+	_at(hit, func() -> void:
+		cam.shake(1.0, 11.0)
+		flash.call(lerpf(0.08, 0.18, _night)))
+	_tremble(spot, hit, 0.12, 0.8)
+	_at(hit + 0.02, func() -> void:
+		debris.set_night(_night)
+		debris.burst(land, 12, 0, 7.0, 0.8))
+	var sand := _dn(Color(0.8, 0.68, 0.53), Color(0.3, 0.26, 0.28))
+	var ring := PackedVector3Array()
+	for i in 32:
+		var a := TAU * i / 32.0
+		ring.append(Vector3(cos(a) * 1.2, 0.3, sin(a) * 1.2))
+	fx.burst({
+		"kind": "strike", "amount": 64, "life": 1.4, "size": 2.6, "pos": land, "points": ring,
+		"radial": true, "lift": 0.4, "vmin": 10.0, "vmax": 14.0, "damping": 0.8, "from": 0.4, "to": 1.6,
+		"ramp": _ramp([Color(sand, 0), Color(sand, 0.6), Color(sand, 0)], [0.0, 0.1, 1.0]),
+	}, hit, 0.05, hit + 1.6)
 
 
 ## Un point de chute dans le sable autour de la cité, dans le champ de la vue d'accueil. Comme la
@@ -469,25 +549,42 @@ func _sand_night(k: float, tint: Vector3, dim: float, ripple: float) -> void:
 ## bâtiments touchés s'affaissent dans un nuage, et une réplique.
 func _quake(hits: Array[Vector3]) -> float:
 	_quake_on = true
-	_at(0.0, func() -> void: cam.shake(0.55))
-	_at(0.7, func() -> void: cam.shake(1.6))
-	_at(2.3, func() -> void: cam.shake(0.8))
+	# D'abord un coup sec (la cité sursaute, un peu de poussière tombe des toits), un silence, puis la
+	# vraie secousse qui roule (QUAKE_ROLL), et une réplique.
+	_at(0.0, func() -> void: cam.shake(0.6, 24.0))
+	for k in mini(hits.size(), 4):
+		var p := hits[k]
+		_at(0.05 + 0.04 * k, func() -> void: fx.burst_dust(p, KingdomMap.CELL * 0.4))
+	var T := QUAKE_ROLL
+	_at(T, func() -> void: cam.shake(1.6, 6.0))
+	_hitstop(T + 0.01, 0.08)
+	_at(T + 1.6, func() -> void: cam.shake(0.8, 9.0))
 	var dust := _dn(Color(0.72, 0.6, 0.54), Color(0.24, 0.23, 0.26))
 	var r0 := view.tower.radius_at(0.0) + 1.0
-	for w in [[0.7, 1.0], [1.15, 0.7]]:
-		var ring := PackedVector3Array()
-		for i in 48:
-			var a := TAU * i / 48.0
-			ring.append(Vector3(cos(a) * r0, 0.3, sin(a) * r0))
-		fx.burst({
-			"kind": "strike", "amount": 96, "life": 2.4, "size": 3.4 * w[1], "pos": Vector3.ZERO, "points": ring,
-			"radial": true, "lift": 0.6, "vmin": 12.0, "vmax": 17.0, "damping": 0.75, "from": 0.5, "to": 1.6,
-			"ramp": _ramp([Color(dust, 0), Color(dust, 0.7 * w[1]), Color(dust, 0)], [0.0, 0.12, 1.0]),
-		}, w[0], 0.1, w[0] + 2.6)
+	# Une vague basse et rapide file au ras du sol depuis le pied de la tour.
+	var ring := PackedVector3Array()
+	for i in 48:
+		var a := TAU * i / 48.0
+		ring.append(Vector3(cos(a) * r0, 0.3, sin(a) * r0))
+	fx.burst({
+		"kind": "strike", "amount": 96, "life": 1.6, "size": 2.4, "pos": Vector3.ZERO, "points": ring,
+		"radial": true, "lift": 0.3, "vmin": 12.0, "vmax": 17.0, "damping": 0.75, "from": 0.5, "to": 1.4,
+		"ramp": _ramp([Color(dust, 0), Color(dust, 0.4), Color(dust, 0)], [0.0, 0.12, 1.0]),
+	}, T, 0.1, T + 1.8)
+	# La poussière cuite (Blender) : elle jaillit autour de la tour, le long des fissures et des maisons
+	# touchées, roule et s'étale, éclairée par le soleil du moment.
+	fire_cards.clear()
+	fire_cards.sun = cycle.sun
+	fire_cards.dust_tint = _dn(Color(0.8, 0.63, 0.48), Color(0.5, 0.47, 0.52))
+	fire_cards.dust_amb = _dn(Color(0.5, 0.47, 0.5), Color(0.13, 0.14, 0.22))
+	var ground: Callable = fire_cards.ground_at
+	for i in 9:
+		var a := TAU * i / 9.0 + _rng.randf_range(-0.2, 0.2)
+		var p := Vector3(cos(a), 0, sin(a)) * (r0 + 0.8)
+		p.y = float(ground.call(p)) if ground.is_valid() else 0.0
+		fire_cards.dust(p, T + _rng.randf_range(0.0, 0.15), _rng.randf_range(6.0, 7.5), 3.0)
 	# Des fissures profondes partent du pied de la tour, fendent la place et le sable (maquette
 	# jour-x-seisme) ; la poussière jaillit là où elles s'ouvrent.
-	fire_cards.clear()
-	var ground: Callable = fire_cards.ground_at
 	var cam_dir := get_viewport().get_camera_3d().global_position
 	cam_dir = Vector3(cam_dir.x, 0, cam_dir.z).normalized()
 	var base_a := atan2(cam_dir.z, cam_dir.x)
@@ -497,23 +594,25 @@ func _quake(hits: Array[Vector3]) -> float:
 		var a: float = base_a + offs[k] + _rng.randf_range(-0.25, 0.25)
 		var start := Vector3(cos(a), 0, sin(a)) * (r0 + 0.5)
 		var path := _crack_path(start, Vector3(cos(a), 0, sin(a)), _rng.randf_range(18.0, 30.0), ground)
-		var at := 0.7 + 0.08 * k
+		var at := T + 0.08 * k
 		var dur := 0.9
-		fire_cards.crack(path, at, dur, _rng.randf_range(1.4, 1.9))
+		# Des fentes fines qui courent loin (maquette), pas des tranchées.
+		fire_cards.crack(path, at, dur, _rng.randf_range(0.7, 0.95))
 		for j in range(2, path.size(), 4):
-			fire_cards.puff(path[j], at + dur * float(j) / path.size(), _rng.randf_range(2.5, 4.0), true, 2.6)
-		# Une branche.
-		var j0 := path.size() / 2
-		var d := (path[j0 + 1] - path[j0]).normalized().rotated(Vector3.UP, _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
-		fire_cards.crack(_crack_path(path[j0], d, _rng.randf_range(6.0, 11.0), ground), at + dur * 0.5, 0.6, 0.9)
+			fire_cards.dust(path[j], at + dur * float(j) / path.size(), _rng.randf_range(3.6, 5.6), 2.6)
+		# Deux branches, de plus en plus fines.
+		for b in 2:
+			var j0 := path.size() * (b + 1) / 3
+			var d := (path[j0 + 1] - path[j0]).normalized().rotated(Vector3.UP, _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
+			fire_cards.crack(_crack_path(path[j0], d, _rng.randf_range(5.0, 10.0), ground), at + dur * (b + 1) / 3.0, 0.6, 0.45)
 	for k in hits.size():
 		var p := hits[k]
-		var at := 0.8 + 0.12 * k + _rng.randf_range(0.0, 0.1)
-		_at(at, func() -> void: fx.burst_dust(p, KingdomMap.CELL * 0.9))
+		var at := T + 0.1 + 0.12 * k + _rng.randf_range(0.0, 0.1)
+		_tremble(p, at, 0.1, 1.2)
 		_debris(_roof(p), at, 12, 0.6, 4.5)
-		fire_cards.puff(p + Vector3(0, 0.5, 0), at, 6.5, true, 3.2)
-		fire_cards.puff(p + Vector3(1.2, 0.3, 0.8), at + 0.2, 5.0, true, 3.0)
-	return 4.4
+		fire_cards.dust(p, at, 9.0, 3.2)
+		fire_cards.dust(p + Vector3(1.2, 0, 0.8), at + 0.2, 7.0, 3.0)
+	return T + 3.7
 
 
 ## Un chemin de fissure qui part de `start` vers `dir`, sur `length` mètres, en zigzag, collé au sol.
@@ -537,7 +636,11 @@ func _apply_quake() -> void:
 	if not _quake_on:
 		return
 	cycle.grade_kind = "quake"
-	cycle.grade = smoothstep(0.5, 1.2, _t) * clampf((_end - _t) / 1.2, 0.0, 1.0)
+	cycle.grade = smoothstep(QUAKE_ROLL - 0.2, QUAKE_ROLL + 0.5, _t) * clampf((_end - _t) / 1.2, 0.0, 1.0)
+	# Toute la cité oscille : un sursaut au premier coup, puis elle roule avec la grande secousse.
+	var thud := exp(-_t * 9.0) * 0.07
+	var roll := smoothstep(QUAKE_ROLL, QUAKE_ROLL + 0.25, _t) * (1.0 - smoothstep(QUAKE_ROLL + 1.2, QUAKE_ROLL + 3.0, _t))
+	_sway = thud + roll * 0.1
 
 
 # --- Tempête de sable -----------------------------------------------------------------------------
@@ -622,23 +725,30 @@ func _flood_scene(hits: Array[Vector3]) -> float:
 	# Elle sort du lit et entre par l'arrière de la cité, jusqu'un peu après la tour (maquette nuit-x-crue).
 	_flood_reach = absf(m.river_offset(Vector3.ZERO)) + 4.0
 	_flood_mat.set_shader_parameter("reach", m.build_radius() + 16.0)
+	# Les fenêtres des maisons se reflètent dans l'eau la nuit.
+	var lamps := PackedVector4Array()
+	for c: Vector3 in view.centers.values():
+		if lamps.size() < 12:
+			lamps.append(Vector4(c.x, c.y, c.z, 1.0))
+	lamps.resize(12)
+	_flood_mat.set_shader_parameter("lamps", lamps)
 	var eye :=get_viewport().get_camera_3d().global_position
 	var wind := front.wind_dir() if front else Vector3.LEFT
 	var drop := _dn(Color(0.78, 0.82, 0.9), Color(0.56, 0.58, 0.64))
 	_rain = fx.emitter({
-		"kind": "strike", "amount": 640, "life": 0.75, "size": 0.1,
+		"kind": "strike", "amount": 960, "life": 0.75, "size": 0.1,
 		"pos": eye.lerp(Vector3.ZERO, 0.62) + Vector3(0, 14, 0), "box": Vector3(30, 4, 30),
-		"dir": Vector3.DOWN + wind * 0.22, "spread": 3.0, "vmin": 24.0, "vmax": 28.0, "stretch": 0.03,
-		"ramp": _ramp([Color(drop, 0), Color(drop, 0.7), Color(drop, 0.65), Color(drop, 0)], [0.0, 0.1, 0.85, 1.0]),
+		"dir": Vector3.DOWN + wind * 0.22, "spread": 3.0, "vmin": 24.0, "vmax": 28.0, "stretch": 0.04,
+		"ramp": _ramp([Color(drop, 0), Color(drop, 0.75), Color(drop, 0.7), Color(drop, 0)], [0.0, 0.1, 0.85, 1.0]),
 	})
 	_rain.mat.set_shader_parameter("tint", Color(1, 1, 1, 0))
 	# Le rideau du fond : de longues traînées grises sous la masse, comme la maquette.
 	var back := -Vector3(eye.x, 0, eye.z).normalized()
 	_rain_far = fx.emitter({
-		"kind": "strike", "amount": 320, "life": 1.4, "size": 0.32,
+		"kind": "strike", "amount": 560, "life": 1.4, "size": 0.4,
 		"pos": back * 34.0 + Vector3(0, 24, 0), "box": Vector3(46, 6, 14),
 		"dir": Vector3.DOWN + wind * 0.3, "spread": 2.0, "vmin": 22.0, "vmax": 26.0, "stretch": 0.05,
-		"ramp": _ramp([Color(drop, 0), Color(drop, 0.45), Color(drop, 0.4), Color(drop, 0)], [0.0, 0.1, 0.8, 1.0]),
+		"ramp": _ramp([Color(drop, 0), Color(drop, 0.55), Color(drop, 0.5), Color(drop, 0)], [0.0, 0.1, 0.8, 1.0]),
 	})
 	_rain_far.mat.set_shader_parameter("tint", Color(1, 1, 1, 0))
 	_at(_flood_t.x + 0.2, func() -> void: cam.shake(0.4))
@@ -679,28 +789,36 @@ func _apply_flood() -> void:
 
 # --- Foudre ---------------------------------------------------------------------------------------
 
-## Un éclair tombe de la masse sur le haut de la tour : deux éclats, l'image blanchit, la tour tremble,
-## le dernier étage part en poussière et en gravats, et le haut fume.
+## Un éclair tombe de la masse sur le haut de la tour. D'abord des étincelles qui grimpent au sommet
+## (la tour appelle la foudre), puis le coup : trois éclats (l'éclair repasse), un arrêt sur l'impact, la
+## tour tremble, le haut explose en briques, en planches et en poussière claire, et fume.
 func _lightning(top: Vector3, at: float) -> float:
+	var r := view.tower.radius_at(top.y)
+	_lightning_omen(top, at, maxf(r, 1.2))
 	_at(at, func() -> void:
 		_make_bolt(top)
 		_bolt_at = _t
 		# L'image ne blanchit qu'à peine : la lumière est au sommet de la tour, pas sur tout l'écran
 		# (maquettes nuit-6-tour et jour-6-tour).
-		flash.call(lerpf(0.08, 0.2, _night))
-		cam.shake(1.0))
-	_at(at + 0.13, func() -> void: flash.call(lerpf(0.05, 0.12, _night)))
-	var r := view.tower.radius_at(top.y)
-	# Un éclat blanc au point d'impact, deux fois (l'éclair repasse), et le sommet qui saute dans un
-	# nuage de poussière claire.
-	fire_cards.zap(top + Vector3(0, 0.6, 0), at, 16.0, 0.55)
-	fire_cards.zap(top + Vector3(0, 0.6, 0), at + 0.13, 11.0, 0.4)
+		flash.call(lerpf(0.1, 0.22, _night))
+		cam.shake(1.1, 18.0))
+	_hitstop(at + 0.01, 0.2)
+	_at(at + 0.07, func() -> void: flash.call(lerpf(0.04, 0.1, _night)))
+	_at(at + 0.17, func() -> void: flash.call(lerpf(0.06, 0.14, _night)))
+	_tremble(Vector3(top.x, 0, top.z), at, 0.1, 0.9)
+	_at(at + 0.02, func() -> void:
+		debris.set_night(_night)
+		debris.burst(top + Vector3(0, 0.4, 0), 30, 9, 10.0, 1.35))
+	# Un éclat blanc au point d'impact, trois fois, et le sommet qui saute dans un nuage de poussière claire.
+	fire_cards.zap(top + Vector3(0, 0.6, 0), at, 10.0, 0.5)
+	fire_cards.zap(top + Vector3(0, 0.6, 0), at + 0.08, 6.0, 0.3)
+	fire_cards.zap(top + Vector3(0, 0.6, 0), at + 0.17, 8.0, 0.35)
 	for k in 9:
 		var a := TAU * k / 9.0 + _rng.randf_range(-0.4, 0.4)
 		var o := Vector3(cos(a), _rng.randf_range(-0.6, 0.8), sin(a)) * maxf(r, 1.2) * _rng.randf_range(0.5, 1.4)
-		fire_cards.puff(top + o, at + 0.02 + 0.03 * k, _rng.randf_range(5.0, 8.0), true, _rng.randf_range(2.4, 3.6), true)
+		fire_cards.puff(top + o, at + 0.01 + 0.015 * k, _rng.randf_range(7.0, 11.0), true, _rng.randf_range(2.4, 3.6), true)
 	_at(at + 0.05, func() -> void: fx.burst_dust(top, maxf(r, 1.5) + 1.0))
-	_debris(top + Vector3(0, 0.6, 0), at + 0.05, 60, maxf(r * 0.8, 0.8), 8.0, 0.75)
+	_debris(top + Vector3(0, 0.6, 0), at + 0.05, 30, maxf(r * 0.8, 0.8), 8.0, 0.5)
 	var night := _night > 0.5
 	var hot := Color(3.0, 1.9, 0.7) if night else Color(1.0, 0.86, 0.45)
 	fx.burst({
@@ -717,6 +835,26 @@ func _lightning(top: Vector3, at: float) -> float:
 		"ramp": _ramp([Color(smoke, 0), Color(smoke, 0.55), Color(smoke, 0)], [0.0, 0.2, 1.0]),
 	}, at + 0.3, 3.5, at + 8.0)
 	return at + 2.5
+
+
+## Avant le coup : des étincelles bleutées grimpent sur le haut de la tour, de petits arcs crépitent de
+## plus en plus vite, la tour frémit.
+func _lightning_omen(top: Vector3, at: float, r: float) -> void:
+	var spark := Color(1.6, 1.8, 2.4) if _night > 0.5 else Color(0.85, 0.92, 1.0)
+	var ring := PackedVector3Array()
+	for i in 24:
+		var a := TAU * i / 24.0
+		ring.append(Vector3(cos(a) * r, _rng.randf_range(-1.6, 0.3), sin(a) * r))
+	fx.burst({
+		"kind": "strike", "add": true, "amount": 70, "life": 0.5, "size": 0.26, "pos": top, "points": ring,
+		"dir": Vector3.UP, "spread": 25.0, "vmin": 1.5, "vmax": 3.5, "stretch": 0.02,
+		"ramp": _ramp([Color(spark, 0), Color(spark, 1), Color(spark, 0)], [0.0, 0.3, 1.0]),
+	}, at - 0.9, 0.85, at + 0.2)
+	for k in 6:
+		var a := _rng.randf() * TAU
+		var t := at - 0.8 + 0.8 * sqrt(float(k) / 6.0)
+		fire_cards.zap(top + Vector3(cos(a) * r * 0.8, _rng.randf_range(-0.8, 0.6), sin(a) * r * 0.8), t, 3.6, 0.14)
+	_tremble(Vector3(top.x, 0, top.z), at - 0.6, 0.025, 0.6)
 
 
 ## L'éclair : une ligne brisée du ciel au haut de la tour, avec deux branches, en rubans tournés vers la
@@ -740,7 +878,7 @@ func _make_bolt(top: Vector3) -> void:
 	for l: Array in lines:
 		var pts: PackedVector3Array = l[0]
 		var weight: float = l[1]
-		for layer in [[0.26, 3.0], [2.0, 0.32]]:   # [demi-largeur, intensité]
+		for layer in [[0.16, 3.0], [1.3, 0.32]]:   # [demi-largeur, intensité]
 			for i in pts.size() - 1:
 				var a := pts[i]
 				var b2 := pts[i + 1]
@@ -783,16 +921,21 @@ func _zigzag(a: Vector3, b: Vector3, n: int, amp: float) -> PackedVector3Array:
 func _apply_bolt() -> void:
 	if _bolt_at < 0.0:
 		return
+	# Trois passages (20 à 50 ms d'écart dans un vrai éclair), puis il s'éteint.
 	var s := _t - _bolt_at
 	var p := 0.0
-	if s < 0.07:
+	if s < 0.05:
 		p = 1.0
+	elif s < 0.08:
+		p = 0.1
 	elif s < 0.12:
-		p = 0.12
-	elif s < 0.22:
+		p = 0.9
+	elif s < 0.17:
+		p = 0.15
+	elif s < 0.24:
 		p = 1.0
 	else:
-		p = 1.0 - smoothstep(0.22, 0.45, s)
+		p = 1.0 - smoothstep(0.24, 0.42, s)
 	_bolt_mat.set_shader_parameter("power", p)
 	if s > 0.5:
 		_bolt.visible = false

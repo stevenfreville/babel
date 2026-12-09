@@ -10,8 +10,9 @@ const TEX := {
 	"meteor_a": "res://textures/vfx/meteore-c.png",
 	"meteor_b": "res://textures/vfx/meteore-a.png",
 }
-const TRAIL := 1.8     ## la traînée, plus longue que sur l'image
-const HEAD := 0.12     ## la boule occupe ce bas de l'image d'une boule de feu
+## Le centre de la boule sur chaque image (depuis le haut, de 0 à 1).
+const BALL_Y := {"meteor_a": 0.87, "meteor_b": 0.9}
+const TRAIL := 1.8     ## la traînée, plus longue que sur l'image (seule la queue s'étire : la boule reste ronde)
 
 ## Ce que dessine fire_proc.gdshader (COLOR.g).
 const KIND_FLAME := 0
@@ -32,12 +33,19 @@ const COOL := 4.0           ## les braises de la trace s'éteignent
 const GRAVITY := Vector3(0, -9.0, 0)
 const EMBERS := 7           ## les braises qui montent d'un feu
 
+## La poussière cuite dans Blender (dust) : planches six directions, shaders/sixway_puff.gdshader.
+const DUST_SHEET := "res://textures/vfx/poussiere-seisme-%s.png"
+
 ## Les langues d'un feu : [décalage, largeur, hauteur] en part de sa largeur.
 const TONGUES := [[0.0, 1.0, 1.2], [-0.24, 0.75, 0.8], [0.26, 0.7, 0.9]]
 
 var ground_at := Callable()   ## la hauteur du sable : la trace s'y pose
 var dim := 1.0                ## tout s'éteint à la fin de la frappe (Strike)
 var wind := Vector3.ZERO      ## la fumée part avec le vent
+var sun: DirectionalLight3D   ## la poussière cuite prend sa lumière du soleil (ou de la lune)
+var dust_tint := Color(0.8, 0.7, 0.6)
+var dust_amb := Color(0.45, 0.45, 0.5)
+var _dust_mat: ShaderMaterial
 var _t := 0.0
 var _items: Array[Dictionary] = []
 var _batches := {}     ## clé -> [ImmediateMesh, MeshInstance3D, aspect (largeur / hauteur)]
@@ -52,12 +60,20 @@ func _ready() -> void:
 		mat.set_shader_parameter("tex", tex)
 		mat.set_shader_parameter("gain", 1.15)
 		mat.set_shader_parameter("cover", 0.45)
+		mat.set_shader_parameter("ball_y", BALL_Y[key])
 		mat.render_priority = 3
 		_add_batch(key, mat, float(tex.get_width()) / tex.get_height())
 	var proc := ShaderMaterial.new()
 	proc.shader = load("res://shaders/fire_proc.gdshader")
 	proc.render_priority = 2
 	_add_batch("proc", proc, 1.0)
+	if ResourceLoader.exists(DUST_SHEET % "a"):
+		_dust_mat = ShaderMaterial.new()
+		_dust_mat.shader = load("res://shaders/sixway_puff.gdshader")
+		_dust_mat.set_shader_parameter("sheet_a", load(DUST_SHEET % "a"))
+		_dust_mat.set_shader_parameter("sheet_b", load(DUST_SHEET % "b"))
+		_dust_mat.render_priority = 2
+		_add_batch("sixway", _dust_mat, 1.0)
 
 
 func _add_batch(key: String, mat: Material, aspect: float) -> void:
@@ -81,9 +97,15 @@ func clear() -> void:
 
 
 ## Une boule de feu de `from` à `to`, lâchée à `at`, `dur` secondes de chute, `width` mètres de large.
-func meteor(from: Vector3, to: Vector3, at: float, dur: float, width: float, big: bool) -> void:
+func meteor(from: Vector3, to: Vector3, at: float, dur: float, width: float, big: bool, trail := TRAIL) -> void:
 	_items.append({"kind": "meteor", "key": "meteor_a" if big else "meteor_b", "from": from, "to": to,
-			"at": at, "dur": dur, "w": width, "seed": _rng.randf()})
+			"at": at, "dur": dur, "w": width, "seed": _rng.randf(), "trail": trail})
+
+
+## Un toit visé qui rougeoit avant le coup, de `at` jusqu'à l'impact `until` : la lueur monte et bat de
+## plus en plus vite (on voit où ça va tomber).
+func warn(p: Vector3, at: float, until: float, width: float) -> void:
+	_items.append({"kind": "warn", "p": p, "at": at, "until": until, "w": width, "seed": _rng.randf()})
 
 
 ## Un impact en `p`, `width` mètres : l'éclair, la boule qui enfle, les étincelles, la fumée ; `scorch` :
@@ -128,6 +150,16 @@ func puff(p: Vector3, at: float, size: float, dust := true, life := SMOKE_LIFE, 
 			"zap": zap})
 
 
+## Une bouffée de poussière cuite (Blender) posée au sol en `p` : elle jaillit, roule et s'étale sur
+## `size` mètres en `life` secondes. Sans les planches, une bouffée calculée la remplace.
+func dust(p: Vector3, at: float, size: float, life := 2.6) -> void:
+	if _dust_mat == null:
+		puff(p, at, size * 0.55, true, life)
+		return
+	_items.append({"kind": "dust", "p": p, "at": at, "w": size, "life": life, "seed": _rng.randf(),
+			"flip": 1.0 if _rng.randf() < 0.5 else 0.0})
+
+
 ## L'éclat blanc de la foudre en `p`, `size` mètres, `life` secondes.
 func zap(p: Vector3, at: float, size: float, life := 0.6) -> void:
 	_items.append({"kind": "zap", "p": p, "at": at, "w": size, "life": life, "seed": _rng.randf()})
@@ -164,6 +196,7 @@ func _process(delta: float) -> void:
 	var quads := {}
 	# Le calcul est dessiné par couches, dans l'ordre : le sol, la fumée, puis ce qui brille.
 	var layers := [[], [], [], []]
+	var dusts: Array = []
 	for it in _items:
 		var age: float = _t - it.at
 		if age < 0.0:
@@ -178,6 +211,12 @@ func _process(delta: float) -> void:
 					_draw_flame(layers, it, age, eye, right)
 			"crack":
 				_draw_crack(layers, it, age)
+			"warn":
+				if _t < it.until:
+					var s: float = age / (it.until - it.at)
+					var beat := 0.75 + 0.25 * sin(_t * lerpf(9.0, 26.0, s) + it.seed * 6.0)
+					_center(layers[2], it.p + Vector3(0, it.w * 0.2, 0), right, it.w * (1.6 + s * 0.8),
+							_kc(KIND_HALO, (0.4 + 2.6 * s * s) * beat, it.seed, dim))
 			"puff":
 				if age < it.life:
 					var q: float = age / it.life
@@ -185,11 +224,16 @@ func _process(delta: float) -> void:
 					var c: Vector3 = it.p + Vector3(0, it.w * q * 0.9, 0) + wind * q * 2.0
 					_billboard(layers[1], c - Vector3(0, sw * 0.25, 0), right, sw, sw * 1.2,
 							_kc(KIND_SMOKE, 1.0, it.seed, dim), Vector2(q, 2.0 if it.zap else (1.0 if it.dust else 0.0)))
+			"dust":
+				if age < it.life:
+					dusts.append([it, age, eye.distance_squared_to(it.p)])
 			"zap":
 				if age < it.life:
 					_billboard(layers[2], it.p - Vector3(0, it.w * 0.5, 0), right, it.w, it.w,
 							_kc(KIND_ZAP, 1.0, it.seed, 1.0), Vector2(age / it.life, 0))
 	quads["proc"] = layers[0] + layers[1] + layers[2] + layers[3]
+	if not dusts.is_empty():
+		_draw_dust(quads, dusts, right)
 	for key: String in _batches:
 		var mesh: ImmediateMesh = _batches[key][0]
 		mesh.clear_surfaces()
@@ -202,6 +246,24 @@ func _process(delta: float) -> void:
 			mesh.surface_set_uv2(v[3])
 			mesh.surface_add_vertex(v[0])
 		mesh.surface_end()
+
+
+## Les bouffées cuites, de la plus loin à la plus proche (elles se fondent l'une dans l'autre).
+func _draw_dust(quads: Dictionary, dusts: Array, right: Vector3) -> void:
+	dusts.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	var out := []
+	for d: Array in dusts:
+		var it: Dictionary = d[0]
+		var q: float = d[1] / it.life
+		var fade := smoothstep(0.0, 0.06, q) * (1.0 - smoothstep(0.8, 1.0, q)) * dim
+		# La planche part un peu après son début : les toutes premières images sont une galette plate.
+		_billboard(out, it.p, right, it.w, it.w, Color(0.1 + 0.9 * q, it.flip, fade, 1.0))
+	quads["sixway"] = out
+	if sun:
+		_dust_mat.set_shader_parameter("sun_dir", sun.global_transform.basis.z)
+		_dust_mat.set_shader_parameter("sun_col", sun.light_color * sun.light_energy)
+	_dust_mat.set_shader_parameter("tint", dust_tint)
+	_dust_mat.set_shader_parameter("amb_col", dust_amb)
 
 
 func _draw_meteor(quads: Dictionary, it: Dictionary, age: float, eye: Vector3) -> void:
@@ -217,17 +279,18 @@ func _draw_meteor(quads: Dictionary, it: Dictionary, age: float, eye: Vector3) -
 	var head: Vector3 = it.from.lerp(it.to, s)
 	var back: Vector3 = (it.from - it.to).normalized()
 	var w: float = it.w
-	var length := w / aspect * TRAIL
+	var natural := w / aspect
+	var length := natural * float(it.trail)
 	# La traînée sort de la masse : elle s'allonge pendant le premier tiers de la chute.
 	var shown := clampf(s / 0.35, 0.05, 1.0)
-	var bottom := head - back * (length * HEAD)
+	var bottom := head - back * (natural * (1.0 - float(BALL_Y[it.key])))
 	var side := back.cross(eye - head).normalized() * w * 0.5
 	var top := bottom + back * length * shown
 	if not quads.has(it.key):
 		quads[it.key] = []
 	_quad(quads[it.key], bottom - side, bottom + side, top + side, top - side,
 			Vector2(0, 1), Vector2(1, 1), Vector2(1, 1.0 - shown), Vector2(0, 1.0 - shown),
-			Color(1, 0, it.seed, clampf(age / 0.15, 0.0, 1.0) * fade * dim))
+			Color(1, 0, it.seed, clampf(age / 0.15, 0.0, 1.0) * fade * dim), Vector2(it.trail, 0))
 
 
 func _draw_impact(layers: Array, it: Dictionary, age: float, eye: Vector3, right: Vector3) -> void:
