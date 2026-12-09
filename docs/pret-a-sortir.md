@@ -35,6 +35,7 @@
 | 20 | Écran verrouillé, fond d'écran, widgets | Manque | |
 | 21 | Statistiques et crashs | Manque | |
 | 22 | Préparer la sortie (store, confidentialité, iPhone) | Manque | |
+| 23 | Paiement (Calamity+) | Modèle choisi le 9 décembre (section « Le modèle économique ») | Achats Google Play, écrans de vente, Ville et Empire réservés |
 
 ## Les plans, lot par lot
 
@@ -150,7 +151,48 @@ Où on en est (9 décembre), côté Android :
 3. Politique de confidentialité, et les déclarations du Play Store pour l'accès à l'usage et l'accessibilité (Google les vérifie de près).
 4. Test sur un téléphone faible, puis test fermé sur le Play Store (12 testeurs pendant 14 jours pour un compte personnel).
 5. iPhone (étape 5 de `plan-appli.md`) : vérifier que l'autorisation Family Controls a bien été demandée, elle peut prendre des semaines.
-6. Le modèle de paiement, à décider avant la sortie publique.
+6. Le paiement, choisi le 9 décembre (section suivante) : brancher les achats Google Play, les deux écrans de vente, la ligne « Résilier mon abonnement » dans Réglages.
+
+## Le modèle économique
+
+Choisi par Steven le 9 décembre : modèle B de l'étude `reports/Modèle économique de Calamity.md` (marché, concurrents, persona, chiffres et sources), avec les thèmes rangés dans l'abonnement. Le village est offert, l'empire et le style sont payants. Jamais de pub, jamais de puissance à acheter.
+
+**Gratuit pour toujours** : les applis suivies, la limite, les calamités, le focus qui bloque, les réparations et la tour. La cité grandit jusqu'au seuil de la Ville, vers la semaine 3.
+
+**Calamity+** : la Ville, l'Empire, les joyaux et tous les thèmes (autres tours et décors : pagode, pyramide...). Chaque nouveau thème entre dans Calamity+ et donne une raison de rester abonné. Les thèmes ne se vendent pas à part. Au lancement il n'y a que Babel, donc ce sont la Ville et l'Empire qui portent l'offre.
+
+**Prix** : 29,99 € par an (présélectionné), 4,99 € par mois, 69,99 € à vie. Pas de formule à la semaine, pas de tarif étudiant au lancement (le gratuit est le plan de Léa).
+
+**Les moments de vente**
+1. Fiche Play : « Gratuit, sans pub. Calamity+ en option. »
+2. Accueil de moins de 2 min, avec ses vrais chiffres de la semaine (temps passé sur ses applis) avant de choisir la limite.
+3. Première maison debout, après ses 25 min de focus : un seul écran avec le chemin des paliers, l'annuel et l'achat à vie en achat direct, et « Continuer gratuitement » aussi visible que les offres. Pas d'essai ici : avant la Ville, il n'ouvrirait rien de visible.
+4. Fête du Bourg, semaine 1 : rien à vendre.
+5. Seuil de la Ville, vers la semaine 3 : un bilan personnel (minutes de scroll en moins, maisons bâties, calamités surmontées), puis l'essai de 7 jours sur l'annuel, avec le mensuel et l'achat à vie à côté.
+6. Ensuite : le même écran, seulement quand on touche un bâtiment, un joyau ou un thème de Calamity+.
+
+Jamais d'écran d'achat juste après une calamité, aucun compte à rebours, chaque écran montré une fois par moment.
+
+**L'essai** : 7 jours, sur l'annuel seulement, par Google Play (un moyen de paiement est enregistré). La date de fin est écrite sur l'écran, et une notification prévient 2 jours avant.
+
+**Sans payer, ou à la fin de l'essai** : l'appli redevient gratuite. Tout ce qui est bâti reste, y compris pendant l'essai. Le blocage, les calamités, les réparations et la tour continuent. Seuls les nouveaux chantiers de la Ville et de l'Empire, les nouveaux joyaux et les thèmes attendent ; un thème choisi repasse en Babel.
+
+**Les règles à tenir**
+- L'écran de vente a une croix bien visible, et il écrit le prix annuel en entier (pas surtout en prix par mois), le renouvellement, la date de fin d'essai et comment résilier (Google Play).
+- Réglages : une ligne « Résilier mon abonnement » qui ouvre les abonnements Play (résiliation en ligne obligatoire en France, bouton de rétractation européen).
+- Jamais de ressource (bois, brique, marbre, joyaux) ni de monnaie vendue contre des euros.
+
+**À mesurer avec les premiers testeurs** (PostHog)
+
+| Mesure | Si ça ne tient pas |
+|---|---|
+| Part qui voit sa première maison debout le jour 1 | Raccourcir l'accueil |
+| Part qui atteint la Ville | Sous un testeur sur cinq : avancer le seuil payant au Bourg |
+| Essais payés au seuil de la Ville | Sous 20 % : Calamity+ est trop mince, réserver aussi la tour au-delà d'un étage |
+| Achats directs le jour 1 | Quasi nuls : proposer l'essai dès la première maison |
+| Part de l'achat à vie | Plus de la moitié des ventes : passer à 79,99 € |
+| Minutes au-delà de la limite, semaines 1 à 6 | Pas de baisse : réparer le produit avant de toucher au prix |
+| Abonnés qui utilisent un thème | Si les thèmes portent l'offre : envisager de rendre la Ville et l'Empire gratuits |
 
 ## À trancher
 
