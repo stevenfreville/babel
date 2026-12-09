@@ -36,7 +36,7 @@ var grade := 0.0
 var grade_kind := ""
 const GRADES := {
 	"sand": [
-		{"amb": Color("#b88c5c"), "amb_k": 0.7, "amb_e": 0.85, "sun": Color("#ffc07e"), "sun_k": 0.6, "sun_e": 0.6, "shadow": 0.4, "unstorm": 0.0},
+		{"amb": Color("#b88c5c"), "amb_k": 0.7, "amb_e": 0.72, "sun": Color("#ffc07e"), "sun_k": 0.6, "sun_e": 0.62, "shadow": 0.6, "unstorm": 0.0},
 		{"amb": Color("#6a4a3a"), "amb_k": 0.5, "amb_e": 0.9, "sun": Color("#c08a6a"), "sun_k": 0.5, "sun_e": 0.8, "shadow": 0.5, "unstorm": 0.0},
 	],
 	"flood": [

@@ -589,10 +589,10 @@ func _apply_sand() -> void:
 	if not _sand_on:
 		return
 	var a := smoothstep(_sand.x, _sand.y, _t) * (1.0 - smoothstep(_sand.z, _sand.w, _t))
-	var fog := _dn(Color(0.9, 0.7, 0.45), Color(0.19, 0.16, 0.15))
+	var fog := _dn(Color(0.94, 0.77, 0.48), Color(0.19, 0.16, 0.15))
 	env.fog_light_color = env.fog_light_color.lerp(fog, a)
 	# Le brouillard reste derrière la cité (la vue le pose là) : seul le lointain se noie dans le sable.
-	env.fog_depth_end = lerpf(_fog_end, env.fog_depth_begin + 70.0, a)
+	env.fog_depth_end = lerpf(_fog_end, env.fog_depth_begin + 100.0, a)
 	env.fog_sky_affect = lerpf(_fog_sky, 0.6, a)
 	cycle.grade_kind = "sand"
 	cycle.grade = a

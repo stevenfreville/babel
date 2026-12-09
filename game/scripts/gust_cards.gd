@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 		mi.scale = Vector3(w, w * SQUASH, 1.0)
 		var mat: ShaderMaterial = c.mat
 		mat.set_shader_parameter("flip", flip)
-		mat.set_shader_parameter("fade", sin(u * PI) * amount * 0.85)
+		mat.set_shader_parameter("fade", sin(u * PI) * amount * 0.5)
 		mat.set_shader_parameter("tint", tint)
 		mat.set_shader_parameter("haze", haze)
 		mat.set_shader_parameter("base_y", g)

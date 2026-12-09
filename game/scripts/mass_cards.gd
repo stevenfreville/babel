@@ -15,7 +15,7 @@ const TEX := {
 ## les cartes gardent leur place). Le feu garde la fumée.
 ## Plusieurs images : les cartes les prennent tour à tour (le sable : des rideaux peignés et des volutes).
 const LOOK_TEX := {
-	"sand": ["res://textures/vfx/sable-mur.png", "res://textures/vfx/poussiere-mur.png"],
+	"sand": ["res://textures/vfx/poussiere-mur.png"],
 	"quake": ["res://textures/vfx/poussiere-mur.png"],
 	"flood": ["res://textures/vfx/orage-nuage.png"],
 }
@@ -51,14 +51,14 @@ const LOOKS := {
 	"": Color(0.68, 0.65, 0.68),
 	"fire": Color(0.36, 0.3, 0.31),
 	"quake": Color(1.12, 1.04, 1.16),
-	"sand": Color(1.4, 1.22, 0.95),
+	"sand": Color(2.0, 1.9, 1.36),
 	"flood": Color(0.6, 0.6, 0.62),
 }
 ## Comment la matière de chaque calamité prend la lumière : relief, creux, dessous, voile de l'air en plus,
 ## flou en plus, lumière qui la traverse. Le sable est fin et lumineux : presque pas de relief, très voilé.
 const LOOK_MAT := {
-	"": {"relief": 6.0, "ao": 0.65, "under": 0.35, "haze": 0.0, "soft": 0.0, "backlight": 0.25, "edge": 0.0, "up_normal": 0.0, "low_out": 0.0, "foot": 0.12},
-	"sand": {"relief": 5.0, "ao": 0.5, "under": 0.15, "haze": 0.08, "soft": 0.1, "backlight": 0.8, "edge": 0.18, "up_normal": 0.3, "low_out": 1.0, "foot": 0.04},
+	"": {"relief": 6.0, "ao": 0.65, "under": 0.35, "haze": 0.0, "soft": 0.0, "backlight": 0.25, "edge": 0.0, "up_normal": 0.0, "low_out": 0.0, "foot": 0.12, "detail": 1.2, "low_grey": 0.5, "low_haze": 0.0},
+	"sand": {"relief": 7.0, "ao": 0.5, "under": 0.15, "haze": 0.16, "soft": 0.4, "backlight": 0.6, "edge": 0.12, "up_normal": 0.3, "low_out": 0.0, "foot": 0.12, "detail": 0.4, "low_grey": 0.0, "low_haze": 0.25},
 	"flood": {"relief": 5.0, "ao": 0.6, "under": 0.45, "haze": 0.05, "soft": 0.0, "backlight": 0.2, "edge": 0.1, "up_normal": 0.15, "low_out": 0.0, "foot": 0.12},
 	"quake": {"relief": 5.0, "ao": 0.5, "under": 0.25, "haze": 0.2, "soft": 0.1, "backlight": 0.4, "edge": 0.12, "up_normal": 0.2, "low_out": 0.0, "foot": 0.08},
 }
@@ -66,7 +66,7 @@ const LOOK_MAT := {
 ## derrière la cité et emplit tout le fond (maquette jour-4-frappe), pas une masse suspendue à droite.
 ## [distance (m), part des cartes qui restent en l'air, taille, distance des bancs bas (m)]
 const LOOK_STOP := {
-	"sand": [44.0, 0.0, 1.25, 26.0],
+	"sand": [36.0, 0.0, 2.1, 24.0],
 	"quake": [50.0, 0.4, 1.1, 30.0],
 }
 ## La lueur qui reste sous la masse quand elle rôde après la pluie de feu.
@@ -175,11 +175,14 @@ func _tint() -> void:
 		var tex: Texture2D = load(texs[i % texs.size()]) if not texs.is_empty() else null
 		i += 1
 		# Les bancs bas, près de la cité, plus clairs : la lune et les feux les éclairent (maquette).
-		c.mat.set_shader_parameter("tint", tint.lerp(Color(0.62, 0.6, 0.68), 0.5 * _look_t) if c.low else tint)
+		# Le sable : ses bancs bas gardent sa couleur, plus voilés (low_grey, low_haze).
+		var grey := lerpf(m0.low_grey, float(m1.get("low_grey", m0.low_grey)), _look_t)
+		c.mat.set_shader_parameter("tint", tint.lerp(Color(0.62, 0.6, 0.68), grey) if c.low else tint)
+		c.mat.set_shader_parameter("detail", lerpf(m0.detail, float(m1.get("detail", m0.detail)), _look_t))
 		c.mat.set_shader_parameter("fire", glow * float(c.fire))
 		for key: String in ["relief", "ao", "under", "backlight", "edge", "up_normal"]:
 			c.mat.set_shader_parameter(key, lerpf(m0[key], m1[key], _look_t))
-		c.extra_haze = float(m1.haze) * _look_t
+		c.extra_haze = (float(m1.haze) + (float(m1.get("low_haze", 0.0)) if c.low else 0.0)) * _look_t
 		c.foot = lerpf(m0.foot, m1.foot, _look_t)
 		c.low_out = float(m1.low_out) * _look_t if c.low else 0.0
 		c.extra_soft = float(m1.soft) * _look_t
