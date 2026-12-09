@@ -55,13 +55,19 @@ object Storm {
     fun hitsAt(level: Int): Int = if (hits.isEmpty()) 0 else hits[(level - 1).coerceIn(0, hits.size - 1)]
   }
 
-  private fun watch(ctx: Context): Watch? {
+  /**
+   * Les réglages poussés par l'appli. La limite choisie pour demain (`nextLimit`) compte à partir de son minuit
+   * (`nextFrom`), même si l'appli n'a pas été rouverte depuis.
+   */
+  private fun watch(ctx: Context, now: Long = System.currentTimeMillis()): Watch? {
     val json = GuardStore.watch(ctx) ?: return null
     return try {
       val o = JSONObject(json)
       val r = o.optJSONArray("hits") ?: JSONArray()
+      val nextFrom = o.optLong("nextFrom", 0L)
+      val tomorrow = o.has("nextLimit") && nextFrom in 1..now
       Watch(
-        limit = o.getDouble("limit"),
+        limit = if (tomorrow) o.getDouble("nextLimit") else o.getDouble("limit"),
         first = o.optDouble("first", 10.0),
         every = o.optDouble("every", 30.0),
         block = o.optInt("block", 60),
@@ -85,8 +91,8 @@ object Storm {
    * panneau de test).
    */
   fun check(ctx: Context, now: Long = System.currentTimeMillis()): String {
-    val w = watch(ctx) ?: return "pas de réglages"
-    if (GuardStore.tracked(ctx).isEmpty()) return "aucune appli suivie"
+    val w = watch(ctx, now) ?: return "pas de réglages"
+    if (GuardStore.tracked(ctx, now).isEmpty()) return "aucune appli suivie"
     if (!hasUsageAccess(ctx)) return "pas d'accès à l'usage"
     val snap = OracleHolder.get(ctx).tick(now)
     val today = snap.dateYmd

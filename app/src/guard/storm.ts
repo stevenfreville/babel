@@ -9,15 +9,21 @@ import { AppState } from 'react-native';
 import { FLOOR_LOSS_LEVEL, Kingdom, MENACE, hitsFor, population } from '@/rules';
 import { adoptFocus } from '@/kingdom/focus';
 import { catchUp, getKingdom } from '@/kingdom/store';
+import type { Settings } from '@/kingdom/settings';
 import { noteStruck } from '@/kingdom/struck';
 import { Watch, setWatch, takeStorm } from './index';
 
 /** Les niveaux dont on pousse les bâtiments touchés ; au-delà, le natif garde le dernier. */
 const LEVELS = [1, 2, 3, 4, 5];
 
-function watchFor(k: Kingdom, limit: number, quiet: string[]): Watch {
+/** Ce que l'orage lit des réglages : la limite du jour, celle de demain, les notifications coupées. */
+type StormSettings = Pick<Settings, 'limit' | 'next' | 'quiet'>;
+
+function watchFor(k: Kingdom, { limit, next, quiet = [] }: StormSettings): Watch {
   return {
     limit,
+    // La limite de demain : le natif la prend seul à minuit, même appli fermée.
+    ...(next?.limit !== undefined && { nextLimit: next.limit, nextFrom: next.from }),
     first: MENACE.firstCalamityAfter,
     every: MENACE.calamityEvery,
     block: MENACE.blockMinutes,
@@ -51,10 +57,10 @@ export async function pullStorm(onFocus: () => void): Promise<number> {
   return struck;
 }
 
-/** À poser une fois, sur l'écran principal, avec le royaume, la limite et les notifications coupées du moment. */
-export function useStorm(kingdom: Kingdom, limit: number, quiet: string[], onFocus: () => void): void {
+/** À poser une fois, sur l'écran principal, avec le royaume et les réglages du moment (limites, notifications coupées). */
+export function useStorm(kingdom: Kingdom, settings: StormSettings, onFocus: () => void): void {
   // Les réglages de l'orage changent avec la population (les bâtiments touchés par niveau) : on ne pousse que s'ils changent.
-  const watch = JSON.stringify(watchFor(kingdom, limit, quiet));
+  const watch = JSON.stringify(watchFor(kingdom, settings));
   useEffect(() => {
     setWatch(JSON.parse(watch) as Watch).catch((e) => console.warn("Réglages de l'orage non transmis", e));
   }, [watch]);

@@ -1,10 +1,15 @@
 // Les réglages du joueur : les applis suivies (comptées pour l'orage, bloquées pendant le focus), la
-// limite du jour, le premier lancement déjà fait et les premières fois déjà expliquées, les notifications
+// limite du jour (les deux ne changent qu'à minuit, voir tomorrow.ts), le premier lancement déjà fait et les premières fois déjà expliquées, les notifications
 // coupées, les statistiques, les outils de test montrés et la note du store déjà demandée. Gardés dans un
 // fichier, à part du royaume : ce sont des choix, pas l'état du jeu.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import { File, Paths } from 'expo-file-system';
+import { type Tomorrow, applyDue, appsTomorrow, changeRules } from './tomorrow';
+
+export { appsTomorrow } from './tomorrow';
+export type { Tomorrow } from './tomorrow';
 
 export interface TrackedApp {
   pkg: string;
@@ -28,6 +33,8 @@ export interface Settings {
   devTools?: boolean;
   /** la note du store déjà demandée : une seule fois, après la fête d'un palier */
   reviewAsked?: boolean;
+  /** la limite et les applis choisies pour demain, en attendant minuit (voir `changeRules`) */
+  next?: Tomorrow;
 }
 
 /** Les notifications qu'on peut couper une à une : le signe sans bruit, les calamités, les chantiers finis. */
@@ -68,6 +75,7 @@ function write(s: Settings): void {
 function publish(next: Settings): void {
   settings = next;
   write(next);
+  armMidnight();
   listeners.forEach((l) => l());
 }
 
@@ -75,15 +83,48 @@ export function getSettings(): Settings {
   return settings;
 }
 
+/** Choisit la limite : pour demain, sauf pendant la mise en place (`changeRules`). */
 export function setLimit(limit: number): void {
-  if (limit !== settings.limit) publish({ ...settings, limit });
+  publishIfChanged(changeRules(settings, { limit }, Date.now()));
 }
 
-/** Ajoute ou retire une appli des applis suivies. */
+/** Ajoute ou retire une appli des applis suivies de demain (tout de suite pendant la mise en place). */
 export function toggleApp(app: TrackedApp): void {
-  const on = settings.apps.some((a) => a.pkg === app.pkg);
-  const apps = on ? settings.apps.filter((a) => a.pkg !== app.pkg) : [...settings.apps, app];
-  publish({ ...settings, apps });
+  const base = appsTomorrow(applyDue(settings, Date.now()));
+  const on = base.some((a) => a.pkg === app.pkg);
+  const apps = on ? base.filter((a) => a.pkg !== app.pkg) : [...base, app];
+  publishIfChanged(changeRules(settings, { apps }, Date.now()));
+}
+
+function publishIfChanged(next: Settings): void {
+  if (JSON.stringify(next) !== JSON.stringify(settings)) publish(next);
+}
+
+/** Minuit passé : les réglages de demain deviennent ceux du jour. */
+function promote(now = Date.now()): void {
+  const next = applyDue(settings, now);
+  if (next !== settings) publish(next);
+  else armMidnight();
+}
+
+/** Panneau de test : la limite et les applis de demain tout de suite, sans attendre minuit. */
+export function promoteNow(): boolean {
+  if (!settings.next) return false;
+  promote(Infinity);
+  return true;
+}
+
+// Le passage de minuit, appli ouverte : un minuteur (relancé au plus toutes les heures, il ne compte pas
+// quand le téléphone dort), et le retour dans l'appli.
+const HOUR_MS = 3_600_000;
+let midnightTimer: ReturnType<typeof setTimeout> | null = null;
+
+function armMidnight(): void {
+  if (midnightTimer) clearTimeout(midnightTimer);
+  midnightTimer = null;
+  if (!settings.next) return;
+  const wait = Math.max(0, settings.next.from - Date.now()) + 1000;
+  midnightTimer = setTimeout(() => promote(), Math.min(wait, HOUR_MS));
 }
 
 /** Allume ou coupe un type de notification (le natif le lit dans les réglages de l'orage). */
@@ -145,3 +186,9 @@ export function subscribeSettings(listener: () => void): () => void {
 export function useSettings(): Settings {
   return useSyncExternalStore(subscribeSettings, getSettings);
 }
+
+// Au lancement, un minuit passé appli fermée ; puis à chaque retour dans l'appli.
+promote();
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') promote();
+});

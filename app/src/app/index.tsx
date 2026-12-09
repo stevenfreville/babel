@@ -155,7 +155,8 @@ export default function Home() {
   useEffect(() => {
     blockedRef.current = blocked;
   }, [blocked]);
-  const { apps, limit, quiet = [] } = useSettings();
+  const settings = useSettings();
+  const { apps } = settings;
   const { perms } = usePermissions();
   // Le premier lancement, sur un royaume tout neuf ; un joueur qui avait déjà une cité ne le voit pas.
   const [mode, setMode] = useState<Mode>(() => (!getSettings().introDone && freshKingdom(getKingdom()) ? INTRO : HOME));
@@ -265,7 +266,7 @@ export default function Home() {
 
   // L'orage appli fermée (étape 4 du lot 1) : les calamités notées par le natif se rejouent à l'ouverture,
   // et un « Bloquer 1 h » lancé d'une notification devient le focus en cours.
-  useStorm(kingdom, limit, quiet, finish);
+  useStorm(kingdom, settings, finish);
 
   // Chaque retour dans l'appli (0 : l'ouverture) : le panneau du présage s'ouvre une fois par retour.
   const [awake, setAwake] = useState(0);

@@ -10,6 +10,7 @@ import { catchUp, getKingdom, resetKingdom, update } from '@/kingdom/store';
 import { noteStruck } from '@/kingdom/struck';
 import { cityHour, cityPaused, pauseCity, playCalamity, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, getMenace, resetScroll, setScrollMinutes } from '@/kingdom/menace';
+import { promoteNow } from '@/kingdom/settings';
 import { checkStormNow } from '@/guard';
 import { pullStorm } from '@/guard/storm';
 import { colors, font, setThemeMode, useThemeMode } from '@/ui/theme';
@@ -235,13 +236,17 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
         <Btn text="+1 h" onPress={() => setNote(skipHour())} />
         <Btn text={confirmReset ? 'Sûr ?' : 'Recommencer'} danger onPress={reset} />
       </Row>
-      <Row label="Palier, premier lancement">
+      <Row label="Palier, premier lancement, réglages de demain">
         <Btn text="Palier +1" onPress={() => setNote(nextTier())} />
         <Btn text="1er lancement" onPress={onIntro} />
       </Row>
       <Row label="Statistiques (PostHog), note du store">
         <Btn
           text={statsDev ? 'Stats : envoi on' : 'Stats : envoi off'}
+        <Btn
+          text="Passer à minuit"
+          onPress={() => setNote(promoteNow() ? 'La limite et les applis de demain comptent déjà' : 'Rien de changé pour demain')}
+        />
           onPress={() => {
             if (!statsReady) { setNote('Aucun projet PostHog branché (clé absente de app/.env)'); return; }
             statsFromDev(!statsDev);

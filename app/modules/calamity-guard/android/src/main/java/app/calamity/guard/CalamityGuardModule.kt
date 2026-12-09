@@ -81,6 +81,14 @@ class CalamityGuardModule : Module() {
     }
 
     /**
+     * Les applis suivies à partir de `from` (le prochain minuit, en ms), choisies dans Réglages : elles
+     * remplacent celles du jour à minuit, même appli fermée (GuardStore.tracked). `from` à 0 : rien de prévu.
+     */
+    AsyncFunction("setTrackedNext") { pkgs: List<String>, from: Double ->
+      GuardStore.setTrackedNext(context(), pkgs.toSet(), from.toLong())
+    }
+
+    /**
      * Le temps passé aujourd'hui sur les applis suivies, depuis minuit, compté sur le journal d'Android
      * (le même compteur qu'Unfried). `granted` faux : pas d'accès à l'usage, rien n'est compté.
      */

@@ -15,6 +15,8 @@ import org.json.JSONObject
 object GuardStore {
   private const val PREFS = "calamity_guard"
   private const val TRACKED = "tracked"
+  private const val TRACKED_NEXT = "tracked_next"
+  private const val TRACKED_FROM = "tracked_from"
   private const val CARRY_DATE = "carry_date"
   private const val CARRY_SECONDS = "carry_seconds"
   private const val COUNTED = "counted"
@@ -35,10 +37,32 @@ object GuardStore {
   fun prefs(ctx: Context): SharedPreferences =
     ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  fun tracked(ctx: Context): Set<String> = prefs(ctx).getStringSet(TRACKED, null)?.toSet() ?: emptySet()
+  /**
+   * Les applis suivies du jour. Un changement choisi dans Réglages ne compte qu'à partir du lendemain : passé son
+   * minuit, les applis de demain deviennent celles du jour, ici, au premier qui les lit (le compteur, l'orage,
+   * le blocage), même appli fermée.
+   */
+  fun tracked(ctx: Context, now: Long = System.currentTimeMillis()): Set<String> {
+    val p = prefs(ctx)
+    val from = p.getLong(TRACKED_FROM, 0L)
+    if (from in 1..now) {
+      val next = p.getStringSet(TRACKED_NEXT, null)?.toSet() ?: emptySet()
+      p.edit().putStringSet(TRACKED, HashSet(next)).remove(TRACKED_NEXT).remove(TRACKED_FROM).commit()
+      return next
+    }
+    return p.getStringSet(TRACKED, null)?.toSet() ?: emptySet()
+  }
 
   fun setTracked(ctx: Context, pkgs: Set<String>) {
     prefs(ctx).edit().putStringSet(TRACKED, HashSet(pkgs)).apply()
+  }
+
+  /** Les applis suivies à partir de `from` (le prochain minuit, en ms) ; `from` à 0 : aucun changement prévu. */
+  fun setTrackedNext(ctx: Context, pkgs: Set<String>, from: Long) {
+    val e = prefs(ctx).edit()
+    if (from <= 0L) e.remove(TRACKED_NEXT).remove(TRACKED_FROM)
+    else e.putStringSet(TRACKED_NEXT, HashSet(pkgs)).putLong(TRACKED_FROM, from)
+    e.apply()
   }
 
   /** Vrai si la dernière lecture du compteur avait l'accès à l'usage (sinon, il faut tout recompter). */

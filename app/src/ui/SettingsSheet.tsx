@@ -1,6 +1,6 @@
-// Réglages, ouvert par le disque de l'accueil : les applis suivies, la limite du jour, les autorisations, les
-// notifications, « Comment ça marche », « Ton avis » et « Confidentialité », chacun ouvert par-dessus et qui ramène
-// ici. En bas, la version : 7 touchers dessus montrent les outils de test (toujours là dans la version de test),
+// Réglages, ouvert par le disque de l'accueil : les applis suivies et la limite du jour (changées pour demain),
+// les autorisations, les notifications, « Comment ça marche », « Ton avis » et « Confidentialité », chacun ouvert
+// par-dessus et qui ramène ici. En bas, la version : 7 touchers dessus montrent les outils de test (toujours là dans la version de test),
 // tant qu'ils existent (DEV_TOOLS).
 
 import { useRef } from 'react';
@@ -34,6 +34,11 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
   const settings = useSettings();
   const { perms } = usePermissions();
   const n = settings.apps.length;
+  // La limite et les applis ne changent qu'à minuit (kingdom/tomorrow.ts) : on montre le choix de demain.
+  const nextLimit = settings.next?.limit;
+  const nextApps = settings.next?.apps?.length;
+  let appsSub = n ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}` : 'Aucune appli choisie';
+  if (nextApps !== undefined) appsSub += `, ${nextApps} dès demain`;
   const granted = grantedCount(perms);
   const notifsOn = NOTIF_KINDS - (settings.quiet?.length ?? 0);
   let notifsSub = `${notifsOn} sur ${NOTIF_KINDS} allumées`;
@@ -52,13 +57,21 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
         <ListRow
           icon="applis"
           title="Mes applis"
-          sub={n ? `${n} ${plural(n, 'appli suivie', 'applis suivies')}` : 'Aucune appli choisie'}
-          subTone={n ? 'dim' : 'loss'}
+          sub={appsSub}
+          subTone={n || nextApps ? 'dim' : 'loss'}
           onPress={onApps}
         />
         <SectionLabel>Limite du jour</SectionLabel>
-        <Choices options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))} value={settings.limit} onChange={setLimit} />
-        <T v="caption" tone="dim" center>Au-delà, une calamité approche de ta cité.</T>
+        <Choices
+          options={LIMITS.map((l) => ({ value: l, label: minutes(l) }))}
+          value={nextLimit ?? settings.limit}
+          onChange={setLimit}
+        />
+        <T v="caption" tone={nextLimit !== undefined ? 'accent' : 'dim'} center>
+          {nextLimit !== undefined
+            ? `${minutes(nextLimit)} dès demain. Aujourd’hui, ça reste ${minutes(settings.limit)}.`
+            : 'Au-delà, une calamité approche de ta cité.'}
+        </T>
         {guardAvailable && (
           <ListRow
             icon="cadenas"

@@ -5,7 +5,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { setTracked, usageToday } from '@/guard';
+import { setTracked, setTrackedNext, usageToday } from '@/guard';
 import { MENACE } from '@/rules';
 import { getSettings, subscribeSettings } from './settings';
 
@@ -46,14 +46,19 @@ export async function refreshMenace(): Promise<void> {
   publish();
 }
 
-// Les applis suivies vont au natif à chaque changement (et une fois au lancement), puis on recompte.
+// Les applis suivies vont au natif à chaque changement (et une fois au lancement), puis on recompte. Celles de
+// demain aussi : le natif bascule seul à minuit, même appli fermée.
 let pushedApps: string | null = null; // null : rien d'envoyé encore, même une liste vide part au démarrage
 function pushApps(): void {
-  const pkgs = getSettings().apps.map((a) => a.pkg);
-  const key = pkgs.join(',');
+  const { apps, next } = getSettings();
+  const pkgs = apps.map((a) => a.pkg);
+  const nextPkgs = next?.apps?.map((a) => a.pkg) ?? [];
+  const from = next?.apps ? next.from : 0;
+  const key = `${pkgs.join(',')}|${nextPkgs.join(',')}@${from}`;
   if (key === pushedApps) return;
   pushedApps = key;
   setTracked(pkgs)
+    .then(() => setTrackedNext(nextPkgs, from))
     .then(refreshMenace)
     .catch((e) => console.warn('Applis suivies non transmises', e));
 }

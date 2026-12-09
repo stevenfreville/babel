@@ -51,6 +51,7 @@ interface Native {
   appsInfo(pkgs: string[]): Promise<AppInfo[]>;
   permissions(): Promise<Permissions>;
   setTracked(pkgs: string[]): Promise<void>;
+  setTrackedNext(pkgs: string[], from: number): Promise<void>;
   usageToday(): Promise<UsageToday>;
   openUsageAccess(): void;
   openOverlay(): void;
@@ -76,6 +77,8 @@ const canBlock = typeof native?.startFocusGuard === 'function';
 const canStorm = typeof native?.setWatch === 'function';
 /** Vrai si le module sait prévenir de la fin d'un focus appli fermée (lot 2). */
 const canFinish = typeof native?.setFocusDone === 'function';
+/** Vrai si le module sait changer les applis suivies à minuit, appli fermée. */
+const canTomorrow = typeof native?.setTrackedNext === 'function';
 
 export function installedApps(): Promise<InstalledApp[]> {
   return native ? native.installedApps() : Promise.resolve([]);
@@ -88,6 +91,14 @@ export function appsInfo(pkgs: string[]): Promise<AppInfo[]> {
 /** Dit au natif quelles applis compter (et, plus tard, bloquer). */
 export function setTracked(pkgs: string[]): Promise<void> {
   return native ? native.setTracked(pkgs) : Promise.resolve();
+}
+
+/**
+ * Les applis suivies à partir de `from` (le prochain minuit), choisies dans Réglages : le natif bascule seul,
+ * même appli fermée. `from` à 0 : aucun changement prévu.
+ */
+export function setTrackedNext(pkgs: string[], from: number): Promise<void> {
+  return canTomorrow && native ? native.setTrackedNext(pkgs, from) : Promise.resolve();
 }
 
 /** Le temps du jour sur les applis suivies ; null sans le module natif. */
@@ -125,6 +136,9 @@ export function onBlocked(listener: (b: Blocked) => void): () => void {
 export interface Watch {
   /** la limite du jour, en minutes d'applis */
   limit: number;
+  /** la limite choisie pour demain, qui compte à partir de `nextFrom` (le prochain minuit) */
+  nextLimit?: number;
+  nextFrom?: number;
   /** minutes au-delà de la limite avant la calamité de niveau 1 */
   first: number;
   /** puis une calamité d'un niveau de plus toutes les N minutes */
