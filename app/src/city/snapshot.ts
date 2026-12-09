@@ -42,8 +42,11 @@ export interface CitySnapshot {
 
 const progress = (left: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1);
 
-/** `tags` faux : pas d'étiquette de temps sur le chantier (pendant le focus, le grand chrono suffit). */
-export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
+/**
+ * `tags` faux : pas d'étiquette de temps sur le chantier (pendant le focus, le grand chrono suffit).
+ * `lift` : le bâtiment qu'on déplace, soulevé de la cité (son fantôme suit le doigt). L'île garde sa taille.
+ */
+export function citySnapshot(k: Kingdom, tags = true, lift?: number): CitySnapshot {
   const siteProgress = new Map<number, number>();
   let floorSite: number | null = null;
   for (const q of k.queue) {
@@ -64,7 +67,7 @@ export function citySnapshot(k: Kingdom, tags = true): CitySnapshot {
     floors: k.floors,
     floorSite,
     floorTag,
-    buildings: k.buildings.map((b) => {
+    buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
       if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;

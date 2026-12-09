@@ -1,0 +1,104 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-09T12:00:00Z"
+  },
+  "title": "Calamity : écrans de vente, 3 propositions",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "A · Maison debout (jour)"
+    },
+    "A-Ville.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "A · Seuil de la Ville (nuit)"
+    },
+    "B-Maison.dc.html": {
+      "x": 0,
+      "y": 1600,
+      "w": 390,
+      "h": 844,
+      "title": "B · Maison debout (jour)"
+    },
+    "B-Ville.dc.html": {
+      "x": 470,
+      "y": 1600,
+      "w": 390,
+      "h": 844,
+      "title": "B · Seuil de la Ville (nuit)"
+    },
+    "C-Maison.dc.html": {
+      "x": 0,
+      "y": 2900,
+      "w": 390,
+      "h": 844,
+      "title": "C · Maison debout (jour)"
+    },
+    "C-Ville.dc.html": {
+      "x": 470,
+      "y": 2900,
+      "w": 390,
+      "h": 844,
+      "title": "C · Seuil de la Ville (nuit)"
+    },
+    "Textes.dc.html": {
+      "x": 1000,
+      "y": 300,
+      "w": 760,
+      "h": 900,
+      "title": "Les titres"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "A-Ville.dc.html",
+    "B-Maison.dc.html",
+    "B-Ville.dc.html",
+    "C-Maison.dc.html",
+    "C-Ville.dc.html",
+    "Textes.dc.html"
+  ],
+  "notes": {
+    "titre-a": {
+      "x": 0,
+      "y": 30,
+      "text": "A · Le chemin des paliers",
+      "kind": "title1",
+      "maxW": 860
+    },
+    "titre-b": {
+      "x": 0,
+      "y": 1330,
+      "text": "B · La cité en grand",
+      "kind": "title1",
+      "maxW": 860
+    },
+    "titre-c": {
+      "x": 0,
+      "y": 2630,
+      "text": "C · Tout est clair",
+      "kind": "title1",
+      "maxW": 860
+    },
+    "contexte": {
+      "x": 1000,
+      "y": 1320,
+      "w": 520,
+      "size": "m",
+      "fill": "orange",
+      "text": "Deux moments de vente. La maison debout (jour) : achat direct, pas d’essai, « Continuer gratuitement » aussi visible que l’offre. Le seuil de la Ville (nuit) : 7 jours offerts sur l’annuel. Les trois propositions restent dans le kit « Ligne et cadran » : elles changent l’idée et la mise en page, pas le style. Chiffres du bilan et dates : exemples."
+    }
+  },
+  "designSystems": []
+}

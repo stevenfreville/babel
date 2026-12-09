@@ -35,7 +35,7 @@
 | 20 | Écran verrouillé, fond d'écran, widgets | Manque | |
 | 21 | Statistiques et crashs | Manque | |
 | 22 | Préparer la sortie (store, confidentialité, iPhone) | Manque | |
-| 23 | Paiement (Calamity+) | Modèle choisi le 9 décembre (section « Le modèle économique ») | Achats Google Play, écrans de vente, Ville et Empire réservés |
+| 23 | Paiement (Calamity+) | En attente (9 décembre) : sortie gratuite, on monétise si l'appli prend | Rien pour la sortie ; modèle, maquettes et plan prêts |
 
 ## Les plans, lot par lot
 
@@ -128,7 +128,7 @@ Où on en est (8 décembre) : les quatre étapes faites, à valider par Steven (
 - Transitions : `Sheet` monte du bas en 0,25 s et ralentit, redescend en 0,2 s avec son voile (Reanimated, `entering`/`exiting`) ; toutes les cartes et tous les panneaux suivent. L'accueil et le focus passent en fondu (`Layer`).
 - Petites animations : les ressources défilent quand elles montent (`Stat`), Bâtir respire quand un chantier est en file (`RingButton breathe`).
 - Vibrations (`src/feel.ts`, expo-haptics) : pose d'un chantier qui attend, lancement d'un focus, calamité qui frappe. Trois boutons dans les outils de test pour les sentir sans toucher à la cité. Pour la version publique : expo-haptics prévient que R8 peut mal garder ses énumérations, à vérifier sur la première version de sortie (lot 7).
-- La vie de la cité (`game/scripts/kingdom/crew.gd`, `Crew`) : pendant le focus, quatre bâtisseurs sur l'étage en chantier (trois qui tapent en se penchant, un qui porte une brique le long du bord) ; sur un bâtiment, deux ou trois qui tapent juste devant l'échafaudage, du côté de la caméra et jamais chez le voisin, et un qui porte depuis un tas. Dix passants : un sur trois fait le tour de la place, les autres longent la ville du côté de la caméra ; arrêts, demi-tours devant un bâtiment ; le soir, deux restent dehors. Un nœud par personnage (pas de MultiMesh, le Pixel les dessine mal), figurines 1,8 fois plus grandes que les habitants de l'ancien jeu, robes blanc cassé, indigo, terre cuite, ocre. Pixel : 56 à 60 images par seconde avec les passants. Banc : `-- --kcrew=<dossier>`. Rendu : `art/progression/rendu-godot/vie-de-la-cite.jpg`. Pas vu sur le téléphone : les bâtisseurs (il faudrait un vrai focus sur la cité de Steven).
+- La vie de la cité (`game/scripts/kingdom/crew.gd`, `Crew`) : pendant le focus, quatre bâtisseurs sur l'étage en chantier (trois qui tapent en se penchant, un qui porte une brique le long du bord) ; sur un bâtiment, deux ou trois qui tapent juste devant l'échafaudage, du côté de la caméra et jamais chez le voisin, et un qui porte depuis un tas. Dix passants : un sur trois fait le tour de la place, les autres longent la ville du côté de la caméra ; arrêts, demi-tours devant un bâtiment ; le soir, deux restent dehors. Un nœud par personnage (pas de MultiMesh, le Pixel les dessine mal). Le personnage (choisi le 2026-12-09, planche `art/habitants/cones-affines.jpg`) : un petit cône facetté à 8 pans, une tête ronde et deux bras, 0,8 m ; les bras se balancent en marchant, les bâtisseurs tapent au maillet, celui qui porte lève la brique à deux mains. Robes blanc cassé, indigo, terre cuite, ocre. Pixel : 56 à 60 images par seconde avec les passants. Banc : `-- --kcrew=<dossier>`. Rendu : `art/progression/rendu-godot/vie-de-la-cite.jpg`. Pas vu sur le téléphone : les bâtisseurs (il faudrait un vrai focus sur la cité de Steven).
 - Les stats de la version de test arrivent dans PostHog (« Stats : envoi on » : `dev_stats_on`, plus `Application Opened` que le SDK envoie seul).
 
 ### Lot 6 : l'écran verrouillé et l'écran d'accueil du téléphone
@@ -151,9 +151,23 @@ Où on en est (9 décembre), côté Android :
 3. Politique de confidentialité, et les déclarations du Play Store pour l'accès à l'usage et l'accessibilité (Google les vérifie de près).
 4. Test sur un téléphone faible, puis test fermé sur le Play Store (12 testeurs pendant 14 jours pour un compte personnel).
 5. iPhone (étape 5 de `plan-appli.md`) : vérifier que l'autorisation Family Controls a bien été demandée, elle peut prendre des semaines.
-6. Le paiement, choisi le 9 décembre (section suivante) : brancher les achats Google Play, les deux écrans de vente, la ligne « Résilier mon abonnement » dans Réglages.
+6. Le paiement : en attente (section suivante). La sortie est gratuite, sans achat.
+
+**Où on en est (9 décembre)** (choix de Steven : garder `app.calamity`, une clé d'envoi neuve, un site Calamity, test sur son téléphone d'entrée de gamme)
+- Outils de test coupés de la version du store : `DEV_TOOLS` vaut `__DEV__`, ou `EXPO_PUBLIC_DEV_TOOLS=1` pour une version de sortie d'essai.
+- Clé d'envoi créée hors du dépôt (`C:\Users\Steven-PC\keystores\calamity-upload.jks`, mots de passe dans `~/.gradle/gradle.properties`), branchée par `app/plugins/withReleaseSigning.js` (repris de Scrolless). À sauvegarder ailleurs que sur ce PC.
+- `node scripts/phone.mjs release` : la cité exportée et le code embarqués, signée, en `.aab` pour le store et `.apk` pour un essai (`--dev-tools` garde les outils de test). `versionCode` 1 dans `app.json`, à monter à chaque envoi.
+- Le site (`site/`) : accueil et politique de confidentialité, en ligne sur https://calamity-cite.web.app (Firebase Hosting, projet `calamity-cite`, `firebase deploy --only hosting` depuis `site/`). Éditeur et contacts repris d'Unfried (choix de Steven) : « Unfried », privacy@unfried.app, support@unfried.app. Confidentialité, dans l'appli, a un bouton « Tout lire » vers la politique.
+- La fiche du store : `docs/fiche-play-store.md` (trois textes, déclarations, sécurité des données, captures).
+- Le paiement (choix de Steven : RevenueCat, écran dans le style des panneaux) : la mécanique est écrite (`src/plus.ts`, `src/ui/PlusSheet.tsx`, ligne de Réglages, « Résilier mon abonnement », deux moments de vente) mais en sommeil (`PLUS_FOR_SALE` faux) : rien du jeu n'est bloqué (Steven, 9 décembre), et Calamity+ attend son contenu, l'atelier à joyaux et la personnalisation. La Play Console et RevenueCat sont à remplir par Steven, étapes dans `docs/calamity-plus-mise-en-place.md`.
 
 ## Le modèle économique
+
+**En attente** (Steven, 9 décembre) : on sort l'appli gratuite, tout ouvert, et on monétise seulement si elle attire beaucoup de monde. Ce qui suit est le modèle prêt pour ce jour-là. Les maquettes des écrans de vente sont sur le canvas https://claude.ai/artifact/GNWmdxTHc35Hy5LeBCgnbn (source `art/ui/ecrans-vente/gen.py`), sans choix arrêté ; le paiement passera par RevenueCat. D'ici là, rien ne promet « gratuit pour toujours » au-delà de ce qui restera gratuit (fiche Play : « Gratuit, sans pub »).
+
+**Précisé par Steven le 9 décembre après-midi** : dans un premier temps rien n'est bloqué. Ensuite, Calamity+ donnera le droit de bâtir un bâtiment qui récupère des joyaux, et les joyaux serviront à la personnalisation : le style de la tour, des bâtiments, les jardins, les routes, les murs de l'enceinte, tout ce qui donne son cachet à la cité. Le modèle B ci-dessous (Ville et Empire payants) ne vaut donc plus pour le contenu ; ses règles d'écran de vente, de prix et d'essai restent la base.
+
+Piste de Steven (9 décembre), à trancher le jour venu : faire payer la personnalisation (thèmes de tour et de décor, joyaux), qui devient intéressante une fois qu'on utilise bien l'appli, et laisser toute la progression gratuite, Ville et Empire compris. Personne ne perd ce qu'il avait. Le revenu par personne est plus faible qu'en réservant la Ville, donc ce modèle a besoin de beaucoup d'utilisateurs.
 
 Choisi par Steven le 9 décembre : modèle B de l'étude `reports/Modèle économique de Calamity.md` (marché, concurrents, persona, chiffres et sources), avec les thèmes rangés dans l'abonnement. Le village est offert, l'empire et le style sont payants. Jamais de pub, jamais de puissance à acheter.
 

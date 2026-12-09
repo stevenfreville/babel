@@ -16,3 +16,6 @@ __pycache__/
 
 # Textures cuites intermédiaires (déjà dans game/models)
 tools/blender/bakes/
+
+# Cache des envois Firebase Hosting (site/)
+site/.firebase/

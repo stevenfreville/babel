@@ -3,6 +3,10 @@
 //   npm run phone:install   une fois, puis après un changement natif (paquet, app.json, plugins, modules/) :
 //                           compile la version dev dans C:\dev\calamity et l'installe.
 //   node scripts/phone.mjs build   la même compilation, sans toucher au téléphone (il est à quelqu'un d'autre).
+//   node scripts/phone.mjs release la version du Play Store (lot 7) : la cité exportée et le code embarqués,
+//                           signée avec la clé d'envoi (~/.gradle/gradle.properties), en .aab pour le
+//                           store et en .apk pour un essai. `release --dev-tools` garde les outils de test
+//                           (EXPO_PUBLIC_DEV_TOOLS=1), pour essayer sur un téléphone, jamais pour le store.
 //   npm run phone           lance Metro et surveille ../game. Le code de l'appli (src/) se recharge
 //                           à chaque sauvegarde ; la cité Godot est réexportée, poussée et l'appli
 //                           relancée (une quinzaine de secondes).
@@ -63,11 +67,11 @@ function devInstalled() {
   return adb(['shell', 'run-as', PKG, 'true']).status === 0;
 }
 
-function run(cmd, args, cwd) {
+function run(cmd, args, cwd, env = process.env) {
   // Sous Windows, npx et gradlew sont des .cmd/.bat : il faut passer par le shell.
   const r = WIN
-    ? spawnSync([cmd, ...args].join(' '), { cwd, stdio: 'inherit', shell: true })
-    : spawnSync(cmd, args, { cwd, stdio: 'inherit' });
+    ? spawnSync([cmd, ...args].join(' '), { cwd, stdio: 'inherit', shell: true, env })
+    : spawnSync(cmd, args, { cwd, stdio: 'inherit', env });
   if (r.status !== 0) fail(`Échec : ${cmd} ${args.join(' ')}`);
 }
 
@@ -132,6 +136,52 @@ function build() {
   const android = path.join(BUILD, 'android');
   run(`"${path.join(android, WIN ? 'gradlew.bat' : 'gradlew')}"`, ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a'], android);
   return path.join(BUILD, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+}
+
+/** La cité Godot exportée en entier dans les assets de la copie de compilation (version de sortie). */
+function exportMain() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const zip = path.join(OUT, 'main.zip');
+  fs.rmSync(zip, { force: true });
+  const r = spawnSync(GODOT, ['--headless', '--path', GAME, '--export-pack', 'Android', zip], { encoding: 'utf8' });
+  fs.writeFileSync(path.join(OUT, 'export.log'), `${r.stdout ?? ''}${r.stderr ?? ''}`);
+  if (!fs.existsSync(zip) || fs.statSync(zip).size === 0) fail('Export Godot raté, voir app/godot-export/export.log');
+  // Le tar de Windows lit les .zip ; celui de Git Bash non.
+  const tar = WIN ? path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'tar.exe') : 'tar';
+  for (const dir of [path.join(OUT, 'main'), path.join(BUILD, 'android', 'app', 'src', 'main', 'assets', 'main')]) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const x = spawnSync(tar, ['-xf', zip, '-C', dir], { encoding: 'utf8' });
+    if (x.status !== 0) fail(`Cité non décompressée dans ${dir} : ${x.stderr}`);
+  }
+}
+
+/** Le code de l'appli et ses clés publiques (.env : PostHog) dans la copie de compilation, pour l'embarquer. */
+function syncSources() {
+  const dst = path.join(BUILD, 'src');
+  fs.rmSync(dst, { recursive: true, force: true });
+  fs.cpSync(path.join(APP, 'src'), dst, { recursive: true });
+  for (const f of ['.env', 'tsconfig.json', 'expo-env.d.ts']) {
+    if (fs.existsSync(path.join(APP, f))) fs.copyFileSync(path.join(APP, f), path.join(BUILD, f));
+  }
+}
+
+/** La version du Play Store : .aab pour l'envoi, .apk pour un essai. Rend leurs chemins. */
+function release(devTools) {
+  if (!fs.existsSync(path.join(BUILD, 'android'))) fail(`Pas de projet Android dans ${BUILD} (variable BUILD_DIR).`);
+  syncNative();
+  log('Export de la cité Godot...');
+  exportMain();
+  syncSources();
+  log(`Compilation de la version de sortie${devTools ? ', avec les outils de test' : ''} (plusieurs minutes)...`);
+  const android = path.join(BUILD, 'android');
+  const env = { ...process.env, NODE_ENV: 'production' };
+  if (devTools) env.EXPO_PUBLIC_DEV_TOOLS = '1';
+  else delete env.EXPO_PUBLIC_DEV_TOOLS;
+  run(`"${path.join(android, WIN ? 'gradlew.bat' : 'gradlew')}"`,
+    ['bundleRelease', 'assembleRelease', '-PreactNativeArchitectures=arm64-v8a,armeabi-v7a'], android, env);
+  const out = path.join(android, 'app', 'build', 'outputs');
+  return { aab: path.join(out, 'bundle', 'release', 'app-release.aab'), apk: path.join(out, 'apk', 'release', 'app-release.apk') };
 }
 
 function install() {
@@ -251,5 +301,10 @@ async function live() {
 const cmd = process.argv[2];
 if (cmd === 'install') install();
 else if (cmd === 'build') log(`APK prête : ${build()} (le téléphone n'a pas été touché)`);
+else if (cmd === 'release') {
+  const { aab, apk } = release(process.argv.includes('--dev-tools'));
+  log(`Pour le Play Store : ${aab}`);
+  log(`Pour un essai : ${apk}`);
+}
 else if (!cmd) await live();
-else fail(`Commande inconnue : ${cmd} (rien, build ou install)`);
+else fail(`Commande inconnue : ${cmd} (rien, build, install ou release)`);

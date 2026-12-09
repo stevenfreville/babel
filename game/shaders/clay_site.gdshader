@@ -8,10 +8,16 @@ global uniform float night;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float clip_y = 1.0;
 
+#include "res://shaders/clay_grain.gdshaderinc"
+
 varying float v_y;
+varying vec3 v_cg_pos;
+varying vec3 v_cg_nrm;
 
 void vertex() {
 	v_y = VERTEX.y;
+	v_cg_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_cg_nrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
@@ -19,7 +25,7 @@ void fragment() {
 		discard;
 	}
 	// Godot retourne déjà la normale des faces arrière (cull_disabled).
-	ALBEDO = texture(albedo_tex, UV).rgb * (FRONT_FACING ? 1.0 : 0.45);
+	ALBEDO = texture(albedo_tex, UV).rgb * (FRONT_FACING ? clay_grain_k(v_cg_pos, normalize(v_cg_nrm)) : vec3(0.45));
 	EMISSION = ALBEDO * vec3(1.0, 0.6, 0.35) * 0.12 * night;
 }
 

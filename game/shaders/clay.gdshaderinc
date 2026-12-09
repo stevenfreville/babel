@@ -47,6 +47,10 @@ float hurt_noise(vec3 x) {
 #endif
 
 #include "res://shaders/torch_light.gdshaderinc"
+#include "res://shaders/clay_grain.gdshaderinc"
+
+varying vec3 v_cg_pos;   // pour le grain : la position et la normale dans le monde, avant la secousse
+varying vec3 v_cg_nrm;
 
 // La peinture de la maison (TownGround.PAINTS, INSTANCE_CUSTOM.y ; 0 : celle du modèle) : elle remplace
 // le bleu des portes de villa et du bandeau des palais, à la même clarté.
@@ -63,6 +67,8 @@ vec3 paint_color(float k) {
 
 void vertex() {
 	v_paint = INSTANCE_CUSTOM.y;
+	v_cg_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_cg_nrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
 	float th = fract(COLOR.a * 2.0833 + INSTANCE_CUSTOM.x) * mix(1.8, 1.05, night_blue);
@@ -95,6 +101,7 @@ void fragment() {
 		float lum = dot(c, vec3(0.3, 0.55, 0.15));
 		ALBEDO = mix(c, paint * (lum / max(dot(paint, vec3(0.3, 0.55, 0.15)), 0.001)), m);
 	}
+	ALBEDO *= clay_grain_k(v_cg_pos, normalize(v_cg_nrm));
 #ifdef HURT
 	// Noirci par le haut, comme après un feu : la suie monte vers le toit, en bord doux et irrégulier
 	// (bruit pris dans le monde : deux bâtiments abîmés n'ont pas le même), plus haut et plus sombre

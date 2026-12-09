@@ -4,6 +4,7 @@
 // Intact : « Améliorer » ouvre la fiche d'amélioration (s'il a un cran au-dessus).
 // Abîmé, en ruines ou en chantier : la durée du focus, puis « Réparer », « Relever » ou « Lancer le focus »,
 // qui le fait passer en tête de file (putFirst) avant de lancer le focus.
+// Toujours : « Déplacer », gratuit, sur toute la largeur au-dessus des boutons du bas (MoveSheet).
 
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -17,7 +18,7 @@ import { ActionRow, Amount, Choices, Progress, SecondaryButton, SectionLabel, Sh
 import { space } from './theme';
 import { buildingIcon, focusNum, minutes, ownGain, stateText, theName } from './words';
 
-export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand }: {
+export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove, onBand }: {
   kingdom: Kingdom;
   id: number;
   onBack: () => void;
@@ -25,6 +26,8 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
   onUpgrade: () => void;
   /** abîmé, en ruines ou en chantier : le faire passer en tête de file, puis lancer un focus de tant de minutes */
   onStart: (focusMinutes: number) => void;
+  /** le changer de place, gratuitement */
+  onMove: () => void;
   /** la bande de cité que l'interface laisse visible, en dp depuis le haut et le bas de l'écran */
   onBand: (band: Band) => void;
 }) {
@@ -123,6 +126,7 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
               </>
             )}
             <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
+            <SecondaryButton label="Déplacer" onPress={onMove} />
             {finishes ? (
               <ActionRow
                 secondary={{ label: 'Retour', onPress: onBack }}
@@ -133,6 +137,7 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onBand 
             )}
           </>
         )}
+        {!work && <SecondaryButton label="Déplacer" onPress={onMove} />}
         {!work && (up ? (
           <ActionRow
             secondary={{ label: 'Retour', onPress: onBack }}

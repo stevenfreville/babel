@@ -9,7 +9,8 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, MenacePhase, calamityOfDay, cellsNearFirst, placeContext, placeError,
+  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, MenacePhase, building, calamityOfDay, cellsNearFirst, placeContext,
+  placeError,
 } from '@/rules';
 import { citySnapshot } from './snapshot';
 
@@ -75,9 +76,12 @@ function call(name: string, args: (string | number | boolean)[]): Promise<boolea
   });
 }
 
-/** Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom. */
-export function showKingdom(k: Kingdom, tags = true): Promise<boolean> {
-  return call('rn_show', [JSON.stringify(citySnapshot(k, tags))]);
+/**
+ * Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom.
+ * `lift` : le bâtiment qu'on déplace, retiré de la cité le temps de choisir sa nouvelle place.
+ */
+export function showKingdom(k: Kingdom, tags = true, lift?: number): Promise<boolean> {
+  return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift))]);
 }
 
 /** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
@@ -90,11 +94,14 @@ export interface Band {
  * Montre où poser un bâtiment : de fins pointillés dorés sur les cases où il tient (règle placeError), rien ailleurs.
  * La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
  * null (ou 'floor') cache la grille et le curseur, et ramène la vue d'accueil.
+ * `moving` : le bâtiment qu'on déplace ; ses propres cases comptent comme libres, et la vue se cadre sur lui.
  */
-export function showPlacement(type: BuildingType | 'floor' | null, k: Kingdom, band: Band = { top: 70, bottom: 350 }): Promise<boolean> {
+export function showPlacement(
+  type: BuildingType | 'floor' | null, k: Kingdom, band: Band = { top: 70, bottom: 350 }, moving?: number,
+): Promise<boolean> {
   if (type === null || type === 'floor') return call('rn_place', [0, 0, '', 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
-  const ctx = placeContext(k);
+  const ctx = placeContext(k, moving);
   const { w, d } = BUILDINGS[type];
   const r = ctx.radius;
   const n = 2 * r + 1;
@@ -111,7 +118,9 @@ export function showPlacement(type: BuildingType | 'floor' | null, k: Kingdom, b
       }
     }
   }
-  return call('rn_place', [w, r, cells.join(''), band.top / h, band.bottom / h, d]);
+  const lifted = moving == null ? undefined : building(k, moving);
+  const aim = lifted ? [true, lifted.i, lifted.j] : [];
+  return call('rn_place', [w, r, cells.join(''), band.top / h, band.bottom / h, d, ...aim]);
 }
 
 /** L'emprise du bâtiment posé en (i, j) : ses cases en losanges dorés et le bâtiment fantôme s'il tient, braise sinon. */

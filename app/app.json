@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "app.calamity",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#121731",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -28,6 +29,7 @@
       "@preeternal/react-native-godot",
       "./plugins/withGodotAssets",
       "./plugins/withCmake",
+      "./plugins/withReleaseSigning",
       "expo-font",
       [
         "expo-splash-screen",

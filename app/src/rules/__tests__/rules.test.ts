@@ -3,7 +3,7 @@ import {
   Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   START, cellsNearFirst, creekOf, isCreek, placeContext, ratesPerHour, hitsFor, startBuild, startFloor, startRebuild, zoneRadius,
   building, buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
-  putFirst, repairMinutes, rebuildMinutes,
+  putFirst, repairMinutes, rebuildMinutes, moveBuilding, moveError,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -512,5 +512,56 @@ describe('la fiche d’un bâtiment : ce bâtiment d’abord', () => {
   it('un bâtiment intact n’a rien à faire passer', () => {
     const k = rich(newKingdom(T0, 3));
     expect(putFirst(k, k.buildings[0]!.id)).toEqual({ ok: false, error: 'intact' });
+  });
+});
+
+describe('déplacer un bâtiment', () => {
+  const at = (k: Kingdom, id: number) => ({ i: building(k, id)!.i, j: building(k, id)!.j });
+
+  it('gratuit : rien ne se paie, et il peut glisser d’une case sur sa propre place', () => {
+    const k = newKingdom(T0, 1);
+    const saw = k.buildings.find((b) => b.type === 'sawmill')!;
+    const res = { ...k.res };
+    expect(moveBuilding(k, saw.id, saw.i + 1, saw.j)).toEqual({ ok: true, id: saw.id });
+    expect(k.res).toEqual(res);
+    expect(at(k, saw.id)).toEqual({ i: -1, j: 3 });
+    expect(buildingAt(k, -2, 3)).toBeUndefined();
+    expect(buildingAt(k, 0, 3)?.id).toBe(saw.id);
+    expect(ratesPerHour(k)).toEqual({ wood: 3, brick: 2, marble: 0 });
+  });
+
+  it('refuse une case prise, la tour, le hors zone et un bâtiment inconnu', () => {
+    const k = newKingdom(T0, 1);
+    const saw = k.buildings.find((b) => b.type === 'sawmill')!;
+    expect(moveBuilding(k, saw.id, -4, 1)).toEqual({ ok: false, error: 'taken' });
+    expect(moveBuilding(k, saw.id, 1, 1)).toEqual({ ok: false, error: 'tower' });
+    expect(moveBuilding(k, saw.id, 4, 4)).toEqual({ ok: false, error: 'outside' });
+    expect(moveBuilding(k, 999, 0, 3)).toEqual({ ok: false, error: 'notBuilt' });
+    expect(at(k, saw.id)).toEqual({ i: -2, j: 3 });
+    expect(moveError(k, saw.id, 0, 3)).toBe(null);
+  });
+
+  it('un chantier garde sa place en file et son avancée', () => {
+    const k = newKingdom(T0, 1);
+    const id = (startBuild(k, 'house', 0, 3) as { id: number }).id;
+    applyFocus(k, 10);
+    expect(moveBuilding(k, id, 0, -3).ok).toBe(true);
+    expect(building(k, id)!.state).toBe('site');
+    expect(k.queue[0]).toMatchObject({ kind: 'building', id, minutesLeft: 15 });
+    applyFocus(k, 15);
+    expect(building(k, id)!.state).toBe('built');
+    expect(population(k)).toBe(15);
+  });
+
+  it('une ruine ou un bâtiment abîmé garde ses dégâts', () => {
+    const k = newKingdom(T0, 1);
+    const [a, b] = k.buildings.filter((x) => x.type === 'house');
+    a!.damage = 1;
+    b!.state = 'ruin';
+    b!.struck = 'fire';
+    expect(moveBuilding(k, a!.id, 0, 3).ok).toBe(true);
+    expect(moveBuilding(k, b!.id, 0, -3).ok).toBe(true);
+    expect(building(k, a!.id)).toMatchObject({ i: 0, j: 3, state: 'built', damage: 1 });
+    expect(building(k, b!.id)).toMatchObject({ i: 0, j: -3, state: 'ruin', struck: 'fire' });
   });
 });

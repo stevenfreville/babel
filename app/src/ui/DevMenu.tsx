@@ -1,6 +1,5 @@
-// Outils de test : un panneau d'actions rapides, ouvert par le bouton réglages de l'accueil
-// (en attendant le vrai écran Réglages). Visible aussi dans les builds de release (c'est ce qu'on
-// installe sur le Pixel) : à couper avant la sortie.
+// Outils de test : un panneau d'actions rapides, ouvert depuis Réglages (« Outils de test »). Coupé dans
+// la version du Play Store (DEV_TOOLS).
 // Quatre onglets (Cité, Royaume, Calamités, Appli) et, en haut, l'état du royaume en direct.
 
 import { type ReactNode, useState } from 'react';
@@ -15,7 +14,8 @@ import { catchUp, getKingdom, resetKingdom, update, useKingdom } from '@/kingdom
 import { noteStruck } from '@/kingdom/struck';
 import { cityHour, cityPaused, pauseCity, playCalamity, playFete, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, getMenace, resetScroll, setScrollMinutes, useMenace } from '@/kingdom/menace';
-import { promoteNow } from '@/kingdom/settings';
+import { promoteNow, replayPlusMoments, setPlusDev, useSettings } from '@/kingdom/settings';
+import { plusOn, plusReady } from '@/plus';
 import { checkStormNow, setFocusDone, setFocusLive, startFocusGuard, stopFocusGuard, widgetPreview } from '@/guard';
 import { takeCityPhoto } from '@/city/photo';
 import { getFocus } from '@/kingdom/focus';
@@ -28,7 +28,11 @@ import { feelFocus, feelPlace, feelStrike } from '@/feel';
 import { reviewNow } from '@/review';
 import { statsFromDev, statsFromDevOn, statsReady } from '@/stats';
 
-export const DEV_TOOLS = true;
+/**
+ * Les outils de test : dans la version de développement, et dans une version de sortie compilée exprès
+ * avec EXPO_PUBLIC_DEV_TOOLS=1 (pour essayer sur un téléphone). Jamais dans celle du Play Store.
+ */
+export const DEV_TOOLS = __DEV__ || process.env.EXPO_PUBLIC_DEV_TOOLS === '1';
 
 const HOUR = 3_600_000;
 const BTN = 48;
@@ -258,6 +262,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
   const win = useWindowDimensions();
   const k = useKingdom();
   const menace = useMenace();
+  const settings = useSettings();
   const [wasOpen, setWasOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const themeMode = useThemeMode();
@@ -470,6 +475,14 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
                 }}
               />
               <Btn text="Note du store" onPress={() => { reviewNow().then(setNote, (e) => setNote(String(e))); }} />
+            </Row>
+            <Row label={`Calamity+ · ${plusOn(settings) ? 'ouvert' : 'fermé'}${settings.plusDev === undefined ? ' (Google Play)' : ' (forcé ici)'}${plusReady ? '' : ' · achats non branchés'}`}>
+              <Btn text="Ouvert" on={settings.plusDev === true} onPress={() => { setPlusDev(true); setNote('Calamity+ forcé ouvert'); }} />
+              <Btn text="Fermé" on={settings.plusDev === false} onPress={() => { setPlusDev(false); setNote('Calamity+ forcé fermé'); }} />
+              <Btn text="Google Play" on={settings.plusDev === undefined} onPress={() => { setPlusDev(null); setNote('Calamity+ suit Google Play'); }} />
+            </Row>
+            <Row label="Moments de vente (1re maison, seuil de la Ville)">
+              <Btn text="Les revoir" onPress={() => { replayPlusMoments(); setNote('Ils se rouvriront au prochain retour sur la cité'); }} />
             </Row>
             <Row label="Kit de l'interface">
               <Btn text="Voir le kit" onPress={() => setKit(true)} />

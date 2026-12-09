@@ -108,3 +108,11 @@ burn_1={
 "type": "mat4",
 "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
+clay_grain={
+"type": "float",
+"value": 0.6
+}
+clay_grain_tex={
+"type": "sampler2D",
+"value": "res://textures/clay_grain.png"
+}

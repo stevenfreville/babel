@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { guardAvailable, photoAvailable, setLockCity } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
 import { LIMITS, setLimit, setLockCityOn, showDevTools, useSettings } from '@/kingdom/settings';
+import { PLUS_FOR_SALE, openPlusManage, usePlus } from '@/plus';
 import { appVersion } from '@/stats';
 import { DEV_TOOLS } from './DevMenu';
 import { Check, Choices, ListRow, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
@@ -18,13 +19,15 @@ const DEV_TAPS = 7;
 /** les types de notification (settings.ts, NotifKind) */
 const NOTIF_KINDS = 3;
 
-export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, onPrivacy, onDev, onClose, onHeight }: {
+export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, onPrivacy, onPlus, onDev, onClose, onHeight }: {
   onApps: () => void;
   onPerms: () => void;
   onNotifs: () => void;
   onHow: () => void;
   onFeedback: () => void;
   onPrivacy: () => void;
+  /** l'offre de Calamity+, ou son état pour un abonné */
+  onPlus: () => void;
   onDev: () => void;
   onClose: () => void;
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
@@ -44,6 +47,12 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
   let notifsSub = `${notifsOn} sur ${NOTIF_KINDS} allumées`;
   if (notifsOn === NOTIF_KINDS) notifsSub = 'Toutes allumées';
   else if (notifsOn === 0) notifsSub = 'Toutes coupées';
+  const plus = usePlus();
+  let plusSub = 'Les joyaux et le style de ta cité';
+  if (plus.on) {
+    const end = plus.cache?.trialEnd;
+    plusSub = end ? `Essai jusqu’au ${new Date(end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Ouvert';
+  }
   const taps = useRef(0);
   const onVersion = () => {
     taps.current += 1;
@@ -96,6 +105,13 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
             }}
             accessibilityLabel={`Ta cité sur l’écran verrouillé, ${settings.lockCity ? 'allumé' : 'coupé'}`}
           />
+        )}
+        {(PLUS_FOR_SALE || plus.on) && (
+          <ListRow icon="palais" title="Calamity+" sub={plusSub} subTone={plus.on ? 'accent' : 'dim'} onPress={onPlus} />
+        )}
+        {/* La résiliation en ligne, à portée de main (obligatoire en France) : pour un abonnement, pas l'achat à vie. */}
+        {plus.cache?.active && plus.cache.plan !== 'lifetime' && (
+          <ListRow icon="fermer" title="Résilier mon abonnement" sub="Dans Google Play" onPress={openPlusManage} />
         )}
         <ListRow icon="tour" title="Comment ça marche" sub="Le temps, le focus, le scroll" onPress={onHow} />
         <ListRow icon="population" title="Ton avis" sub="Ce qui te plaît, ce qui te gêne" onPress={onFeedback} />

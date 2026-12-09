@@ -190,9 +190,15 @@ export function inZone(i: number, j: number, radius: number): boolean {
 
 export type PlaceError = 'outside' | 'tower' | 'water' | 'taken';
 
-/** Ce qu'il faut savoir pour tester une case : à calculer une fois quand on en teste beaucoup. */
-export function placeContext(k: Kingdom): { occ: Set<string>; radius: number; creek: Creek } {
-  return { occ: occupied(k), radius: zoneRadius(k), creek: creekOf(k.seed) };
+/**
+ * Ce qu'il faut savoir pour tester une case : à calculer une fois quand on en teste beaucoup.
+ * `ignore` : le bâtiment qu'on déplace, dont les cases comptent comme libres (on peut le décaler d'une case).
+ */
+export function placeContext(k: Kingdom, ignore?: number): { occ: Set<string>; radius: number; creek: Creek } {
+  const occ = occupied(k);
+  const lifted = ignore == null ? undefined : building(k, ignore);
+  if (lifted) for (const [ci, cj] of footprint(lifted.type, lifted.i, lifted.j)) occ.delete(key(ci, cj));
+  return { occ, radius: zoneRadius(k), creek: creekOf(k.seed) };
 }
 
 /** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */

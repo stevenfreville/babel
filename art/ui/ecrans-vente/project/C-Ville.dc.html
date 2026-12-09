@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>C. Seuil de la Ville</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Jost,system-ui,sans-serif}
+button{font:inherit;color:inherit;padding:0;margin:0;border:0;background:none;cursor:pointer;box-sizing:border-box}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;color:#F4EDE2}
+.h{text-shadow:0 0 10px rgba(6,8,22,.92),0 0 3px rgba(6,8,22,.92)}
+.ic{fill:none;stroke:#EAB97A;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #F2BE6E);flex:none}
+.ic.g{stroke:#7FE3BC;filter:none}.ic.on{stroke:#2A1D10;filter:none}.ic.dm{stroke:#BDB6C9;filter:none}
+.lab{margin:0;font-size:11px;line-height:14px;letter-spacing:.28em;padding-left:.28em;text-transform:uppercase;font-weight:500}
+.ttl{margin:0;font-size:21px;line-height:28px;font-weight:400}.hd{font-size:15px;line-height:20px;font-weight:500}
+.bd{margin:0;font-size:15px;line-height:21px}.cp{margin:0;font-size:13px;line-height:18px}.val{font-size:18px;line-height:24px}
+.big{margin:0;font-size:64px;line-height:70px;font-weight:300}
+.dim{color:#BDB6C9}.acc{color:#EAB97A}.gn{color:#7FE3BC}
+.card{background:rgba(255,245,225,.06);border:1px solid rgba(240,225,200,.14);border-radius:22px;box-sizing:border-box}
+.card.on{background:rgba(234,185,122,.15);border:1.5px solid #EAB97A}
+.ring{border-radius:50%;border:1px solid rgba(244,237,226,.42);background:rgba(8,10,26,.34);display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box}
+.ring.p{border:1.5px solid #EAB97A;background:rgba(234,185,122,.15)}.ring.d{border:1.5px dashed #EAB97A;background:none}
+.ring.full{background:#EAB97A;border:1.5px solid #EAB97A}.ring.k{background:rgba(255,245,225,.06);border-color:rgba(240,225,200,.14)}
+.prim{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:56px;border-radius:28px;background:#EAB97A;color:#2A1D10}
+.prim b{font-size:13px;line-height:16px;letter-spacing:.2em;padding-left:.2em;text-transform:uppercase;font-weight:500}
+.prim i{font-style:normal;font-size:12px;line-height:15px;margin-top:2px}
+.sec{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:26px;background:rgba(255,245,225,.06);border:1px solid rgba(240,225,200,.14);font-size:15px;font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 10px;border-radius:11px;background:rgba(127,227,188,.12);border:1px solid rgba(127,227,188,.32);color:#7FE3BC;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;box-sizing:border-box}
+.legal{margin:0;font-size:11px;line-height:15px;color:#BDB6C9;text-align:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:52px 20px 26px;display:flex;flex-direction:column;align-items:stretch;gap:14px;background:linear-gradient(rgba(8,10,26,0) 0px,rgba(8,10,26,.9) 52px,rgba(8,10,26,.96) 100%)}
+.rowc{display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="ph" style="width: 390px; height: 844px; background: #1b2142">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(#02133a 0px, #42476b 50px, #24375c 102px, #24375c 100%)"></div>
+<img src="/_blob/9f851c19ca42165aab3b16aef3932e75" alt="Ta cité : la tour et ses maisons dans le désert, la nuit" style="position: absolute; left: 125px; top: -96px; width: 140px; height: 304px; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 58%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 58%, #000 58%, transparent 100%)">
+<section class="sheet" aria-label="Ton bilan et Calamity+">
+<button class="ring k" aria-label="Fermer" style="position: absolute; top: 52px; right: 18px; width: 44px; height: 44px"><svg class="ic" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 40px">
+<p class="lab acc">Ton bilan</p>
+<h1 class="ttl">Ta cité devient une Ville</h1>
+</div>
+<div class="card" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 14px 8px"><div style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center"><svg class="ic" width="20" height="20" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5"></path></svg><span class="ttl">−1 h 10</span><span class="cp dim" style="font-size: 12px; line-height: 15px">de scroll par jour</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center"><svg class="ic" width="20" height="20" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"></path></svg><span class="ttl">9</span><span class="cp dim" style="font-size: 12px; line-height: 15px">bâtiments</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center"><svg class="ic" width="20" height="20" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M5.5 19A3.5 3.5 0 0 1 4.2 12.3A4 4 0 0 1 8.5 6.6A4.6 4.6 0 0 1 16.4 6.8A4 4 0 0 1 19.8 12.3A3.5 3.5 0 0 1 18.5 19zM7 13Q12 8.5 17 13Q12 17.5 7 13zM9.9 13a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0"></path></svg><span class="ttl">4</span><span class="cp dim" style="font-size: 12px; line-height: 15px">calamités surmontées</span></div></div>
+<div class="card" style="padding: 14px 16px"><p class="lab acc" style="padding-left: 0; margin-bottom: 12px">7 jours offerts, sans surprise</p><ol style="list-style: none; margin: 0; padding: 0"><li style="position: relative; display: flex; gap: 12px; align-items: flex-start; padding-bottom: 12px">
+<span aria-hidden="true" class="acc" style="position: absolute; left: 14px; top: 30px; bottom: 0; border-left: 1.5px solid currentColor; opacity: .5"></span>
+<span class="ring full" style="width: 30px; height: 30px"><svg class="ic on" width="15" height="15" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="display: flex; flex-direction: column; padding-top: 1px"><span class="hd">Aujourd’hui</span><span class="cp dim">La Ville et tout Calamity+ s’ouvrent</span></span></li><li style="position: relative; display: flex; gap: 12px; align-items: flex-start; padding-bottom: 12px">
+<span aria-hidden="true" class="acc" style="position: absolute; left: 14px; top: 30px; bottom: 0; border-left: 1.5px solid currentColor; opacity: .5"></span>
+<span class="ring p" style="width: 30px; height: 30px"><svg class="ic" width="15" height="15" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"></path></svg></span>
+<span style="display: flex; flex-direction: column; padding-top: 1px"><span class="hd">14 décembre</span><span class="cp dim">Une notification te prévient</span></span></li><li style="position: relative; display: flex; gap: 12px; align-items: flex-start; padding-bottom: 0px">
+
+<span class="ring p" style="width: 30px; height: 30px"><svg class="ic" width="15" height="15" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M3 6.5h18v11H3zM3 10.5h18M6.5 14.5h4"></path></svg></span>
+<span style="display: flex; flex-direction: column; padding-top: 1px"><span class="hd">16 décembre</span><span class="cp dim">29,99 € pour un an, sauf résiliation</span></span></li></ol></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><button class="card on" aria-pressed="true" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 56px; border-radius: 22px"><span class="hd">Annuel</span><span class="cp dim">29,99 €</span></button><button class="card" aria-pressed="false" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 56px; border-radius: 22px"><span class="hd">Mensuel</span><span class="cp dim">4,99 €</span></button><button class="card" aria-pressed="false" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 56px; border-radius: 22px"><span class="hd">À vie</span><span class="cp dim">69,99 €</span></button></div>
+<button class="prim"><b>Essayer 7 jours</b></button>
+<button class="sec">Plus tard</button>
+<p class="legal">Résiliable à tout moment dans Google Play.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -69,7 +69,7 @@ static func tower_body(tower: Tower) -> ArrayMesh:
 ## Pose en étage `i` de `tower` l'étage cuit `m` (l'étage `ib` d'une colonne de rayon `rb`) : tourné d'un
 ## tiers de tour par étage d'écart, pour que sa rampe continue celle d'en dessous ; le tambour poussé à son
 ## rayon ; la rampe, au-delà de la couronne, poussée sur la pente de la tour, de son départ à son arrivée.
-## Entre les deux (le dessus des marches, le pied qui rentre dans le mur), un fondu.
+## Entre les deux (le dessus des marches, le dessous du ruban qui rentre dans le mur), un fondu.
 static func _place(out: ArrayMesh, m: ArrayMesh, tower: Tower, i: int, ib: int, rb: float) -> void:
 	var o_baked := rb + Tower.ramp_w(rb)
 	_bend(out, m, i * Tower.H, (i - ib) * Tower.TURNS_PER_FLOOR * TAU, Tower.A0 + ib * Tower.TURNS_PER_FLOOR * TAU,

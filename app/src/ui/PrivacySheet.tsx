@@ -1,11 +1,14 @@
 // « Confidentialité », ouvert depuis Réglages (lot 4) : ce qui reste sur le téléphone, ce qui part, et
-// l'interrupteur des statistiques anonymes (stats.ts). Court exprès : la politique complète viendra avec la
-// fiche du store (lot 7).
+// l'interrupteur des statistiques anonymes (stats.ts). Court exprès : la politique complète est sur le site
+// (site/public/confidentialite.html, lien aussi dans la fiche du store).
 
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { setStatsOn, useSettings } from '@/kingdom/settings';
 import { statsOptIn } from '@/stats';
-import { Check, ListRow, Sheet, SheetHead, T } from './kit';
+import { Check, ListRow, SecondaryButton, Sheet, SheetHead, T } from './kit';
+
+/** La politique complète, sur le site de Calamity (Firebase Hosting, projet calamity-cite). */
+export const PRIVACY_URL = 'https://calamity-cite.web.app/confidentialite';
 
 export function PrivacySheet({ onClose, onHeight }: { onClose: () => void; onHeight?: (h: number) => void }) {
   const { noStats } = useSettings();
@@ -30,6 +33,7 @@ export function PrivacySheet({ onClose, onHeight }: { onClose: () => void; onHei
           accessibilityLabel={`Statistiques anonymes, ${on ? 'allumées' : 'coupées'}`}
         />
         <T v="caption" tone="dim" center>Ton avis ne part que si tu l’envoies.</T>
+        <SecondaryButton label="Tout lire" onPress={() => void Linking.openURL(PRIVACY_URL)} />
       </Sheet>
     </View>
   );

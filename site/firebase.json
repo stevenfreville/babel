@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "public",
+    "cleanUrls": true,
+    "redirects": [
+      { "source": "/privacy", "destination": "/confidentialite", "type": 301 }
+    ],
+    "headers": [
+      { "source": "**/*.@(ttf|png)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+    ]
+  }
+}

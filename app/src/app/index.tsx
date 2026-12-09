@@ -11,7 +11,8 @@ import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BUILDINGS, BuildingType, Kingdom, MENACE, Report, building, buildingAt, missing, placeError, previewFocus, putFirst, queueFull,
+  BUILDINGS, BuildingType, Kingdom, MENACE, Report, building, buildingAt, missing, moveBuilding, moveError, placeError, previewFocus,
+  putFirst, queueFull,
   MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
@@ -19,7 +20,7 @@ import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
 import { Struck, stillHurt, takeStruck, useStruck } from '@/kingdom/struck';
-import { finishIntro, getSettings, replayIntro, useSettings } from '@/kingdom/settings';
+import { type PlusMoment, finishIntro, getSettings, markPlusSeen, replayIntro, useSettings } from '@/kingdom/settings';
 import { guardAvailable } from '@/guard';
 import { dismissBlocked, useBlocked, useFocusGuard } from '@/guard/focusGuard';
 import { usePermissions } from '@/guard/usePermissions';
@@ -48,7 +49,9 @@ import { HowSheet } from '@/ui/HowSheet';
 import { LimitSheet, PromiseView } from '@/ui/IntroView';
 import { NotifsSheet } from '@/ui/NotifsSheet';
 import { PermsSheet } from '@/ui/PermsSheet';
+import { PlusFrom, PlusSheet } from '@/ui/PlusSheet';
 import { PrivacySheet } from '@/ui/PrivacySheet';
+import { MoveSheet } from '@/ui/MoveSheet';
 import { Pick, PlaceSheet } from '@/ui/PlaceSheet';
 import { ResumeSheet } from '@/ui/ResumeSheet';
 import { SettingsSheet } from '@/ui/SettingsSheet';
@@ -60,6 +63,7 @@ import { headSite, siteTag, theName } from '@/ui/words';
 import { feelPlace } from '@/feel';
 import { askReviewOnce } from '@/review';
 import { startStats, track } from '@/stats';
+import { plusMomentDue, startPlus } from '@/plus';
 
 type Mode =
   | { kind: 'home' }
@@ -67,6 +71,8 @@ type Mode =
   | { kind: 'place'; type: BuildingType | 'floor' }
   /** la fiche d'un bâtiment touché dans la cité : son état, et ce qu'on peut y faire ; `back` : là où revenir */
   | { kind: 'detail'; id: number; back: 'home' | 'build' }
+  /** déplacer ce bâtiment, depuis sa fiche : gratuit ; `back` : là où revenir une fois posé */
+  | { kind: 'move'; id: number; back: 'home' | 'build' }
   /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir, `fromDetail` : ouverte depuis sa fiche */
   | { kind: 'upgrade'; id: number; back: 'home' | 'build'; fromDetail?: true }
   /** reprendre le chantier en tête de file : durée du focus, puis on lance */
@@ -87,6 +93,8 @@ type Mode =
   | { kind: 'notifs' }
   | { kind: 'feedback' }
   | { kind: 'privacy' }
+  // Calamity+ (lot 7) : ouvert à un moment de vente ou depuis Réglages ; on revient d'où on vient
+  | { kind: 'plus'; from: PlusFrom; back: 'home' | 'settings' }
   | { kind: 'dev' }
   /** le premier lancement (lot 3) : la promesse en plein écran, puis les applis, la limite, les autorisations */
   | { kind: 'intro'; step: IntroStep };
@@ -94,6 +102,8 @@ type Mode =
 type IntroStep = 'promise' | 'apps' | 'limit' | 'perms';
 
 const HOME: Mode = { kind: 'home' };
+/** Le palier de la Ville (TIERS) : son seuil est un moment de vente de Calamity+. */
+const VILLE = 2;
 const INTRO: Mode = { kind: 'intro', step: 'promise' };
 
 /** Un royaume tout neuf : rien que le socle, rien en file, aucun focus ni calamité encore. */
@@ -165,6 +175,7 @@ export default function Home() {
   useEffect(() => {
     if (!getSettings().introDone && !freshKingdom(getKingdom())) finishIntro();
     startStats();
+    startPlus();
   }, []);
   const [pick, setPick] = useState<Pick | null>(null);
   // ready : Godot répond (on peut lui parler). loaded : le royaume est dessiné et posé, l'écran de chargement
@@ -208,6 +219,15 @@ export default function Home() {
       const err = placeError(getKingdom(), m.type, i, j);
       setPick({ i, j, err });
       showCursor(m.type, i, j, err === null);
+      return;
+    }
+    if (m.kind === 'move') {
+      const k = getKingdom();
+      const b = building(k, m.id);
+      const err = moveError(k, m.id, i, j);
+      if (!b || err === 'notBuilt') return;
+      setPick({ i, j, err });
+      showCursor(b.type, i, j, err === null);
       return;
     }
     if ((m.kind === 'home' || m.kind === 'build' || m.kind === 'detail') && !focusRef.current) {
@@ -322,9 +342,11 @@ export default function Home() {
 
   // Le sablier au-dessus du chantier en tête de file : seulement dans Bâtir (et Reprendre) ; l'accueil reste nu.
   const tagsOn = !focus && (mode.kind === 'build' || mode.kind === 'resume');
+  // Pendant un déplacement, le bâtiment est soulevé : seul son fantôme reste, là où le doigt le pose.
+  const lifted = mode.kind === 'move' && !focus ? mode.id : undefined;
   useEffect(() => {
-    if (ready) showKingdom(shown, tagsOn);
-  }, [shown, ready, tagsOn]);
+    if (ready) showKingdom(shown, tagsOn, lifted);
+  }, [shown, ready, tagsOn, lifted]);
 
   // La calamité qui vient avec le scroll (docs/calamites.md) : la petite pilule dès qu'elle approche (aux trois
   // quarts de la limite), avec les minutes avant la frappe dès le présage. Jamais son nom. Le panneau du présage
@@ -431,6 +453,37 @@ export default function Home() {
     }
     seenTier.current = kingdom.tier;
   }, [kingdom.tier]);
+
+  // Calamity+ : ouvert depuis Réglages, ou à un moment de vente, une fois chacun (en sommeil : PLUS_FOR_SALE).
+  const openPlus = useCallback((from: PlusFrom, back: 'home' | 'settings') => {
+    if (from === 'house' || from === 'ville') markPlusSeen(from);
+    // Le seuil de la Ville passé, l'écran de la première maison n'a plus lieu d'être.
+    if (from === 'ville') markPlusSeen('house');
+    setMode({ kind: 'plus', from, back });
+  }, []);
+  const closePlus = useCallback(() => setMode((m) => {
+    if (m.kind !== 'plus') return m;
+    return m.back === 'settings' ? { kind: 'settings' } : HOME;
+  }), []);
+  // Les moments de vente (docs/pret-a-sortir.md) : la première maison bâtie par le joueur, puis le seuil de la Ville,
+  // de retour sur la cité, une fois la bulle partie. Jamais dans la demi-heure d'une calamité, jamais pendant un focus.
+  // Un seul écran de vente par visite : un autre moment attendra la prochaine ouverture.
+  const calmUntil = useRef(0);
+  const plusShown = useRef(false);
+  useEffect(() => {
+    if (mode.kind === 'calamity') calmUntil.current = Date.now() + 30 * 60_000;
+    if (mode.kind === 'plus') plusShown.current = true;
+  }, [mode.kind]);
+  const plusDue: PlusMoment | null = !settings.introDone ? null
+    : kingdom.tier >= VILLE ? (plusMomentDue('ville', settings) ? 'ville' : null)
+      : kingdom.buildings.some((b) => b.type === 'house' && !b.base && b.state === 'built') && plusMomentDue('house', settings) ? 'house'
+        : null;
+  useEffect(() => {
+    if (!plusDue || plusShown.current || mode.kind !== 'home' || focus || !loaded || toast || Date.now() < calmUntil.current) return;
+    // Un temps de pause : une calamité rejouée à l'ouverture passe devant.
+    const t = setTimeout(() => openPlus(plusDue, 'home'), 1500);
+    return () => clearTimeout(t);
+  }, [plusDue, mode.kind, focus, loaded, toast, openPlus]);
 
   // La note du store (review.ts) : une seule fois, de retour sur la cité après la carte d'un palier.
   const reviewDue = useRef(false);
@@ -553,6 +606,48 @@ export default function Home() {
     startFocus(minutes);
   };
 
+  // « Déplacer » dans la fiche : la grille dorée, le fantôme sur sa place actuelle, puis une case touchée.
+  const startMove = (id: number, back: 'home' | 'build') => {
+    const k = getKingdom();
+    const b = building(k, id);
+    if (!b) return;
+    setPick(null);
+    setMode({ kind: 'move', id, back });
+    showPlacement(b.type, k, undefined, id);
+    showCursor(b.type, b.i, b.j, true);
+  };
+
+  // Le panneau mesuré : la grille se recadre dans la cité visible (le fantôme reste où il est).
+  const onMoveBand = useCallback((band: Band) => {
+    const m = modeRef.current;
+    if (m.kind !== 'move') return;
+    const k = getKingdom();
+    const b = building(k, m.id);
+    if (b) showPlacement(b.type, k, band, b.id);
+  }, []);
+
+  // Retour : on revient à sa fiche, rien n'a bougé.
+  const closeMove = useCallback(() => {
+    const m = modeRef.current;
+    showPlacement(null, getKingdom());
+    setPick(null);
+    setMode(m.kind === 'move' ? { kind: 'detail', id: m.id, back: m.back } : HOME);
+  }, []);
+
+  const confirmMove = () => {
+    if (mode.kind !== 'move' || !pick) return;
+    const { id, back } = mode;
+    const r = update((k) => moveBuilding(k, id, pick.i, pick.j));
+    if (!r.ok) {
+      setToast('Il ne tient pas ici.');
+      return;
+    }
+    showPlacement(null, getKingdom());
+    setPick(null);
+    setMode({ kind: back });
+    feelPlace();
+  };
+
   const confirmUpgrade = (minutes: number | null) => {
     if (mode.kind !== 'upgrade') return;
     const id = mode.id;
@@ -627,18 +722,20 @@ export default function Home() {
       else if (m.kind === 'intro') return introBack();
       else if (m.kind === 'place') backToBuild();
       else if (m.kind === 'upgrade') closeUpgrade();
+      else if (m.kind === 'move') closeMove();
       else if (m.kind === 'detail') closeDetail();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
       else if (m.kind === 'calamity' && m.phase === 'show') toCalamityCard();
       else if (m.kind === 'apps' || m.kind === 'perms' || m.kind === 'how' || m.kind === 'notifs' || m.kind === 'feedback'
         || m.kind === 'privacy') toSettings();
+      else if (m.kind === 'plus') closePlus();
       else if (m.kind === 'build' || m.kind === 'dev' || m.kind === 'resume' || m.kind === 'tiers' || m.kind === 'fete' || m.kind === 'omen'
         || m.kind === 'calamity' || m.kind === 'settings') goHome();
       else return false;
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeDetail, closeUpgrade, goHome, introBack, toCalamityCard, toFeteCard, toSettings]);
+  }, [backToBuild, closeDetail, closeMove, closePlus, closeUpgrade, goHome, introBack, toCalamityCard, toFeteCard, toSettings]);
 
   return (
     <View style={styles.root}>
@@ -651,7 +748,7 @@ export default function Home() {
         // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
         (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
           || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
-          || mode.kind === 'feedback' || mode.kind === 'privacy') && (
+          || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus') && (
           <HomeHud
             kingdom={kingdom}
             away={awayShown}
@@ -659,7 +756,7 @@ export default function Home() {
             onSettings={toSettings}
             onTiers={() => setMode({ kind: 'tiers' })}
             onBand={setViewBand}
-            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen || settingsOpen}
+            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
             onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
             calamity={calamity}
             onCalamity={() => setMode({ kind: 'omen' })}
@@ -714,6 +811,7 @@ export default function Home() {
           onHow={() => setMode({ kind: 'how' })}
           onFeedback={() => setMode({ kind: 'feedback' })}
           onPrivacy={() => setMode({ kind: 'privacy' })}
+          onPlus={() => openPlus('settings', 'settings')}
           onDev={() => setMode({ kind: 'dev' })}
           onClose={goHome}
           onHeight={setTrayH}
@@ -733,6 +831,9 @@ export default function Home() {
       {!focus && mode.kind === 'notifs' && <NotifsSheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'feedback' && <FeedbackSheet onClose={toSettings} onHeight={setTrayH} />}
       {!focus && mode.kind === 'privacy' && <PrivacySheet onClose={toSettings} onHeight={setTrayH} />}
+      {!focus && mode.kind === 'plus' && (
+        <PlusSheet key={mode.from} from={mode.from} kingdom={kingdom} onClose={closePlus} onHeight={setTrayH} />
+      )}
       {!focus && mode.kind === 'detail' && (
         <BuildingSheet
           key={mode.id}
@@ -741,7 +842,19 @@ export default function Home() {
           onBack={closeDetail}
           onUpgrade={() => setMode({ kind: 'upgrade', id: mode.id, back: mode.back, fromDetail: true })}
           onStart={startDetail}
+          onMove={() => startMove(mode.id, mode.back)}
           onBand={onDetailBand}
+        />
+      )}
+      {!focus && mode.kind === 'move' && (
+        <MoveSheet
+          key={mode.id}
+          kingdom={kingdom}
+          id={mode.id}
+          pick={pick}
+          onBack={closeMove}
+          onConfirm={confirmMove}
+          onBand={onMoveBand}
         />
       )}
       {!focus && mode.kind === 'upgrade' && (

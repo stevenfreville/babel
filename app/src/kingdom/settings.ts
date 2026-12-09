@@ -37,7 +37,29 @@ export interface Settings {
   next?: Tomorrow;
   /** la cité en fond de l'écran verrouillé (lot 6) ; coupé par défaut, c'est le fond du joueur */
   lockCity?: boolean;
+  /** Calamity+ tel que Google Play l'a dit la dernière fois (src/plus.ts) : sert hors ligne */
+  plus?: PlusCache;
+  /** les moments de vente déjà montrés, une fois chacun (docs/pret-a-sortir.md, « Les moments de vente ») */
+  plusSeen?: PlusMoment[];
+  /** panneau de test : Calamity+ forcé (vrai) ou retiré (faux), quoi que dise Google Play */
+  plusDev?: boolean;
 }
+
+/** L'abonnement : actif ou non, la formule, la fin de l'essai ou de la période (ms), le renouvellement. */
+export interface PlusCache {
+  active: boolean;
+  plan?: 'annual' | 'monthly' | 'lifetime';
+  /** fin de l'essai gratuit, s'il est en cours */
+  trialEnd?: number;
+  /** fin de la période payée (absente pour l'achat à vie) */
+  until?: number;
+  renews?: boolean;
+  /** identifiant du produit Google Play, pour ouvrir sa page d'abonnement */
+  product?: string;
+}
+
+/** Les moments où l'écran de Calamity+ s'ouvre de lui-même : la première maison debout, le seuil de la Ville. */
+export type PlusMoment = 'house' | 'ville';
 
 /** Les notifications qu'on peut couper une à une : le signe sans bruit, les calamités, les chantiers finis. */
 export type NotifKind = 'signes' | 'calamites' | 'chantiers';
@@ -157,6 +179,28 @@ export function showDevTools(): void {
 /** La note du store a été demandée : on ne la redemandera plus. */
 export function markReviewAsked(): void {
   if (!settings.reviewAsked) publish({ ...settings, reviewAsked: true });
+}
+
+/** Calamity+ selon Google Play (src/plus.ts). */
+export function setPlusCache(plus: PlusCache): void {
+  publishIfChanged({ ...settings, plus });
+}
+
+/** Ce moment de vente a eu lieu : il ne reviendra pas. */
+export function markPlusSeen(moment: PlusMoment): void {
+  if (!settings.plusSeen?.includes(moment)) publish({ ...settings, plusSeen: [...(settings.plusSeen ?? []), moment] });
+}
+
+/** Panneau de test : forcer Calamity+ (vrai), le retirer (faux), ou revenir à Google Play (null). */
+export function setPlusDev(on: boolean | null): void {
+  const { plusDev: _dev, ...rest } = settings;
+  publish(on === null ? rest : { ...rest, plusDev: on });
+}
+
+/** Panneau de test : revoir les moments de vente. */
+export function replayPlusMoments(): void {
+  const { plusSeen: _seen, ...rest } = settings;
+  publish(rest);
 }
 
 /** Le premier lancement est fini : il ne reviendra pas. */

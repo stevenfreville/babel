@@ -1,9 +1,10 @@
 // Ce que le joueur décide : lancer un chantier (bâtiment, amélioration, étage de la tour, reconstruction).
 // Les réparations, elles, se lancent d'elles-mêmes (time.ts).
 // Le chantier se paie tout de suite, puis n'avance que pendant le focus (time.ts).
+// Déplacer un bâtiment, lui, est gratuit et immédiat.
 
 import { BUILDINGS, BuildingType, Cost, MATERIALS, QUEUE_MAX, REBUILD_FOCUS, UPGRADE, floorSpec } from './defs';
-import { Building, Kingdom, PlaceError, building, isDamaged, placeError } from './kingdom';
+import { Building, Kingdom, PlaceError, building, isDamaged, placeContext, placeError } from './kingdom';
 
 /** upgradeOnly : ce bâtiment s'obtient en améliorant ; notBuilt : rien de debout à améliorer ; top : déjà au plus haut. */
 export type UpgradeError = 'notBuilt' | 'top';
@@ -56,6 +57,26 @@ export function startBuild(k: Kingdom, type: BuildingType, i: number, j: number)
   const id = k.nextId++;
   k.buildings.push({ id, type, i, j, state: 'site' });
   k.queue.push({ kind: 'building', id, minutesLeft: def.focusMin, minutesTotal: def.focusMin, rebuild: false });
+  return { ok: true, id };
+}
+
+/** Pourquoi ce bâtiment ne peut pas aller en (i, j), ou null s'il le peut. Ses propres cases comptent comme libres. */
+export function moveError(k: Kingdom, id: number, i: number, j: number): PlaceError | 'notBuilt' | null {
+  const b = building(k, id);
+  if (!b) return 'notBuilt';
+  return placeError(k, b.type, i, j, placeContext(k, id));
+}
+
+/**
+ * Déplace un bâtiment sur la case (i, j), son nouveau coin : gratuit, et il garde tout (son état, ses dégâts,
+ * son chantier en file et son avancée). Ruines, chantiers et socle compris.
+ */
+export function moveBuilding(k: Kingdom, id: number, i: number, j: number): BuildResult {
+  const error = moveError(k, id, i, j);
+  if (error) return { ok: false, error };
+  const b = building(k, id)!;
+  b.i = i;
+  b.j = j;
   return { ok: true, id };
 }
 

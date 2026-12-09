@@ -22,6 +22,7 @@ var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants d
 var fx: Fx
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
+var city_mist: CityMist   ## désert : brume qui passe autour de la tour et devant
 var front: Front   ## désert : la calamité qui marche de l'horizon vers la cité (rn_menace)
 var strike: Strike ## désert : les frappes (rn_calamity)
 var ruin_marks: RuinMarks  ## désert : la trace des calamités sur les ruines
@@ -31,6 +32,7 @@ var _tap_cb := Callable()
 var _got_state := false
 var _flash := 0.0
 var _place_band := Vector3.ZERO   ## rayon, haut, bas de la dernière vue de pose
+var _place_aim := Vector3.ZERO    ## ce que la vue de pose cadre : la tour, ou le bâtiment qu'on déplace
 var _marks_json := "[]"             ## les flèches d'amélioration reçues, redessinées avec les bâtiments
 var _moved_cb := Callable()         ## rn_on_moved : la vue d'accueil a bougé sous le doigt, ou y est revenue
 var _home_moved := false            ## à l'accueil, le doigt a déplacé la vue : l'appli propose de recentrer
@@ -44,7 +46,9 @@ var ruin_shots := ""    ## « -- --kruins=<dossier> » : chaque ruine marquée p
 var fire_shots := ""    ## « -- --kfire=<dossier> » : le pilote de la pluie de feu peinte, de nuit
 var strike_only := ""   ## « -- --kkind=sand,jour » : --kstrikes ne joue que ces frappes et ces moments
 var crew_shots := ""    ## « -- --kcrew=<dossier> » : les bâtisseurs sur l'étage et sur une maison, les passants, jour et nuit
+var works_shots := ""   ## « -- --kworks=<dossier> » : les ateliers qui bougent (la lame de la scierie), de près, jour et nuit
 var aa_arg := ""        ## « -- --aa=fxaa » ou « --aa=none » : sur l'ordinateur, sans MSAA, comme le téléphone
+var grain_shots := ""   ## « -- --kgrain=<dossier> » : le grain de l'argile (clay_grain.gdshaderinc) à trois forces, accueil, tour et maisons
 
 
 func _ready() -> void:
@@ -69,10 +73,18 @@ func _ready() -> void:
 		if arg.begins_with("--kcrew="):
 			crew_shots = arg.trim_prefix("--kcrew=")
 			shots_dir = crew_shots
+		if arg.begins_with("--kworks="):
+			works_shots = arg.trim_prefix("--kworks=")
+			shots_dir = works_shots
 		if arg.begins_with("--sample="):
 			sample = arg.trim_prefix("--sample=")
 		if arg.begins_with("--aa="):
 			aa_arg = arg.trim_prefix("--aa=")
+		if arg.begins_with("--grain="):
+			RenderingServer.global_shader_parameter_set("clay_grain", arg.trim_prefix("--grain=").to_float())
+		if arg.begins_with("--kgrain="):
+			grain_shots = arg.trim_prefix("--kgrain=")
+			shots_dir = grain_shots
 	var parts := Look.environment(self, true)
 	env = parts[0]
 	sun = parts[1]
@@ -120,6 +132,10 @@ func _ready() -> void:
 		# La brume avant la masse : la poussière du pied de la masse passe sur les nappes de l'horizon,
 		# sans quoi une bande claire la sépare du sol et elle flotte.
 		mist.material_override.render_priority = -2
+		city_mist = CityMist.new()
+		add_child(city_mist)
+		city_mist.off = OS.get_cmdline_user_args().has("--no-city-mist")
+		city_mist.build(view.tower)
 		front.build(Vector3(-sin(HOME_YAW), 0, -cos(HOME_YAW)))
 		if front.cards:
 			front.cards.env = env
@@ -200,6 +216,8 @@ func _process(_delta: float) -> void:
 		(tilt.material as ShaderMaterial).set_shader_parameter("strength", 0.0)
 	(tilt.material as ShaderMaterial).set_shader_parameter("sky_line", _sky_line())
 	_far_look(not placing and not _debug.has("no_blur"))
+	if city_mist:
+		city_mist.placing = placing
 	if OS.get_name() == "Android":
 		_debug_t += _delta
 		if _debug_t > 2.0:
@@ -212,13 +230,15 @@ func _process(_delta: float) -> void:
 	if mist and not is_equal_approx(_mist_storm, cycle.storm):
 		_mist_storm = cycle.storm
 		(mist.material_override as ShaderMaterial).set_shader_parameter("storm", _mist_storm)
+		if city_mist:
+			(city_mist.material_override as ShaderMaterial).set_shader_parameter("storm", _mist_storm)
 	if _flash > 0.0:
 		_flash = maxf(_flash - _delta * 2.5, 0.0)
 		env.adjustment_brightness = 1.0 + _flash * 1.6
 
 
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
-## (no_sea no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
+## (no_sea no_city_mist no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
 ## pour jouer une frappe). adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
@@ -253,6 +273,9 @@ func _poll_debug() -> void:
 		if w.begins_with("strike=") and strike:
 			var k := w.trim_prefix("strike=")
 			rn_calamity(k.trim_suffix("+foudre"), "[]", k.ends_with("+foudre"))
+		# grain=0.6 : la force du grain de l'argile (clay_grain.gdshaderinc), le temps de comparer sur le téléphone.
+		if w.begins_with("grain="):
+			RenderingServer.global_shader_parameter_set("clay_grain", w.trim_prefix("grain=").to_float())
 		if w.begins_with("menace=") and front:
 			var a := clampf(w.trim_prefix("menace=").to_float(), 0.0, 1.0)
 			front.snap(a)
@@ -264,6 +287,8 @@ func _poll_debug() -> void:
 			Glows.set_lights(view.tower.torch_points(), view.kilns)
 	if sea:
 		sea.visible = not f.has("no_sea")
+	if city_mist:
+		city_mist.off = f.has("no_city_mist")
 	fx.visible = not f.has("no_fx")
 	life.visible = not f.has("no_life")
 	view.visible = not f.has("no_view")
@@ -512,6 +537,8 @@ func _on_rebuilt() -> void:
 
 
 func _on_tower_changed() -> void:
+	if city_mist:
+		city_mist.build(view.tower)
 	if glows:
 		glows.rebuild(view.tower.torch_points(), view.kilns, view.town_lights(), view.town_doors())
 	if view.floor_site >= 0.0:
@@ -581,7 +608,11 @@ func _on_tap(pos: Vector2) -> void:
 func _load_sample() -> void:
 	if not _got_state and FileAccess.file_exists(sample):
 		rn_show(FileAccess.get_file_as_string(sample))
-	if crew_shots != "":
+	if grain_shots != "":
+		_grain_shots()
+	elif works_shots != "":
+		_works_shots()
+	elif crew_shots != "":
 		_crew_shots()
 	elif phase_shots != "":
 		_phase_shots()
@@ -773,14 +804,18 @@ func _orbit(d: float) -> void:
 ## top et bottom : la part de l'écran cachée par l'interface en haut et en bas (0 à 1). La caméra
 ## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
 ## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
-func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4, depth := 0) -> void:
+## `aim` : on déplace le bâtiment posé en (ai, aj), la vue se cadre sur lui plutôt que sur la tour.
+func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4, depth := 0,
+		aim := false, ai := 0, aj := 0) -> void:
 	crew.hide_site()
 	var was_placing := view.placing_size > 0
 	view.show_grid(size, radius, cells, depth)
 	var band := Vector3(radius, top, bottom)
-	if size > 0 and (not was_placing or not band.is_equal_approx(_place_band)):
+	var at := KingdomMap.footprint_center(ai, aj, size, depth) if aim and size > 0 else Vector3.ZERO
+	if size > 0 and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
 		_place_band = band
-		_placing_camera(radius, top, bottom)
+		_place_aim = at
+		_placing_camera(radius, top, bottom, at)
 	elif size == 0 and was_placing:
 		_place_band = Vector3.ZERO
 		_home_camera()
@@ -888,7 +923,7 @@ const PLACE_SPAN := 9.0    ## environ 40 dp par case sur un téléphone de 412 d
 const PLACE_PITCH := 52.0
 const PLACE_FOV := 50.0
 
-func _placing_camera(radius: int, top: float, bottom: float) -> void:
+func _placing_camera(radius: int, top: float, bottom: float, target := Vector3.ZERO) -> void:
 	_at_home = false
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
@@ -902,9 +937,10 @@ func _placing_camera(radius: int, top: float, bottom: float) -> void:
 	cam.orbit = false
 	var d := clampf(maxf(d_width, d_height), CityCamera.DIST_MIN, cam.zoom_max)
 	cam.zoom_min = CityCamera.DIST_MIN
-	# La tour au milieu de la bande : on décale l'image vers le haut (ou le bas) sans tourner la caméra.
+	# La tour (ou le bâtiment qu'on déplace) au milieu de la bande : on décale l'image vers le haut (ou le bas)
+	# sans tourner la caméra.
 	var middle := top + band * 0.5
-	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": PLACE_PITCH, "fov": PLACE_FOV,
+	cam.show_view({"target": target, "dist": d, "pitch": PLACE_PITCH, "fov": PLACE_FOV,
 			"shift": -(0.5 - middle) * 2.0 * tv})
 
 
@@ -1001,6 +1037,73 @@ func _crew_shots() -> void:
 		for k in 60:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(crew_shots.path_join("place-%s.png" % shot[0]))
+	get_tree().quit()
+
+
+## Les ateliers qui bougent, de près : chaque scierie bâtie de l'échantillon, quarante images à 1/15 s d'écart
+## le jour (la lame tourne, de quoi faire un GIF), une la nuit (elle s'est arrêtée) ; chaque carrière, une
+## image par demi-seconde sur un tour de sa grue, une la nuit.
+func _works_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(works_shots)
+	var d = JSON.parse_string(FileAccess.get_file_as_string(sample)) if FileAccess.file_exists(sample) else {}
+	var n := 0
+	for b in (d["buildings"] if d is Dictionary else []):
+		if not (b["type"] in ["sawmill", "quarry"]) or b["state"] == "site" or b["state"] == "ruin":
+			continue
+		var saw: bool = b["type"] == "sawmill"
+		var at := KingdomView._core(b)
+		_at_home = false
+		cam.show_view({"target": at + Vector3(0, 0.4 if saw else 0.0, 0), "dist": 18.0 if saw else 30.0,
+				"pitch": 30.0 if saw else 40.0, "fov": 18.0, "shift": 0.0, "yaw": HOME_YAW}, 0.0)
+		_tilt_focus(0.5)
+		for shot in [["jour", 0.34, 40 if saw else 52], ["nuit", 0.93, 1]]:
+			cycle.t = shot[1]
+			cycle.apply()
+			for k in 240:
+				await get_tree().process_frame
+			for m in shot[2]:
+				var name := ("scierie%d" if saw else "carriere%d") % n
+				get_viewport().get_texture().get_image().save_png(works_shots.path_join("%s-%s-%02d.png" % [name, shot[0], m]))
+				await get_tree().create_timer(1.0 / 15.0 if saw else 0.5).timeout
+		n += 1
+	get_tree().quit()
+
+
+## Le grain de l'argile à trois forces (0 : lisse, comme avant), de jour : l'accueil, la tour de près,
+## un coin de maisons de près.
+func _grain_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(grain_shots)
+	var d = JSON.parse_string(FileAccess.get_file_as_string(sample)) if FileAccess.file_exists(sample) else {}
+	var houses := Vector3.ZERO
+	var n := 0
+	for b in (d["buildings"] if d is Dictionary else []):
+		if b["state"] == "built" and int(b["j"]) == -3 and b["type"] in ["house", "brickHouse"]:
+			houses += KingdomView._core(b)
+			n += 1
+	houses /= maxf(n, 1)
+	cycle.t = 0.34
+	cycle.apply()
+	for k in 30:
+		await get_tree().process_frame
+	var top := view.tower.top_y()
+	var views: Array = [
+		["accueil", {}],
+		["tour", {"target": Vector3(0, top * 0.45, 0), "dist": top * 2.6, "pitch": 22.0, "fov": 22.0, "shift": 0.0, "yaw": HOME_YAW}],
+		["maisons", {"target": houses + Vector3(0, 0.6, 0), "dist": 16.0, "pitch": 32.0, "fov": 22.0, "shift": 0.0,
+				"yaw": atan2(houses.x, houses.z)}],
+	]
+	for v in views:
+		if v[1].is_empty():
+			rn_home(0.19, 0.12)
+		else:
+			_at_home = false
+			cam.show_view(v[1], 0.0)
+			_tilt_focus(0.5)
+		for g: Array in [["0-avant", 0.0], ["1-leger", 0.6], ["2-marque", 1.2]]:
+			RenderingServer.global_shader_parameter_set("clay_grain", g[1])
+			for k in 40:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(grain_shots.path_join("%s-%s.png" % [v[0], g[0]]))
 	get_tree().quit()
 
 

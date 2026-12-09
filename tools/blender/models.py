@@ -57,9 +57,9 @@ CAP_OVER = 0.04    # et son débord de chaque côté
 CROWN_H = 0.24     # couronne d'un tambour : hauteur
 CROWN_OUT = 0.12   # débord hors du mur
 CROWN_IN = 0.2     # largeur sur le dessus, vers l'intérieur
-SIT = 0.03         # le pied du mur de la rampe, posé sur la couronne de l'étage du dessous
+RIBBON = 0.5       # épaisseur du ruban de la rampe sous le nez des marches
+ROUND = 0.18       # rayon de l'arrondi du bord bas du ruban : vu de dessous, il ne finit pas en lame de papier
 FIN_T = 0.45       # le bout de la rampe au sommet, en étages (seulement sous l'étage en chantier)
-FOOT_T = 0.22      # le pied qui rentre dans le mur au bout de chaque rampe, en étages
 DOOR_A = 0.95      # angle de la porte (comme dans le jeu)
 
 # Ordre d'allumage la nuit, comme Geo.lamp : 0 s'allume en premier.
@@ -654,31 +654,31 @@ def band_outer(i, t):
 
 
 def band_bottom(i, t=0.0):
-    """Le bas du mur de la rampe, comme sur la maquette : posé à plat sur la couronne de l'étage du dessous
-    (bord bas horizontal), jamais en biais devant lui ; au rez-de-chaussée, sur le sol."""
-    return -0.12 if i == 0 else SIT
+    """Le dessous de la rampe : un ruban d'épaisseur constante (RIBBON sous le nez des marches) qui suit la
+    pente d'un étage à l'autre, sans rien qui dépasse. Un mur qui descendait jusqu'à l'étage du dessous
+    faisait un ergot à chaque étage : la tour s'affine trop peu pour qu'il s'y pose comme sur la maquette.
+    Au rez-de-chaussée, la rampe part du sol en plein et s'en décolle en arc."""
+    z = t * H + H / STEPS - RIBBON
+    if i == 0:
+        s = min(max((t - 0.25) / 0.75, 0.0), 1.0)
+        return -0.12 + (z + 0.12) * s * s * (3.0 - 2.0 * s)
+    return z
 
 
-def foot_outer(i, u):
-    """Le pied au bout de la rampe de l'étage i (u de 0 à 1 sur FOOT_T) : le mur de la rampe rentre en biais
-    dans le tambour i, sous le départ de la rampe suivante, au lieu de finir en tranche. En biais franc, pas
-    en douceur : un mur qui frôle le tambour y dessinait une fausse fissure."""
-    o = band_outer(i, 1.0)
-    return o + (radius_at(i * H) - 0.12 - o) * u
+def round_edge(o, zb, c=ROUND):
+    """Le bord bas du ruban, arrondi en quart de cercle : du bas du mur (o, zb + c) au dessous (o - c, zb)."""
+    return [(o - c + c * math.cos(math.radians(-a)), zb + c + c * math.sin(math.radians(-a)))
+            for a in (0.0, 30.0, 60.0, 90.0)]
 
 
 def band_covers(j, a, z_abs, R, margin=0.3):
-    """La rampe de l'étage j (ou le pied à son bout) cache-t-elle le point du mur de rayon R à l'angle a,
-    à la hauteur z_abs ?"""
+    """La rampe de l'étage j cache-t-elle le point du mur de rayon R à l'angle a, à la hauteur z_abs ?"""
     if j < 0:
         return False
     t = ((a - band_a0(j)) % math.tau) / (TURN * math.tau)
-    z = z_abs - j * H
-    if t > 1.0:
-        u = (t - 1.0) / FOOT_T
-        return u <= 1.0 and foot_outer(j, u) >= R - 0.02 and band_bottom(j) - margin < z < H + margin
-    if band_outer(j, t) < R - 0.1:
+    if t > 1.0 or band_outer(j, t) < R - 0.1:
         return False
+    z = z_abs - j * H
     return band_bottom(j, t) - margin < z < ptop(t) + CAP_H + margin
 
 
@@ -830,10 +830,10 @@ def drum(i, M):
 
 
 def band(i, M):
-    """La rampe de l'étage i, sur un tiers de tour : un mur d'argile lisse qui monte du tambour deux étages
-    plus bas, un escalier dessus, bordé côté vide d'un parapet coiffé de pierre blanche.
-    Seuls se voient le mur, le parapet, les marches et leurs contremarches (l'intérieur est dans le tambour,
-    le dessous n'est jamais vu)."""
+    """La rampe de l'étage i, sur un tiers de tour : un ruban d'argile lisse (band_bottom) qui continue celui
+    de l'étage du dessous, un escalier dessus, bordé côté vide d'un parapet coiffé de pierre.
+    Seuls se voient le mur, son dessous, le parapet, les marches et leurs contremarches (l'intérieur est dans
+    le tambour). Les deux bouts sont ouverts : la rampe de l'étage voisin les prolonge."""
     span = TURN * math.tau
     a0 = band_a0(i)
     ri = radius_at(i * H) - 0.14
@@ -844,8 +844,8 @@ def band(i, M):
         return bm.verts.new(gpt(a0 + t * span, rad, z))
 
     # Pour chaque marche, sub + 1 colonnes : bas du mur, haut du mur, haut et pied du parapet côté
-    # marches, et le bord intérieur de la marche. Le mur et le haut du parapet suivent une pente
-    # continue (communs aux marches voisines), les marches font des paliers.
+    # marches, le bord intérieur de la marche et celui du dessous. Le mur, son dessous et le haut du
+    # parapet suivent une pente continue (communs aux marches voisines), les marches font des paliers.
     cols = []
     for k in range(STEPS):
         tz = (k + 1) / STEPS * H
@@ -855,10 +855,12 @@ def band(i, M):
             o = band_outer(i, t)
             if j == 0 and k > 0:
                 prev = cols[k - 1][sub]
-                bo, po, pt = prev["bo"], prev["po"], prev["pt"]
+                be, po, pt, bi = prev["be"], prev["po"], prev["pt"], prev["bi"]
             else:
-                bo, po, pt = V(t, o, band_bottom(i, t)), V(t, o, ptop(t)), V(t, o - PT, ptop(t))
-            row.append({"bo": bo, "po": po, "pt": pt, "pb": V(t, o - PT, tz), "ti": V(t, ri, tz)})
+                zb = band_bottom(i, t)
+                be = [V(t, rr, zz) for rr, zz in round_edge(o, zb)]
+                po, pt, bi = V(t, o, ptop(t)), V(t, o - PT, ptop(t)), V(t, ri, zb)
+            row.append({"be": be, "po": po, "pt": pt, "pb": V(t, o - PT, tz), "ti": V(t, ri, tz), "bi": bi})
         cols.append(row)
 
     F = bm.faces.new
@@ -866,7 +868,11 @@ def band(i, M):
     for k, row in enumerate(cols):
         for j in range(sub):
             p, q = row[j], row[j + 1]
-            walls.append(F((p["po"], q["po"], q["bo"], p["bo"])))      # le mur, vers l'extérieur
+            # Le mur vers l'extérieur, son bord bas arrondi, puis le dessous du ruban.
+            edge = [p["po"]] + p["be"] + [p["bi"]]
+            edge_q = [q["po"]] + q["be"] + [q["bi"]]
+            for a, b in zip(range(len(edge) - 1), range(1, len(edge))):
+                walls.append(F((edge[a], edge_q[a], edge_q[b], edge[b])))
             walls.append(F((p["pt"], q["pt"], q["po"], p["po"])))      # le dessus du parapet
             treads.append(F((p["ti"], q["ti"], q["pb"], p["pb"])))     # la marche
             if j == sub - 1 and k < STEPS - 1:
@@ -877,11 +883,11 @@ def band(i, M):
         if k > 0:
             e = cols[k - 1][sub]
             risers.append(F((e["ti"], row[0]["ti"], row[0]["pb"], e["pb"])))
-    # Le bout du bas, au pied de la tour. Pas de tranche en haut : le pied (plus bas) ou le bout de rampe
-    # (fin) la ferme, et le biseau y creusait une rainure verticale à chaque étage.
+    # Le bout du bas, au pied de la tour. Pas de tranche en haut : la rampe de l'étage suivant ou le bout de
+    # rampe (fin) la prolonge, et le biseau y creusait une rainure verticale à chaque étage.
     if i == 0:
         c = cols[0][0]
-        risers.append(F((V(0.0, ri, band_bottom(i, 0.0)), c["ti"], c["pb"], c["pt"], c["po"], c["bo"])))
+        risers.append(F((c["bi"], c["ti"], c["pb"], c["pt"], c["po"], *c["be"])))
     for f in treads:
         f.material_index = 1
     for f in risers:
@@ -914,19 +920,6 @@ def band(i, M):
         sweep(bm, samples)
     parts.append(mesh_object(f"couronne_rampe_{i}", bm, M["cap"]))
 
-    # Le pied au bout de la rampe : sous le départ de la rampe suivante, son mur rentre en douceur dans le
-    # tambour, comme un contrefort, au lieu de finir en tranche verticale.
-    bm = bmesh.new()
-    N = 8
-    zb = band_bottom(i)
-    sweep(bm, [(a0 + (1.0 + k / N * FOOT_T) * span,
-                [(ri, zb), (foot_outer(i, k / N), zb), (foot_outer(i, k / N), H + SIT), (ri, H + SIT)])
-               for k in range(N + 1)])
-    foot = mesh_object(f"pied_{i}", bm, M["clay"])
-    bevel(foot, 0.03, 2, angle=30.0, harden=False)
-    apply_all(foot)
-    parts.append(foot)
-
     # Des briques en relief sur le mur.
     bm = bmesh.new()
     band_bricks(bm, i, rnd)
@@ -952,8 +945,8 @@ def band(i, M):
 
 def fin(i, M):
     """Le bout de la rampe quand l'étage i est le dernier : le palier d'arrivée, et le mur et son parapet qui
-    s'abaissent et rentrent jusqu'à se fondre dans le dernier tambour et sa couronne. Le pied du mur reste
-    posé à plat sur l'étage du dessous.
+    s'abaissent et rentrent jusqu'à se fondre dans le dernier tambour et sa couronne. Le dessous du ruban
+    reste à plat sous le palier.
     Le jeu ne le pose que sous l'étage en chantier."""
     span = TURN * math.tau
     r = radius_at(i * H)
@@ -967,17 +960,19 @@ def fin(i, M):
         s = u * u * (3.0 - 2.0 * u)
         t = 1.0 + u * FIN_T
         o = band_outer(i, t) + (r - 0.12 - band_outer(i, t)) * min(u * 1.25, 1.0)
-        zb = band_bottom(i, t)
+        zb = band_bottom(i, 1.0)
         zp = z_top0 + (H + 0.05 - z_top0) * s
         zl = H - 0.01
         pi = max(o - wp, ri + 0.01)   # le parapet s'amincit quand le mur rentre dans le tambour
+        edge = round_edge(o, zb, min(ROUND, (o - ri) * 0.5))
         samples.append((band_a0(i) + t * span,
-                        [(ri, zb), (o, zb), (o, zp), (pi, zp), (pi, zl), (ri, zl)]))
+                        [(ri, zb)] + edge[::-1] + [(o, zp), (pi, zp), (pi, zl), (ri, zl)]))
     bm = bmesh.new()
     faces = sweep(bm, samples)
     # Le dessus du parapet comme sa couronne, le palier comme les marches, le reste en argile.
+    m = len(samples[0][1])
     for f_i, f in enumerate(faces[:-2]):
-        f.material_index = {2: 1, 4: 2}.get(f_i % 6, 0)
+        f.material_index = {m - 4: 1, m - 2: 2}.get(f_i % m, 0)
     ob = new_object(f"fin_{i}", bm)
     for name in ("clay", "cap", "tread"):
         ob.data.materials.append(M[name])
