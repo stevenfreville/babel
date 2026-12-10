@@ -173,6 +173,9 @@ export const size = {
   /** l'anneau Bâtir de l'accueil ; le choix au centre de Bâtir */
   ring: 76,
   ringBig: 84,
+  /** l'anneau qu'on maintient (la dernière brique), et celui de son icône */
+  hold: 132,
+  holdIn: 96,
   /** badge */
   badge: 32,
   /** taille minimale d'une zone qu'on touche */

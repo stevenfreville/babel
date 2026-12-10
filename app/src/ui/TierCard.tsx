@@ -10,12 +10,10 @@ import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, Secondary
 import { iconSize, space } from './theme';
 import { MAT_ICON, buildingIcon, buildingName, perHour, tierLabel } from './words';
 
-export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
+export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
   kingdom: Kingdom;
   /** le palier atteint */
   tier: number;
-  /** ce que le focus a fini en même temps (« La maison est debout. »), s'il y a lieu */
-  done?: string | null;
   /** le bâtiment à bâtir ou à améliorer tout de suite, ou rien : ouvrir Bâtir */
   onBuild: (type: BuildingType | null) => void;
   onClose: () => void;
@@ -49,7 +47,6 @@ export function TierCard({ kingdom, tier, done, onBuild, onClose, onHeight }: {
             </View>
           )}
         />
-        {done ? <T v="caption" tone="dim" center>{done}</T> : null}
 
         <View style={s.list}>
           {types.map((type) => {

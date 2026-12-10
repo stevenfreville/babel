@@ -3,8 +3,8 @@
 // étages, ruisseau, taille de l'île) et renvoie les touchers.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Kingdom, creekOf, embellishLevel, hpLeft, isDamaged,
-  zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Done, Kingdom, creekOf, embellishLevel, floorRecord, hpLeft,
+  isDamaged, zoneRadius,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -26,6 +26,8 @@ export interface CityBuilding {
   hpMax?: number;
   /** une ruine : la calamité qui l'a abattue, dont elle garde la trace */
   struck?: CalamityKind;
+  /** tout neuf : la palme des maçons sur le toit, jusqu'au lendemain (kingdom/finished.ts) */
+  palm?: true;
 }
 
 export interface CitySnapshot {
@@ -48,14 +50,23 @@ const progress = (left: number, total: number) => (total > 0 ? Math.min(1, Math.
 /**
  * `tags` faux : pas d'étiquette de temps sur le chantier (pendant le focus, le grand chrono suffit).
  * `lift` : le bâtiment qu'on déplace, soulevé de la cité (son fantôme suit le doigt). L'île garde sa taille.
+ * `late` : finis par le focus, mais la dernière brique reste à poser (kingdom/late.ts) : un bâtiment est encore dans
+ * son échafaudage, l'étage derrière le sien, une réparation garde ses dégâts.
+ * `palms` : les bâtiments qui portent la palme des maçons.
  */
-export function citySnapshot(k: Kingdom, tags = true, lift?: number): CitySnapshot {
+export function citySnapshot(
+  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [],
+): CitySnapshot {
   const siteProgress = new Map<number, number>();
   let floorSite: number | null = null;
   for (const q of k.queue) {
     if (q.kind === 'building') siteProgress.set(q.id, progress(q.minutesLeft, q.minutesTotal));
     else if (floorSite === null) floorSite = progress(q.minutesLeft, q.minutesTotal);
   }
+  const lateFloors = late.filter((d) => d.kind === 'floor' && d.floors <= k.floors).length;
+  const floors = k.floors - lateFloors;
+  if (lateFloors) floorSite = 1;
+  const lateBuildings = new Map(late.flatMap((d) => (d.kind === 'building' ? [[d.id, d] as const] : [])));
   // Une seule étiquette, sur le chantier en tête de file : c'est le seul que le focus fait avancer,
   // donc le seul qui peut être à moitié fait. Plusieurs étiquettes se chevauchaient.
   const head = k.queue[0];
@@ -67,10 +78,11 @@ export function citySnapshot(k: Kingdom, tags = true, lift?: number): CitySnapsh
     seed: k.seed,
     radius: zoneRadius(k),
     creek: creekOf(k.seed),
-    floors: k.floors,
+    floors,
     floorSite,
     floorTag,
-    embellish: embellishLevel(k),
+    // L'embellissement de l'étage attend sa brique avec lui.
+    embellish: embellishLevel(floorRecord(k) === k.floors ? { ...k, floors, floorsBest: floors } : k),
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
@@ -82,6 +94,17 @@ export function citySnapshot(k: Kingdom, tags = true, lift?: number): CitySnapsh
         out.hpMax = BUILDINGS[b.type].hp;
       }
       if (b.state === 'ruin' && b.struck) out.struck = b.struck;
+      const waits = b.state === 'built' ? lateBuildings.get(b.id) : undefined;
+      if (waits?.repair) {
+        // Les dégâts d'avant ne sont plus notés : à moitié abîmé, ce que montre un bâtiment en réparation.
+        out.hpMax = 2;
+        out.hp = 1;
+      } else if (waits) {
+        out.state = 'site';
+        out.progress = 1;
+        delete out.hp;
+        delete out.hpMax;
+      } else if (b.state === 'built' && palms.includes(b.id)) out.palm = true;
       return out;
     }),
   };

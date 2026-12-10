@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActionRow, Amount, Badge, BadgeRow, Bubble, CalamityPill, Card, Check, Choices, CostLine, GainLine, Gauge, ICON_PATHS, Icon,
   IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress, Ring, RingButton, SearchField, SecondaryButton, SectionLabel,
-  Sheet, SheetHead, Stat, StepDisc, T, TextField, Tip, UpMark,
+  HoldRing, Sheet, SheetHead, Stat, StepDisc, T, TextField, Tip, UpMark,
 } from './kit';
 import { GlassOff } from './frost';
 import { ThemeMode, TypeName, iconSize, setThemeMode, size, space, type, useColors, useThemeMode } from './theme';
@@ -24,6 +24,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState('');
   const [words, setWords] = useState('');
   const [picked, setPicked] = useState(true);
+  const [held, setHeld] = useState(0);
   // Un fond qui rappelle la cité : ciel en haut, sable en bas.
   const city = c.dark ? ['#262B52', '#3C3354', '#4A3B48'] as const : ['#EADFF0', '#F1E2CF', '#E4C597'] as const;
 
@@ -141,6 +142,11 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             <PrimaryButton label="Lancer le focus" sub="Tes applis se bloquent" onPress={() => {}} />
             <PrimaryButton label="Désactivé" disabled onPress={() => {}} />
             <ActionRow secondary={{ label: 'Plus tard', onPress: () => {} }} primary={{ label: 'Bâtir', onPress: () => {} }} />
+
+            <SectionLabel>Anneau à maintenir</SectionLabel>
+            <HoldRing key={held} icon="briques" label="Maintiens" accessibilityLabel="Maintiens pour poser la dernière brique"
+              onFull={() => setTimeout(() => setHeld((n) => n + 1), 900)} />
+            <T v="caption" tone="dim" center>La dernière brique d’un chantier : lâché trop tôt, il se vide.</T>
 
             <SectionLabel>Cartes</SectionLabel>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.cardsScroll} contentContainerStyle={s.cards}>

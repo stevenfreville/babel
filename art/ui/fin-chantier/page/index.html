@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>La fin d'un chantier</title>
+<meta name="claude:search" content="Trois propositions jouables pour célébrer la fin d'un chantier dans Calamity, une appli de temps d'écran où l'on bâtit une cité : poser la dernière brique du doigt, regarder un petit film, ou garder une brique gravée. Chaque proposition est un téléphone animé avec de vraies images du jeu et sa séquence, seconde par seconde.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap">
+<style>
+/* VOICE : calme et précis, un carnet de mise en scène.
+   IDEA : trois projecteurs côte à côte, chacun avec sa conduite (la liste des temps) qui avance avec l'image.
+   PICTURE : les trois téléphones, vraies images du jeu.
+   COLOUR and TYPE : plâtre clair et lapis des briques d'Ishtar ; Jost, la police de l'appli.
+   LAYOUT : trois colonnes, puis téléphone et conduite côte à côte, puis empilé. */
+:root{color-scheme:light dark;--bg:light-dark(#E7E4DE,#10152A);--ink:light-dark(#1D1A17,#EFEAE1);--dim:light-dark(#5A544C,#A9AAC0);--lapis:light-dark(#1F4590,#93B2F2);--line:light-dark(#C9C3B8,#2C3456);--band:light-dark(#1F4590,#1B2A58)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+h1{font-weight:400;font-size:clamp(32px,4.4vw,46px);line-height:1.06;margin:0;text-wrap:balance}
+header{padding-block:clamp(24px,3.4vw,44px) clamp(18px,2.4vw,30px)}
+header p{margin:10px 0 0;max-width:66ch;color:var(--dim);font-size:17px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3.2vw,48px);padding-bottom:56px}
+.prop h2{font-weight:500;font-size:24px;line-height:1.15;margin:18px 0 4px}
+.prop .lead{margin:0 0 14px;color:var(--dim)}
+.phone{position:relative;width:100%;max-width:390px;margin-inline:auto;aspect-ratio:390/845;border-radius:36px;overflow:hidden;background:#10152f;box-shadow:0 0 0 6px #17120e,0 0 0 7px light-dark(#17120e,#4A5584),0 18px 40px -14px rgba(20,14,8,.55);touch-action:manipulation}
+.scr{position:absolute;left:0;top:0;width:390px;height:845px;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.scr video,.scr .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.scr video.on,.scr .still.on{opacity:1}
+.ui{position:absolute;inset:0;pointer-events:none}
+.ui>*{transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.3,1)}
+.off{opacity:0!important;pointer-events:none!important}.low{transform:translateY(14px)}
+.day{--tx:#2E2216;--td:#5E4E3B;--ic:#A8691E;--gl:#FFBE64;--gain:#1B7455;--ring:rgba(46,34,22,.38);--rf:rgba(255,243,224,.34);--af:rgba(168,105,30,.13);--veil:255,243,224;--halo:rgba(255,246,228,.95);--prim:#A8691E;--onp:#FFF7EA;--track:rgba(46,34,22,.3)}
+.night{--tx:#F4EDE2;--td:#BDB6C9;--ic:#EAB97A;--gl:#F2BE6E;--gain:#7FE3BC;--ring:rgba(244,237,226,.42);--rf:rgba(8,10,26,.34);--af:rgba(234,185,122,.15);--veil:8,10,26;--halo:rgba(6,8,22,.92);--prim:#EAB97A;--onp:#2A1D10;--track:rgba(244,237,226,.3)}
+.ui{color:var(--tx)}.h{text-shadow:0 0 10px var(--halo),0 0 3px var(--halo)}
+.ic{fill:none;stroke:var(--ic);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px var(--gl));flex:none;display:block}
+.gn{color:var(--gain)}.gn .ic{stroke:var(--gain);filter:none}
+.cap{font-weight:500;font-size:11px;letter-spacing:.3em;text-transform:uppercase}
+.r{display:flex;align-items:center}.td{color:var(--td)}
+.veilT,.veilB{position:absolute;left:0;right:0}.veilT{top:0;height:230px;background:linear-gradient(rgba(var(--veil),.62),rgba(var(--veil),0))}.veilB{bottom:0;height:230px;background:linear-gradient(rgba(var(--veil),0),rgba(var(--veil),.55))}
+.hud .top{position:absolute;left:16px;right:16px;top:34px}
+.gauge{width:64px;height:64px;position:relative;font-size:21px;display:grid;place-items:center}.gauge svg{position:absolute;inset:0}
+.ringb{border-radius:50%;display:grid;place-items:center;border:1px solid var(--ring);background:var(--rf)}
+.tier{margin-top:12px}.thread{height:1px;background:var(--track);position:relative}.thread i{position:absolute;left:0;top:-.5px;height:2px;background:var(--ic);transition:width 1.1s cubic-bezier(.2,.7,.2,1)}.thread i::after{content:"";position:absolute;right:-3px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--ic);box-shadow:0 0 8px var(--gl)}
+.batir{position:absolute;bottom:34px;left:0;right:0;display:grid;justify-items:center;gap:8px}.batir .ringb{width:76px;height:76px;border-color:var(--ic);background:var(--af)}.batir .cap{color:var(--ic);padding-left:.3em}
+.words{position:absolute;left:20px;right:20px;text-align:center;display:grid;justify-items:center}
+.big{font-size:29px;line-height:1.15;font-weight:400}
+.hold{position:absolute;left:50%;bottom:62px;width:132px;height:132px;margin-left:-66px;border-radius:50%;border:0;background:none;padding:0;pointer-events:auto;cursor:pointer;color:inherit;font:inherit;touch-action:none;-webkit-tap-highlight-color:transparent}
+.hold .ringb{position:absolute;inset:18px;border-color:var(--ic);background:rgba(255,243,224,.6)}.hold>svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.bar{position:absolute;left:0;right:0;background:#0b0907;transition:transform .7s cubic-bezier(.6,0,.2,1)!important}.bar.t{top:0;height:104px}.bar.b{bottom:0;height:138px}.bar.t.gone{transform:translateY(-100%)}.bar.b.gone{transform:translateY(100%)}
+.sub{position:absolute;left:24px;right:24px;bottom:58px;text-align:center;color:#F6EFE3;font-size:20px;line-height:1.3}
+.skip{position:absolute;right:14px;top:48px;min-height:44px;padding:0 14px;border:0;background:none;color:#D9D0C2;font:500 15px Jost,sans-serif;pointer-events:auto;cursor:pointer}
+.cardv{position:absolute;left:0;right:0;bottom:0;padding:120px 24px 34px;background:linear-gradient(rgba(8,10,26,0),rgba(8,10,26,.94) 42%);text-align:center}
+.prim{display:block;width:100%;height:56px;margin-top:20px;border:0;border-radius:28px;background:var(--prim);color:var(--onp);font:500 13px Jost,sans-serif;letter-spacing:.28em;pointer-events:auto;cursor:pointer}
+.play{position:absolute;inset:0;width:100%;border:0;background:rgba(12,9,6,.14);cursor:pointer;display:grid;place-items:center;pointer-events:auto;font:500 16px Jost,sans-serif;color:#fff}
+.play span{display:flex;align-items:center;gap:10px;background:rgba(18,13,9,.82);padding:14px 22px;border-radius:40px}
+.again{display:block;margin:16px auto 0;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--ink);font:500 15px Jost,sans-serif;cursor:pointer}.again:hover{border-color:var(--lapis)}
+:focus-visible{outline:3px solid var(--lapis);outline-offset:3px}
+ol.seq{list-style:none;margin:0;padding:0;position:relative}
+.seq li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 14px;padding:7px 0;color:var(--dim);transition:color .25s}
+.seq b{font-weight:500;font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;border-right:2px solid var(--line);padding-right:12px;margin-block:-7px;padding-block:7px;transition:border-color .25s}
+.seq li.on{color:var(--ink)}.seq li.on b{border-color:var(--lapis);color:var(--lapis)}
+.pc{margin:14px 0 0;padding:0;list-style:none;font-size:16px}.pc li{padding:4px 0}.pc strong{font-weight:600}
+.rules{background:var(--band);color:#F3EFE6;padding-block:clamp(30px,4.4vw,56px)}
+.rules h2,.avis h2{font-weight:400;font-size:clamp(25px,3vw,32px);line-height:1.12;margin:0 0 20px;text-wrap:balance}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,72px)}
+.rules dl{margin:0}.rules dt{font-weight:600;margin-top:16px}.rules dt:first-child{margin-top:0}.rules dd{margin:2px 0 0;color:#D5DAEC}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-top:1px solid rgba(255,255,255,.24)}th{font-weight:600}td:last-child,th:last-child{white-space:nowrap;text-align:right;padding-right:0}thead th{border:0;padding-top:0}
+.note{margin:14px 0 0;color:#D5DAEC;font-size:15px}.avis{padding-block:clamp(30px,4.4vw,56px) 72px}.avis p{max-width:68ch;margin:0 0 12px;font-size:17px}
+@media(max-width:1000px){.trio{grid-template-columns:minmax(0,1fr);gap:56px}.prop{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);column-gap:36px;align-items:start}.prop .ph{grid-row:1/span 5}.prop h2{margin-top:6px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.prop{display:block}.prop h2{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){.ui>*,.bar{transition-duration:.01s!important}}
+</style></head><body>
+<header class="in"><h1>La fin d’un chantier, trois façons de la marquer</h1>
+<p>Aujourd’hui, une bulle dit « La maison est debout. » pendant 4 secondes, et si tu étais ailleurs, elle s’est finie sans toi. Ces scènes sont filmées avec le moteur du jeu, dans une cité d’exemple.</p></header>
+<main class="in trio">
+<section class="prop" id="pa"><div class="ph"><div class="phone"><div class="scr day" id="A"></div></div><button class="again" data-p="A">Recommencer</button></div>
+<h2>A. La dernière brique</h2><p class="lead">Tu le fais. Le chantier t’attend : c’est ton doigt qui le termine.</p><ol class="seq" id="sA"></ol>
+<ul class="pc"><li><strong>Fort :</strong> un vrai geste, court, facile à refaire à chaque chantier.</li><li><strong>Faible :</strong> un appui de plus avant de voir sa cité.</li></ul></section>
+<section class="prop" id="pb"><div class="ph"><div class="phone"><div class="scr day" id="B"></div></div><button class="again" data-p="B">Rejouer</button></div>
+<h2>B. La palme sur le toit</h2><p class="lead">Tu le regardes. Un plan de cinéma, et les maçons plantent une palme sur le toit, comme le bouquet de fin de chantier.</p><ol class="seq" id="sB"></ol>
+<ul class="pc"><li><strong>Fort :</strong> la palme reste jusqu’au lendemain. Petite vue d’en haut, nette dès qu’on s’approche.</li><li><strong>Faible :</strong> à la dixième maison, on passe le film.</li></ul></section>
+<section class="prop" id="pc"><div class="ph"><div class="phone"><div class="scr night" id="C"></div></div><button class="again" data-p="C">Rejouer</button></div>
+<h2>C. La brique gravée</h2><p class="lead">Tu le gardes. Ton focus devient une brique, avec le bâtiment et ses minutes en chiffres de Babylone.</p><ol class="seq" id="sC"></ol>
+<ul class="pc"><li><strong>Fort :</strong> une trace de chaque focus, un mur qui grandit, une image à partager.</li><li><strong>Faible :</strong> un écran et un historique de plus, et on quitte la cité.</li></ul></section>
+</main>
+<section class="rules"><div class="in two"><div><h2>Le déroulé, quelle que soit l’idée choisie</h2><dl>
+<dt>Rien ne se termine sans toi</dt><dd>Focus fini appli fermée : les murs restent dans leur échafaudage, et la scène se joue à ton retour. Les habitants et les revenus, eux, comptent depuis la vraie fin.</dd>
+<dt>Une seule chose à la fois</dt><dd>Le chantier, puis la fête du palier s’il y en a un, puis la calamité. Jamais deux bulles ou deux panneaux ensemble.</dd>
+<dt>Plusieurs chantiers finis</dt><dd>Trois au plus. Le premier a la scène entière, la caméra glisse vers les suivants, qui s’ouvrent en 2 s chacun.</dd>
+<dt>Toujours possible de passer</dt><dd>Un toucher mène droit à la cité. Rien n’est perdu.</dd></dl></div>
+<div><h2>Plus c’est grand, plus c’est long</h2><table><thead><tr><th>Ce qui se termine</th><th>Ce qu’on voit</th><th>Durée</th></tr></thead><tbody>
+<tr><td>Jardin, réparation</td><td>Un peu de poussière, la caméra ne bouge presque pas</td><td>2 s</td></tr>
+<tr><td>Maison, villa</td><td>Les pans tombent, les habitants emménagent</td><td>6 s</td></tr>
+<tr><td>Scierie, four, carrière</td><td>Pareil, puis la lame, le feu ou la grue démarre</td><td>6 s</td></tr>
+<tr><td>Amélioration</td><td>Les pans s’ouvrent sur le nouveau bâtiment, au même endroit</td><td>6 s</td></tr>
+<tr><td>Étage de la tour</td><td>La caméra monte avec la tour, des lanternes s’allument</td><td>8 s</td></tr></tbody></table><p class="note">Durées pour A, une fois la brique posée. Avec B ou C, compte 3 s de plus.</p></div></div></section>
+<section class="in avis"><h2>Je choisirais A, avec la palme de B</h2>
+<p>A est la seule où le joueur agit. Après 25 minutes sans toucher son téléphone, poser la dernière brique dit « c’est toi qui l’as fait ». Elle règle aussi le cas du focus fini appli fermée, puisque le chantier attend.</p>
+<p>La palme plantée à la fin laisse une trace sur le toit jusqu’au lendemain. Je garderais C pour plus tard : c’est la plus belle image, mais aussi un système de plus à comprendre.</p></section>
+<script>{
+const O=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+const P={temps:'M6 3h12M6 21h12M7 3c0 5 4 6 5 9-1 3-5 4-5 9M17 3c0 5-4 6-5 9 1 3 5 4 5 9M9.5 18.5h5',bois:O(7.5,15.5,3.5)+O(7.5,15.5,1.2)+'M5.4 12.7L14.2 6.1A3.5 3.5 0 0 1 18.4 11.7L9.6 18.3',briques:'M3 13.5h8.5v5.5H3zM12.5 13.5H21v5.5h-8.5zM7.5 7.5H16v6H7.5z',population:O(9,8,3)+'M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5'+O(17,9,2.4)+'M15.5 14.2c2.8-.3 5 1.6 5 4.8',reglages:'M4 7h10M18 7h2M4 17h4M12 17h8'+O(16,7,2)+O(10,17,2),chevron:'M7 9.5l5 5 5-5',batir:'M14.83 2.67L21.33 9.17L18.86 11.65L13.2 5.99L13.2 4.29ZM15.61 8.39L5.64 18.36M3.87 3.87L6.2 4.08L8.25 4.72L9.88 5.64L10.66 6.84L10.23 8.25L9.38 9.38L8.25 10.23L6.84 10.66L5.64 9.88L4.72 8.25L4.08 6.2ZM9.45 9.45L12.42 12.42M11.65 13.2L13.2 11.65L19.14 17.59L17.59 19.14Z'};
+const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="-1 -1 26 26" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const arc=(d,r,v,w)=>`<circle cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="1"/><circle class="arc" cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="var(--ic)" stroke-width="${w}" stroke-linecap="round" pathLength="100" stroke-dasharray="${v} 100"/>`;
+const HUD=`<div class="hud off" data-k="hud"><div class="veilT"></div><div class="veilB"></div><div class="top"><div class="r" style="justify-content:space-between"><div class="r h" style="gap:14px"><div class="gauge"><svg width="64" height="64" style="transform:rotate(-90deg)">${arc(64,30,23,2)}</svg>23</div><div class="r" style="gap:16px;font-size:18px"><span class="r" style="gap:6px">${ic('bois',18)}62</span><span class="r" style="gap:6px">${ic('briques',18)}48</span>${ic('chevron',14)}</div></div><div class="ringb" style="width:48px;height:48px">${ic('reglages',22)}</div></div><div class="tier"><div class="thread"><i data-k="fil" style="width:11%"></i></div><div class="r h" style="justify-content:space-between;margin-top:7px"><span class="cap">Bourg</span><span class="r td" style="gap:5px;font-size:12px;letter-spacing:.12em">${ic('population',13)}<span><span data-k="pop">117</span> / 250</span></span></div></div></div><div class="batir h"><div class="ringb">${ic('batir',34)}</div><span class="cap">Bâtir</span></div></div>`;
+const play=t=>`<button class="play" data-k="play"><span><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1l14 8-14 8z" fill="#fff"/></svg>${t}</span></button>`;
+const vid=(n,x='')=>`<video data-v="${n}" muted playsinline preload="auto" ${x}></video>`;
+const $=id=>document.getElementById(id);
+A.innerHTML=`<img class="still on" src="a.jpg" alt="Le chantier d'une maison, trois maçons regardent la dernière brique au-dessus du toit">`+vid('a-attente','loop')+vid('a-pose')+vid('a-fin')+`<div class="ui"><div data-k="av"><div class="veilT" style="height:210px;background:linear-gradient(rgba(255,243,224,.94) 45%,rgba(255,243,224,0))"></div><div class="veilB" style="height:330px"></div><div class="words h" style="top:58px;gap:8px"><span class="cap" style="color:#7A4A10;font-size:12px;padding-left:.3em">Focus terminé</span><span class="big">Pose la dernière brique</span></div></div><button class="hold" data-k="hold" aria-label="Maintiens pour poser la dernière brique"><svg width="132" height="132">${arc(132,62,0,4)}</svg><span class="ringb">${ic('briques',42)}</span></button><div class="words h" data-k="main" style="bottom:30px"><span class="cap" style="color:var(--tx);font-size:13px;padding-left:.3em">Maintiens</span></div><div class="words h off low" data-k="fini" style="top:560px;gap:12px"><span class="big">La maison est debout</span><span class="r off" data-k="gain" style="gap:26px;font-size:21px"><span class="r gn" style="gap:8px">${ic('population',24)}+5</span><span class="r" style="gap:8px">${ic('temps',22)}25</span></span></div>${HUD}</div>`;
+B.innerHTML=`<img class="still on" src="b.jpg" alt="Un maçon plante une palme sur le toit de la maison finie">`+vid('b-film')+`<div class="ui"><div class="bar t" data-k="b1"></div><div class="bar b" data-k="b2"></div><div class="sub off" data-k="t1">La maison est debout.</div><div class="sub off" data-k="t2">Cinq habitants s’y installent.</div><button class="skip off" data-k="skip">Passer</button>${HUD}${play('Jouer la scène')}</div>`;
+C.innerHTML=`<img class="still on" src="c.jpg" alt="Une brique d'argile estampée d'une maison et du nombre 25 en chiffres babyloniens">`+vid('c-maison')+vid('c-brique')+vid('c-cite')+`<div class="ui"><div class="words h off low" data-k="t0" style="bottom:130px"><span class="big">La maison est debout</span></div><div class="words off low" data-k="t1" style="top:500px;gap:8px"><span class="cap" style="color:var(--ic);padding-left:.3em">Maison</span><span class="big">25 minutes de focus</span><span class="td" style="font-size:16px">10 décembre</span></div><div class="cardv off low" data-k="t2"><div class="big">Ta 24e brique</div><button class="prim" data-k="voir">VOIR MA CITÉ</button></div>${HUD}${play('Jouer la scène')}</div>`;
+const SEQ={A:[['avant',`Tu reviens : le chantier est prêt, les maçons t'attendent.`],['appui',`Tu maintiens 1,2 s. La brique descend, le téléphone vibre de plus en plus.`],['0 s','Elle touche le toit : un coup sec, un éclat.'],['0,2 s',`Les quatre pans de l'échafaudage tombent.`],['0,9 s','Le nom, puis ce que tu gagnes. Les habitants entrent.'],['4,2 s','La caméra recule vers la cité.'],['5,6 s','Le compteur monte de 5.']],
+B:[['0 s','Au ras du sol, les derniers coups de maillet.'],['1,5 s','Les maçons reculent et lèvent la tête.'],['2,4 s',`L'échafaudage tombe.`],['3,3 s','La palme est plantée, tout le monde lève les bras.'],['4,4 s','Les cinq habitants arrivent et entrent.'],['6,6 s',`La caméra s'envole sur toute la cité.`],['8,6 s',`L'accueil revient, la palme reste.`]],
+C:[['0 s','La maison est debout, la cour est allumée.'],['2,4 s',`La nuit se vide, une brique d'argile fraîche monte.`],['3,8 s','Le sceau frappe. Le téléphone vibre.'],['4,5 s','La lumière rase montre la maison et 25.'],['6,7 s','La brique rejoint ton mur.'],['8,2 s',`Ta 24e brique. Un bouton pour revenir.`]]};
+for(const p in SEQ)$('s'+p).innerHTML=SEQ[p].map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');
+const mk=p=>{const root=$(p),k={};root.querySelectorAll('[data-k]').forEach(e=>k[e.dataset.k]=e);const v={};root.querySelectorAll('video').forEach(e=>{const n=e.dataset.v;v[n]=e;e.ok=fetch(n+'.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{e.src=URL.createObjectURL(b.type.startsWith('video')?b:new Blob([b],{type:'video/mp4'}))}).catch(()=>{e.src=n+'.mp4'})});const still=root.querySelector('.still');
+ return{root,k,v,still,run:0,show(n){for(const x in v){const on=x===n;v[x].classList.toggle('on',on);if(!on)v[x].pause()}still.classList.toggle('on',!n)},
+ async go(n,at=0){const e=v[n],id=this.run;await e.ok;if(id!==this.run)return;e.currentTime=at;try{await e.play()}catch(_){}if(id===this.run)this.show(n);else e.pause()},
+ step(i){$('s'+p).querySelectorAll('li').forEach((l,j)=>l.classList.toggle('on',j===i))},
+ vis(n,on){k[n].classList.toggle('off',!on);k[n].classList.toggle('low',!on&&!!k[n].matches('.words,.cardv'))},
+ hud(on,up){this.vis('hud',on);if(!on){k.pop.textContent='117';k.fil.style.width='11%'}else if(up){const id=this.run;setTimeout(()=>{if(id!==this.run)return;k.fil.style.width='15%';let n=117;const t=setInterval(()=>{if(id!==this.run||n>=122)return clearInterval(t);k.pop.textContent=++n},140)},700)}}}};
+const pa=mk('A'),pb=mk('B'),pc=mk('C');
+const buzz=x=>{try{navigator.vibrate&&navigator.vibrate(x)}catch(_){}};
+// Une conduite : des actions à des temps donnés d'une vidéo, jouées une fois chacune.
+const cue=(p,n,list,end)=>{const id=p.run,e=p.v[n];let i=0;const f=()=>{if(id!==p.run)return;const t=e.currentTime;while(i<list.length&&t>=list[i][0])list[i++][1]();if(e.ended){while(i<list.length)list[i++][1]();end&&end();return}requestAnimationFrame(f)};f()};
+// A
+let st='idle',prog=0,last=0;const arcA=pa.k.hold.querySelector('.arc'),setA=x=>{prog=x;arcA.setAttribute('stroke-dasharray',`${x*100} 100`);arcA.style.opacity=x>0?1:0};
+const resetA=()=>{pa.run++;st='idle';setA(0);pa.vis('av',1);pa.vis('hold',1);pa.vis('main',1);pa.vis('fini',0);pa.vis('gain',0);pa.hud(0);pa.step(0);pa.go('a-attente')};
+const D=1.15;
+const winA=()=>{st='win';pa.run++;setA(1);buzz([60,40,30]);pa.vis('av',0);pa.vis('hold',0);pa.vis('main',0);pa.step(2);pa.go('a-fin').then(()=>cue(pa,'a-fin',[[.2,()=>pa.step(3)],[.9,()=>{pa.step(4);pa.vis('fini',1)}],[1.6,()=>pa.vis('gain',1)],[4.2,()=>{pa.step(5);pa.vis('fini',0)}],[5.6,()=>pa.hud(1,1)],[6.2,()=>pa.step(6)]]))};
+const tickA=now=>{if(st!=='down'&&st!=='up')return;const d=Math.min(.05,(now-last)/1000);last=now;setA(Math.max(0,Math.min(1,prog+(st==='down'?d/D:-d*2.2))));const e=pa.v['a-pose'];if(!e.seeking&&e.readyState>1)e.currentTime=prog*(e.duration-.04||1.1);if(st==='down'&&Math.random()<d*(6+prog*16))buzz(8+prog*14|0);if(prog>=1)return winA();if(prog<=0&&st==='up'){st='idle';pa.step(0);pa.go('a-attente');return}requestAnimationFrame(tickA)};
+const down=ev=>{ev.preventDefault();if(st!=='idle'&&st!=='up')return;if(st==='idle'){pa.v['a-pose'].currentTime=0;pa.show('a-pose')}st='down';pa.step(1);last=performance.now();requestAnimationFrame(tickA);try{ev.pointerId!=null&&pa.k.hold.setPointerCapture(ev.pointerId)}catch(_){}};
+const up=()=>{if(st==='down')st='up'};
+pa.k.hold.addEventListener('pointerdown',down);['pointerup','pointercancel'].forEach(n=>pa.k.hold.addEventListener(n,up));
+pa.k.hold.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)down(e)});pa.k.hold.addEventListener('keyup',up);pa.k.hold.addEventListener('blur',up);pa.k.hold.addEventListener('contextmenu',e=>e.preventDefault());
+// B
+const endB=()=>{pb.vis('t1',0);pb.vis('t2',0);pb.vis('skip',0);pb.k.b1.classList.add('gone');pb.k.b2.classList.add('gone')};
+const runB=()=>{pb.run++;pb.vis('play',0);pb.vis('t1',0);pb.vis('t2',0);pb.vis('skip',1);pb.hud(0);pb.k.b1.classList.remove('gone');pb.k.b2.classList.remove('gone');pb.step(0);pb.go('b-film').then(()=>cue(pb,'b-film',[[1.5,()=>pb.step(1)],[2.4,()=>pb.step(2)],[2.8,()=>pb.vis('t1',1)],[3.3,()=>{pb.step(3)}],[3.65,()=>buzz(40)],[4.5,()=>{pb.step(4);pb.vis('t1',0)}],[4.8,()=>pb.vis('t2',1)],[6.6,()=>{pb.step(5);endB()}],[8.5,()=>{pb.step(6);pb.hud(1,1)}]]))};
+pb.k.play.onclick=runB;pb.k.skip.onclick=()=>{pb.v['b-film'].currentTime=8.4};
+// C
+const runC=()=>{pc.run++;pc.vis('play',0);['t0','t1','t2'].forEach(x=>pc.vis(x,0));pc.hud(0);pc.step(0);pc.go('c-maison').then(()=>cue(pc,'c-maison',[[.4,()=>pc.vis('t0',1)],[2,()=>pc.vis('t0',0)]],()=>{pc.step(1);pc.go('c-brique').then(()=>cue(pc,'c-brique',[[1.42,()=>{pc.step(2);buzz([70,30,20])}],[2.1,()=>pc.step(3)],[2.3,()=>pc.vis('t1',1)],[4,()=>pc.vis('t1',0)],[4.3,()=>pc.step(4)],[5.05,()=>buzz(35)],[5.8,()=>{pc.step(5);pc.vis('t2',1)}]]))}))};
+pc.k.play.onclick=runC;pc.k.voir.onclick=()=>{pc.run++;pc.vis('t2',0);pc.go('c-cite').then(()=>pc.hud(1,1))};
+document.querySelectorAll('.again').forEach(b=>b.onclick=()=>({A:resetA,B:runB,C:runC})[b.dataset.p]());
+const fit=()=>document.querySelectorAll('.phone').forEach(p=>p.firstElementChild.style.transform=`scale(${p.clientWidth/390})`);
+const ro=new ResizeObserver(fit);document.querySelectorAll('.phone').forEach(p=>ro.observe(p));fit();resetA();
+}</script></body></html>

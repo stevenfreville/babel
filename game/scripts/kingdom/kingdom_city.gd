@@ -19,6 +19,7 @@ var depth_blur: MeshInstance3D   ## désert : le flou de profondeur (depth_blur.
 var sea: CloudSea
 var life: Life
 var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants de la place (lot 5)
+var finish: Finish   ## la dernière brique d'un chantier fini (rn_finish)
 var fx: Fx
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
@@ -188,6 +189,10 @@ func _ready() -> void:
 		ruin_marks.setup(fx, view.mat)
 		ruin_marks.windward = -front.wind_dir()
 
+	finish = Finish.new()
+	add_child(finish)
+	finish.setup(self)
+
 	tilt = Look.tilt_shift(self)
 	_tilt_focus(_home_band.x + (1.0 - _home_band.x - _home_band.y) * 0.5)
 	(tilt.material as ShaderMaterial).set_shader_parameter("band", 0.22)
@@ -211,6 +216,7 @@ func _process(_delta: float) -> void:
 	fx.update(cycle.night, cycle.day)
 	life.update_day(cycle.night, sun.light_color)
 	crew.night = cycle.night
+	finish.night = cycle.night
 	if sun_map:
 		sun_map.update(cycle.cast)
 	Look.tilt_for_distance(tilt, cam.dist)
@@ -564,6 +570,8 @@ func _on_tower_changed() -> void:
 		_home_camera()
 	elif not _site_args.is_empty() and _site_args[0]:
 		rn_site.callv(_site_args)
+		if finish and finish.on():
+			crew.hide_site()
 
 
 func _on_island_changed() -> void:
@@ -677,6 +685,9 @@ func rn_hour(t: float) -> void:
 
 ## Le royaume à dessiner (CitySnapshot).
 func rn_show(json: String) -> void:
+	if finish and finish.on() and json == _shown_json:
+		return   # la dernière brique vient de poser ce royaume-là : le redessiner casserait la scène
+	_shown_json = json
 	var d = JSON.parse_string(json)
 	if d is Dictionary:
 		_got_state = true
@@ -875,14 +886,43 @@ func rn_fete() -> float:
 	return fx.fete(roofs, Vector3(0, view.tower.top_y(), 0), cycle.night > 0.5)
 
 
+## La dernière brique d'un chantier fini (stageFinish) : la caméra vient dessus et la brique attend (finish.gd).
+## `id` -1 : l'étage de la tour. `auto` : pas de brique, rn_lay suit tout de suite.
+func rn_finish(id: int, i: int, j: int, size: int, depth: int, small: bool, auto: bool, top := 0.2, bottom := 0.34) -> void:
+	var b := {}
+	for x: Dictionary in crew._list:
+		if int(x["id"]) == id:
+			b = x
+	rn_site(b.is_empty(), i, j, size, top, bottom, depth)
+	finish.stage(b, small, auto, _site_yaw)
+	crew.hide_site()
+
+
+## Le doigt tient l'anneau de l'appli (true) ou le lâche : la brique descend ou remonte.
+func rn_hold(on: bool) -> void:
+	finish.hold(on)
+
+
+## La brique est posée : le royaume devient `json` (CitySnapshot) et l'échafaudage tombe.
+func rn_lay(json: String) -> void:
+	finish.lay(json)
+
+
+## « Passer » : la scène s'arrête là.
+func rn_finish_end() -> void:
+	finish.clear()
+
+
 ## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
 ## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
-## `glide` : la caméra y revient en glissant (le bouton « recentrer »).
-func rn_home(top := -1.0, bottom := -1.0, glide := false) -> void:
+## `glide` : la caméra y revient en glissant, en secondes (le bouton « recentrer », la fin d'un chantier).
+func rn_home(top := -1.0, bottom := -1.0, glide := 0.0) -> void:
 	crew.hide_site()
 	if top >= 0.0 and bottom >= 0.0:
+		if glide <= 0.0 and _at_home and cam.gliding() and _home_band.is_equal_approx(Vector2(top, bottom)):
+			return   # elle y va déjà en glissant (la fin d'un chantier) : pas de saut à l'arrivée
 		_home_band = Vector2(top, bottom)
-	_home_camera(0.6 if glide else 0.0)
+	_home_camera(glide)
 
 
 ## Appelé avec true quand le doigt déplace la vue d'accueil, false quand elle y revient.
@@ -898,6 +938,9 @@ const SITE_FLOOR_PITCH := 30.0
 const SITE_DIST := 16.0         ## pour un bâtiment d'une case ; un de deux cases recule d'autant
 const SITE_PITCH := 40.0
 const SITE_FOV := 44.0
+
+var _site_yaw := HOME_YAW
+var _shown_json := ""   ## le dernier royaume reçu (rn_show)
 
 func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3, depth := 0) -> void:
 	_at_home = false
@@ -918,11 +961,36 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 	var middle := top + band * 0.5
 	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
 	_site_args = [is_floor, i, j, size, top, bottom, depth]
+	_site_yaw = HOME_YAW if is_floor else _clear_yaw(goal, d * cos(deg_to_rad(pitch)))
 	crew.show_site(is_floor, i, j, size, depth)
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
-			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": HOME_YAW}, 0.8)
+			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": _site_yaw}, 0.8)
 	_tilt_focus(middle)
+
+
+## L'angle d'où l'on voit le mieux `goal`, au plus près de la vue d'accueil : la tour ne doit pas passer devant (un
+## chantier derrière elle mettait la caméra dans ses murs), ni un voisin si on peut l'éviter. `away` : la distance à
+## plat entre la caméra et lui.
+func _clear_yaw(goal: Vector3, away: float) -> float:
+	var at := Vector2(goal.x, goal.z)
+	var best := HOME_YAW
+	var best_cost := INF
+	for k in range(-12, 13):
+		var yaw := HOME_YAW + CityCamera.YAW_SPAN * k / 12.0
+		var to_eye := Vector2(sin(yaw), cos(yaw))
+		var gap := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, at, at + to_eye * away).length()
+		var cost := absf(yaw - HOME_YAW) * 0.6 + maxf(Tower.R0 + 1.6 - gap, 0.0) * 10.0
+		for b: Dictionary in crew._list:
+			var c := KingdomView._core(b)
+			var to := Vector2(c.x, c.z) - at
+			var along := to.dot(to_eye)
+			if along > 0.5:
+				cost += 1.5 * maxf(1.0 - absf(to.cross(to_eye)) / 2.2, 0.0) * maxf(1.0 - along / 6.0, 0.0)
+		if cost < best_cost:
+			best = yaw
+			best_cost = cost
+	return best
 
 
 ## Vue de pose : plus haut et plus près, la tour au milieu de la bande visible entre l'interface du haut

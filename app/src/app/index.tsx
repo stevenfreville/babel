@@ -1,6 +1,7 @@
 // Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
 // d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le panneau du présage
-// (une calamité en vue), le retour après une frappe (la scène rejouée, puis sa carte), le focus en cours,
+// (une calamité en vue), le retour après une frappe (la scène rejouée, puis sa carte), la dernière brique d'un chantier
+// fini (docs/derniere-brique.md), le focus en cours,
 // les réglages (et leurs Mes applis, Autorisations), ou le panneau Dev. Une seule vue Godot reste montée en dessous.
 // À l'ouverture, l'écran de chargement couvre tout jusqu'à ce que la cité soit dessinée (LoadingView).
 // L'accueil est cinématique et épuré (docs/ui-guidelines.md, la première règle) : rien ne flotte au-dessus des
@@ -11,12 +12,14 @@ import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BUILDINGS, BuildingType, Kingdom, MENACE, Report, building, buildingAt, missing, moveBuilding, moveError, placeError, previewFocus,
+  BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, missing, moveBuilding, moveError, placeError, previewFocus,
   putFirst, queueFull,
   MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
+import { dropOldPalms, getFinished, reveal, useFinished } from '@/kingdom/finished';
+import { sceneOrder } from '@/kingdom/late';
 import { finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
 import { Struck, stillHurt, takeStruck, useStruck } from '@/kingdom/struck';
@@ -28,7 +31,7 @@ import { useCityPhoto } from '@/city/photo';
 import { citySnapshot } from '@/city/snapshot';
 import { useStorm } from '@/guard/storm';
 import {
-  Band, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityFlyHome, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { AppsSheet } from '@/ui/AppsSheet';
@@ -38,6 +41,7 @@ import { CalamityCard } from '@/ui/CalamityCard';
 import { CalamityView } from '@/ui/CalamityView';
 import { DevMenu } from '@/ui/DevMenu';
 import { FeteView } from '@/ui/FeteView';
+import { FinishView } from '@/ui/FinishView';
 import { FocusView } from '@/ui/FocusView';
 import { LoadingView } from '@/ui/LoadingView';
 import { Bubble } from '@/ui/kit';
@@ -59,7 +63,7 @@ import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
-import { doneHow, headSite, siteTag, theName } from '@/ui/words';
+import { headSite, siteTag, theName } from '@/ui/words';
 import { t } from '@/i18n';
 import { feelPlace } from '@/feel';
 import { askReviewOnce } from '@/review';
@@ -80,8 +84,13 @@ type Mode =
   | { kind: 'resume' }
   /** le chemin des paliers, ouvert depuis la pilule du palier */
   | { kind: 'tiers' }
+  /**
+   * un chantier fini attend sa dernière brique (scene) ; puis l'accueil revient (hud) et ses habitants montent (count).
+   * `pop` : les habitants gagnés, que le compteur retient jusque-là.
+   */
+  | { kind: 'finish'; id: number; pop: number; phase: 'scene' | 'hud' | 'count' }
   /** un palier atteint : la fête sur la cité (show), puis son bilan (card). `id` : une fête par passage. */
-  | { kind: 'fete'; id: number; tier: number; phase: 'show' | 'card'; done: string | null }
+  | { kind: 'fete'; id: number; tier: number; phase: 'show' | 'card' }
   /** une calamité a frappé pendant l'absence : la scène rejouée (show), puis sa carte (card) */
   | { kind: 'calamity'; id: number; struck: Struck; phase: 'show' | 'card' }
   /** le panneau du présage : une calamité en vue, « Bloquer 1 h » ou « Plus tard » */
@@ -116,20 +125,6 @@ function freshKingdom(k: Kingdom): boolean {
 const SETTLE_MS = 600;
 /** Si la cité ne dit jamais qu'elle est dessinée, l'écran de chargement s'en va quand même. */
 const LOAD_CAP_MS = 20_000;
-
-/** Ce que le focus a terminé, en une phrase pour la bulle (un palier atteint a sa fête, pas une phrase). */
-function doneText(r: Report, k: Kingdom): string | null {
-  const parts: string[] = [];
-  for (const d of r.done) {
-    if (d.kind === 'floor') parts.push(`${t('done.floor', theName('floor', d.floors))}.`);
-    else {
-      const type = building(k, d.id)?.type ?? (d.upgrade ? 'brickHouse' : 'house');
-      parts.push(`${t('done.building', theName(type), type, doneHow(d))}.`);
-    }
-  }
-  if (parts.length > 2) return `${t('done.many', r.done.length)}.`;
-  return parts.length ? parts.join(' ') : null;
-}
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
@@ -192,10 +187,16 @@ export default function Home() {
   const listening = useRef(false);
   // La vue d'accueil déplacée au doigt : le disque « recentrer » apparaît à gauche de Bâtir.
   const [camMoved, setCamMoved] = useState(false);
-  // La fête d'un palier : ce que le focus a fini en même temps (pour son bilan), le palier déjà vu,
+  // Les chantiers finis qui attendent leur dernière brique, et les palmes des toits neufs (kingdom/finished.ts).
+  const { late, palms } = useFinished();
+  // Où en est le chantier suivant après un focus arrêté : dit une fois la dernière brique posée.
+  const afterFinish = useRef<string | null>(null);
+  // La fête d'un palier : le palier déjà fêté (celui d'avant, si une brique attend encore depuis la dernière fois),
   // la dernière fête lancée dans la cité et celle qui tourne (elle ne compte son temps qu'une fois lancée).
-  const feteDone = useRef<string | null>(null);
-  const seenTier = useRef(kingdom.tier);
+  const [seenTier, setSeenTier] = useState(() => {
+    const due = getFinished().late.tier;
+    return due !== undefined ? Math.min(due, kingdom.tier) - 1 : kingdom.tier;
+  });
   const feteLaunched = useRef(0);
   const [feteRunning, setFeteRunning] = useState(0);
   // Le mode courant pour les rappels de Godot et du bouton retour, mis à jour après chaque rendu.
@@ -274,12 +275,9 @@ export default function Home() {
   }, [onTap]);
 
   const finish = useCallback(() => {
+    // Ce qu'il a fini attend sa dernière brique (finished.ts) ; sinon une simple bulle.
     const r = finishFocusIfDone();
-    if (r) {
-      const text = doneText(r, getKingdom());
-      if (r.tierUps.length) feteDone.current = text;
-      else setToast(text ?? t('home.focusDone'));
-    }
+    if (r && !r.done.length) setToast(t('home.focusDone'));
   }, []);
 
   // L'orage appli fermée (étape 4 du lot 1) : les calamités notées par le natif se rejouent à l'ouverture,
@@ -295,13 +293,17 @@ export default function Home() {
     const welcome = () => {
       const gain = takeAwayGain(getKingdom());
       if (gain) setAway(gain);
+      dropOldPalms();
     };
     const first = setTimeout(() => {
       finish();
       catchUp();
       welcome();
     }, 0);
-    const timer = setInterval(() => catchUp(), 60_000);
+    const timer = setInterval(() => {
+      catchUp();
+      dropOldPalms();
+    }, 60_000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
         resumeCity();
@@ -334,15 +336,42 @@ export default function Home() {
 
   // Le royaume montré : pendant un focus, les chantiers avancent déjà (par quart de minute).
   const step = focus ? Math.floor(focusElapsed(focus, now) * 4) / 4 : 0;
-  const shown = useMemo(() => (focus ? previewFocus(kingdom, step).kingdom : kingdom), [kingdom, focus, step]);
+  const preview = useMemo(() => (focus ? previewFocus(kingdom, step) : null), [kingdom, focus, step]);
+  const shown = preview?.kingdom ?? kingdom;
+  // Ce qui est fini reste dans son échafaudage jusqu'à la dernière brique, même fini au milieu de ce focus.
+  const held = useMemo(() => [...late.done, ...(preview?.report.done ?? [])], [late, preview]);
+  const palmIds = useMemo(() => palms.map((p) => p.id), [palms]);
 
   // Le sablier au-dessus du chantier en tête de file : seulement dans Bâtir (et Reprendre) ; l'accueil reste nu.
   const tagsOn = !focus && (mode.kind === 'build' || mode.kind === 'resume');
   // Pendant un déplacement, le bâtiment est soulevé : seul son fantôme reste, là où le doigt le pose.
   const lifted = mode.kind === 'move' && !focus ? mode.id : undefined;
   useEffect(() => {
-    if (ready) showKingdom(shown, tagsOn, lifted);
-  }, [shown, ready, tagsOn, lifted]);
+    if (ready) showKingdom(shown, tagsOn, lifted, held, palmIds);
+  }, [shown, ready, tagsOn, lifted, held, palmIds]);
+
+  // Trois moments peuvent attendre le joueur, un seul à la fois : la dernière brique, puis la fête du palier, puis la
+  // calamité. Le reste (présage, bulles, note, photo) passe après.
+  const lateDue = late.done.length > 0;
+  const finishDue = lateDue && loaded && !focus && mode.kind === 'home';
+  const tierDue = kingdom.tier > seenTier;
+  const momentDue = lateDue || tierDue;
+  useEffect(() => {
+    if (!finishDue) return;
+    const t = setTimeout(() => {
+      const now = getFinished().late;
+      // Une calamité a tout abattu entre-temps : plus rien à poser.
+      if (sceneOrder(getKingdom(), now.done).length) setMode({ kind: 'finish', id: Date.now(), pop: now.pop, phase: 'scene' });
+      else reveal(now.done);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [finishDue]);
+  // Un focus lancé d'une notification pendant la scène : elle reprendra après lui.
+  useEffect(() => {
+    if (!focus || mode.kind !== 'finish') return;
+    const t = setTimeout(() => setMode(HOME), 0);
+    return () => clearTimeout(t);
+  }, [focus, mode.kind]);
 
   // La calamité qui vient avec le scroll (docs/calamites.md) : la petite pilule dès qu'elle approche (aux trois
   // quarts de la limite), avec les minutes avant la frappe dès le présage. Jamais son nom. Le panneau du présage
@@ -355,22 +384,22 @@ export default function Home() {
   const omenOpen = mode.kind === 'omen' && inSight;
 
   // Le retour après une frappe (lot 2) : dès que l'accueil est libre (cité prête, pas de focus, rien d'ouvert),
-  // la scène rejouée puis la carte. Une fête en cours passe d'abord.
+  // la scène rejouée puis la carte. Une dernière brique ou une fête passent d'abord.
   const pendingStruck = useStruck();
   useEffect(() => {
-    if (!pendingStruck || !loaded || focus || mode.kind !== 'home') return;
+    if (!pendingStruck || !loaded || focus || mode.kind !== 'home' || momentDue) return;
     const t = setTimeout(() => {
       const struck = takeStruck();
       if (struck) setMode({ kind: 'calamity', id: Date.now(), struck, phase: 'show' });
     }, 0);
     return () => clearTimeout(t);
-  }, [pendingStruck, loaded, focus, mode.kind]);
+  }, [pendingStruck, loaded, focus, mode.kind, momentDue]);
 
   // La vue d'accueil, cadrée dans la cité visible : au-dessus du tiroir quand Bâtir est ouvert.
   // Rappelée en revenant d'une fiche d'amélioration (la caméra était partie sur un bâtiment).
   const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms' || mode.kind === 'how'
     || mode.kind === 'notifs' || mode.kind === 'feedback' || mode.kind === 'privacy';
-  const homeView = !focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
+  const homeView = !focus && !finishDue && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
     || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || mode.kind === 'intro'
     || settingsOpen);
   // Au premier lancement, l'accueil n'a pas encore mesuré sa bande : une bande par défaut sous la barre d'état.
@@ -401,17 +430,17 @@ export default function Home() {
   }, [ready, storm, approach, phase]);
 
   // La photo de la cité pour le widget et l'écran verrouillé : à l'accueil nu, caméra au repos (city/photo.ts).
-  const look = useMemo(() => `${JSON.stringify(citySnapshot(shown, false))}|${storm.toFixed(2)}|${approach.toFixed(2)}|${phase}`,
-    [shown, storm, approach, phase]);
-  useCityPhoto(ready && loaded && !focus && mode.kind === 'home' && !camMoved, look);
+  const look = useMemo(() => `${JSON.stringify(citySnapshot(shown, false, undefined, held, palmIds))}|${storm.toFixed(2)}|${approach.toFixed(2)}|${phase}`,
+    [shown, held, palmIds, storm, approach, phase]);
+  useCityPhoto(ready && loaded && !focus && mode.kind === 'home' && !momentDue && !camMoved, look);
 
   // Au présage, le panneau s'ouvre tout seul en revenant dans l'appli, une fois par retour, à l'accueil seulement.
   const omenSeen = useRef(-1);
   useEffect(() => {
-    if (!loaded || focus || phase !== 'presage' || mode.kind !== 'home' || omenSeen.current === awake) return;
+    if (!loaded || focus || phase !== 'presage' || mode.kind !== 'home' || momentDue || omenSeen.current === awake) return;
     omenSeen.current = awake;
     setMode({ kind: 'omen' });
-  }, [loaded, focus, phase, mode.kind, awake]);
+  }, [loaded, focus, phase, mode.kind, momentDue, awake]);
 
   // Les flèches dorées : dans Bâtir seulement, sur ce qu'on peut améliorer tout de suite (l'accueil reste nu).
   const marksOn = !focus && mode.kind === 'build';
@@ -419,15 +448,16 @@ export default function Home() {
     if (ready) showMarks(marksOn ? upgradable(kingdom) : []);
   }, [ready, marksOn, kingdom]);
 
-  // Les bulles attendent la fin du chargement : leur temps ne compte qu'une fois visibles.
+  // Les bulles attendent la fin du chargement, et de la dernière brique : leur temps ne compte qu'une fois visibles.
+  const toastShown = loaded && !finishDue && mode.kind !== 'finish' ? toast : null;
   useEffect(() => {
-    if (!toast || !loaded) return;
+    if (!toastShown) return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
-  }, [toast, loaded]);
+  }, [toastShown]);
 
   // La bulle de l'absence passe après les autres (fin du focus, calamité), à l'accueil seulement, puis s'en va.
-  const awayShown = away && loaded && !toast && mode.kind === 'home' && !focus ? away : null;
+  const awayShown = away && loaded && !toast && mode.kind === 'home' && !momentDue && !focus ? away : null;
   useEffect(() => {
     if (!awayShown) return;
     const t = setTimeout(() => setAway(null), 5000);
@@ -438,17 +468,31 @@ export default function Home() {
   const onLoadGone = useCallback(() => setLoadGone(true), []);
   const toSettings = useCallback(() => setMode({ kind: 'settings' }), []);
 
-  // Un palier de plus (fin d'un focus, ou le panneau Dev) : la cité fait la fête. Le palier ne redescend
-  // jamais ; s'il recule (« Recommencer » du panneau Dev), on le note sans fête.
+  // Un palier de plus (fin d'un focus, ou le panneau Dev) : la cité fait la fête, une fois la dernière brique posée.
+  // Le palier ne redescend jamais ; s'il recule (« Recommencer » du panneau Dev), on le note sans fête.
+  const finishing = lateDue || mode.kind === 'finish';
   useEffect(() => {
-    if (kingdom.tier > seenTier.current) {
-      track('tier_reached', { tier: kingdom.tier });
-      const done = feteDone.current;
-      feteDone.current = null;
-      setMode({ kind: 'fete', id: Date.now(), tier: kingdom.tier, phase: 'show', done });
-    }
-    seenTier.current = kingdom.tier;
-  }, [kingdom.tier]);
+    const tier = kingdom.tier;
+    if (tier === seenTier || finishing) return;
+    const t = setTimeout(() => {
+      setSeenTier(tier);
+      if (tier < seenTier) return;
+      track('tier_reached', { tier });
+      setMode({ kind: 'fete', id: Date.now(), tier, phase: 'show' });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [kingdom.tier, seenTier, finishing]);
+
+  // La fin de la scène : si une fête ou une calamité attend, elle enchaîne sans montrer l'accueil entre les deux.
+  const next = tierDue || !!pendingStruck;
+  const flyHome = (ms: number) => { cityFlyHome({ top: bandTop, bottom: bandBottom }, ms); };
+  const finishHud = () => { if (!next) setMode((m) => (m.kind === 'finish' ? { ...m, phase: 'hud' } : m)); };
+  const finishCount = () => { if (!next) setMode((m) => (m.kind === 'finish' ? { ...m, phase: 'count' } : m)); };
+  const finishEnd = () => {
+    if (afterFinish.current && !next) setToast(afterFinish.current);
+    afterFinish.current = null;
+    setMode((m) => (m.kind === 'finish' ? HOME : m));
+  };
 
   // Calamity+ : ouvert depuis Réglages, ou à un moment de vente, une fois chacun (en sommeil : PLUS_FOR_SALE).
   const openPlus = useCallback((from: PlusFrom, back: 'home' | 'settings') => {
@@ -475,11 +519,11 @@ export default function Home() {
       : kingdom.buildings.some((b) => b.type === 'house' && !b.base && b.state === 'built') && plusMomentDue('house', settings) ? 'house'
         : null;
   useEffect(() => {
-    if (!plusDue || plusShown.current || mode.kind !== 'home' || focus || !loaded || toast || Date.now() < calmUntil.current) return;
+    if (!plusDue || plusShown.current || mode.kind !== 'home' || momentDue || focus || !loaded || toast || Date.now() < calmUntil.current) return;
     // Un temps de pause : une calamité rejouée à l'ouverture passe devant.
     const t = setTimeout(() => openPlus(plusDue, 'home'), 1500);
     return () => clearTimeout(t);
-  }, [plusDue, mode.kind, focus, loaded, toast, openPlus]);
+  }, [plusDue, mode.kind, momentDue, focus, loaded, toast, openPlus]);
 
   // La note du store (review.ts) : une seule fois, de retour sur la cité après la carte d'un palier.
   const reviewDue = useRef(false);
@@ -667,9 +711,8 @@ export default function Home() {
     if (!r) return;
     const head = headSite(getKingdom());
     const where = head && head.left < head.total - 1e-6 ? t('home.stopWhere', theName(head.type, head.floor), siteTag(head.left)) : '';
-    const done = doneText(r, getKingdom());
-    if (r.tierUps.length) feteDone.current = done;
-    else setToast(done ? `${done}${where}` : `${t('home.stopped')}${where}`);
+    if (r.done.length) afterFinish.current = where.trim() || null;
+    else setToast(`${t('home.stopped')}${where}`);
   };
 
   // Le bouton crème du bilan : tout droit à la pose du bâtiment débloqué s'il est payable, sinon Bâtir
@@ -733,6 +776,8 @@ export default function Home() {
     return () => sub.remove();
   }, [backToBuild, closeDetail, closeMove, closePlus, closeUpgrade, goHome, introBack, toCalamityCard, toFeteCard, toSettings]);
 
+  // L'accueil caché derrière la dernière brique, jusqu'à ce que la caméra y revienne ou que la fête prenne la suite.
+  const veiled = finishDue || (mode.kind === 'finish' && mode.phase === 'scene') || (tierDue && mode.kind === 'home');
   return (
     <View style={styles.root}>
       <RTNGodotView style={StyleSheet.absoluteFill} />
@@ -744,19 +789,28 @@ export default function Home() {
         // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
         (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
           || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
-          || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus') && (
-          <HomeHud
-            kingdom={kingdom}
-            away={awayShown}
-            onBuild={() => setMode({ kind: 'build' })}
-            onSettings={toSettings}
-            onTiers={() => setMode({ kind: 'tiers' })}
-            onBand={setViewBand}
-            bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
-            onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
-            calamity={calamity}
-            onCalamity={() => setMode({ kind: 'omen' })}
-          />
+          || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus' || mode.kind === 'finish') && (
+          // Pendant la dernière brique, il est là sans se voir (il mesure sa place), puis se pose en fondu.
+          <View
+            key={veiled ? 'voile' : 'accueil'}
+            style={[StyleSheet.absoluteFill, veiled && styles.veiled]}
+            pointerEvents={veiled ? 'none' : 'box-none'}
+            importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'}
+          >
+            <HomeHud
+              kingdom={kingdom}
+              popHeld={finishDue ? late.pop : mode.kind === 'finish' && mode.phase !== 'count' ? mode.pop : 0}
+              away={awayShown}
+              onBuild={() => setMode({ kind: 'build' })}
+              onSettings={toSettings}
+              onTiers={() => setMode({ kind: 'tiers' })}
+              onBand={setViewBand}
+              bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
+              onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
+              calamity={calamity}
+              onCalamity={() => setMode({ kind: 'omen' })}
+            />
+          </View>
         )
       )}
       {!focus && omenOpen && (
@@ -775,11 +829,14 @@ export default function Home() {
       {!focus && mode.kind === 'resume' && (
         <ResumeSheet kingdom={kingdom} onStart={resume} onClose={() => setMode({ kind: 'build' })} onHeight={setTrayH} />
       )}
+      {!focus && mode.kind === 'finish' && (
+        <FinishView key={mode.id} more={next} onFly={flyHome} onHud={finishHud} onCount={finishCount} onDone={finishEnd} />
+      )}
       {!focus && mode.kind === 'fete' && mode.phase === 'show' && (
         <FeteView tier={mode.tier} running={feteRunning === mode.id} onDone={toFeteCard} />
       )}
       {!focus && mode.kind === 'fete' && mode.phase === 'card' && (
-        <TierCard kingdom={kingdom} tier={mode.tier} done={mode.done} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
+        <TierCard kingdom={kingdom} tier={mode.tier} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
       )}
       {!focus && mode.kind === 'calamity' && mode.phase === 'show' && (
         <CalamityView key={mode.id} cals={mode.struck.cals} play={playCalamity} onDone={toCalamityCard} />
@@ -869,9 +926,9 @@ export default function Home() {
       )}
 
       {/* La bulle, sous la pilule du palier (elle a la hauteur d'un bouton). */}
-      {toast && (
+      {toastShown && (
         <View style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]} pointerEvents="none">
-          <Bubble text={toast} />
+          <Bubble text={toastShown} />
         </View>
       )}
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
@@ -886,6 +943,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
+  veiled: { opacity: 0 },
   toastWrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   error: { position: 'absolute', left: 12, right: 12, color: colors.ember, fontSize: 13 },
 });

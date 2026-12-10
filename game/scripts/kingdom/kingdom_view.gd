@@ -102,6 +102,13 @@ var _site_wall: MeshInstance3D
 var _wall_model: ArrayMesh          ## le mur de briques Blender de l'étage en chantier (null : mur fait en code)
 var _scaffold: MeshInstance3D
 var _groups: Array[Node] = []
+## La fin d'un chantier (Finish) : le bâtiment `solo` a son propre nœud, qui s'écrase un peu quand la brique tombe
+## (sur le Pixel, un MultiMesh refait à chaque image reste figé). `asleep` : son four et sa scie attendent wake().
+var solo := -1
+var solo_node: Node3D
+var asleep := -1
+var palms := {}                 ## id du bâtiment -> la palme des maçons sur son toit (CitySnapshot.palm)
+var _late_kiln: Array[Vector3] = []
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
 var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les bâtiments changent
 var _plaza_list: Array = []     ## les bâtiments avec lesquels elle a été faite (refaite quand le marbre vient)
@@ -913,7 +920,64 @@ func _add_blade(xf: Transform3D, spins: bool, id: int) -> void:
 	var mi := _add(_blade, false)
 	mi.transform = rest
 	_groups.append(mi)
-	_blades.append({"node": mi, "rest": rest, "spins": spins, "phase": fposmod(id * 0.618, 1.0) * TAU})
+	_blades.append({"node": mi, "rest": rest, "spins": spins, "phase": fposmod(id * 0.618, 1.0) * TAU, "id": id})
+
+
+## L'atelier tout neuf se met au travail : sa scie tourne, son four fume (à la charge de Finish de prévenir Fx et Crew).
+func wake() -> void:
+	for bl in _blades:
+		if bl["id"] == asleep:
+			bl["spins"] = true
+	kilns.append_array(_late_kiln)
+	_late_kiln.clear()
+	asleep = -1
+
+
+## Là où se pose la dernière brique : le haut du toit, et la place qu'il y a là-haut, en mètres ({"at", "room"}) :
+## un toit plat porte un maçon, pas un hangar. Le palais : le coin de sa terrasse devant le dôme, côté accueil.
+## La carrière : sa pile de marbre.
+func roof(b: Dictionary) -> Dictionary:
+	if _is_pit(b):
+		return {"at": _pile(b), "room": 0.0}
+	var xf := _xform(b)
+	var m: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
+	if b["type"] == "palace":
+		var half := m.get_aabb().size.x * 0.5 * xf.basis.x.length()
+		var corner := xf.origin + Vector3(half, 0, half) * 0.56
+		var local := xf.affine_inverse() * corner
+		return {"at": xf * Vector3(local.x, Models.height_at(m, Vector2(local.x, local.z)), local.z), "room": 1.1}
+	var r := Models.roof(m)
+	return {"at": xf * (r["at"] as Vector3), "room": float(r["room"])}
+
+
+## Où les maçons plantent leur palme : au bord du toit, à droite vu de l'accueil (le maçon reste visible à côté), ou
+## dans la cour de la briqueterie, sur ses briques cuites : pas sur un four qui fume.
+func palm_spot(b: Dictionary) -> Vector3:
+	if b["type"] == "brickworks":
+		return _pile(b)
+	var r := roof(b)
+	var right := Vector3(cos(HOME_YAW), 0, -sin(HOME_YAW))
+	return (r["at"] as Vector3) + right * minf(float(r["room"]) * 0.42, 0.6) - Vector3(0, 0.1, 0)
+
+
+## Le haut de la pile d'une cour : le marbre de la carrière, les briques cuites de la briqueterie (_yard_props).
+func _pile(b: Dictionary) -> Vector3:
+	var r := _yard(b)
+	var along := Vector3(r.size.x, 0, 0) if r.size.x >= r.size.y else Vector3(0, 0, r.size.y)
+	var pit := _is_pit(b)
+	return Vector3(r.get_center().x, 1.1 if pit else 0.62, r.get_center().y) + along * (-0.12 if pit else 0.33)
+
+
+func _add_palm(b: Dictionary) -> void:
+	if _palm_branch == null:
+		_palm_branch = Finish.palm_mesh()
+	var mi := _add(_palm_branch, false)
+	mi.position = palm_spot(b)
+	mi.rotation.y = int(b["id"]) * 1.7
+	_groups.append(mi)
+	palms[int(b["id"])] = mi
+
+var _palm_branch: Mesh
 
 
 ## paints : la peinture de chaque instance (INSTANCE_CUSTOM.y, TownGround.paint_value), 0 par défaut.
@@ -946,6 +1010,9 @@ func _buildings(list: Array) -> void:
 	hurt.clear()
 	centers.clear()
 	tops.clear()
+	palms.clear()      # leurs nœuds sont dans _groups
+	_late_kiln.clear()
+	solo_node = null
 	built_r = 0.0
 	var lists := {}
 	var pads := Geo.begin()
@@ -1009,7 +1076,9 @@ func _buildings(list: Array) -> void:
 					model = _crane["fosse_fixe"]
 					_add_crane(xf, int(b["id"]))
 				if b["type"] == "brickworks":
-					kilns.append(xf.origin)
+					(_late_kiln if int(b["id"]) == asleep else kilns).append(xf.origin)
+				if b.get("palm", false):
+					_add_palm(b)
 				if _yard_props(pads, b):
 					any_pad = true
 				if b.has("hp"):
@@ -1030,18 +1099,24 @@ func _buildings(list: Array) -> void:
 			var smoke := Vector3(0, -1.0, 0) if _is_pit(b) else Vector3(0, float(tops[int(b["id"])]) * 0.85, 0)
 			hurt.append({"pos": xf.origin + smoke, "heavy": level >= 2})
 		var key := str(model.get_instance_id()) + ("|abime" if overlay else "")
+		var alone: bool = int(b["id"]) == solo and b["state"] == "built"
+		if alone:
+			key += "|seul"
 		if not lists.has(key):
-			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": []}
-		lists[key]["xf"].append(xf)
+			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": [], "at": xf.origin if alone else null}
+		lists[key]["xf"].append(Transform3D(xf.basis, Vector3.ZERO) if alone else xf)
 		lists[key]["paint"].append(TownGround.paint_value(b) if DESERT else 0.0)
 		if _saw and b["type"] == "sawmill" and b["state"] != "site":
-			_add_blade(xf, level == 0, int(b["id"]))
+			_add_blade(xf, level == 0 and int(b["id"]) != asleep, int(b["id"]))
 	for key: String in lists:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[key]["xf"])
 		var group := _multi(lists[key]["mesh"], xf, lists[key]["paint"])
 		if lists[key]["hurt"]:
 			group.material_overlay = _hurt_material()
+		if lists[key]["at"] != null:
+			group.position = lists[key]["at"]
+			solo_node = group
 		_groups.append(group)
 	var cage := Models.mesh("chantier", "chantier")
 	if cage and not _cages.is_empty():

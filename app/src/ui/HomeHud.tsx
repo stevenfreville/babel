@@ -16,7 +16,7 @@ import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Bubble, CalamityPill, Gauge, Icon, IconButton, Layer, Progress, RingButton, Scrim, Stat, T } from './kit';
+import { Bubble, CalamityPill, Gauge, Icon, IconButton, Layer, Progress, RingButton, Scrim, Stat, T, useCountUp } from './kit';
 import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
@@ -36,10 +36,11 @@ export interface CalamityLine { text: string; strikeIn: number | null }
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
  * `onRecenter` : la vue a été déplacée au doigt ; un anneau à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
+ * `popHeld` : des habitants gagnés mais pas encore annoncés (la dernière brique) ; à 0, le compteur monte jusqu'au bout.
  * `calamity` : une calamité en vue, la petite pilule de braise ; `onCalamity` ouvre le panneau du présage.
  */
-export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away, calamity, onCalamity }: {
-  kingdom: Kingdom; onBuild: () => void; onSettings: () => void; onTiers: () => void;
+export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away, calamity, onCalamity }: {
+  kingdom: Kingdom; popHeld?: number; onBuild: () => void; onSettings: () => void; onTiers: () => void;
   onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void; away?: AwayGain | null;
   calamity?: CalamityLine | null; onCalamity?: () => void;
 }) {
@@ -48,7 +49,7 @@ export function HomeHud({ kingdom, onBuild, onSettings, onTiers, onBand, bare, o
   const menace = useMenace();
   // La Menace, pas le temps : 100 à la limite, et elle n'en bouge plus jusqu'à minuit.
   const threat = menacePercent(menace.minutes, menace.limit);
-  const pop = population(kingdom);
+  const pop = useCountUp(Math.max(0, population(kingdom) - popHeld)) as number;
   const next = TIERS[kingdom.tier + 1];
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
   const queued = kingdom.queue.length;

@@ -6,10 +6,11 @@
 
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
-import { Fact, Report } from '@/rules';
+import { Fact, Report, population } from '@/rules';
 import { feelFocus } from '@/feel';
 import { track } from '@/stats';
-import { catchUp } from './store';
+import { noteFinished } from './finished';
+import { catchUp, getKingdom } from './store';
 
 export interface FocusSession {
   id: string;
@@ -59,8 +60,13 @@ export function startFocus(minutes: number, now = Date.now()): void {
 function commit(f: FocusSession, end: number, stopped: boolean): Report {
   const fact: Fact = { kind: 'focus', id: f.id, start: f.start, end, stopped };
   set(null);
-  track(stopped ? 'focus_stopped' : 'focus_finished', { minutes: f.minutes, done_min: Math.round((end - f.start) / 60_000) });
-  return catchUp([fact], Math.max(end, Date.now()));
+  const minutes = (end - f.start) / 60_000;
+  track(stopped ? 'focus_stopped' : 'focus_finished', { minutes: f.minutes, done_min: Math.round(minutes) });
+  const before = population(getKingdom());
+  const r = catchUp([fact], Math.max(end, Date.now()));
+  // Ce qu'il a terminé compte déjà, mais la cité attend que le joueur pose la dernière brique (finished.ts).
+  noteFinished(r, population(getKingdom()) - before, minutes);
+  return r;
 }
 
 /**

@@ -128,17 +128,16 @@ export function doneHow(d: { upgrade: boolean; repair: boolean; rebuild: boolean
 }
 
 /**
- * La notification d'un focus fini appli fermée (lot 2) : ce qu'il a fini en titre (« Ta maison est debout »,
- * « 3 chantiers terminés », sinon « Ton focus est fini »), et ce que ça change en texte.
+ * La notification d'un focus fini appli fermée (lot 2) : ce qui attend en titre (« Il manque une brique à ta maison »,
+ * « 3 chantiers attendent leur dernière brique », sinon « Ton focus est fini »), et quoi faire en texte.
  */
 export function focusDoneNote(r: Report, k: Kingdom, tracked: boolean): { title: string; text: string } {
-  const text = tracked ? t('done.appsOpen') : t('done.comeSee');
   const [d] = r.done;
-  if (r.done.length > 1) return { title: t('done.many', r.done.length), text };
-  if (!d) return { title: t('done.focus'), text };
-  if (d.kind === 'floor') return { title: t('done.floor', capitalize(ownName('floor', d.floors))), text };
-  const type = building(k, d.id)?.type ?? 'house';
-  return { title: t('done.building', capitalize(ownName(type)), type, doneHow(d)), text };
+  if (!d) return { title: t('done.focus'), text: tracked ? t('done.appsOpen') : t('done.comeSee') };
+  const text = tracked ? `${t('done.appsOpen')} ${t('done.layIt')}` : t('done.layIt');
+  if (r.done.length > 1) return { title: t('done.bricks', r.done.length), text };
+  const own = d.kind === 'floor' ? ownName('floor', d.floors) : ownName(building(k, d.id)?.type ?? 'house');
+  return { title: t('done.brick', own), text };
 }
 
 /** Avec un article indéfini : « une villa », « un palais ». */

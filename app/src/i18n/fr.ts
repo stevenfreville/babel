@@ -126,7 +126,15 @@ export const fr = {
           : 'debout';
     return `${subject} est ${what}`;
   },
-  'done.many': (n: number) => `${n} chantiers terminés`,
+  // Un chantier fini attend sa dernière brique (docs/derniere-brique.md) : la notification, puis la scène.
+  'done.brick': (own: string) => `Il manque une brique à ${own}`,
+  'done.bricks': (n: number) => `${n} chantiers attendent leur dernière brique`,
+  'done.layIt': 'Viens la poser.',
+  'finish.focusDone': 'Focus terminé',
+  'finish.lay': 'Pose la dernière brique',
+  'finish.hold': 'Maintiens',
+  'finish.holdSaid': 'Maintiens pour poser la dernière brique',
+  'finish.focusSaid': (n: number) => `${n} minutes de focus`,
   'done.focus': 'Ton focus est fini',
   'done.appsOpen': 'Tes applis sont rouvertes.',
   'done.comeSee': 'Viens voir ta cité.',

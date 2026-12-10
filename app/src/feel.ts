@@ -1,6 +1,6 @@
 // Les vibrations (lot 5) : légères, à la pose d'un chantier qui attend, au lancement d'un focus, quand une calamité
-// frappe. expo-haptics est chargé à la première vibration : une version installée sans lui ne plante pas, elle ne
-// vibre pas.
+// frappe, et quand on pose la dernière brique d'un chantier fini. expo-haptics est chargé à la première vibration :
+// une version installée sans lui ne plante pas, elle ne vibre pas.
 
 type Haptics = typeof import('expo-haptics');
 
@@ -36,4 +36,17 @@ export function feelFocus(): void {
 export function feelStrike(): void {
   const h = get();
   h?.notificationAsync(h.NotificationFeedbackType.Warning).catch(quiet);
+}
+
+/** Le doigt tient la dernière brique : de petits coups, de plus en plus francs. `k` : l'avancée, de 0 à 1. */
+export function feelHold(k: number): void {
+  const h = get();
+  if (!h) return;
+  (k < 0.35 ? h.selectionAsync() : h.impactAsync(k < 0.75 ? h.ImpactFeedbackStyle.Light : h.ImpactFeedbackStyle.Medium)).catch(quiet);
+}
+
+/** La brique est posée : un coup sec. */
+export function feelLaid(): void {
+  const h = get();
+  h?.impactAsync(h.ImpactFeedbackStyle.Heavy).catch(quiet);
 }

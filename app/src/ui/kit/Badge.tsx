@@ -60,7 +60,7 @@ const COUNT_MS = 700;
  * Un nombre entier qui monte (une ressource qui arrive) défile jusqu'à sa nouvelle valeur et ralentit en arrivant
  * (lot 5). Un nombre qui baisse, ou un texte, change tout de suite : une dépense n'a pas à se voir défiler.
  */
-function useCountUp(value: string | number): string | number {
+export function useCountUp(value: string | number): string | number {
   const [shown, setShown] = useState(value);
   const at = useRef(value);
   useEffect(() => {

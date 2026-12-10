@@ -61,6 +61,10 @@ var _list: Array = []
 
 # Les bâtisseurs.
 var _site := Node3D.new()
+## Finish joue la fin d'un chantier : les passants trop près s'effacent le temps de la scène.
+var quiet_at := Vector3.INF
+var quiet_r := 0.0
+var _quiet := 0.0
 var _builders: Array[Node3D] = []
 var _b_carry := PackedByteArray()      ## 1 : il porte, 0 : il tape
 var _b_a := PackedVector3Array()       ## où il tape, ou le tas de briques
@@ -305,8 +309,13 @@ func _saw_work() -> void:
 
 
 func _walk(delta: float) -> void:
+	_quiet = move_toward(_quiet, 1.0 if quiet_at != Vector3.INF else 0.0, delta * 2.5)
 	for k in _walkers.size():
 		var w := _walkers[k]
+		if _quiet > 0.0 and quiet_at != Vector3.INF:
+			w.scale = Vector3.ONE * maxf(lerpf(1.0, smoothstep(quiet_r, quiet_r + 1.0, w.position.distance_to(quiet_at)), _quiet), 0.001)
+		elif w.scale.x < 1.0:
+			w.scale = Vector3.ONE * minf(w.scale.x + delta * 2.5, 1.0)
 		w.visible = night < _w_thr[k]
 		if not w.visible:
 			continue

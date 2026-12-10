@@ -170,6 +170,45 @@ static func cut(m: Mesh, ratio: float) -> ArrayMesh:
 	return out
 
 
+## Le haut d'un modèle : le milieu de ce qui touche presque son sommet, et la place qu'il y a (le petit côté), en
+## mètres. Un parapet donne tout le toit, un dôme un point.
+static func roof(m: Mesh) -> Dictionary:
+	var key := "roof:%d" % m.get_instance_id()
+	if _cache.has(key):
+		return _cache[key]
+	var top := m.get_aabb().end.y
+	var lo := Vector3(INF, top, INF)
+	var hi := Vector3(-INF, top, -INF)
+	for s in m.get_surface_count():
+		for v: Vector3 in m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			if v.y > top * 0.93:
+				lo = Vector3(minf(lo.x, v.x), top, minf(lo.z, v.z))
+				hi = Vector3(maxf(hi.x, v.x), top, maxf(hi.z, v.z))
+	var out := {"at": (lo + hi) * 0.5, "room": minf(hi.x - lo.x, hi.z - lo.z)}
+	_cache[key] = out
+	return out
+
+
+## La hauteur d'un modèle à la verticale d'un point de son repère (x, z), 0 s'il n'y a rien.
+static func height_at(m: Mesh, p: Vector2) -> float:
+	var key := "height:%d:%.2f:%.2f" % [m.get_instance_id(), p.x, p.y]
+	if _cache.has(key):
+		return _cache[key]
+	var out := 0.0
+	var f := m.get_faces()
+	for k in range(0, f.size(), 3):
+		var a := f[k]
+		var b := f[k + 1]
+		var c := f[k + 2]
+		if maxf(a.y, maxf(b.y, c.y)) <= out or not Geometry2D.point_is_inside_triangle(p, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z)):
+			continue
+		var hit = Plane(a, b, c).intersects_ray(Vector3(p.x, 1000.0, p.y), Vector3.DOWN)
+		if hit != null:
+			out = maxf(out, (hit as Vector3).y)
+	_cache[key] = out
+	return out
+
+
 ## Le modèle abîmé (clay_hurt.gdshader) : `level` 1 abîmé (suie, fissures, une fenêtre sur deux
 ## éteinte), 2 très abîmé (plus de suie, fenêtres noires, un morceau de toit arraché à un coin).
 ## null si `m` n'est pas un modèle : on garde alors la suie posée par-dessus (damaged.gdshader).

@@ -80,8 +80,9 @@ Choix de Steven le 8 décembre (lot 5) : la glisse douce. Tout est déjà dans l
 - L'accueil et le focus (`Layer`) arrivent et s'en vont en fondu, l'un pendant que l'autre fait l'inverse.
 - Un nombre entier qui monte (`Stat`, une ressource qui arrive) défile jusqu'à sa valeur ; une baisse est immédiate.
 - `RingButton breathe` : l'anneau respire lentement quand quelque chose l'attend (Bâtir, un chantier en file).
+- `HoldRing` : l'arc se remplit tant que le doigt tient, en un peu plus d'une seconde, et se vide s'il lâche.
 - Les vibrations (`src/feel.ts`) restent légères : la pose d'un chantier qui attend, le lancement d'un focus, une
-  calamité qui frappe. Rien d'autre ne vibre.
+  calamité qui frappe, et la dernière brique (de petits coups qui montent, puis un coup sec). Rien d'autre ne vibre.
 
 ## Les surfaces
 
@@ -194,6 +195,8 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
 - `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil, le focus, les scènes).
   La barre de 4 reste dans les panneaux (un chantier, le prochain palier).
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
+- `HoldRing` : le grand anneau qu'on maintient (132), son icône dans un anneau `primary` de 96, son nom dessous. Un seul
+  usage : la dernière brique d'un chantier fini (`docs/derniere-brique.md`). Jamais pour une action qu'un appui suffit à faire.
 - `StepDisc` : un jalon du chemin des paliers, à plat. `done` l'anneau doré coché, `here` le palier atteint
   (plus grand, en or plein comme le bouton principal), `next` en pointillés avec un cadenas.
   Entre deux jalons, `Progress vertical`.

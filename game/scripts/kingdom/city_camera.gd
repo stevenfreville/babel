@@ -109,6 +109,11 @@ func show_view(v: Dictionary, time := 0.0) -> void:
 	_glide_t = 0.0
 
 
+## Un cadrage est en route.
+func gliding() -> bool:
+	return not _glide.is_empty()
+
+
 func _land(g: Dictionary) -> void:
 	target = g["target"]
 	dist = g["dist"]

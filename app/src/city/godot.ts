@@ -9,7 +9,7 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  BUILDINGS, Building, BuildingType, CalamityResult, Kingdom, MenacePhase, building, calamityOfDay, cellsNearFirst, placeContext,
+  BUILDINGS, Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, cellsNearFirst, placeContext,
   placeError,
 } from '@/rules';
 import { citySnapshot } from './snapshot';
@@ -79,9 +79,12 @@ function call(name: string, args: (string | number | boolean)[]): Promise<boolea
 /**
  * Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom.
  * `lift` : le bâtiment qu'on déplace, retiré de la cité le temps de choisir sa nouvelle place.
+ * `late`, `palms` : ce qui attend sa dernière brique, et les toits à la palme (voir citySnapshot).
  */
-export function showKingdom(k: Kingdom, tags = true, lift?: number): Promise<boolean> {
-  return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift))]);
+export function showKingdom(
+  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [],
+): Promise<boolean> {
+  return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift, late, palms))]);
 }
 
 /** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
@@ -202,6 +205,34 @@ export function playFete(): Promise<boolean> {
   return call('rn_fete', []);
 }
 
+/**
+ * La dernière brique d'un chantier fini (docs/derniere-brique.md) : la caméra vient dessus, cadrée dans la bande que
+ * l'interface laisse visible, les maçons s'écartent et la brique attend au-dessus. `small` : un jardin, une
+ * réparation, une scène courte. `auto` : pas de brique à tenir, elle tombe dès que layBrick arrive (les chantiers
+ * suivants quand le focus en a fini plusieurs).
+ */
+export function stageFinish(k: Kingdom, d: Done, small: boolean, auto: boolean, band: Band): Promise<boolean> {
+  const h = Dimensions.get('window').height;
+  const b = d.kind === 'building' ? building(k, d.id) : undefined;
+  const dims = b ? BUILDINGS[b.type] : { w: 0, d: 0 };
+  return call('rn_finish', [b ? b.id : -1, b?.i ?? 0, b?.j ?? 0, dims.w, dims.d, small, auto, band.top / h, band.bottom / h]);
+}
+
+/** Le doigt tient l'anneau (la brique descend, en HOLD_MS) ou le lâche (elle remonte). */
+export function holdBrick(on: boolean): Promise<boolean> {
+  return call('rn_hold', [on]);
+}
+
+/** La brique est posée : l'échafaudage tombe, et la cité devient celle-ci (les mêmes arguments que showKingdom). */
+export function layBrick(k: Kingdom, late: readonly Done[], palms: readonly number[]): Promise<boolean> {
+  return call('rn_lay', [JSON.stringify(citySnapshot(k, false, undefined, late, palms))]);
+}
+
+/** « Passer » : les maçons, la brique et les pans s'en vont tout de suite. */
+export function endFinish(): Promise<boolean> {
+  return call('rn_finish_end', []);
+}
+
 /** Un séisme tout de suite (test du pont, garde pour le panneau Dev). */
 export function quake(): Promise<boolean> {
   return call('rn_calamity', ['quake', '[]', false]);
@@ -219,7 +250,13 @@ export function cityHome(band?: Band): Promise<boolean> {
 
 /** Le bouton « recentrer » : la caméra revient en glissant sur la vue d'accueil (la dernière bande reçue). */
 export function cityRecenter(): Promise<boolean> {
-  return call('rn_home', [-1, -1, true]);
+  return call('rn_home', [-1, -1, 0.6]);
+}
+
+/** La caméra recule lentement du chantier fini jusqu'à la vue d'accueil, en `ms`. */
+export function cityFlyHome(band: Band, ms: number): Promise<boolean> {
+  const h = Dimensions.get('window').height;
+  return call('rn_home', [band.top / h, band.bottom / h, ms / 1000]);
 }
 
 /**

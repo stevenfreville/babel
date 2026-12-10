@@ -11,6 +11,7 @@ import {
   placeError, population, queueFull, tierForPop,
 } from '@/rules';
 import { catchUp, getKingdom, resetKingdom, update, useKingdom } from '@/kingdom/store';
+import { clearFinished, noteFinished } from '@/kingdom/finished';
 import { noteStruck } from '@/kingdom/struck';
 import { cityHour, cityPaused, pauseCity, playCalamity, playFete, quake, resumeCity } from '@/city/godot';
 import { addScrollMinutes, getMenace, resetScroll, setScrollMinutes, useMenace } from '@/kingdom/menace';
@@ -79,7 +80,9 @@ function raiseTier(k: Kingdom): void {
 function focus(minutes: number): string {
   const now = Date.now();
   const fact: Fact = { kind: 'focus', id: `dev-focus-${now}`, start: now - minutes * 60_000, end: now, stopped: false };
+  const before = population(getKingdom());
   const r = catchUp([fact], now);
+  noteFinished(r, population(getKingdom()) - before, minutes);
   const n = r.done.length;
   const wasted = Math.round(r.wasted);
   return `Focus ${minutes} min : ${n} chantier${s(n)} fini${s(n)}${wasted > 0 ? `, ${wasted} min perdues` : ''}${tierText(r)}`;
@@ -89,9 +92,26 @@ function focus(minutes: number): string {
 function finishAll(): string {
   const now = Date.now();
   const fact: Fact = { kind: 'focus', id: `dev-finish-${now}`, start: now - 100_000 * 60_000, end: now, stopped: false };
+  const before = population(getKingdom());
   const r = catchUp([fact], now);
+  noteFinished(r, population(getKingdom()) - before, 25);
   const n = r.done.length;
   return n ? `${n} chantier${s(n)} fini${s(n)}${tierText(r)}` : 'Aucun chantier en file';
+}
+
+/**
+ * La dernière brique rejouée, sans rien finir pour de vrai : sur le dernier bâtiment debout, sur le dernier étage, ou
+ * sur trois chantiers d'un coup. L'accueil la joue en fermant le panneau.
+ */
+function lastBrick(what: 'building' | 'floor' | 'many'): string {
+  const k = getKingdom();
+  const ids = k.buildings.filter((b) => b.state === 'built' && !b.base).map((b) => b.id).reverse();
+  const on = (id: number): Report['done'][number] => ({ kind: 'building', id, rebuild: false, upgrade: false, repair: false });
+  const floor: Report['done'] = k.floors > 0 ? [{ kind: 'floor', floors: k.floors }] : [];
+  const done = what === 'floor' ? floor : what === 'building' ? ids.slice(0, 1).map(on) : [...floor, ...ids.slice(0, 2).map(on)];
+  if (!done.length) return what === 'floor' ? 'La tour n’a pas encore d’étage' : 'Aucun bâtiment à toi debout';
+  noteFinished({ calamities: [], tierUps: [], done, wasted: 0 }, 5 * done.length, 25);
+  return 'Ferme le panneau : la dernière brique t’attend';
 }
 
 /** La tour gagne ou perd des étages tout de suite, sans file ni matériaux. */
@@ -298,6 +318,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
       return;
     }
     resetKingdom();
+    clearFinished();
     setConfirmReset(false);
     setNote('Nouveau royaume');
   };
@@ -366,6 +387,11 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
               <Btn text="Séisme" onPress={() => { quake(); setNote('Séisme dans la cité'); }} />
               <Btn text="Fête" onPress={() => { playFete(); setNote('Lanternes et fusées, sans la carte du palier'); }} />
               <Btn text={paused ? 'Reprendre' : 'Pause'} on={paused} onPress={togglePause} />
+            </Row>
+            <Row label="Dernière brique (rejouée en fermant le panneau)">
+              <Btn text="Bâtiment" onPress={() => setNote(lastBrick('building'))} />
+              <Btn text="Étage" onPress={() => setNote(lastBrick('floor'))} />
+              <Btn text="Trois d’un coup" onPress={() => setNote(lastBrick('many'))} />
             </Row>
             <Row label="Vibrations">
               <Btn text="Pose" onPress={feelPlace} />
