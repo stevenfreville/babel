@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions · Calamity</title>
+<meta name="description" content="How Calamity works, what a focus blocks, what a calamity does to your city, and what happens to your data.">
+<link rel="canonical" href="https://calamityapp.com/faq">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Questions · Calamity">
+<meta property="og:description" content="How Calamity works, what a focus blocks, what a calamity does to your city, and what happens to your data.">
+<meta property="og:url" content="https://calamityapp.com/faq">
+<meta property="og:image" content="https://calamityapp.com/img/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Calamity: scroll less, build higher.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.faq { padding: 24px 24px 88px; }
+.faq h1 { margin: 0; text-align: center; font-weight: 300; font-size: 40px; line-height: 1.1; }
+.questions { margin: 36px auto 0; max-width: 760px; border-bottom: 1px solid var(--filet); }
+.q { border-top: 1px solid var(--filet); }
+.q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 10px 0; font-size: 18px; line-height: 1.35; cursor: pointer; list-style: none; }
+.q summary::-webkit-details-marker { display: none; }
+.q .bouton { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid rgba(168, 105, 30, .5); display: grid; place-items: center; color: var(--or); }
+.q .bouton .ic { width: 20px; height: 20px; }
+.q .bouton .moins { display: none; }
+.q[open] .bouton { background: rgba(168, 105, 30, .1); }
+.q[open] .bouton .plus { display: none; }
+.q[open] .bouton .moins { display: block; }
+.q p { margin: 0; padding: 0 56px 22px 0; color: var(--encre-2); }
+.q p + p { margin-top: -8px; }
+.q b { font-weight: 500; color: var(--encre); }
+.donnees { background: var(--fond-nuit); color: var(--texte-nuit); padding: 80px 24px 88px; text-align: center; }
+.donnees h2 { margin: 0; font-weight: 300; font-size: 36px; line-height: 1.12; }
+.donnees .intro { margin: 14px auto 0; max-width: 520px; color: var(--texte-nuit-2); }
+.colonnes { margin: 44px auto 0; max-width: 1120px; display: grid; gap: 40px; }
+.col { text-align: left; }
+.col-tete { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.anneau { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--filet-nuit); display: grid; place-items: center; color: var(--or-nuit); }
+.anneau .ic { width: 28px; height: 28px; }
+.col h3 { margin: 0; font-weight: 400; font-size: 20px; }
+.col ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.col li { position: relative; padding: 10px 0 10px 20px; border-top: 1px solid rgba(244, 237, 226, .1); font-size: 16px; line-height: 1.5; color: var(--texte-nuit-2); }
+.col li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 5px; height: 5px; border-radius: 50%; background: var(--or-nuit); }
+.col p { margin: 16px 0 0; font-size: 16px; line-height: 1.5; color: var(--texte-nuit-2); }
+.col b { font-weight: 500; color: var(--texte-nuit); }
+.lien-pilule { display: inline-flex; align-items: center; gap: 10px; margin-top: 44px; min-height: 48px; padding: 0 22px; border: 1px solid var(--filet-nuit); border-radius: 999px; text-decoration: none; font-size: 16px; color: var(--texte-nuit); }
+.lien-pilule .ic { width: 20px; height: 20px; color: var(--or-nuit); }
+@media (min-width: 900px) {
+  .faq { padding: 48px 56px 120px; }
+  .faq h1 { font-size: 54px; }
+  .donnees { padding: 112px 56px 120px; }
+  .donnees h2 { font-size: 48px; }
+  .colonnes { grid-template-columns: repeat(3, 1fr); gap: 56px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-applis" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3" stroke-width="3.4" stroke-opacity=".16"/><path d="M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3" stroke-width="2.3" stroke-opacity=".28"/><path d="M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3" stroke-width="1.3"/></g></symbol><symbol id="i-fleche" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6" stroke-width="3.4" stroke-opacity=".16"/><path d="M5 12h13M13 6l6 6-6 6" stroke-width="2.3" stroke-opacity=".28"/><path d="M5 12h13M13 6l6 6-6 6" stroke-width="1.3"/></g></symbol><symbol id="i-moins" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" stroke-width="3.4" stroke-opacity=".16"/><path d="M5 12h14" stroke-width="2.3" stroke-opacity=".28"/><path d="M5 12h14" stroke-width="1.3"/></g></symbol><symbol id="i-plus" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" stroke-width="3.4" stroke-opacity=".16"/><path d="M12 5v14M5 12h14" stroke-width="2.3" stroke-opacity=".28"/><path d="M12 5v14M5 12h14" stroke-width="1.3"/></g></symbol><symbol id="i-reglages" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke-width="3.4" stroke-opacity=".16"/><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke-width="2.3" stroke-opacity=".28"/><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke-width="1.3"/></g></symbol><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/faq" aria-current="page">FAQ</a><a href="/blog">Blog</a></nav></header>
+<main id="contenu">
+  <section class="faq" id="faq">
+    <h1>Questions.</h1>
+    <div class="questions">
+      <details class="q" open><summary>How does it work?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>You're building a tower, as high as you can, and the city around it.</p>
+        <p><b>Time pays.</b> Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect, no cap.</p>
+        <p><b>Focus builds.</b> Start a focus for 25 min, 1 hr or 2 hr. Until it ends, the apps you picked are blocked and your build moves forward: a house, a villa, the next floor of your tower.</p>
+        <p><b>Scrolling destroys.</b> Outside a focus, your apps count toward your daily limit. Go 10 minutes past it and a calamity strikes: rain of fire, sandstorm, earthquake or flood. Tap Block 1 hr and it turns away.</p></details>
+      <details class="q"><summary>Isn't this just another app blocker?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Not really. Calamity blocks your apps only during a focus you start, for 25 min, 1 hr or 2 hr. The rest of the time they open normally and count toward your daily limit. What's different is what happens next: a city you built, and a calamity if you go past your limit. If you want apps locked all day no matter what, a strict blocker will suit you better.</p></details>
+      <details class="q"><summary>A game to keep me on my phone?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>It's made for short visits. Your city makes materials with the app closed, there's nothing to collect, and the only way to build is a focus, while your apps are blocked. A home screen widget shows your city and its Threat without opening anything. Most days you open Calamity for a minute.</p></details>
+      <details class="q"><summary>What if a calamity wrecks my city?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Nothing is lost for good. A calamity damages buildings, and the worst can leave some in ruins or knock the top floor off your tower. Repairs cost focus, not materials, and your first four buildings never fall. The Threat starts again from zero at midnight.</p></details>
+      <details class="q"><summary>Can't I just raise my limit?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>You can, but a new limit counts from tomorrow. Same for the apps you track. That way the limit can't move in the middle of a scroll.</p></details>
+      <details class="q"><summary>Can I stop a focus early?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Yes. Tap Stop building whenever you need your apps back. The minutes you already put in still count toward your build.</p></details>
+      <details class="q"><summary>What happens to my data?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Your city, the apps you track and your screen time stay on your phone. There's no account and no ads. Anonymous stats and crash reports go out by default, never the names of your apps. Turn them off in Settings &gt; Privacy and nothing leaves your phone.</p></details>
+      <details class="q"><summary>Which permissions does it ask for?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Usage access, to count time on the apps you picked and notice when one opens during a focus. Display over other apps, to bring you back to your city when you open a blocked app. Notifications, for the focus countdown, finished builds and calamity warnings. Wallpaper, only if you put your city on your lock screen. No Accessibility service.</p></details>
+      <details class="q"><summary>Is there an iPhone version?<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg><svg class="ic moins"><use href="#i-moins"/></svg></span></summary>
+        <p>Not yet. Calamity is on Android only for now.</p></details>
+    </div>
+  </section>
+
+  <section class="donnees" id="data">
+    <h2>Your data stays on your phone.</h2>
+    <p class="intro">No account. No ads. Here's exactly what stays, what leaves, and how to stop it.</p>
+    <div class="colonnes">
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-applis"/></svg></span><h3>Stays on your phone</h3></div>
+        <ul>
+          <li>Your city: its buildings, materials and past calamities.</li>
+          <li>The apps you track and your daily limit.</li>
+          <li>Your time on those apps. Calamity reads it from Android's usage access, on the phone, and never sends it.</li>
+          <li>The picture of your city for the widget and the lock screen.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-fleche"/></svg></span><h3>Leaves, unless you turn it off</h3></div>
+        <ul>
+          <li>Anonymous stats: what you do in the game, with your daily limit and how many apps you track, never their names.</li>
+          <li>Your phone's make and model, Android version, screen size, language, time zone and app version.</li>
+          <li>A random ID that doesn't say who you are. No name, no email, no advertising ID, no location.</li>
+          <li>Crash reports.</li>
+        </ul>
+        <p>They go to PostHog, on servers in the EU, and to Firebase Crashlytics.</p>
+      </div>
+      <div class="col">
+        <div class="col-tete"><span class="anneau"><svg class="ic" aria-hidden="true"><use href="#i-reglages"/></svg></span><h3>How to turn it off</h3></div>
+        <p><b>Settings &gt; Privacy &gt; Anonymous stats.</b> Switch it off and nothing leaves your phone, not even crash reports.</p>
+        <p>Feedback you write in Settings &gt; Feedback is sent only when you tap Send.</p>
+      </div>
+    </div>
+    <a class="lien-pilule" href="/privacy">Read the privacy policy<svg class="ic" aria-hidden="true"><use href="#i-fleche"/></svg></a>
+  </section>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

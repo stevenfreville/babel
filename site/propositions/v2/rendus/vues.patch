@@ -1,0 +1,108 @@
+Only in game: android
+Only in game: build
+diff -ru --strip-trailing-cr -x .godot -x '*.import' -x '*.uid' game/scripts/kingdom/kingdom_city.gd /c/Users/Steven-PC/AppData/Local/Temp/claude/s/348830385817/scratchpad/g/game/scripts/kingdom/kingdom_city.gd
+--- game/scripts/kingdom/kingdom_city.gd	2026-12-09 19:04:57.865492400 +0100
++++ /c/Users/Steven-PC/AppData/Local/Temp/claude/s/348830385817/scratchpad/g/game/scripts/kingdom/kingdom_city.gd	2026-12-10 10:39:12.397394800 +0100
+@@ -48,6 +48,7 @@
+ var strike_only := ""   ## « -- --kkind=sand,jour » : --kstrikes ne joue que ces frappes et ces moments
+ var crew_shots := ""    ## « -- --kcrew=<dossier> » : les bâtisseurs sur l'étage et sur une maison, les passants, jour et nuit
+ var works_shots := ""   ## « -- --kworks=<dossier> » : les ateliers qui bougent (la lame de la scierie), de près, jour et nuit
++var vues := ""
+ var aa_arg := ""        ## « -- --aa=fxaa » ou « --aa=none » : sur l'ordinateur, sans MSAA, comme le téléphone
+ var grain_shots := ""   ## « -- --kgrain=<dossier> » : le grain de l'argile (clay_grain.gdshaderinc) à trois forces, accueil, tour et maisons
+ 
+@@ -79,6 +80,9 @@
+ 			shots_dir = works_shots
+ 		if arg.begins_with("--sample="):
+ 			sample = arg.trim_prefix("--sample=")
++		if arg.begins_with("--kvues="):
++			vues = arg.trim_prefix("--kvues=")
++			shots_dir = "x"
+ 		if arg.begins_with("--aa="):
+ 			aa_arg = arg.trim_prefix("--aa=")
+ 		if arg.begins_with("--grain="):
+@@ -616,7 +620,9 @@
+ func _load_sample() -> void:
+ 	if not _got_state and FileAccess.file_exists(sample):
+ 		rn_show(FileAccess.get_file_as_string(sample))
+-	if grain_shots != "":
++	if vues != "":
++		_vues()
++	elif grain_shots != "":
+ 		_grain_shots()
+ 	elif works_shots != "":
+ 		_works_shots()
+@@ -1357,3 +1363,73 @@
+ 	if not _menace_seen:
+ 		cycle.storm = cycle.storm_target
+ 	_menace_seen = true
++
++
++func _vues() -> void:
++	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(vues))
++	var out: String = spec["out"]
++	DirAccess.make_dir_recursive_absolute(out)
++	if spec.has("size"):
++		var w := get_window()
++		w.borderless = true
++		w.position = Vector2i(0, 0)
++		w.size = Vector2i(int(spec["size"][0]), int(spec["size"][1]))
++		for k in 5:
++			await get_tree().process_frame
++		print("vue taille ", w.size, " ", get_viewport().get_visible_rect().size)
++	if spec.has("nolife"):
++		life.visible = false
++	if spec.has("ss"):
++		get_viewport().scaling_3d_scale = float(spec["ss"])
++	for k in 20:
++		await get_tree().process_frame
++	for sh: Dictionary in spec["shots"]:
++		if sh.has("show"):
++			rn_show(FileAccess.get_file_as_string(sh["show"]))
++			for k in 30:
++				await get_tree().process_frame
++		cycle.t = float(sh.get("t", 0.34))
++		cycle.storm = 0.0
++		cycle.storm_target = 0.0
++		if city_mist:
++			city_mist.off = bool(sh.get("nomist", false))
++		if sh.has("menace"):
++			rn_menace(float(sh["menace"]), float(sh.get("approach", 1.0)), "frappe" if sh.has("strike") else "presage")
++			cycle.storm = float(sh["menace"])
++		elif front:
++			front.snap(0.0)
++		cycle.apply()
++		if sh.has("home"):
++			rn_home(float(sh["home"][0]), float(sh["home"][1]))
++		elif sh.has("site"):
++			rn_site(true, 0, 0, 1, float(sh["site"][0]), float(sh["site"][1]), 0)
++		else:
++			_at_home = false
++			crew.hide_site()
++		if sh.has("dist"):
++			cam.zoom_max = 9999.0
++			cam.show_view({"target": Vector3(float(sh.get("x", 0)), float(sh.get("y", 0)), float(sh.get("z", 0))),
++				"dist": float(sh["dist"]), "pitch": float(sh.get("pitch", 29)), "fov": float(sh.get("fov", 54)),
++				"shift": float(sh.get("shift", 0)), "yaw": HOME_YAW + deg_to_rad(float(sh.get("yaw", 0)))})
++		for k in int(sh.get("wait", 60)):
++			await get_tree().process_frame
++		if sh.has("strike"):
++			rn_calamity(sh["strike"], JSON.stringify(sh.get("ids", [])), bool(sh.get("lost", false)))
++			var start := Time.get_ticks_msec()
++			for a in sh["at"]:
++				while (Time.get_ticks_msec() - start) / 1000.0 < float(a):
++					await get_tree().process_frame
++				get_viewport().get_texture().get_image().save_png(out.path_join("%s-%.1f.png" % [sh["name"], float(a)]))
++			while strike.playing():
++				await get_tree().process_frame
++		else:
++			get_viewport().get_texture().get_image().save_png(out.path_join("%s.png" % sh["name"]))
++		if sh.has("proj"):
++			var vs := get_viewport().get_visible_rect().size
++			var line := "proj " + str(sh["name"])
++			for f in sh["proj"]:
++				var q := cam.cam.unproject_position(Vector3(0, float(f) * Tower.H, 0))
++				line += " %d:%.4f,%.4f" % [int(f), q.x / vs.x, q.y / vs.y]
++			print(line)
++		print("vue ", sh["name"], " dist ", snappedf(cam.dist, 0.1), " pitch ", snappedf(cam.pitch_base, 0.1), " shift ", snappedf(cam.shift, 0.001), " top ", snappedf(view.tower.top_y(), 0.1))
++	get_tree().quit()

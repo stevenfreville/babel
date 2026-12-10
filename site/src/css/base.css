@@ -38,14 +38,13 @@ img { display: block; max-width: 100%; height: auto; }
 .statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
 .note { margin: 0; font-size: 14px; color: var(--encre-2); }
 
-/* --- l'en-tête des pages (sur l'accueil, seulement sur ordinateur) --- */
+/* --- l'en-tête des pages --- */
 .barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
 .marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
 .marque .ic { width: 28px; height: 28px; color: var(--or); }
 .barre nav { display: flex; }
 .barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
 .barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
-.barre .large { display: none; }
 
 /* --- le pied --- */
 .pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
@@ -60,7 +59,6 @@ img { display: block; max-width: 100%; height: auto; }
 @media (min-width: 900px) {
   .barre { height: 84px; padding: 0 44px 0 52px; }
   .barre nav a { padding: 0 14px; }
-  .barre .large { display: inline-flex; }
   .play img { height: 52px; }
   .statut { min-height: 52px; font-size: 18px; }
 }

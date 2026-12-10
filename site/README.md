@@ -1,7 +1,8 @@
 # Le site de Calamity
 
 https://calamityapp.com (domaine chez OVH), servi par Firebase Hosting sur le projet `calamity-cite` (celui de
-Crashlytics). Direction « Plan-séquence » choisie le 9 décembre 2026 (`propositions/compare.html`).
+Crashlytics). Direction « Plan-séquence » choisie le 9 décembre 2026 (`propositions/compare.html`), accueil refait le
+10 décembre (`propositions/v2/`).
 
 ## Construire
 
@@ -10,7 +11,11 @@ interne (il s'arrête s'il en trouve un cassé). `public/` est produit : ne rien
 `python site/build.py --og` refait aussi les images de partage (Chrome sans fenêtre, rangées dans `src/og/`).
 Il faut Pillow, fontTools, brotli et markdown (`pip install pillow fonttools brotli markdown`).
 
-- `src/home.html` : l'accueil. Texte et notes : `propositions/accueil.md`.
+- `src/home.html` : l'accueil, une image de la ville et une seule phrase par écran (« Scroll less. Build higher. »,
+  proposition A de `propositions/v2/`, choisie par Steven le 10 décembre 2026). Presque pas de texte : ce qui doit
+  s'expliquer va sur `/faq`. Son script fait pousser la ville en haut de page, de l'étage 3 à l'étage 22.
+- `src/faq.html` (`/faq`, styles `css/faq.css`) : les questions et le détail des données, repris de l'ancien accueil
+  (texte et notes : `propositions/accueil.md`).
 - `src/privacy.html` (anglais, `/privacy`) et `src/confidentialite.html` (français, `/confidentialite`) : la même
   politique, tenue d'après ce que l'appli envoie vraiment (`app/src/stats.ts`). Les changer ensemble.
   L'appli ouvre l'une ou l'autre selon sa langue (`PRIVACY_URL` dans `app/src/ui/PrivacySheet.tsx`).
@@ -28,23 +33,24 @@ Il faut Pillow, fontTools, brotli et markdown (`pip install pillow fonttools bro
   et que `build.py` recopie dans `public/press/` avec des vignettes WebP dans `public/img/press/`.
 - `content/blog/*.md` : les articles (T5). Chacun devient `/blog/<slug>`, avec l'index `/blog`, les données
   structurées Article, son image de partage et sa ligne dans `sitemap.xml`.
-- `src/css/` : `base.css` (tout le site), `home.css`, `texte.css`. Mis en ligne dans chaque page.
+- `src/css/` : `base.css` (tout le site), `home.css`, `faq.css`, `texte.css`. Mis en ligne dans chaque page.
 - `src/fonts/` : Jost ; le script en fait des WOFF2 réduits aux caractères des pages.
 - Les icônes viennent de l'appli (`app/src/ui/kit/Icon.tsx`), seulement celles dont la page se sert.
 
 ## Les images : des emplacements à remplacer
 
-Chaque image de l'accueil est un fichier `src/img/<emplacement>.jpg`, que le script décline en AVIF et WebP.
-Aujourd'hui ce sont des rendus Godot de cités de démonstration. Pour y mettre une vraie capture (par exemple de
-`art/store/final/`), remplacer le fichier en gardant son nom, puis reconstruire. Portrait 9:16 pour les écrans,
-environ 2048 x 1000 pour les `-wide` (ordinateur).
+Chaque image de l'accueil est un fichier `src/img/<emplacement>.webp` (ou `.jpg`, `.png`), que le script décline en
+AVIF et WebP. Ce sont de vrais rendus du jeu, sur des cités dessinées pour le site ; `propositions/v2/rendus/LISEZMOI.md`
+dit comment les refaire. Pour en changer une, remplacer le fichier en gardant son nom, puis reconstruire. 1080 x 2340
+pour le téléphone, 1920 x 1080 pour les `-wide` (ordinateur).
 
 | Emplacement | Où |
 | --- | --- |
-| `hero`, `hero-wide` | l'en-tête (téléphone, ordinateur) |
-| `rule-time`, `rule-focus`, `rule-scroll` | les trois règles |
-| `day-morning`, `day-midday`, `day-evening`, `day-next` | la journée |
-| `final`, `final-wide` | « Put your phone down. Build. » |
+| `floor-03` à `floor-22`, et `-wide` | la ville qui pousse, en haut (`ETAGES` dans `build.py`) ; `floor-22-wide` est aussi le fond des images de partage |
+| `focus`, `focus-wide` | « Block your apps. Add a floor. » |
+| `scroll`, `scroll-wide` | « Scroll too much, lose a floor. » |
+| `tier-003`, `tier-030`, `tier-100` | les trois paliers (carrés, 1000 x 1000) |
+| `night`, `night-wide` | « Put your phone down. Build. » |
 | `tower-gold` | la tour d'or du pied de page et de la 404 |
 
 ## Le badge Google Play : une ligne

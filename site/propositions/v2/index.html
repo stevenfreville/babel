@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity, trois messages pour le site</title>
+<meta name="claude:search" content="Trois propositions de page d'accueil pour Calamity, un jeu de construction de ville sur Android qui bloque les applis. Même style que l'appli, une phrase par écran. Une page de comparaison en français, puis chaque site en entier, en version ordinateur ou téléphone.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.onglets { flex: none; display: flex; gap: 6px; padding: 8px max(10px, 1.5vw); background: rgb(var(--nuit)); color: var(--texte-nuit); }
+.onglets button { min-height: 44px; padding: 0 17px; border: 1px solid rgba(234, 185, 122, .4); border-radius: 22px; background: none; font-size: 17px; }
+.onglets button[aria-pressed=true] { background: var(--or-nuit); border-color: var(--or-nuit); color: #2a1d10; }
+.onglets :focus-visible { outline-color: var(--or-nuit); }
+.onglets .taille { margin-left: auto; }
+#voir { flex: 1; min-height: 0; display: none; background: #d9cdb9; }
+#voir iframe { display: block; width: 100%; height: 100%; margin: 0 auto; border: 0; }
+#voir.tel iframe { width: 390px; max-width: 100%; }
+main { flex: 1; min-height: 0; overflow-y: auto; }
+.dedans { max-width: 1240px; margin: 0 auto; padding: 40px max(18px, 4vw) 70px; }
+h1 { font-size: clamp(34px, 5vw, 52px); }
+.avis { margin-top: 14px; max-width: 36em; font-size: 20px; }
+.avis b { font-weight: 500; }
+article { display: grid; gap: 20px; padding-top: 52px; }
+.vues { display: grid; grid-template-columns: minmax(0, 3.2fr) minmax(0, 1fr); gap: 8px; align-self: start; padding: 0; border: 0; background: none; }
+.vues img { width: 100%; height: auto; border-radius: 10px; }
+.texte h2 { font-size: clamp(32px, 3.6vw, 44px); }
+.texte p { margin-top: 12px; color: var(--encre-2); }
+.ouvrir { min-height: 48px; margin-top: 18px; padding: 0 24px; border: 0; border-radius: 24px; background: var(--or); color: #fff7ea; font-weight: 500; }
+@media (min-width: 960px) { article { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 44px; align-items: center; } }
+@media (max-width: 640px) { .onglets button { padding: 0 14px; } .onglets .taille { display: none; } }
+</style>
+</head>
+<body>
+<nav class="onglets" aria-label="Propositions">
+  <button data-vue="comparer">Comparer</button><button data-vue="a">A</button><button data-vue="b">B</button><button data-vue="c">C</button>
+  <button class="taille" id="taille" aria-pressed="false">Taille téléphone</button>
+</nav>
+<div id="voir"><iframe id="cadre" title="Proposition"></iframe></div>
+<main id="comparer">
+  <div class="dedans">
+    <h1>Trois messages, une phrase par écran</h1>
+    <p class="avis"><b>Je prends A.</b> Quatre mots disent le problème et le but, et on voit la ville pousser tout de suite.</p>
+    <article>
+      <button class="vues" data-vue="a" aria-label="Ouvrir A"><img src="img/apercus/a-ordi.webp" width="1120" height="700" alt="A sur ordinateur"><img src="img/apercus/a-tel.webp" width="350" height="700" alt="A sur téléphone"></button>
+      <div class="texte"><h2>A. Scroll less.<br>Build higher.</h2><p>L'objectif d'abord. Un écran par idée : bloquer, monter, perdre un étage, embellir.</p><button class="ouvrir" data-vue="a">Ouvrir A</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="b" aria-label="Ouvrir B"><img src="img/apercus/b-ordi.webp" width="1120" height="700" alt="B sur ordinateur"><img src="img/apercus/b-tel.webp" width="350" height="700" alt="B sur téléphone"></button>
+      <div class="texte"><h2>B. Too much scrolling?<br>Build a city instead.</h2><p>Le problème d'abord, la ville comme réponse. Puis ce que ton temps construit, et un curseur avant/après.</p><button class="ouvrir" data-vue="b">Ouvrir B</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="c" aria-label="Ouvrir C"><img src="img/apercus/c-ordi.webp" width="1120" height="700" alt="C sur ordinateur"><img src="img/apercus/c-tel.webp" width="350" height="700" alt="C sur téléphone"></button>
+      <div class="texte"><h2>C. Put your phone<br>down. Build.</h2><p>Un petit film sur un seul écran. Cinq scènes qui s'enchaînent, rien à faire défiler. C'est la plus courte, mais on peut partir avant la fin.</p><button class="ouvrir" data-vue="c">Ouvrir C</button></div>
+    </article>
+  </div>
+</main>
+<script>
+{
+  const voir = document.getElementById('voir'), cadre = document.getElementById('cadre'), comparer = document.getElementById('comparer'), taille = document.getElementById('taille');
+  function montre(v) {
+    const site = ['a', 'b', 'c'].includes(v);
+    voir.style.display = site ? 'block' : 'none'; comparer.style.display = site ? 'none' : '';
+    taille.style.visibility = site ? '' : 'hidden';
+    if (site && cadre.dataset.v !== v) { cadre.dataset.v = v; cadre.src = v + '/index.html'; cadre.title = 'Proposition ' + v.toUpperCase(); }
+    document.querySelectorAll('.onglets [data-vue]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vue === (site ? v : 'comparer')));
+  }
+  document.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.vue; montre(b.dataset.vue); }));
+  taille.addEventListener('click', () => taille.setAttribute('aria-pressed', voir.classList.toggle('tel')));
+  addEventListener('hashchange', () => montre(location.hash.slice(1)));
+  montre(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

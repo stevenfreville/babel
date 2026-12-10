@@ -1,0 +1,49 @@
+/* Le style de l'appli et des captures du store : Jost léger, voile crème ou nuit, filet d'or, presque pas de mots. */
+@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(fonts/jost-500.woff2) format("woff2"); }
+:root { color-scheme: light; --creme: 250, 242, 228; --nuit: 10, 13, 32; --encre: #2e2216; --encre-2: #5e4e3b; --or: #a8691e; --or-texte: #7d4a0f; --or-nuit: #eab97a; --texte-nuit: #f4ede2; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { font: 400 18px/1.5 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { display: block; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2 { font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line-height: 1.1; letter-spacing: -.01em; }
+ul { list-style: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 4px; border-radius: 6px; }
+
+.marque { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 12px; height: 76px; font-size: 14px; letter-spacing: .38em; text-indent: .38em; text-transform: uppercase; }
+.marque svg { width: 26px; height: 26px; color: var(--or); }
+
+/* Un écran : une image, un voile, une phrase. */
+.ecran { position: relative; min-height: max(100svh, 640px); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 92px 18px 40px; }
+.ecran .fond, .ecran .fond img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+@media (min-width: 560px) and (max-width: 859px) { .ecran .fond img { object-position: 50% 42%; } }
+.ecran .fond { z-index: 0; }
+.ecran::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 52%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .86) 42%, rgba(var(--creme), 0)); pointer-events: none; }
+.ecran > .mots { position: relative; z-index: 2; }
+.ecran p { margin-top: 12px; font-size: 19px; color: var(--encre-2); }
+.sombre { color: var(--texte-nuit); background: rgb(var(--nuit)); }
+.sombre::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgba(var(--nuit), .78) 42%, rgba(var(--nuit), 0)); }
+.sombre p { color: var(--texte-nuit); }
+.sombre .statut::before { background: var(--or-nuit); }
+.ecran .statut, .statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; color: inherit; }
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; padding: 18px 12px 24px; background: rgb(var(--nuit)); color: var(--texte-nuit); font-size: 16px; }
+footer a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; }
+footer a:hover { color: var(--or-nuit); }
+
+@media (min-width: 860px) {
+  .marque { justify-content: flex-start; padding-left: 6vw; height: 96px; text-indent: 0; }
+  .ecran { min-height: max(100vh, 600px); }
+  .ecran .fond img { object-position: 50% 70%; }
+  /* La tour est à droite de l'image : la phrase à gauche, sur un voile latéral. */
+  .ecran.cote { align-items: flex-start; justify-content: center; text-align: left; padding: 96px 6vw; }
+  .cote::after { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .94) 0, rgba(var(--creme), .7) 30%, rgba(var(--creme), 0) 60%); }
+  .cote.sombre::after { background: linear-gradient(to right, rgba(var(--nuit), .9) 0, rgba(var(--nuit), .66) 30%, rgba(var(--nuit), 0) 60%); }
+  .ecran p { margin-top: 20px; font-size: 23px; }
+  .ecran .statut { margin-top: 14px; font-size: 19px; }
+  footer { justify-content: flex-start; padding: 22px calc(6vw - 12px); }
+}

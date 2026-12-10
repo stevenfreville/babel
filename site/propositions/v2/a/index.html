@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity A, build higher</title>
+<meta name="claude:search" content="Landing page proposal for Calamity, an Android city builder that blocks apps. Full-screen scenes of a desert city with one short sentence each; the tower and its city grow on the first screen.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+.pousse img { transition: opacity .7s; }
+.etage { font-size: 14px; font-weight: 500; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: var(--or-texte); margin: 0 0 8px !important; font-variant-numeric: tabular-nums; }
+.paliers { background: rgb(var(--creme)); padding: 76px 0 0; text-align: center; }
+.paliers h2 { padding: 0 18px; }
+.paliers ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 36px; }
+.paliers li { position: relative; height: 440px; }
+.paliers img { width: 100%; height: 100%; object-fit: cover; }
+.paliers b { position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 0 12px; font-weight: 300; font-size: 44px; line-height: 1; color: var(--texte-nuit); background: linear-gradient(to top, rgba(46, 26, 12, .78), rgba(46, 26, 12, 0)); }
+@media (min-width: 860px) { .etage { text-indent: 0; font-size: 15px; margin-bottom: 16px !important; } .paliers { padding-top: 110px; } .paliers ul { margin-top: 64px; } .paliers li { height: min(72vh, 680px); } .paliers b { font-size: 76px; padding-bottom: 22px; } }
+@media (prefers-reduced-motion: reduce) { .pousse img { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<div class="marque"><svg aria-hidden="true"><use href="#t"/></svg>Calamity</div>
+<main>
+  <section class="ecran cote">
+    <div class="fond pousse" id="pousse" role="img" aria-label="A desert village grows into a dense city around a tall spiral tower."></div>
+    <div class="mots"><p class="etage" aria-hidden="true">Floor <span id="n">3</span></p><h1>Scroll less.<br>Build higher.</h1><p>The city builder that blocks your apps.</p><p class="statut">Coming soon to Google Play</p></div>
+  </section>
+  <section class="ecran cote"><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/sommet-l.webp"><img src="../img/film/sommet-m.webp" loading=lazy alt="Builders laying bricks at the top of the tower."></picture><div class="mots"><h2>Block your apps.<br>Add a floor.</h2></div></section>
+  <section class="ecran cote sombre"><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/frappe-l.webp"><img src="../img/film/frappe-m.webp" loading=lazy alt="Rain of fire falling on the tower and the city at night."></picture><div class="mots"><h2>Scroll too much,<br>lose a floor.</h2></div></section>
+  <section class="paliers"><h2>Higher tower,<br>prettier city.</h2>
+    <ul><li><img src="../img/etage-003.webp" loading="lazy" alt="The village at floor 3."><b>3</b></li><li><img src="../img/etage-030.webp" loading="lazy" alt="The city at floor 30."><b>30</b></li><li><img src="../img/etage-100.webp" loading="lazy" alt="The city at floor 100."><b>100</b></li></ul></section>
+  <section class="ecran cote sombre"><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/nuit-l.webp"><img src="../img/film/nuit-m.webp" loading=lazy alt="The whole city at night, its windows lit."></picture><div class="mots"><h2>Put your phone<br>down. Build.</h2><p class="statut">Coming soon to Google Play</p></div></section>
+</main>
+<footer><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+<script>
+{
+  // La ville pousse une fois, du village à la grande cité, puis elle reste.
+  const ETAGES = [3, 5, 7, 9, 11, 13, 15, 17, 19, 22], boite = document.getElementById('pousse'), n = document.getElementById('n');
+  const large = matchMedia('(min-width: 860px)'), calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const src = (f) => `../img/film/${large.matches ? 'l' : 'm'}${String(f).padStart(2, '0')}.webp`;
+  const charge = (f) => { const i = new Image(); i.alt = ''; i.src = src(f); return i.decode().then(() => i, () => null); };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function pose(i, f) {
+    if (!i) return;
+    i.style.opacity = 0; boite.append(i); i.offsetWidth; i.style.opacity = 1; n.textContent = f;
+    await pause(750); while (boite.children.length > 1) boite.firstChild.remove();
+  }
+  (async () => {
+    if (calme) return pose(await charge(22), 22);
+    const images = ETAGES.map(charge);
+    for (const [k, f] of ETAGES.entries()) { await pose(await images[k], f); await pause(k ? 150 : 900); }
+  })();
+  large.addEventListener('change', async () => pose(await charge(+n.textContent), +n.textContent));
+}
+</script>
+</body>
+</html>

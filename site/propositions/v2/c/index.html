@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity C, nothing to scroll</title>
+<meta name="claude:search" content="Landing page proposal for Calamity, an Android city builder that blocks apps. One single screen that plays five scenes of a desert city like a short film, with a sentence each and nothing to scroll.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+html, body { height: 100%; } body { overflow: hidden; background: rgb(var(--nuit)); }
+.marque { transition: color .8s; } .nuit .marque { color: var(--texte-nuit); } .nuit .marque svg { color: var(--or-nuit); }
+.pousse img { transition: opacity .5s; }
+main { position: fixed; inset: 0; }
+.ecran.scene { position: absolute; inset: 0; min-height: 0; opacity: 0; visibility: hidden; }
+/* La scène suivante arrive par-dessus l'ancienne ; l'ancienne phrase part avant que la nouvelle entre. */
+.scene.part { opacity: 1; visibility: visible; z-index: 1; }
+.scene.vue { opacity: 1; visibility: visible; z-index: 2; transition: opacity 1.1s; }
+.scene .mots { opacity: 0; transition: opacity .25s; } .scene.vue .mots { opacity: 1; transition: opacity .6s .55s; }
+.scene .fond { transition: transform 7s ease-out; transform: scale(1.06); transform-origin: 60% 70%; } .scene.vue .fond { transform: none; }
+.scene .mots { max-width: 8.2em; font-size: clamp(39px, 10.6vw, 76px); } .scene h1, .scene h2 { font-size: 1em; text-wrap: balance; }
+.bas { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 60px 14px 8px; text-align: center; --v: var(--creme); background: linear-gradient(to top, rgba(var(--v), .94) 35%, rgba(var(--v), .8) 68%, rgba(var(--v), 0)); }
+.nuit .bas { --v: var(--nuit); color: var(--texte-nuit); }
+.bas .statut { margin: 0; } .nuit .bas .statut::before { background: var(--or-nuit); }
+.fil { display: flex; gap: 8px; max-width: 420px; margin: 0 auto; }
+.fil button { flex: 1; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.fil button::before { content: ""; display: block; height: 3px; border-radius: 2px; background: rgba(46, 34, 22, .26); } .fil button[aria-current=true]::before { background: var(--or); }
+.nuit .fil button::before { background: rgba(244, 237, 226, .4); } .nuit .fil button[aria-current=true]::before { background: var(--or-nuit); }
+.bas nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; font-size: 15px; }
+.nuit .bas :focus-visible { outline-color: var(--or-nuit); }
+@media (min-width: 860px) { .scene .mots { font-size: 84px; } .bas { display: grid; grid-template-columns: 1fr minmax(200px, 420px) 1fr; align-items: center; padding: 90px 6vw 20px; text-align: left; } .bas .statut { grid-column: 1; grid-row: 1; } .fil { grid-column: 2; grid-row: 1; width: 100%; } .bas nav { text-align: right; } }
+@media (prefers-reduced-motion: reduce) { .scene, .scene .fond, .scene .mots { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<div class="marque"><svg aria-hidden="true"><use href="#t"/></svg>Calamity</div>
+<main>
+  <section class="ecran cote scene"><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/ville-l.webp"><img src="../img/film/ville-m.webp" fetchpriority=high alt="A walled desert city full of houses, gardens and palaces around a tall spiral tower."></picture><div class="mots"><h1>Put your phone down. Build.</h1></div></section>
+  <section class="ecran cote scene" aria-hidden=true><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/sommet-l.webp"><img src="../img/film/sommet-m.webp" loading=lazy alt="Builders laying bricks at the top of the tower."></picture><div class="mots"><h2>Block your apps.</h2></div></section>
+  <section class="ecran cote scene" aria-hidden=true><div class="fond pousse" id="pousse" role="img" aria-label="The village grows into a city as the tower climbs."></div><div class="mots"><h2>Build as high as you can.</h2></div></section>
+  <section class="ecran cote scene sombre" aria-hidden=true><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/frappe-l.webp"><img src="../img/film/frappe-m.webp" loading=lazy alt="Rain of fire falling on the city at night."></picture><div class="mots"><h2>Scroll too much, lose a floor.</h2></div></section>
+  <section class="ecran cote scene sombre" aria-hidden=true><picture class="fond"><source media="(min-width: 860px)" srcset="../img/film/nuit-l.webp"><img src="../img/film/nuit-m.webp" loading=lazy alt="The city at night, its windows lit."></picture><div class="mots"><h2>Then climb again.</h2></div></section>
+</main>
+<div class="bas"><p class="statut">Coming soon to Google Play</p>
+  <div class="fil" id="fil" role="group" aria-label="Scenes"><button aria-label="Put your phone down. Build."></button><button aria-label="Block your apps."></button><button aria-label="Build as high as you can."></button><button aria-label="Scroll too much, lose a floor."></button><button aria-label="Then climb again."></button></div>
+  <nav aria-label="Footer"><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></nav></div>
+<script>
+{
+  const scenes = [...document.querySelectorAll('.scene')], points = [...document.querySelectorAll('#fil button')];
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let k = 0, t, g;
+  // La troisième scène : la ville pousse, du village à la grande cité.
+  const boite = document.getElementById('pousse'), large = matchMedia('(min-width: 860px)');
+  function remplit() {
+    boite.replaceChildren(...[3, 5, 7, 9, 11, 13, 15, 17, 19, 22].map((f) => { const i = new Image(); i.alt = ''; i.src = `../img/film/${large.matches ? 'l' : 'm'}${String(f).padStart(2, '0')}.webp`; return i; }));
+  }
+  function grandit() {
+    const l = [...boite.children]; let n = calme ? l.length : 1;
+    const pose = () => l.forEach((i, j) => { i.style.opacity = j < n ? 1 : 0; });
+    clearInterval(g); pose();
+    if (!calme) g = setInterval(() => { n++; pose(); if (n >= l.length) clearInterval(g); }, 300);
+  }
+  large.addEventListener('change', () => { remplit(); grandit(); }); remplit();
+  document.querySelectorAll('.scene img').forEach((i) => { i.loading = 'eager'; });
+  function va(n, seul) {
+    const avant = k; k = (n + scenes.length) % scenes.length;
+    scenes.forEach((s, i) => { s.classList.toggle('part', i === avant && i !== k); s.classList.toggle('vue', i === k); s.setAttribute('aria-hidden', i !== k); });
+    points.forEach((p, i) => p.setAttribute('aria-current', i === k));
+    document.body.classList.toggle('nuit', scenes[k].classList.contains('sombre'));
+    if (scenes[k].contains(boite)) grandit();
+    clearTimeout(t); if (!calme) t = setTimeout(() => va(k + 1), seul ? 9000 : 4600);
+  }
+  points.forEach((p, i) => p.addEventListener('click', () => va(i, true)));
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') va(k + 1, true); if (e.key === 'ArrowLeft') va(k - 1, true); });
+  // Un glissement du doigt change de scène ; un toucher passe à la suivante.
+  let x = 0; const m = document.querySelector('main');
+  m.addEventListener('pointerdown', (e) => { x = e.clientX; });
+  m.addEventListener('pointerup', (e) => va(e.clientX - x > 40 ? k - 1 : k + 1, true));
+  va(0);
+}
+</script>
+</body>
+</html>

@@ -35,32 +35,38 @@ AUJOURDHUI = datetime.date.today().isoformat()
 KIT = RACINE / 'art' / 'press' / 'kit'
 KIT_ZIP = RACINE / 'art' / 'press' / 'calamity-press-kit.zip'
 
-# Les emplacements d'images : src/img/<nom>.jpg (ou .png), et les largeurs produites en AVIF et WebP.
-# Pour mettre une vraie capture à la place d'un rendu, remplacer le fichier en gardant son nom (portrait 9:16
-# pour les écrans, 2048 x 1000 environ pour les « -wide », qui servent sur ordinateur).
+# Les emplacements d'images : src/img/<nom>.webp (ou .jpg, .png), et les largeurs produites en AVIF et WebP.
+# Pour changer une image, remplacer le fichier en gardant son nom (portrait 1080 x 2340 pour le téléphone,
+# 1920 x 1080 pour les « -wide », qui servent sur ordinateur).
 PORTRAIT = (540, 828, 1080)
-LARGE = (1280, 2048)
+LARGE = (1280, 1920)
+ETAGES = (3, 5, 7, 9, 11, 13, 15, 17, 19, 22)  # la ville qui pousse en haut de l'accueil, étage par étage
 SLOTS = {
-    'hero': PORTRAIT,          # l'en-tête, téléphone
-    'hero-wide': LARGE,        # l'en-tête, ordinateur (et le fond des images de partage)
-    'rule-time': PORTRAIT,     # « Time pays. »
-    'rule-focus': PORTRAIT,    # « Focus builds. »
-    'rule-scroll': PORTRAIT,   # « Scrolling destroys. »
-    'day-morning': PORTRAIT,   # la journée : matin, midi, soir, lendemain
-    'day-midday': PORTRAIT,
-    'day-evening': PORTRAIT,
-    'day-next': PORTRAIT,
-    'final': PORTRAIT,         # « Put your phone down. Build. », téléphone
-    'final-wide': LARGE,       # le même, ordinateur
+    **{f'floor-{f:02d}': (540, 828) for f in ETAGES},
+    **{f'floor-{f:02d}-wide': LARGE for f in ETAGES},
+    'floor-22': PORTRAIT,      # la dernière reste à l'écran (la large sert aussi de fond aux images de partage)
+    'focus': PORTRAIT,         # « Block your apps. Add a floor. »
+    'focus-wide': LARGE,
+    'scroll': PORTRAIT,        # « Scroll too much, lose a floor. »
+    'scroll-wide': LARGE,
+    'tier-003': (480, 880),    # « Higher tower, prettier city. » : les paliers 3, 30 et 100, carrés
+    'tier-030': (480, 880),
+    'tier-100': (480, 880),
+    'night': PORTRAIT,         # « Put your phone down. Build. »
+    'night-wide': LARGE,
     'tower-gold': (128, 192),  # la tour d'or du pied de page et de la 404
 }
 
 # Les pages hors blog : src/<fichier>, son adresse, son titre, sa description.
 PAGES = [
     dict(src='home.html', out='index.html', path='/', css=['home'], og='home',
-         title='Calamity: the city builder you play by putting your phone down',
+         title='Calamity: the city builder that blocks your apps',
          description='Calamity is a city builder for Android. Focus blocks the apps you pick and builds your city. '
                      'Scroll past your daily limit and a calamity strikes. No account, no ads.'),
+    dict(src='faq.html', out='faq.html', path='/faq', css=['faq'], actuel='FAQ',
+         title='Questions · Calamity',
+         description='How Calamity works, what a focus blocks, what a calamity does to your city, and what happens '
+                     'to your data.'),
     dict(src='privacy.html', out='privacy.html', path='/privacy', css=['texte'],
          title='Privacy · Calamity', alternates={'en': '/privacy', 'fr': '/confidentialite'},
          description='What Calamity keeps on your phone, the little that leaves it, and how to turn that off.'),
@@ -125,7 +131,7 @@ def encoder():
 
 
 def picture(attrs):
-    """<img data-slot="hero" data-wide="hero-wide" sizes=… alt=…> devient une <picture> AVIF + WebP."""
+    """<img data-slot="night" data-wide="night-wide" sizes=… alt=…> devient une <picture> AVIF + WebP."""
     a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
     nom, large = a.pop('data-slot'), a.pop('data-wide', None)
     sizes = a.pop('sizes', '100vw')
@@ -221,28 +227,30 @@ def sprite(page):
 
 
 def barre(accueil=False, actuel=None, lang='en'):
-    pre = '' if accueil else '/'
-    liens = [('How it works', f'{pre}#how', 'large'), ('Your data', f'{pre}#data', 'large'),
-             ('FAQ', f'{pre}#faq', ''), ('Blog', '/blog', '')]
+    """Le nom, et sur les autres pages deux liens ; l'accueil ne montre que le nom (ses liens sont dans le pied)."""
     nav = ''
-    for titre, href, classe in liens:
-        attrs = f' class="{classe}"' if classe else ''
-        attrs += ' aria-current="page"' if actuel == titre else ''
-        nav += f'<a href="{href}"{attrs}>{titre}</a>'
+    for titre, href in () if accueil else (('FAQ', '/faq'), ('Blog', '/blog')):
+        actif = ' aria-current="page"' if actuel == titre else ''
+        nav += f'<a href="{href}"{actif}>{titre}</a>'
+    nav = f'<nav aria-label="Main">{nav}</nav>' if nav else ''
     cls = 'barre accueil-barre' if accueil else 'barre'
     attr_lang = ' lang="en"' if lang != 'en' else ''
     return (f'<header class="{cls}"{attr_lang}><a class="marque" href="/" aria-label="Calamity, home">'
             f'<svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a>'
-            f'<nav aria-label="Main">{nav}</nav></header>')
+            f'{nav}</header>')
 
 
-def pied(tm, lang='en'):
+def pied(tm, lang='en', accueil=False):
     attr_lang = ' lang="en"' if lang != 'en' else ''
+    liens = ('<a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a>'
+             '<a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a>')
+    if accueil:  # une ligne de liens, sous le dernier écran
+        return (f'<footer class="pied"><nav aria-label="Footer">{liens}'
+                '<a href="mailto:support@calamityapp.com">Contact</a></nav>'
+                f'<p class="petit">© 2026 Unfried{tm}</p></footer>')
     tour = picture('data-slot="tower-gold" class="tour" sizes="64px" alt=""')
     return (f'<footer class="pied"{attr_lang}>{tour}<p class="nom">Calamity</p><p class="par">Made by Unfried.</p>'
-            '<nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a>'
-            '<a href="/press">Press</a><a href="/blog">Blog</a>'
-            '<a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav>'
+            f'<nav aria-label="Footer">{liens}</nav>'
             '<p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p>'
             f'<p class="petit">© 2026 Unfried{tm}</p></footer>')
 
@@ -287,7 +295,7 @@ def tete(p):
         f'<meta property="og:image" content="{og}">',
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
-        f'<meta property="og:image:alt" content="{esc(p.get("og_alt", "Calamity: the city builder you play by putting your phone down."))}">',
+        f'<meta property="og:image:alt" content="{esc(p.get("og_alt", "Calamity: scroll less, build higher."))}">',
         f'<meta property="og:locale" content="{"fr_FR" if p.get("lang") == "fr" else "en_US"}">',
         '<meta name="twitter:card" content="summary_large_image">',
     ]
@@ -305,7 +313,7 @@ def assembler(p, corps, play, tm):
         '{{bouton}}', '<span class="bouton" aria-hidden="true"><svg class="ic plus"><use href="#i-plus"/></svg>'
                       '<svg class="ic moins"><use href="#i-moins"/></svg></span>'))
     corps = re.sub(r'<!--.*?-->\s*', '', corps, flags=re.S)
-    contenu = (barre(accueil, p.get('actuel'), lang) + '\n' + corps.strip() + '\n' + pied(tm, lang))
+    contenu = (barre(accueil, p.get('actuel'), lang) + '\n' + corps.strip() + '\n' + pied(tm, lang, accueil))
     saut_lang = ' lang="en"' if lang != 'en' else ''
     page = (f'<!DOCTYPE html>\n<html lang="{lang}">\n<head>\n{tete(p)}\n</head>\n<body>\n'
             f'<a class="saut" href="#contenu"{saut_lang}>Skip to content</a>\n'
@@ -444,7 +452,7 @@ def images_partage(ordre, forcer):
     cache = SRC / 'og'
     cache.mkdir(exist_ok=True)
     gabarit = (SRC / 'og.html').read_text(encoding='utf-8')
-    a_faire = [('home', 'Calamity', 'The city builder you play by putting your phone down.'),
+    a_faire = [('home', 'Calamity', 'Scroll less. Build higher.'),
                ('blog', 'Calamity', 'Notes on screen time, focus and phones.')]
     a_faire += [(f"blog-{a['slug']}", 'Calamity · Blog', a['title']) for a in ordre]
     for nom, surtitre, titre in a_faire:
@@ -456,7 +464,7 @@ def images_partage(ordre, forcer):
         tmp.write_text(gabarit.replace('{{titre}}', esc(titre)).replace('{{surtitre}}', esc(surtitre))
                        .replace('{{taille}}', str(taille)), encoding='utf-8')
         png = SRC / '_og.png'
-        # l'image de fond doit être le JPEG source (le gabarit la lit à côté de lui)
+        # l'image de fond est l'image source (le gabarit la lit à côté de lui)
         try:
             subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
                             '--force-device-scale-factor=1', '--window-size=1200,630', '--virtual-time-budget=4000',
