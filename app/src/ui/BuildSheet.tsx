@@ -7,9 +7,10 @@
 // Tout se dit en icônes et en nombres : le prix, la durée au sablier (« 20 »), le gain en jade (« [population] +5 »).
 // Le bouton du bas reprend les chantiers en file quand il y en a (il n'y a pas de « Reprendre » sur l'accueil) ;
 // sinon il lance le choix du centre.
+// L'anneau du centre est Bâtir, qui vient de l'accueil ; touché, il part en tête de la pose avec l'icône choisie.
 
 import { useMemo, useRef, useState } from 'react';
-import { Animated, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Animated, ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import {
   BUILDINGS, BUILD_MENU, BuildingType, Cost, Kingdom, TIERS, isUnlocked, missing,
   nextEmbellish, nextFloor, queueFull, upgradable, upgradeSpec,
@@ -44,8 +45,10 @@ interface Choice {
   said: string;
 }
 
-export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHeight }: {
+export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClose, onHeight }: {
   kingdom: Kingdom;
+  /** le choix au centre en ouvrant : celui d'où l'on revient (son type, ou « floor ») */
+  start?: string;
   onPick: (type: BuildingType | 'floor') => void;
   /** ouvre la fiche d'amélioration de ce bâtiment (la caméra va vers lui) */
   onUpgrade: (id: number) => void;
@@ -55,10 +58,9 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
   /** hauteur du tiroir en dp, pour que la cité se cadre au-dessus */
   onHeight?: (h: number) => void;
 }) {
-  const [rowW, setRowW] = useState(0);
-  const [at, setAt] = useState(0);
-  const [scrollX] = useState(() => new Animated.Value(0));
+  const rowW = useWindowDimensions().width;
   const row = useRef<ScrollViewInstance>(null);
+  const center = useRef<ViewInstance>(null);
 
   const full = queueFull(kingdom);
   const ready = upgradable(kingdom);
@@ -121,6 +123,9 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
     return list;
   }, [kingdom, full, ready, onPick, onUpgrade]);
 
+  const [first] = useState(() => Math.max(0, choices.findIndex((ch) => ch.key === start)));
+  const [at, setAt] = useState(first);
+  const [scrollX] = useState(() => new Animated.Value(first * SLOT));
   const i = Math.min(at, choices.length - 1);
   const pick = choices[i]!;
   const lack = pick.cost ? missing(kingdom, pick.cost) : {};
@@ -151,44 +156,48 @@ export function BuildSheet({ kingdom, onPick, onUpgrade, onResume, onClose, onHe
           </View>
         ) : null}
 
-        <View onLayout={(e) => setRowW(e.nativeEvent.layout.width)} style={s.rowWrap}>
-          {rowW > 0 && (
-            <Animated.ScrollView
-              ref={row}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={SLOT}
-              decelerationRate="fast"
-              contentContainerStyle={{ paddingHorizontal: pad }}
-              scrollEventThrottle={16}
-              onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-                useNativeDriver: true,
-                listener: (e: { nativeEvent: { contentOffset: { x: number } } }) => {
-                  const n = Math.max(0, Math.min(choices.length - 1, Math.round(e.nativeEvent.contentOffset.x / SLOT)));
-                  if (n !== at) setAt(n);
-                },
-              })}
-            >
-              {choices.map((ch, n) => {
-                const near = [(n - 1) * SLOT, n * SLOT, (n + 1) * SLOT];
-                const scale = scrollX.interpolate({ inputRange: near, outputRange: [SIDE, 1, SIDE], extrapolate: 'clamp' });
-                const fade = scrollX.interpolate({ inputRange: near, outputRange: [0.8, 1, 0.8], extrapolate: 'clamp' });
-                const centered = n === i;
-                return (
-                  <Animated.View key={ch.key} style={[s.slot, { opacity: fade, transform: [{ scale }] }]}>
-                    <RingButton
-                      icon={ch.icon}
-                      d={size.ringBig}
-                      tone={centered && !ch.locked ? 'primary' : ch.upgrade ? 'dashed' : 'plain'}
-                      off={ch.off}
-                      onPress={centered ? ch.act : () => goTo(n)}
-                      accessibilityLabel={centered ? ch.said : t('build.center', ch.name)}
-                    />
-                  </Animated.View>
-                );
-              })}
-            </Animated.ScrollView>
-          )}
+        <View style={s.rowWrap}>
+          <Animated.ScrollView
+            ref={row}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={SLOT}
+            decelerationRate="fast"
+            contentContainerStyle={{ paddingHorizontal: pad }}
+            contentOffset={{ x: first * SLOT, y: 0 }}
+            scrollEventThrottle={16}
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+              useNativeDriver: true,
+              listener: (e: { nativeEvent: { contentOffset: { x: number } } }) => {
+                const n = Math.max(0, Math.min(choices.length - 1, Math.round(e.nativeEvent.contentOffset.x / SLOT)));
+                if (n !== at) setAt(n);
+              },
+            })}
+          >
+            {choices.map((ch, n) => {
+              const near = [(n - 1) * SLOT, n * SLOT, (n + 1) * SLOT];
+              const scale = scrollX.interpolate({ inputRange: near, outputRange: [SIDE, 1, SIDE], extrapolate: 'clamp' });
+              const fade = scrollX.interpolate({ inputRange: near, outputRange: [0.8, 1, 0.8], extrapolate: 'clamp' });
+              const centered = n === i;
+              return (
+                <Animated.View key={ch.key} style={[s.slot, { opacity: fade, transform: [{ scale }] }]}>
+                  <RingButton
+                    icon={ch.icon}
+                    d={size.ringBig}
+                    tone={centered && !ch.locked ? 'primary' : ch.upgrade ? 'dashed' : 'plain'}
+                    off={ch.off}
+                    travel={centered ? 'or' : undefined}
+                    group="batir"
+                    anchor={center}
+                    onPress={centered ? ch.act : () => goTo(n)}
+                    accessibilityLabel={centered ? ch.said : t('build.center', ch.name)}
+                  />
+                </Animated.View>
+              );
+            })}
+          </Animated.ScrollView>
+          {/* Le milieu de la rangée, là où l'anneau se pose, même quand elle défile encore. */}
+          <View ref={center} collapsable={false} pointerEvents="none" style={[s.center, { left: (rowW - size.ringBig) / 2 }]} />
         </View>
 
         <View style={s.detail} accessible accessibilityLabel={pick.said}>
@@ -232,6 +241,7 @@ const s = StyleSheet.create({
   hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   // La rangée défile de bord à bord : on reprend la marge du panneau.
   rowWrap: { marginHorizontal: -space.xxl, height: size.ringBig },
+  center: { position: 'absolute', top: 0, width: size.ringBig, height: size.ringBig },
   slot: { width: SLOT, height: size.ringBig, alignItems: 'center', justifyContent: 'center' },
   detail: { alignItems: 'center', gap: 3 },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: space.md, rowGap: 2 },

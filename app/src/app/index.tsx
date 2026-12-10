@@ -6,15 +6,17 @@
 // À l'ouverture, l'écran de chargement couvre tout jusqu'à ce que la cité soit dessinée (LoadingView).
 // L'accueil est cinématique et épuré (docs/ui-guidelines.md, la première règle) : rien ne flotte au-dessus des
 // bâtiments. Toucher un bâtiment ouvre sa fiche ; les flèches dorées et le sablier du chantier sont dans Bâtir.
+// D'un écran à l'autre (docs/ui-guidelines.md, « Le mouvement ») : l'anneau doré voyage (RingRoot), la caméra glisse
+// avec lui, ce qui part reste le temps de se fondre (Stay).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Dimensions, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
   BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, missing, moveBuilding, moveError, placeError, previewFocus,
   putFirst, queueFull,
-  MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable,
+  MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable, upgradeSpec,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
@@ -44,7 +46,7 @@ import { FeteView } from '@/ui/FeteView';
 import { FinishView } from '@/ui/FinishView';
 import { FocusView } from '@/ui/FocusView';
 import { LoadingView } from '@/ui/LoadingView';
-import { Bubble } from '@/ui/kit';
+import { Bubble, Fade, MS, RingRoot, RingsOff, Stay, useStage } from '@/ui/kit';
 import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
 import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
@@ -63,7 +65,7 @@ import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
-import { headSite, siteTag, theName } from '@/ui/words';
+import { buildingIcon, headSite, siteTag, theName } from '@/ui/words';
 import { t } from '@/i18n';
 import { feelPlace } from '@/feel';
 import { askReviewOnce } from '@/review';
@@ -72,7 +74,8 @@ import { plusMomentDue, startPlus } from '@/plus';
 
 type Mode =
   | { kind: 'home' }
-  | { kind: 'build' }
+  /** `start` : le choix au centre en ouvrant, quand on revient d'une fiche */
+  | { kind: 'build'; start?: string }
   | { kind: 'place'; type: BuildingType | 'floor' }
   /** la fiche d'un bâtiment touché dans la cité : son état, et ce qu'on peut y faire ; `back` : là où revenir */
   | { kind: 'detail'; id: number; back: 'home' | 'build' }
@@ -115,6 +118,9 @@ const HOME: Mode = { kind: 'home' };
 /** Le palier de la Ville (TIERS) : son seuil est un moment de vente de Calamity+. */
 const VILLE = 2;
 const INTRO: Mode = { kind: 'intro', step: 'promise' };
+
+/** La taille de l'anneau qui naît autour d'un bâtiment touché, en dp. */
+const TAP_RING = 44;
 
 /** Un royaume tout neuf : rien que le socle, rien en file, aucun focus ni calamité encore. */
 function freshKingdom(k: Kingdom): boolean {
@@ -187,6 +193,8 @@ export default function Home() {
   const listening = useRef(false);
   // La vue d'accueil déplacée au doigt : le disque « recentrer » apparaît à gauche de Bâtir.
   const [camMoved, setCamMoved] = useState(false);
+  // L'anneau qui voyage d'un écran à l'autre.
+  const stage = useStage();
   // Les chantiers finis qui attendent leur dernière brique, et les palmes des toits neufs (kingdom/finished.ts).
   const { late, palms } = useFinished();
   // Où en est le chantier suivant après un focus arrêté : dit une fois la dernière brique posée.
@@ -202,15 +210,17 @@ export default function Home() {
   // Le mode courant pour les rappels de Godot et du bouton retour, mis à jour après chaque rendu.
   const modeRef = useRef(mode);
   const focusRef = useRef(focus);
+  const movedRef = useRef(camMoved);
   useEffect(() => {
     modeRef.current = mode;
     focusRef.current = focus;
-  }, [mode, focus]);
+    movedRef.current = camMoved;
+  }, [mode, focus, camMoved]);
 
   // Un toucher sur la cité. Pendant la pose : la case choisie, jade si elle convient, braise sinon.
   // À l'accueil et dans Bâtir : un bâtiment (ruine et chantier compris) ouvre sa fiche. Fiche ouverte,
   // toucher un autre bâtiment passe à la sienne.
-  const onTap = useCallback((i: number, j: number) => {
+  const onTap = useCallback((i: number, j: number, x?: number, y?: number) => {
     const m = modeRef.current;
     if (m.kind === 'place' && m.type !== 'floor') {
       const err = placeError(getKingdom(), m.type, i, j);
@@ -229,9 +239,18 @@ export default function Home() {
     }
     if ((m.kind === 'home' || m.kind === 'build' || m.kind === 'detail') && !focusRef.current) {
       const b = buildingAt(getKingdom(), i, j);
-      if (b) setMode({ kind: 'detail', id: b.id, back: m.kind === 'detail' ? m.back : m.kind });
+      if (!b) return;
+      // L'anneau de la fiche part du doigt, et y retourne en fermant : la caméra revient à la vue d'où l'on a touché,
+      // sauf si elle avait été déplacée. D'une fiche à l'autre, il reste en tête du panneau et change d'icône.
+      if (m.kind === 'detail') stage.forget('fiche');
+      else if (x !== undefined && y !== undefined) {
+        const { width, height } = Dimensions.get('window');
+        const box = { x: x * width - TAP_RING / 2, y: y * height - TAP_RING / 2, w: TAP_RING, h: TAP_RING };
+        stage.from('fiche', box, { tone: 'glow', icon: buildingIcon(b.type) }, !movedRef.current);
+      }
+      setMode({ kind: 'detail', id: b.id, back: m.kind === 'detail' ? m.back : m.kind });
     }
-  }, []);
+  }, [stage]);
 
   // Démarrage de Godot, puis un coup d'œil régulier : la cité est prête quand elle répond, chargée quand
   // elle a dessiné le royaume (son « ready »). Toutes les 250 ms au chargement, puis chaque seconde.
@@ -407,7 +426,16 @@ export default function Home() {
   const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen
     || settingsOpen || ((mode.kind === 'fete' || mode.kind === 'calamity') && mode.phase === 'card')
     || (mode.kind === 'intro' && mode.step !== 'promise')) && !focus;
+  // Un panneau fermé : le prochain ne part pas de sa hauteur, la caméra attend qu'il se mesure.
+  const [hadSheet, setHadSheet] = useState(sheetOpen);
+  if (hadSheet !== sheetOpen) {
+    setHadSheet(sheetOpen);
+    if (!sheetOpen) setTrayH(0);
+  }
   const bandBottom = (sheetOpen && trayH > 0 ? trayH : viewBand?.bottom) ?? insets.bottom + 120;
+  // Un panneau qui s'ouvre et ne s'est pas encore mesuré : la caméra l'attend. Sinon, de « Placer » à Bâtir, elle
+  // partirait vers la vue d'accueil avant de remonter.
+  const unmeasured = sheetOpen && trayH <= 0;
   // Pendant le focus, gros plan sur le chantier en tête de file ; il suit la file quand un chantier finit.
   const head = focus ? shown.queue[0] : undefined;
   const headB = head?.kind === 'building' ? building(shown, head.id) : undefined;
@@ -416,12 +444,24 @@ export default function Home() {
   const siteJ = headB?.j ?? 0;
   const siteW = headB ? BUILDINGS[headB.type].w : 0;
   const siteD = headB ? BUILDINGS[headB.type].d : 0;
+  // La caméra glisse à chaque changement, du même temps que l'anneau : plus long pour quitter le chantier d'un focus,
+  // tout de suite tant que l'écran de chargement la cache.
+  const loadedRef = useRef(loaded);
+  const fromSite = useRef(false);
   useEffect(() => {
-    if (!ready || bandTop <= 0 || bandBottom <= 0) return;
+    loadedRef.current = loaded;
+  }, [loaded]);
+  useEffect(() => {
+    if (!ready || bandTop <= 0 || bandBottom <= 0 || (unmeasured && loadedRef.current)) return;
     const band = { top: bandTop, bottom: bandBottom };
-    if (focus && (siteFloor || siteW > 0)) citySite(siteFloor ? 'floor' : { i: siteI, j: siteJ, w: siteW, d: siteD }, band);
-    else if (homeView || focus) cityHome(band);
-  }, [ready, bandTop, bandBottom, homeView, focus, siteFloor, siteI, siteJ, siteW, siteD]);
+    if (focus && (siteFloor || siteW > 0)) {
+      fromSite.current = true;
+      citySite(siteFloor ? 'floor' : { i: siteI, j: siteJ, w: siteW, d: siteD }, band);
+    } else if (homeView || focus) {
+      cityHome(band, !loadedRef.current ? 0 : fromSite.current ? MS.ringFar : MS.camera);
+      fromSite.current = false;
+    }
+  }, [ready, bandTop, bandBottom, unmeasured, homeView, focus, siteFloor, siteI, siteJ, siteW, siteD]);
 
   // La calamité qui vient avec le scroll : le ciel qui s'assombrit, et la masse qui marche vers la cité.
   const storm = menaceLevel(menace.minutes, menace.limit);
@@ -547,9 +587,9 @@ export default function Home() {
   const toCalamityCard = useCallback(() => setMode((m) => (m.kind === 'calamity' ? { ...m, phase: 'card' } : m)), []);
 
   const pickType = (type: BuildingType | 'floor') => {
+    // La grille et la caméra viennent une fois le panneau mesuré (onBand) : un seul trajet, avec l'anneau.
     setPick(null);
     setMode({ kind: 'place', type });
-    showPlacement(type, getKingdom());
   };
 
   // Le premier lancement, étape par étape. Sans le module natif (pas Android), pas d'applis à choisir :
@@ -572,13 +612,16 @@ export default function Home() {
   // Une fois le panneau de pose mesuré : la caméra cadre la zone dans la cité qui reste visible.
   const onBand = useCallback((band: Band) => {
     const m = modeRef.current;
-    if (m.kind === 'place') showPlacement(m.type, getKingdom(), band);
+    // Un étage n'a pas de case à choisir : la vue se cadre sur la tour, au-dessus du panneau.
+    if (m.kind === 'place' && m.type === 'floor') cityHome(band);
+    else if (m.kind === 'place') showPlacement(m.type, getKingdom(), band);
   }, []);
 
   const backToBuild = useCallback(() => {
+    const m = modeRef.current;
     showPlacement(null, getKingdom());
     setPick(null);
-    setMode({ kind: 'build' });
+    setMode({ kind: 'build', start: m.kind === 'place' ? m.type : undefined });
   }, []);
 
   const confirm = (minutes: number | null) => {
@@ -615,7 +658,9 @@ export default function Home() {
       return;
     }
     showBuilding(null);
-    setMode(m.kind === 'upgrade' ? { kind: m.back } : HOME);
+    if (m.kind !== 'upgrade') return setMode(HOME);
+    const from = building(getKingdom(), m.id)?.type;
+    setMode(m.back === 'build' ? { kind: 'build', start: from && upgradeSpec(from)?.to } : HOME);
   }, []);
 
   // La fiche d'un bâtiment, une fois mesurée : la caméra va sur lui, cerclé d'or.
@@ -652,18 +697,22 @@ export default function Home() {
     const b = building(k, id);
     if (!b) return;
     setPick(null);
+    lifting.current = true;
     setMode({ kind: 'move', id, back });
-    showPlacement(b.type, k, undefined, id);
-    showCursor(b.type, b.i, b.j, true);
   };
 
-  // Le panneau mesuré : la grille se recadre dans la cité visible (le fantôme reste où il est).
+  // Le panneau mesuré : la grille, cadrée dans la cité visible, puis le fantôme sur sa place actuelle (une seule fois :
+  // ensuite il reste où le doigt l'a posé).
+  const lifting = useRef(false);
   const onMoveBand = useCallback((band: Band) => {
     const m = modeRef.current;
     if (m.kind !== 'move') return;
     const k = getKingdom();
     const b = building(k, m.id);
-    if (b) showPlacement(b.type, k, band, b.id);
+    if (!b) return;
+    showPlacement(b.type, k, band, b.id);
+    if (lifting.current) showCursor(b.type, b.i, b.j, true);
+    lifting.current = false;
   }, []);
 
   // Retour : on revient à sa fiche, rien n'a bougé.
@@ -684,6 +733,8 @@ export default function Home() {
     }
     showPlacement(null, getKingdom());
     setPick(null);
+    // Il n'est plus là où on l'avait touché : l'anneau rentre à Bâtir.
+    stage.forget('fiche');
     setMode({ kind: back });
     feelPlace();
   };
@@ -779,165 +830,181 @@ export default function Home() {
   // L'accueil caché derrière la dernière brique, jusqu'à ce que la caméra y revienne ou que la fête prenne la suite.
   const veiled = finishDue || (mode.kind === 'finish' && mode.phase === 'scene') || (tierDue && mode.kind === 'home');
   return (
-    <View style={styles.root}>
+    <RingRoot stage={stage} style={styles.root}>
       <RTNGodotView style={StyleSheet.absoluteFill} />
 
-      {focus ? (
-        <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand}
-          guard={guardAvailable ? { apps, perms, blocked, onBack: dismissBlocked } : null} />
-      ) : (
-        // Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire.
-        (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
-          || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
-          || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus' || mode.kind === 'finish') && (
-          // Pendant la dernière brique, il est là sans se voir (il mesure sa place), puis se pose en fondu.
+      <Stay>
+        {focus && (
+          <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand}
+            guard={guardAvailable ? { apps, perms, blocked, onBack: dismissBlocked } : null} />
+        )}
+        {/* Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire. */}
+        {!focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
+            || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
+            || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus' || mode.kind === 'finish') && (
+          // Pendant la dernière brique, il est là sans se voir (il mesure sa place, ses anneaux ne voyagent pas), puis
+          // se pose en fondu.
           <View
             key={veiled ? 'voile' : 'accueil'}
             style={[StyleSheet.absoluteFill, veiled && styles.veiled]}
             pointerEvents={veiled ? 'none' : 'box-none'}
             importantForAccessibility={veiled ? 'no-hide-descendants' : 'auto'}
           >
-            <HomeHud
-              kingdom={kingdom}
-              popHeld={finishDue ? late.pop : mode.kind === 'finish' && mode.phase !== 'count' ? mode.pop : 0}
-              away={awayShown}
-              onBuild={() => setMode({ kind: 'build' })}
-              onSettings={toSettings}
-              onTiers={() => setMode({ kind: 'tiers' })}
-              onBand={setViewBand}
-              bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
-              onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
-              calamity={calamity}
-              onCalamity={() => setMode({ kind: 'omen' })}
-            />
+            <RingsOff off={veiled}>
+              <HomeHud
+                kingdom={kingdom}
+                popHeld={finishDue ? late.pop : mode.kind === 'finish' && mode.phase !== 'count' ? mode.pop : 0}
+                away={awayShown}
+                onBuild={() => setMode({ kind: 'build' })}
+                onSettings={toSettings}
+                onTiers={() => setMode({ kind: 'tiers' })}
+                onBand={setViewBand}
+                bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
+                inSettings={settingsOpen}
+                onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
+                calamity={calamity}
+                onCalamity={() => setMode({ kind: 'omen' })}
+              />
+            </RingsOff>
           </View>
-        )
-      )}
-      {!focus && omenOpen && (
-        <OmenSheet phase={phase} strikeIn={strikeIn ?? 0} onBlock={block} onClose={goHome} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'build' && (
-        <BuildSheet
-          kingdom={kingdom}
-          onPick={pickType}
-          onUpgrade={(id) => setMode({ kind: 'upgrade', id, back: 'build' })}
-          onResume={() => setMode({ kind: 'resume' })}
-          onClose={goHome}
-          onHeight={setTrayH}
-        />
-      )}
-      {!focus && mode.kind === 'resume' && (
-        <ResumeSheet kingdom={kingdom} onStart={resume} onClose={() => setMode({ kind: 'build' })} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'finish' && (
-        <FinishView key={mode.id} more={next} onFly={flyHome} onHud={finishHud} onCount={finishCount} onDone={finishEnd} />
-      )}
-      {!focus && mode.kind === 'fete' && mode.phase === 'show' && (
-        <FeteView tier={mode.tier} running={feteRunning === mode.id} onDone={toFeteCard} />
-      )}
-      {!focus && mode.kind === 'fete' && mode.phase === 'card' && (
-        <TierCard kingdom={kingdom} tier={mode.tier} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'calamity' && mode.phase === 'show' && (
-        <CalamityView key={mode.id} cals={mode.struck.cals} play={playCalamity} onDone={toCalamityCard} />
-      )}
-      {!focus && mode.kind === 'calamity' && mode.phase === 'card' && (
-        <CalamityCard
-          struck={mode.struck}
-          prowling={prowling(mode.struck, phase)}
-          over={overLimit(mode.struck, menace.minutes - menace.limit)}
-          hurt={stillHurt(kingdom, mode.struck.cals).length > 0}
-          onBlock={calamityBlock}
-          onRebuild={rebuild}
-          onClose={goHome}
-          onHeight={setTrayH}
-        />
-      )}
-      {!focus && mode.kind === 'tiers' && (
-        <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'settings' && (
-        <SettingsSheet
-          onApps={() => setMode({ kind: 'apps' })}
-          onPerms={() => setMode({ kind: 'perms' })}
-          onNotifs={() => setMode({ kind: 'notifs' })}
-          onHow={() => setMode({ kind: 'how' })}
-          onFeedback={() => setMode({ kind: 'feedback' })}
-          onPrivacy={() => setMode({ kind: 'privacy' })}
-          onPlus={() => openPlus('settings', 'settings')}
-          onDev={() => setMode({ kind: 'dev' })}
-          onClose={goHome}
-          onHeight={setTrayH}
-        />
-      )}
-      {!focus && mode.kind === 'apps' && <AppsSheet onClose={toSettings} />}
-      {!focus && mode.kind === 'intro' && mode.step === 'promise' && <PromiseView onStart={() => introNext('apps')} />}
-      {!focus && mode.kind === 'intro' && mode.step === 'apps' && (
-        <AppsSheet onClose={() => introNext('limit')} onNext={() => introNext('limit')} />
-      )}
-      {!focus && mode.kind === 'intro' && mode.step === 'limit' && <LimitSheet onNext={() => introNext('perms')} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'intro' && mode.step === 'perms' && (
-        <PermsSheet onClose={() => introNext('house')} onNext={() => introNext('house')} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'how' && <HowSheet onClose={toSettings} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'notifs' && <NotifsSheet onClose={toSettings} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'feedback' && <FeedbackSheet onClose={toSettings} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'privacy' && <PrivacySheet onClose={toSettings} onHeight={setTrayH} />}
-      {!focus && mode.kind === 'plus' && (
-        <PlusSheet key={mode.from} from={mode.from} kingdom={kingdom} onClose={closePlus} onHeight={setTrayH} />
-      )}
-      {!focus && mode.kind === 'detail' && (
-        <BuildingSheet
-          key={mode.id}
-          kingdom={kingdom}
-          id={mode.id}
-          onBack={closeDetail}
-          onUpgrade={() => setMode({ kind: 'upgrade', id: mode.id, back: mode.back, fromDetail: true })}
-          onStart={startDetail}
-          onMove={() => startMove(mode.id, mode.back)}
-          onBand={onDetailBand}
-        />
-      )}
-      {!focus && mode.kind === 'move' && (
-        <MoveSheet
-          key={mode.id}
-          kingdom={kingdom}
-          id={mode.id}
-          pick={pick}
-          onBack={closeMove}
-          onConfirm={confirmMove}
-          onBand={onMoveBand}
-        />
-      )}
-      {!focus && mode.kind === 'upgrade' && (
-        <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
-      )}
-      {!focus && mode.kind === 'place' && (
-        <PlaceSheet
-          key={mode.type}
-          kingdom={kingdom}
-          type={mode.type}
-          pick={pick}
-          onBack={backToBuild}
-          onConfirm={confirm}
-          onBand={onBand}
-        />
-      )}
+        )}
+        {!focus && omenOpen && (
+          <OmenSheet phase={phase} strikeIn={strikeIn ?? 0} onBlock={block} onClose={goHome} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'build' && (
+          <BuildSheet
+            kingdom={kingdom}
+            start={mode.start}
+            onPick={pickType}
+            onUpgrade={(id) => setMode({ kind: 'upgrade', id, back: 'build' })}
+            onResume={() => setMode({ kind: 'resume' })}
+            onClose={goHome}
+            onHeight={setTrayH}
+          />
+        )}
+        {!focus && mode.kind === 'resume' && (
+          <ResumeSheet kingdom={kingdom} onStart={resume} onClose={() => setMode({ kind: 'build' })} onHeight={setTrayH} />
+        )}
+        {/* Dès le rendu où le focus finit, sans attendre le mode : l'anneau du chrono passe ainsi droit à celui de la brique. */}
+        {!focus && (finishDue || mode.kind === 'finish') && (
+          <FinishView more={next} onFly={flyHome} onHud={finishHud} onCount={finishCount} onDone={finishEnd} />
+        )}
+        {!focus && mode.kind === 'fete' && mode.phase === 'show' && (
+          <FeteView tier={mode.tier} running={feteRunning === mode.id} onDone={toFeteCard} />
+        )}
+        {!focus && mode.kind === 'fete' && mode.phase === 'card' && (
+          <TierCard kingdom={kingdom} tier={mode.tier} onBuild={feteBuild} onClose={goHome} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'calamity' && mode.phase === 'show' && (
+          <CalamityView key={mode.id} cals={mode.struck.cals} play={playCalamity} onDone={toCalamityCard} />
+        )}
+        {!focus && mode.kind === 'calamity' && mode.phase === 'card' && (
+          <CalamityCard
+            struck={mode.struck}
+            prowling={prowling(mode.struck, phase)}
+            over={overLimit(mode.struck, menace.minutes - menace.limit)}
+            hurt={stillHurt(kingdom, mode.struck.cals).length > 0}
+            onBlock={calamityBlock}
+            onRebuild={rebuild}
+            onClose={goHome}
+            onHeight={setTrayH}
+          />
+        )}
+        {!focus && mode.kind === 'tiers' && (
+          <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'settings' && (
+          <SettingsSheet
+            onApps={() => setMode({ kind: 'apps' })}
+            onPerms={() => setMode({ kind: 'perms' })}
+            onNotifs={() => setMode({ kind: 'notifs' })}
+            onHow={() => setMode({ kind: 'how' })}
+            onFeedback={() => setMode({ kind: 'feedback' })}
+            onPrivacy={() => setMode({ kind: 'privacy' })}
+            onPlus={() => openPlus('settings', 'settings')}
+            onDev={() => setMode({ kind: 'dev' })}
+            onClose={goHome}
+            onHeight={setTrayH}
+          />
+        )}
+        {!focus && mode.kind === 'apps' && <AppsSheet onClose={toSettings} />}
+        {!focus && mode.kind === 'intro' && mode.step === 'promise' && <PromiseView onStart={() => introNext('apps')} />}
+        {!focus && mode.kind === 'intro' && mode.step === 'apps' && (
+          <AppsSheet onClose={() => introNext('limit')} onNext={() => introNext('limit')} />
+        )}
+        {!focus && mode.kind === 'intro' && mode.step === 'limit' && <LimitSheet onNext={() => introNext('perms')} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'intro' && mode.step === 'perms' && (
+          <PermsSheet onClose={() => introNext('house')} onNext={() => introNext('house')} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'perms' && <PermsSheet onClose={toSettings} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'how' && <HowSheet onClose={toSettings} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'notifs' && <NotifsSheet onClose={toSettings} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'feedback' && <FeedbackSheet onClose={toSettings} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'privacy' && <PrivacySheet onClose={toSettings} onHeight={setTrayH} />}
+        {!focus && mode.kind === 'plus' && (
+          <PlusSheet key={mode.from} from={mode.from} kingdom={kingdom} onClose={closePlus} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'detail' && (
+          <BuildingSheet
+            key={mode.id}
+            kingdom={kingdom}
+            id={mode.id}
+            onBack={closeDetail}
+            onUpgrade={() => setMode({ kind: 'upgrade', id: mode.id, back: mode.back, fromDetail: true })}
+            onStart={startDetail}
+            onMove={() => startMove(mode.id, mode.back)}
+            onBand={onDetailBand}
+          />
+        )}
+        {!focus && mode.kind === 'move' && (
+          <MoveSheet
+            key={mode.id}
+            kingdom={kingdom}
+            id={mode.id}
+            pick={pick}
+            onBack={closeMove}
+            onConfirm={confirmMove}
+            onBand={onMoveBand}
+          />
+        )}
+        {!focus && mode.kind === 'upgrade' && (
+          <UpgradeSheet key={mode.id} kingdom={kingdom} id={mode.id} onBack={closeUpgrade} onConfirm={confirmUpgrade} onBand={onUpgradeBand} />
+        )}
+        {!focus && mode.kind === 'place' && (
+          <PlaceSheet
+            key={mode.type}
+            kingdom={kingdom}
+            type={mode.type}
+            pick={pick}
+            onBack={backToBuild}
+            onConfirm={confirm}
+            onBand={onBand}
+          />
+        )}
+      </Stay>
 
       {/* La bulle, sous la pilule du palier (elle a la hauteur d'un bouton). */}
-      {toastShown && (
-        <View style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]} pointerEvents="none">
-          <Bubble text={toastShown} />
-        </View>
-      )}
+      <Stay>
+        {toastShown && (
+          <Fade
+            ms={MS.bubble}
+            out={MS.layerOut}
+            style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]}
+            pointerEvents="none"
+          >
+            <Bubble text={toastShown} />
+          </Fade>
+        )}
+      </Stay>
       {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
 
-      <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} onIntro={() => { replayIntro(); setMode(INTRO); }} />
+      <RingsOff>
+        <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} onIntro={() => { replayIntro(); setMode(INTRO); }} />
+      </RingsOff>
 
       {/* Une erreur au démarrage : l'écran de chargement s'en va pour la laisser lire. */}
-      {!loadGone && <LoadingView done={loaded || !!error} onGone={onLoadGone} />}
-    </View>
+      {!loadGone && <LoadingView done={loaded || !!error} toBuild={mode.kind === 'home' && !focus} onGone={onLoadGone} />}
+    </RingRoot>
   );
 }
 

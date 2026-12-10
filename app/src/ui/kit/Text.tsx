@@ -1,4 +1,4 @@
-// Le texte : une des huit tailles du thème, une des six teintes. Rien d'autre.
+// Le texte : une des neuf tailles du thème, une des six teintes. Rien d'autre.
 
 import type { ReactNode } from 'react';
 import { StyleProp, StyleSheet, Text, TextProps, TextStyle } from 'react-native';

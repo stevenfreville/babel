@@ -1559,16 +1559,19 @@ func _make_overlay() -> void:
 ## 'o' là où le bâtiment peut aller, 'x' ailleurs dans la zone, '.' hors zone. Seules les cases 'o' se
 ## voient, en pointillés dorés (zone_grid.gdshader). Le bâtiment fait `size` cases le long de i et `depth`
 ## le long de j (0 : un carré). size 0 : cache tout.
+## Elle arrive et s'en va en fondu (reveal).
 func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 	placing_size = size
 	placing_dims = Vector2i(size, depth if depth > 0 else size) if size > 0 else Vector2i.ZERO
 	if size == 0 and not _town_wait.is_empty():
 		_town.callv(_town_wait)
 		rebuilt.emit()   # les lanternes et la lumière des portes ont pu changer (Glows)
-	_overlay.visible = size > 0 and cells != ""
-	if not _overlay.visible:
+	if size <= 0 or cells == "":
+		_grid_fade(0.0)
 		show_cursor(0, 0, 0, false)
 		return
+	if not _grid_on:
+		_grid_fade(1.0)
 	var n := 2 * r + 1
 	var img := Image.create(n, n, false, Image.FORMAT_L8)
 	for j in n:
@@ -1577,13 +1580,89 @@ func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 			img.set_pixel(i, j, Color.WHITE if k < cells.length() and cells[k] == "o" else Color.BLACK)
 	_overlay_mat.set_shader_parameter("cells", ImageTexture.create_from_image(img))
 	_overlay_mat.set_shader_parameter("reach", 1000.0)   # tout se voit jusqu'au premier toucher
-	_overlay_mat.set_shader_parameter("strength", 0.6 if _city_night() else 0.8)
+	_set_grid_k(_grid_k)
 	_overlay_mat.set_shader_parameter("center", float(r))
 	_overlay_mat.set_shader_parameter("n", float(n))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(n * CELL, n * CELL)
 	_overlay.mesh = plane
 	_overlay.position = Vector3(0, 0.07, 0)
+
+
+# Ce qu'on pose sur la ville pour choisir (la grille, le cercle du bâtiment et son fantôme, les flèches, le sablier)
+# arrive et s'en va en fondu, jamais d'un coup.
+const FADE_IN := 0.24
+const FADE_OUT := 0.16
+var _grid_on := false
+var _grid_k := 0.0           ## la grille : 0 cachée, 1 là
+var _grid_tw: Tween
+var _mark_on := false
+var _mark_k := 0.0           ## le cercle et le fantôme : pareil
+var _mark_tw: Tween
+var _mark_from := 0          ## pas de cercle avant cet instant, en ms : la caméra est encore en route (reveal)
+
+
+## La caméra part vers la pose ou la fiche : la grille n'arrive que dans `grid` secondes, le cercle dans `mark`.
+func reveal(grid: float, mark: float) -> void:
+	if _grid_on and grid > 0.0:
+		_set_grid_k(0.0)
+		_grid_fade(1.0, grid)
+	_mark_from = Time.get_ticks_msec() + int(mark * 1000.0)
+	if _mark_on:
+		_set_mark_k(0.0)
+		_mark_fade(1.0)
+
+
+func _grid_fade(to: float, wait := 0.0) -> void:
+	_grid_on = to > 0.0
+	if _grid_tw:
+		_grid_tw.kill()
+	if not _grid_on and not _overlay.visible:
+		return
+	_overlay.visible = true
+	_grid_tw = create_tween()
+	_grid_tw.tween_method(_set_grid_k, _grid_k, to, FADE_IN if _grid_on else FADE_OUT).set_delay(wait)
+	if not _grid_on:
+		_grid_tw.tween_callback(_overlay.hide)
+
+
+func _set_grid_k(k: float) -> void:
+	_grid_k = k
+	_overlay_mat.set_shader_parameter("strength", k * (0.6 if _city_night() else 0.8))
+
+
+func _mark_fade(to: float) -> void:
+	_mark_on = to > 0.0
+	if _mark_tw:
+		_mark_tw.kill()
+	if not _mark_on and not _cursor.visible:
+		return
+	_mark_tw = create_tween()
+	_mark_tw.tween_method(_set_mark_k, _mark_k, to, FADE_IN if _mark_on else FADE_OUT) \
+			.set_delay(maxf(_mark_from - Time.get_ticks_msec(), 0.0) / 1000.0 if _mark_on else 0.0)
+	if not _mark_on:
+		_mark_tw.tween_callback(_cursor.hide)
+		_mark_tw.tween_callback(_ghost.hide)
+
+
+func _set_mark_k(k: float) -> void:
+	_mark_k = k
+	_cursor_mat.set_shader_parameter("k", k)
+	_ghost_mat.albedo_color.a = 0.6 * k
+	_ghost_mat.emission_energy_multiplier = k
+
+
+## Les flèches et le sablier, posés au-dessus des toits : ils se fondent quand la caméra est presque arrivée.
+func _tag_in(n: Node3D) -> void:
+	var c: Color = n.get("modulate")
+	n.set("modulate", Color(c, 0.0))
+	n.create_tween().tween_property(n, "modulate", c, FADE_IN).set_delay(0.4)
+
+
+func _tag_out(n: Node3D) -> void:
+	var tw := n.create_tween()
+	tw.tween_property(n, "modulate:a", 0.0, FADE_OUT)
+	tw.tween_callback(n.queue_free)
 
 
 const MARK_PAD := 0.35   ## marge du halo autour de l'emprise, en cases (pad de place_mark.gdshader)
@@ -1617,11 +1696,14 @@ func _plain(mesh: Mesh, m: Material) -> MeshInstance3D:
 ## sinon. Les pointillés de la pose s'effacent loin d'elle. size 0 : cache tout.
 func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) -> void:
 	var on := size > 0
-	_cursor.visible = on
-	_ghost.visible = on and ok and type != ""
+	if on != _mark_on:
+		_mark_fade(1.0 if on else 0.0)
 	if not on:
-		_overlay_mat.set_shader_parameter("reach", 1000.0)
+		if placing_size > 0:
+			_overlay_mat.set_shader_parameter("reach", 1000.0)
 		return
+	_cursor.visible = true
+	_ghost.visible = ok and type != ""
 	var dm := Vector2i(size, depth if depth > 0 else size)
 	var c := KingdomMap.footprint_center(i, j, dm.x, dm.y)
 	(_cursor.mesh as PlaneMesh).size = Vector2(dm.x + 2.0 * MARK_PAD, dm.y + 2.0 * MARK_PAD) * CELL
@@ -1680,8 +1762,13 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 		_tag_clock.timeout.connect(_check_tag_theme)
 		add_child(_tag_clock)
 		_tag_clock.start()
+	var first := _tags.is_empty()
+	var none := floor_tag == "" and not list.any(func(b: Dictionary) -> bool: return b.has("tag"))
 	for t in _tags:
-		t.queue_free()
+		if none:
+			_tag_out(t)
+		else:
+			t.queue_free()
 	_tags.clear()
 	for b: Dictionary in list:
 		# L'étiquette va au chantier en tête de file (une réparation aussi), et seulement quand l'appli la
@@ -1695,6 +1782,9 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 		_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
 	if floor_tag != "":
 		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
+	if first:
+		for t in _tags:
+			_tag_in(t)
 
 
 func _check_tag_theme() -> void:
@@ -1848,8 +1938,12 @@ const MARK_TAP := 0.045
 ## Elles restent visibles par-dessus tout (pas de test de profondeur) et flottent doucement.
 ## Une seule par groupe de voisins (MARK_SPACING).
 func show_marks(list: Array) -> void:
+	var first := _marks.is_empty()
 	for m in _marks:
-		(m["sprite"] as Node).queue_free()
+		if list.is_empty():
+			_tag_out(m["sprite"])
+		else:
+			(m["sprite"] as Node).queue_free()
 	_marks.clear()
 	if list.is_empty():
 		return
@@ -1881,6 +1975,8 @@ func show_marks(list: Array) -> void:
 		var rest := c + Vector3(0, float(tops.get(id, 1.5)) + 0.5, 0)
 		s.position = rest
 		add_child(s)
+		if first:
+			_tag_in(s)
 		_marks.append({"sprite": s, "i": i, "j": j, "at": c, "rest": rest, "phase": fposmod(id * 0.618, 1.0) * TAU})
 
 
@@ -1954,7 +2050,7 @@ func _process(delta: float) -> void:
 				var turn := Basis(Vector3.BACK, _saw_angle + float(bl["phase"]))
 				(bl["node"] as Node3D).transform = (bl["rest"] as Transform3D) * Transform3D(turn, Vector3.ZERO)
 	if _ghost and _ghost.visible:
-		_ghost_mat.albedo_color.a = 0.6 + 0.12 * sin(Time.get_ticks_msec() * 0.004)
+		_ghost_mat.albedo_color.a = _mark_k * (0.6 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
 	if not _marks.is_empty():
 		var t := Time.get_ticks_msec() * 0.001
 		for m in _marks:

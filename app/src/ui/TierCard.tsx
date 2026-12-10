@@ -37,6 +37,8 @@ export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
       <Sheet onHeight={onHeight}>
         <SheetHead
           label={t('tier.new')}
+          icon="palier"
+          ring="primary"
           title={t('tier.cardTitle', tier)}
           sub={(
             <View style={s.step}>

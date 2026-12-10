@@ -8,6 +8,7 @@ uniform vec2 dims = vec2(1.0);     // l'emprise, en cases (le long de x, de z)
 uniform float pad = 0.35;
 uniform vec3 tint : source_color = vec3(1.0, 0.78, 0.36);
 uniform vec3 rim : source_color = vec3(1.0, 0.96, 0.8);
+uniform float k = 1.0;             // il arrive et s'en va en fondu (KingdomView._set_mark_k)
 
 void fragment() {
 	vec2 g = UV * (dims + 2.0 * pad) - pad;          // en cases, de 0 à dims sur l'emprise
@@ -23,5 +24,5 @@ void fragment() {
 	float halo = (1.0 - smoothstep(0.0, 0.32, sd)) * smoothstep(-aa, aa, sd);
 	float pulse = 0.88 + 0.12 * sin(TIME * 3.2);
 	ALBEDO = mix(tint, rim, edge);
-	ALPHA = clamp(inside * 0.42 + edge * 0.95 + halo * halo * 0.4, 0.0, 1.0) * pulse;
+	ALPHA = clamp(inside * 0.42 + edge * 0.95 + halo * halo * 0.4, 0.0, 1.0) * pulse * k;
 }

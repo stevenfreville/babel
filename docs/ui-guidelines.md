@@ -73,16 +73,48 @@ Clavier ouvert, le panneau se pose dessus (`kit/useKeyboard.ts`) : on voit toujo
 
 ## Le mouvement
 
-Choix de Steven le 8 décembre (lot 5) : la glisse douce. Tout est déjà dans le kit, rien à animer dans un écran.
+Choix de Steven le 10 décembre : « L'anneau ». Un seul objet voyage dans l'appli, l'anneau doré ; tout le reste se
+fond sur place, et la caméra de la cité glisse avec lui. Rien n'apparaît ni ne disparaît d'un coup. Tout est dans le
+kit (`motion.tsx`, `Travel.tsx`, `ms.ts`), un écran n'anime rien lui-même.
 
-- Un panneau (`Sheet`, donc aussi les cartes de palier et de calamité) monte du bas en un quart de seconde et
-  ralentit en arrivant ; il redescend en 0,2 s. Son voile se fond à l'arrivée et redescend avec lui.
-- L'accueil et le focus (`Layer`) arrivent et s'en vont en fondu, l'un pendant que l'autre fait l'inverse.
-- Un nombre entier qui monte (`Stat`, une ressource qui arrive) défile jusqu'à sa valeur ; une baisse est immédiate.
-- `RingButton breathe` : l'anneau respire lentement quand quelque chose l'attend (Bâtir, un chantier en file).
-- `HoldRing` : l'arc se remplit tant que le doigt tient, en un peu plus d'une seconde, et se vide s'il lâche.
-- Les vibrations (`src/feel.ts`) restent légères : la pose d'un chantier qui attend, le lancement d'un focus, une
-  calamité qui frappe, et la dernière brique (de petits coups qui montent, puis un coup sec). Rien d'autre ne vibre.
+**L'anneau qui voyage.** Bâtir devient le choix au centre du panneau, puis la tête de la pose, puis le tour du chrono,
+et il redevient Bâtir quand le focus finit. Quand on touche un bâtiment ou la pilule de la calamité, l'anneau de la
+fiche part de là, et y retourne en fermant. Le disque des réglages devient la croix de son panneau. Le fil de temps
+d'une scène se referme en anneau autour de l'icône de la carte. Le trajet dure 0,54 s (0,78 s vers et depuis le chrono).
+Dans un écran, on dit seulement quel anneau c'est : `travel="or"` (Bâtir, ce qu'on lance), `"fiche"` (la tête d'un
+panneau qui parle d'un bâtiment ou d'une calamité), `"clair"` (réglages et croix). `SheetHead`, `IconButton`,
+`PrimaryButton` et `CalamityPill` le font déjà. Deux anneaux du même nom ne sont jamais à l'écran en même temps. Pour
+qu'il naisse d'autre chose, juste avant d'ouvrir : `useRings().from(...)`.
+
+**Le reste, en fondu.**
+
+- Un panneau (`Sheet`) : son voile tombe sur la cité, l'anneau se pose en tête, puis les rangées apparaissent vers le
+  bas. En partant, le contenu s'efface d'abord, le voile ensuite. Rien ne glisse. D'un panneau à l'autre, l'ancien
+  voile attend que le nouveau soit posé : la cité ne réapparaît pas entre les deux.
+- Ce qui va et vient est entouré de `Stay` : il garde un instant ce qui part, pour que le fondu se joue. Une pièce
+  toute seule (bulle, pilule, bas de l'accueil) est dans `Fade` ; un écran entier, dans `Layer`.
+- Le verre ne bouge jamais : son flou est dessiné par la cité à l'endroit de la pièce. Il se fond, ou se déroule avec
+  l'encart du récap (`Panel`), qu'un trait doré découvre en descendant.
+- Un bouton doré qui s'allume ou s'éteint (`PrimaryButton disabled`) passe d'un aspect à l'autre en fondu.
+
+**Ce qui se dessine.** Le contour d'un choix (`Choices`), l'arc de la Menace (`Gauge`) et celui du chrono (`Dial`), les
+fils (`Progress`, et `run` pour un fil de temps régulier). Un nombre entier qui monte défile ; une baisse est immédiate.
+
+**Le toucher.** `Press`, pour tout ce qui se touche : la pièce s'estompe un peu et son trait doré s'éclaire.
+`RingButton breathe` : l'anneau respire quand quelque chose l'attend (un chantier en file). `HoldRing` : l'arc se
+remplit tant que le doigt tient, en un peu plus d'une seconde, et se vide s'il lâche ; l'anneau du chrono s'y pose.
+
+**La caméra.** Elle glisse à chaque changement de vue, sur la même courbe et dans le même temps que l'anneau (`MS.camera`
+dans l'appli, `GLIDE` dans `kingdom_city.gd`). Un seul trajet par changement : elle part quand le
+panneau a dit sa hauteur (`onHeight`), sans détour par la vue d'accueil.
+
+**Le jour et la nuit.** Les couleurs de l'interface passent de l'un à l'autre en 1,5 s, avec le ciel.
+
+**Les vibrations** (`src/feel.ts`) restent légères : la pose d'un chantier qui attend, le lancement d'un focus, une
+calamité qui frappe, l'anneau doré quand il se pose en tête d'un chantier ou revient sur Bâtir après un focus, et la
+dernière brique (de petits coups qui montent, puis un coup sec).
+
+Si les animations sont coupées dans Android, les trajets disparaissent et il reste les fondus.
 
 ## Les surfaces
 
@@ -90,8 +122,8 @@ Choix de Steven le 8 décembre (lot 5) : la glisse douce. Tout est déjà dans l
 | --- | --- | --- |
 | `Pill` | posée sur la cité pour une consigne ou la calamité en vue (`TopBar`, `CalamityPill`, le focus) | verre dépoli, filet doré, arrondie à moitié de sa hauteur |
 | `Bubble` | une bulle sur la cité qui dit quelque chose un moment (« Pendant ton absence », un message) | la pilule, le contenu en colonne et centré |
-| `Panel` | un encart posé sur la cité, sous ce qui l'ouvre (le récap de la cité) | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
-| `Sheet` | le panneau du bas, de bord à bord (voir « Les panneaux ») | pas de verre : le voile qui monte du bas, transparent un peu au-dessus, presque plein dessous |
+| `Panel` | un encart posé sur la cité, sous ce qui l'ouvre (le récap de la cité) ; un trait doré le découvre | le même verre que la pilule, rayon 22, contenu en colonne ; ses disques et badges prennent la teinte des cartes |
+| `Sheet` | le panneau du bas, de bord à bord (voir « Les panneaux ») | pas de verre : un voile en bas de l'écran, transparent un peu au-dessus, presque plein dessous |
 | `Scrim` | le voile du haut et du bas de l'écran, sur la cité (accueil, focus, scènes) | la teinte du voile, en dégradé ; `strong` presque plein en bas, derrière le chrono |
 | `Card` | dans un panneau (tuiles de Bâtir) | fond clair léger, rayon 22 ; `selected` bord doré, `dashed` amélioration, `off` grisée |
 | `Tip` | la bulle d'une première fois, dans le panneau de ce qu'on fait, jamais sur la cité | une carte au bord doré, une icône, une ou deux lignes ; elle ne revient pas, donc rien à fermer (`useFirstTime`) |
@@ -114,11 +146,12 @@ des coins arrondis. Seul le bord de la surface dessine son contour.
 
 Une seule police, Jost (léger 300, normal 400, moyen 500, demi-gras 600). Sur Android, on change de graisse en
 changeant de police, jamais avec `fontWeight`. Le texte reste fin : normal pour le texte et les chiffres, moyen
-pour les noms et les intitulés en capitales espacées. Huit tailles, avec `<T v="...">` :
+pour les noms et les intitulés en capitales espacées. Neuf tailles, avec `<T v="...">` :
 
 | v | Taille | Pour |
 | --- | --- | --- |
-| `display` | 64, léger | le compte à rebours du focus |
+| `display` | 64, léger | le nom de l'appli, au premier lancement |
+| `clock` | 54, léger | le compte à rebours du focus, dans son anneau |
 | `title` | 21, normal | le titre d'un panneau, le nom du choix au centre de Bâtir, le nombre du cadran |
 | `heading` | 15, moyen | un nom dans une carte, un bouton secondaire, un choix |
 | `button` | 13, moyen, capitales espacées | le libellé du bouton principal |
@@ -192,7 +225,8 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
 - `Gauge` : le cadran de la Menace, anneau fin, arc doré depuis le haut, nombre au milieu.
 - `UpMark` : la marque des bâtiments qu'on peut améliorer, une petite flèche dorée sur un point de lumière.
   La même que dans la cité (`game/ui/fleche-amelioration.png`, une seule image pour le jour et la nuit).
-- `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil, le focus, les scènes).
+- `Dial` : le grand anneau du focus (212), le temps qui reste au milieu (`clock`), son trait doré qui avance en continu.
+- `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil, les scènes).
   La barre de 4 reste dans les panneaux (un chantier, le prochain palier).
 - `Choices` : une rangée de choix de 52 de haut, un seul choisi (bord doré).
 - `HoldRing` : le grand anneau qu'on maintient (132), son icône dans un anneau `primary` de 96, son nom dessous. Un seul

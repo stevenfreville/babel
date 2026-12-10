@@ -2,14 +2,15 @@
 // tant que Godot démarre et dessine le royaume, puis s'efface en fondu sur la cité.
 // Il prend la suite du splash natif (app.json) : même fond, même image de la tour (assets/splash-tour.png),
 // à la même taille et au même endroit, pour que le passage ne se voie pas. La tour ne change pas : seule sa
-// lueur (assets/splash-tour-glow.png) s'allume doucement, puis le nom apparaît dessous.
+// lueur (assets/splash-tour-glow.png) s'allume doucement, puis le nom apparaît dessous. La cité prête, la lueur se
+// resserre en anneau et descend sur Bâtir (kit/Travel.tsx).
 // Les deux images sortent de scripts/splash-tour.py.
 
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { T } from './kit';
+import { T, useRings } from './kit';
 import { NIGHT, ThemeContext, colors, space } from './theme';
 
 /** La taille de la tour, en dp : celle du splash natif (imageWidth dans app.json). */
@@ -23,9 +24,13 @@ const glowImage = require('../../assets/splash-tour-glow.png');
 
 /**
  * `done` : la cité est prête, l'écran s'efface. `onGone` : il a fini de s'effacer (on peut le retirer).
+ * `toBuild` : l'accueil est dessous, la lueur devient l'anneau Bâtir.
  * Toujours de nuit, comme le splash natif, quelle que soit l'heure.
  */
-export function LoadingView({ done, onGone }: { done: boolean; onGone: () => void }) {
+export function LoadingView({ done, toBuild, onGone }: { done: boolean; toBuild: boolean; onGone: () => void }) {
+  const rings = useRings();
+  const { width, height } = useWindowDimensions();
+  const flown = useRef(false);
   const [fade] = useState(() => new Animated.Value(1));
   const [glow] = useState(() => new Animated.Value(0));
   const [name] = useState(() => new Animated.Value(0));
@@ -40,6 +45,12 @@ export function LoadingView({ done, onGone }: { done: boolean; onGone: () => voi
     Animated.timing(name, { toValue: 1, duration: 900, delay: 350, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     return () => breathe.stop();
   }, [glow, name]);
+
+  useEffect(() => {
+    if (!done || flown.current) return;
+    flown.current = true;
+    if (toBuild) rings?.from('or', { x: (width - TOWER) / 2, y: (height - TOWER) / 2, w: TOWER, h: TOWER }, { tone: 'glow' });
+  }, [done, toBuild, rings, width, height]);
 
   useEffect(() => {
     if (!done) return;

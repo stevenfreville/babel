@@ -1,15 +1,18 @@
 // Les assemblages qui reviennent d'un écran à l'autre, pour qu'ils soient partout les mêmes.
 
-import type { ReactNode } from 'react';
-import { Image, LayoutChangeEvent, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import { Image, LayoutChangeEvent, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 import { Cost, MATERIALS } from '@/rules';
 import { t } from '@/i18n';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
 import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
 import { IconButton, PrimaryButton, Ring, RingTone, SecondaryButton } from './Button';
 import { Icon, IconName } from './Icon';
+import { Fade } from './motion';
+import { Press } from './Press';
 import { Card, Pill } from './Surface';
 import { T, Tone } from './Text';
+import { useRings } from './Travel';
 
 /**
  * La tête d'un panneau, centrée comme celle de Bâtir (maquette « Ligne et cadran ») :
@@ -19,6 +22,8 @@ import { T, Tone } from './Text';
  * - `title` : son nom (« La maison ») ; `sub` : une ligne dessous, un texte ou des pièces (prix, gain).
  * Sans titre ni icône, une ligne de pièces (`sub` qui n'est pas un texte) se range sous le nom du panneau,
  * comme les chantiers en file de Bâtir. Tout est facultatif sauf le reste du panneau.
+ * Son anneau est celui qui voyage : doré (primary), c'est Bâtir qui vient s'y poser ; sinon, ce qu'on a touché (un
+ * bâtiment, la pilule de la calamité). Dans les réglages, la croix est le disque des réglages (Travel.tsx).
  */
 export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon, ring = 'plain', title, sub }: {
   label?: string; onClose?: () => void; closeLabel?: string; icon?: IconName; ring?: RingTone; title?: string; sub?: ReactNode;
@@ -34,12 +39,12 @@ export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon
           {inRow && <View style={s.center}>{sub}</View>}
           {onClose && (
             <View style={s.close}>
-              <IconButton glyph="close" label={closeLabel} onPress={onClose} />
+              <IconButton glyph="close" label={closeLabel} onPress={onClose} travel="clair" follow />
             </View>
           )}
         </View>
       )}
-      {icon && <Ring icon={icon} tone={ring} />}
+      {icon && <Ring icon={icon} tone={ring} travel={ring === 'primary' ? 'or' : 'fiche'} tick={ring === 'primary'} />}
       {title && <T v="title" center numberOfLines={2} style={[s.wide, icon && s.underRing]}>{title}</T>}
       {line}
     </View>
@@ -76,7 +81,7 @@ export function TopBar({ text, icon, onBack, top, onLayout }: {
   text: string; icon?: IconName; onBack: () => void; top: number; onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   return (
-    <View pointerEvents="box-none" style={[s.top, { top }]} onLayout={onLayout}>
+    <Fade pointerEvents="box-none" style={[s.top, { top }]} onLayout={onLayout}>
       <IconButton glyph="back" label={t('action.back')} onPress={onBack} />
       <View pointerEvents="box-none" style={s.middle}>
         <Pill style={s.hintPill}>
@@ -84,7 +89,7 @@ export function TopBar({ text, icon, onBack, top, onLayout }: {
           <T v="body" numberOfLines={2} style={s.hintText}>{text}</T>
         </Pill>
       </View>
-    </View>
+    </Fade>
   );
 }
 
@@ -107,17 +112,25 @@ export function ActionRow({ secondary, primary }: {
 /**
  * La petite pilule de la calamité, sous la pilule du palier (docs/calamites.md) : le verre au bord de braise, la
  * spirale, une ligne (« Une calamité approche »), puis dès le présage les minutes d'applis avant la frappe au
- * sablier (« 10 »). Jamais le nom de la calamité. On la touche : le panneau du présage.
+ * sablier (« 10 »). Jamais le nom de la calamité. On la touche : le panneau du présage, dont l'anneau part d'ici.
  */
 export function CalamityPill({ text, strikeIn, onPress }: { text: string; strikeIn?: number | null; onPress: () => void }) {
   const c = useColors();
   const count = strikeIn != null ? focusNum(strikeIn) : null;
+  const rings = useRings();
+  const me = useRef<ViewInstance>(null);
   return (
-    <Pressable
-      onPress={onPress}
+    <Press
+      ref={me}
+      onPress={() => {
+        // Le bout rond de la pilule, autour de la spirale, devient l'anneau du panneau, et y revient.
+        const box = rings?.boxOf(me.current);
+        if (box) rings?.from('fiche', { ...box, w: box.h }, { tone: 'loss', icon: 'calamite', iconPx: iconSize.bar }, true);
+        onPress();
+      }}
+      edge={size.tap / 2}
       accessibilityRole="button"
       accessibilityLabel={count != null ? t('kit.pillSaid', text, minutes(strikeIn!)) : text}
-      style={({ pressed }) => pressed && s.pressed}
     >
       <Pill tone="loss" style={s.calPill}>
         <Icon name="calamite" size={iconSize.bar} color={c.loss} />
@@ -130,7 +143,7 @@ export function CalamityPill({ text, strikeIn, onPress }: { text: string; strike
           </View>
         )}
       </Pill>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -309,7 +322,6 @@ const s = StyleSheet.create({
   hintText: { flexShrink: 1 },
   calPill: { minHeight: size.tap, paddingLeft: space.md + 1, paddingRight: space.lg, gap: space.sm },
   calText: { flexShrink: 1 },
-  pressed: { opacity: 0.72 },
   actions: { flexDirection: 'row', gap: space.sm + 2 },
   grow: { flex: 1, paddingHorizontal: space.md },
 });

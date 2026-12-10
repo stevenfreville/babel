@@ -26,7 +26,7 @@ La palme reste sur le toit jusqu'au lendemain. « Passer » est toujours là : l
 | Jardin, réparation | un peu de poussière, ni palme ni habitants | 2,1 s |
 | Plusieurs chantiers d'un coup | la brique pour le premier, les deux suivants s'ouvrent seuls ; le reste avec le dernier | 2 s chacun |
 
-Le retour à l'accueil prend 2,6 s de plus. L'ordre : les étages de bas en haut, puis les bâtiments les plus longs à
+Le retour à l'accueil prend 2,9 s de plus. L'ordre : les étages de bas en haut, puis les bâtiments les plus longs à
 bâtir, puis les petites fins.
 
 ## Un seul moment à la fois

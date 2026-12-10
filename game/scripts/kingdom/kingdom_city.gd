@@ -237,6 +237,8 @@ func _process(_delta: float) -> void:
 			_poll_debug()
 			if _debug.has("fps"):
 				print("[calamity] fps ", Engine.get_frames_per_second(), " heure ", snappedf(cycle.t, 0.01))
+	if _glass_moves:
+		_draw_glass(_delta)
 	if front:
 		fx.set_wind(front.wind, front.wind_dir())
 	if mist and not is_equal_approx(_mist_storm, cycle.storm):
@@ -351,13 +353,22 @@ var _home_built := -1.0                 ## l'étendue bâtie pour laquelle la vu
 ## peu plus pour poser la ville dedans, et le ciel sort par le haut.
 const DESERT_FOV := 54.0
 const DESERT_BASE := 0.78      ## le pied de la tour, aux deux tiers de la bande visible (65 % de l'écran à l'accueil)
+const DESERT_BAND_MIN := 0.42  ## la bande visible pour laquelle on cadre au moins, en part de l'écran
 const DESERT_DEPRESS := 29.0   ## angle sous lequel on voit le pied de la tour
 const DESERT_MIN_R := 4.8      ## largeur cadrée au moins, en cases autour de la tour
 const DESERT_CROP_R := 5.5     ## au-delà de ce rayon (en cases), une grande ville déborde sur les côtés
 const DESERT_CROP := 0.25       ## ... de moitié : on glisse du doigt pour voir ses bords
 
 
-## `glide` : en secondes, la caméra y glisse (le bouton « recentrer ») ; 0, elle y est tout de suite.
+## Le temps d'une glisse d'une vue à l'autre, celui de l'anneau de l'appli (app/src/ui/kit/motion.ts, MS.camera) :
+## la caméra ne coupe jamais. Partir vers le chantier d'un focus, ou en revenir, prend un peu plus (GLIDE_FAR).
+const GLIDE := 0.56
+const GLIDE_FAR := 0.78
+var _live := false    ## l'appli a déjà fait glisser la caméra : on ne recadre plus d'un coup (au chargement, si)
+var _tilt_at := 0.45  ## le milieu de la bande nette du flou de maquette
+
+
+## `glide` : en secondes, la caméra y glisse ; 0, elle y est tout de suite.
 func _home_camera(glide := 0.0) -> void:
 	_at_home = true
 	_home_built = view.built_r
@@ -390,8 +401,7 @@ func _home_camera(glide := 0.0) -> void:
 	var middle := top + band * 0.5
 	var v_off := (hi + lo) * 0.5 - (1.0 - 2.0 * middle) * d * tv
 	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": HOME_PITCH, "fov": HOME_FOV,
-			"shift": v_off / d, "yaw": HOME_YAW}, glide)
-	_tilt_focus(middle)
+			"shift": v_off / d, "yaw": HOME_YAW}, glide, _drift(middle))
 
 
 ## Où le doigt peut emmener la vue : l'île, un peu au-delà au désert.
@@ -405,7 +415,9 @@ func _home_camera_desert(glide := 0.0) -> void:
 	var aspect := size.x / maxf(size.y, 1.0)
 	var tv := tan(deg_to_rad(DESERT_FOV) * 0.5)
 	var th := tv * aspect
-	var band := clampf(1.0 - _home_band.x - _home_band.y, 0.2, 1.0)
+	# Un grand panneau (Réglages, Autorisations) ne laisse pas de quoi poser toute la ville au-dessus de lui : on ne
+	# recule pas jusqu'à n'y voir qu'un point, il en couvre l'avant et la tour reste dans le haut de l'écran.
+	var band := clampf(1.0 - _home_band.x - _home_band.y, DESERT_BAND_MIN, 1.0)
 	var base_frac := _home_band.x + band * DESERT_BASE
 	var a := deg_to_rad(DESERT_DEPRESS)
 	# Inclinaison : le pied de la tour (vu sous `a`) tombe à base_frac. À l'accueil, l'horizon est alors
@@ -418,7 +430,7 @@ func _home_camera_desert(glide := 0.0) -> void:
 	# Distance au pied de la tour : la ville tient en largeur, à sa profondeur dans l'image.
 	var slant := rv / (0.94 * th * cos(a - p))
 	var top_ok := _home_band.x + 0.03
-	var bottom_ok := 1.0 - _home_band.y - 0.02
+	var bottom_ok := _home_band.x + band - 0.02
 	# L'accueil cadre la ville : passé HOME_TOWER_FLOORS étages, le haut de la tour sort de l'image, comme
 	# sur la maquette « an 1 » (art/progression/simulations : sinon la ville d'un an tient dans 2 % de
 	# l'écran). En reculant du doigt, on retrouve la tour entière.
@@ -430,11 +442,21 @@ func _home_camera_desert(glide := 0.0) -> void:
 	# Le pied de la tour vu sous DESERT_DEPRESS : la caméra monte le long de son axe vertical
 	# (le décalage suit la distance : en zoomant, la tour ne glisse pas à l'écran).
 	cam.show_view({"target": Vector3.ZERO, "dist": d, "pitch": rad_to_deg(p), "fov": DESERT_FOV,
-			"shift": tan(a - p), "yaw": HOME_YAW}, glide)
-	# Net autour du milieu de la tour.
-	_tilt_focus(base_frac - 0.12 * band / 0.69)
-	# La lune juste sous l'interface du haut, pour ce cadrage (la caméra change d'un coup, la lune aussi).
-	_place_moon(p, tv)
+			"shift": tan(a - p), "yaw": HOME_YAW}, glide,
+			# Net autour du milieu de la tour, et la lune juste sous l'interface du haut pour ce cadrage : les deux
+			# suivent la glisse de la caméra.
+			_drift(base_frac - 0.12 * band / 0.69, _moon_for(p, tv)))
+
+
+## Ce qui change avec la vue et glisse avec elle (CityCamera.show_view, `along`) : la bande nette du flou de
+## maquette jusqu'à `middle`, et la lune jusqu'à `moon` (hauteur, écart à gauche) si on la donne.
+func _drift(middle: float, moon := Vector2.INF) -> Callable:
+	var tilt0 := _tilt_at
+	var moon0 := Vector2(_moon_el, _moon_az)
+	return func(e: float) -> void:
+		_tilt_focus(lerpf(tilt0, middle, e))
+		if moon != Vector2.INF:
+			_set_moon(moon0.lerp(moon, e))
 
 
 ## Au-delà de ce nombre d'étages, la vue d'accueil ne recule plus pour montrer le haut de la tour.
@@ -518,6 +540,7 @@ func _far_look(blur: bool) -> void:
 
 ## La bande nette du flou tilt-shift suit la tour.
 func _tilt_focus(middle: float) -> void:
+	_tilt_at = middle
 	if tilt:
 		(tilt.material as ShaderMaterial).set_shader_parameter("focus", clampf(middle + 0.06, 0.3, 0.75))
 
@@ -547,7 +570,7 @@ func _on_rebuilt() -> void:
 	# l'a déplacée (le bouton « recentrer » la recadrera).
 	if KingdomView.DESERT and _at_home and not _home_moved and view.placing_size == 0 \
 			and absf(view.built_r - _home_built) >= KingdomMap.CELL:
-		_home_camera()
+		_home_camera(GLIDE if _live else 0.0)
 
 
 func _on_tower_changed() -> void:
@@ -567,7 +590,7 @@ func _on_tower_changed() -> void:
 	# La tour a changé de hauteur : on recadre, sauf une vue que le doigt a déplacée. Pendant le focus sur
 	# un étage, la caméra suit le nouveau haut de la tour.
 	if _at_home and not _home_moved:
-		_home_camera()
+		_home_camera(GLIDE if _live else 0.0)
 	elif not _site_args.is_empty() and _site_args[0]:
 		rn_site.callv(_site_args)
 		if finish and finish.on():
@@ -580,7 +603,7 @@ func _on_island_changed() -> void:
 	_build_sea()
 	_home_bounds()
 	if view.placing_size == 0 and _at_home and not _home_moved:
-		_home_camera()
+		_home_camera(GLIDE if _live else 0.0)
 
 
 ## Le doigt a pris la caméra. À l'accueil, l'appli montre alors le bouton « recentrer ».
@@ -605,20 +628,25 @@ func _on_tap(pos: Vector2) -> void:
 	# au-dessus d'une autre case.
 	var m := view.mark_at(cam.cam, pos)
 	if m.x != -9999:
-		_tap_cb.call(m.x, m.y)
+		_tell_tap(m, pos)
 		return
 	# Hors pose, un bâtiment répond sur toute sa hauteur : toucher le toit d'une maison, c'est la toucher,
 	# pas la case derrière elle. Pendant la pose, c'est la case au sol qu'on choisit.
 	if view.placing_size == 0:
 		var b := view.building_at(cam.cam, pos)
 		if b.x != -9999:
-			_tap_cb.call(b.x, b.y)
+			_tell_tap(b, pos)
 			return
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
-	var c := KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1))
-	_tap_cb.call(c.x, c.y)
+	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos)
+
+
+## La case touchée, et le doigt à l'écran (0 à 1) : l'anneau de l'appli part de là vers la fiche.
+func _tell_tap(cell: Vector2i, pos: Vector2) -> void:
+	var at := pos / get_viewport().get_visible_rect().size
+	_tap_cb.call(cell.x, cell.y, at.x, at.y)
 
 
 func _load_sample() -> void:
@@ -653,27 +681,67 @@ func rn_state() -> String:
 
 ## Le verre de l'appli : les rectangles de ses pilules et de ses panneaux, sous lesquels la cité est
 ## floutée fort (tiltshift.gdshader). json : [[x, y, largeur, hauteur, rayon], ...] en fraction de
-## l'écran, le rayon des coins en fraction de sa hauteur. Au plus 16, les premiers gardés.
+## l'écran, le rayon des coins en fraction de sa hauteur. Au plus 16, les premiers gardés. Un sixième nombre :
+## le rectangle se découvre de haut en bas en tant de secondes (le récap).
+## Un rectangle qui arrive ou s'en va se fond, comme la teinte que l'appli pose dessus.
 func rn_glass(json: String) -> void:
 	var list = JSON.parse_string(json)
 	if not (list is Array) or tilt == null:
 		return
+	for g in _glass:
+		g["to"] = 0.0
+	_glass_n = 0
+	for r in list:
+		if _glass_n >= GLASS_MAX:
+			break
+		if not (r is Array and r.size() >= 5):
+			continue
+		_glass_n += 1
+		var rect := Vector4(r[0], r[1], r[2], r[3])
+		var known := false
+		for g in _glass:
+			if (g["rect"] as Vector4).distance_to(rect) < 0.003:
+				g["to"] = 1.0
+				g["round"] = float(r[4])
+				known = true
+				break
+		if not known:
+			_glass.push_front({"rect": rect, "round": float(r[4]), "a": 0.0, "to": 1.0,
+					"roll": float(r[5]) if r.size() > 5 else 0.0, "t": 0.0})
+	_glass_moves = true
+	_draw_glass(0.0)
+
+
+const GLASS_MAX := 16        ## les rectangles que prend tiltshift.gdshader
+const GLASS_FADE := 0.22     ## le fondu du flou, en secondes
+var _glass: Array[Dictionary] = []   ## les rectangles, avec ceux qui s'en vont encore
+var _glass_moves := false    ## l'un d'eux arrive ou s'en va
+
+func _draw_glass(delta: float) -> void:
+	_glass_moves = false
+	for g in _glass:
+		g["a"] = move_toward(g["a"], g["to"], delta / GLASS_FADE)
+		g["t"] += delta
+		if g["a"] != g["to"] or g["t"] < g["roll"]:
+			_glass_moves = true
+	_glass = _glass.filter(func(g: Dictionary) -> bool: return g["a"] > 0.0 or g["to"] > 0.0)
 	var rects := PackedVector4Array()
 	var rounds := PackedFloat32Array()
-	for r in list:
-		if rects.size() >= 16:
-			break
-		if r is Array and r.size() >= 5:
-			rects.append(Vector4(r[0], r[1], r[2], r[3]))
-			rounds.append(float(r[4]))
-	_glass_n = rects.size()
-	while rects.size() < 16:
-		rects.append(Vector4.ZERO)
-		rounds.append(0.0)
+	var alphas := PackedFloat32Array()
+	for k in GLASS_MAX:
+		var g: Dictionary = _glass[k] if k < _glass.size() else {}
+		var r: Vector4 = g.get("rect", Vector4.ZERO)
+		var roll := float(g.get("roll", 0.0))
+		if roll > 0.0:
+			r.w *= CityCamera.fil(clampf(float(g["t"]) / roll, 0.0, 1.0))
+		rects.append(r)
+		rounds.append(minf(g.get("round", 0.0), r.w * 0.5))
+		alphas.append(smoothstep(0.0, 1.0, float(g.get("a", 0.0))))
 	var m := tilt.material as ShaderMaterial
 	m.set_shader_parameter("glass_rect", rects)
 	m.set_shader_parameter("glass_round", rounds)
-	m.set_shader_parameter("glass_count", _glass_n)
+	m.set_shader_parameter("glass_alpha", alphas)
+	m.set_shader_parameter("glass_count", mini(_glass.size(), GLASS_MAX))
 
 
 ## Menu dev : impose l'heure de la cité (0 minuit, 0,5 midi, 0,93 la nuit des captures), ou rend
@@ -785,16 +853,23 @@ func _show_marks() -> void:
 const FOCUS_SPAN := 4.5    ## cases visibles en largeur autour du bâtiment
 const FOCUS_PITCH := 44.0
 const FOCUS_FOV := 46.0
+const NO_CELL := Vector2i(-9999, -9999)
+var _focus_on := NO_CELL   ## le bâtiment que la caméra regarde : son cercle attend qu'elle arrive
 
 func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "", depth := 0) -> void:
 	crew.hide_site()
 	if size <= 0:
+		_focus_on = NO_CELL
 		view.show_cursor(0, 0, 0, false)
 		return
 	if depth <= 0:
 		depth = size
+	if Vector2i(i, j) != _focus_on:
+		_focus_on = Vector2i(i, j)
+		view.reveal(0.0, GLIDE * MARK_AT)
 	view.show_cursor(i, j, size, true, type, depth)
 	_at_home = false
+	_live = true
 	var vs := get_viewport().get_visible_rect().size
 	var aspect := vs.x / maxf(vs.y, 1.0)
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
@@ -807,8 +882,7 @@ func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "",
 	_site_args = []
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": FOCUS_PITCH, "fov": FOCUS_FOV,
-			"shift": -(0.5 - middle) * 2.0 * tv}, 0.5)
-	_tilt_focus(middle)
+			"shift": -(0.5 - middle) * 2.0 * tv}, GLIDE, _drift(middle))
 
 
 ## Une fiche ouverte sur un bâtiment ou un chantier : le doigt tourne autour de lui et s'en approche
@@ -819,7 +893,13 @@ func _orbit(d: float) -> void:
 	cam.zoom_max = d * 2.0
 
 
-## La grille de pose (voir showPlacement) ; size 0 la cache et ramène la vue d'accueil.
+## Pendant que la caméra va vers la pose ou la fiche, la grille dorée arrive à cette part du trajet, puis le cercle
+## du bâtiment : d'abord la ville, ensuite ce qu'on peut y faire.
+const GRID_AT := 0.62
+const MARK_AT := 0.8
+
+## La grille de pose (voir showPlacement) ; size 0 la cache sans bouger la caméra : l'appli dit où aller ensuite
+## (rn_home, rn_focus ou rn_site), d'une seule glisse.
 ## top et bottom : la part de l'écran cachée par l'interface en haut et en bas (0 à 1). La caméra
 ## se rapproche et cadre la zone dans la bande visible, assez près pour toucher une case du doigt.
 ## Rappelée avec une autre bande (l'interface vient d'être mesurée), elle recadre.
@@ -827,6 +907,7 @@ func _orbit(d: float) -> void:
 func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4, depth := 0,
 		aim := false, ai := 0, aj := 0) -> void:
 	crew.hide_site()
+	_focus_on = NO_CELL
 	var was_placing := view.placing_size > 0
 	view.show_grid(size, radius, cells, depth)
 	var band := Vector3(radius, top, bottom)
@@ -834,10 +915,11 @@ func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4,
 	if size > 0 and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
 		_place_band = band
 		_place_aim = at
+		if not was_placing:
+			view.reveal(GLIDE * GRID_AT, GLIDE * MARK_AT)
 		_placing_camera(radius, top, bottom, at)
 	elif size == 0 and was_placing:
 		_place_band = Vector3.ZERO
-		_home_camera()
 
 
 ## L'emprise posée en (i, j) : `size` cases le long de i, `depth` le long de j (0 : un carré).
@@ -845,7 +927,7 @@ func rn_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) -> v
 	view.show_cursor(i, j, size, ok, type, depth)
 
 
-## Chaque toucher sur la cité est renvoyé à l'appli, en case de la grille.
+## Chaque toucher sur la cité est renvoyé à l'appli : la case de la grille, et le doigt à l'écran (0 à 1).
 func rn_on_tap(callback: Callable) -> void:
 	_tap_cb = callback
 
@@ -915,13 +997,15 @@ func rn_finish_end() -> void:
 
 ## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
 ## l'interface, mesurée par l'appli (l'accueil et le focus n'ont pas la même). Sans eux : la dernière.
-## `glide` : la caméra y revient en glissant, en secondes (le bouton « recentrer », la fin d'un chantier).
+## `glide` : le temps qu'elle met à y glisser, en secondes (0 : tout de suite, au chargement).
 func rn_home(top := -1.0, bottom := -1.0, glide := 0.0) -> void:
 	crew.hide_site()
+	_focus_on = NO_CELL
 	if top >= 0.0 and bottom >= 0.0:
-		if glide <= 0.0 and _at_home and cam.gliding() and _home_band.is_equal_approx(Vector2(top, bottom)):
-			return   # elle y va déjà en glissant (la fin d'un chantier) : pas de saut à l'arrivée
+		if _at_home and cam.gliding() and _home_band.is_equal_approx(Vector2(top, bottom)):
+			return   # elle y va déjà (la fin d'un chantier, plus lente) : elle finit son trajet
 		_home_band = Vector2(top, bottom)
+	_live = _live or glide > 0.0
 	_home_camera(glide)
 
 
@@ -944,6 +1028,7 @@ var _shown_json := ""   ## le dernier royaume reçu (rn_show)
 
 func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3, depth := 0) -> void:
 	_at_home = false
+	_live = true
 	view.show_cursor(0, 0, 0, false)
 	var goal: Vector3
 	var d: float
@@ -965,8 +1050,7 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 	crew.show_site(is_floor, i, j, size, depth)
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
-			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": _site_yaw}, 0.8)
-	_tilt_focus(middle)
+			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": _site_yaw}, GLIDE_FAR, _drift(middle))
 
 
 ## L'angle d'où l'on voit le mieux `goal`, au plus près de la vue d'accueil : la tour ne doit pas passer devant (un
@@ -1001,6 +1085,7 @@ const PLACE_FOV := 50.0
 
 func _placing_camera(radius: int, top: float, bottom: float, target := Vector3.ZERO) -> void:
 	_at_home = false
+	_live = true
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
@@ -1017,7 +1102,7 @@ func _placing_camera(radius: int, top: float, bottom: float, target := Vector3.Z
 	# sans tourner la caméra.
 	var middle := top + band * 0.5
 	cam.show_view({"target": target, "dist": d, "pitch": PLACE_PITCH, "fov": PLACE_FOV,
-			"shift": -(0.5 - middle) * 2.0 * tv})
+			"shift": -(0.5 - middle) * 2.0 * tv}, GLIDE)
 
 
 # --- Captures (ordinateur) ----------------------------------------------------------------------
@@ -1267,7 +1352,7 @@ func _shots() -> void:
 			cells += ("o" if (ci + cj) % 3 != 0 else "x") if view.map.in_zone(ci, cj) else "."
 	rn_place(2, r, cells, 0.08, 0.38, 1)
 	view.show_cursor(3, 3, 2, true, "sawmill", 1)
-	for k in 20:
+	for k in 70:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-grille.png"))
 	# Les flèches d'amélioration sur les maisons, puis la caméra sur l'une d'elles (fiche ouverte en bas).
@@ -1346,16 +1431,21 @@ var _moon_el := deg_to_rad(6.0)    ## hauteur de la lune au-dessus de l'horizon,
 var _moon_az := deg_to_rad(5.5)    ## écart à gauche de la vue d'accueil, en radians
 var _sky_mat: ShaderMaterial       ## le ciel du désert (la lune y est dessinée)
 
-## Place la lune pour la vue d'accueil (inclinaison `pitch`, tan du demi-champ vertical `tv`) : en haut à
+## La place de la lune pour la vue d'accueil (inclinaison `pitch`, tan du demi-champ vertical `tv`) : en haut à
 ## gauche, son bord haut juste sous le pavé de l'interface, sinon il la cache (sur le téléphone,
 ## l'interface du bas fait plonger la caméra et il reste peu de ciel). Elle reste fixe quand on déplace
 ## la vue.
-func _place_moon(pitch: float, tv: float) -> void:
+func _moon_for(pitch: float, tv: float) -> Vector2:
 	var size := get_viewport().get_visible_rect().size
 	var th := tv * size.x / maxf(size.y, 1.0)
-	_moon_az = atan((0.5 - MOON_X) * 2.0 * th)
 	var top := _home_band.x - HUD_LINE + 0.012
-	_moon_el = maxf(atan((1.0 - 2.0 * top) * tv) - pitch - MOON_R * 1.15, deg_to_rad(MOON_MIN_EL))
+	return Vector2(maxf(atan((1.0 - 2.0 * top) * tv) - pitch - MOON_R * 1.15, deg_to_rad(MOON_MIN_EL)),
+			atan((0.5 - MOON_X) * 2.0 * th))
+
+
+func _set_moon(at: Vector2) -> void:
+	_moon_el = at.x
+	_moon_az = at.y
 	var d := _moon_dir()
 	if _sky_mat:
 		_sky_mat.set_shader_parameter("moon_dir", d)

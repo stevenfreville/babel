@@ -6,7 +6,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  ActionRow, Amount, Badge, BadgeRow, Bubble, CalamityPill, Card, Check, Choices, CostLine, GainLine, Gauge, ICON_PATHS, Icon,
+  ActionRow, Amount, Badge, BadgeRow, Bubble, CalamityPill, Card, Check, Choices, CostLine, Dial, GainLine, Gauge, ICON_PATHS, Icon,
   IconButton, IconName, ListRow, Panel, Pill, PrimaryButton, Progress, Ring, RingButton, SearchField, SecondaryButton, SectionLabel,
   HoldRing, Sheet, SheetHead, Stat, StepDisc, T, TextField, Tip, UpMark,
 } from './kit';
@@ -100,6 +100,12 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <RingButton icon="maisonBrique" tone="dashed" d={56} accessibilityLabel="Amélioration" />
               <UpMark size={28} />
             </View>
+            <View style={s.center}>
+              <Dial value={0.4}>
+                <T v="clock">14:58</T>
+                <T v="caption" tone="dim">restantes sur 25 min</T>
+              </Dial>
+            </View>
           </LinearGradient>
 
           <Sheet inline>
@@ -189,7 +195,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             {TYPES.filter((t) => t !== 'display').map((t) => (
               <T key={t} v={t}>{t} · {type[t].fontSize}</T>
             ))}
-            <T v="display">12:34</T>
+            <T v="display">Calamity</T>
 
             <SectionLabel>Icônes</SectionLabel>
             <View style={s.icons}>

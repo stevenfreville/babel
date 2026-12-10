@@ -3,7 +3,7 @@
 // qui lit ces jetons. Les règles d'usage sont dans docs/ui-guidelines.md.
 // L'interface suit l'heure du téléphone, avec la même courbe que le ciel de la cité (game/scripts/day_cycle.gd).
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 export interface Palette {
   dark: boolean;
@@ -131,12 +131,14 @@ export const font = {
 };
 
 /**
- * Les huit tailles de texte. Rien d'autre. Comme la maquette : du léger pour les grands chiffres, du normal
+ * Les neuf tailles de texte. Rien d'autre. Comme la maquette : du léger pour les grands chiffres, du normal
  * pour le texte et les chiffres, du moyen pour les noms et les intitulés en capitales espacées.
  */
 export const type = {
-  /** le compte à rebours du focus */
+  /** le nom de l'appli, au premier lancement */
   display: { fontFamily: font.light, fontSize: 64, lineHeight: 72 },
+  /** le compte à rebours du focus, dans son anneau */
+  clock: { fontFamily: font.light, fontSize: 54, lineHeight: 58 },
   /** le titre d'un panneau (« La maison »), le nom du choix au centre de Bâtir */
   title: { fontFamily: font.regular, fontSize: 21, lineHeight: 27 },
   /** un nom dans une carte, le libellé d'un bouton secondaire ou d'un choix */
@@ -173,6 +175,8 @@ export const size = {
   /** l'anneau Bâtir de l'accueil ; le choix au centre de Bâtir */
   ring: 76,
   ringBig: 84,
+  /** le tour du chrono, pendant le focus */
+  dial: 212,
   /** l'anneau qu'on maintient (la dernière brique), et celui de son icône */
   hold: 132,
   holdIn: 96,
@@ -258,6 +262,59 @@ export function setCityNight(n: boolean): void {
   listeners.forEach((l) => l());
 }
 
+// Le passage du jour à la nuit : l'interface change de teinte avec le ciel, en une seconde et demie. Quelques palettes
+// intermédiaires, calculées une fois : les styles de chacune sont gardés comme ceux du jour et de la nuit (themed).
+const DUSK_STEPS = 10;
+const DUSK_MS = 1500;
+let dusk: Palette[] | null = null;
+
+type Rgba = [number, number, number, number];
+function rgba(color: string): Rgba {
+  if (color.startsWith('#')) {
+    const n = parseInt(color.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
+  }
+  const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  return [r, g, b, a];
+}
+
+/** La palette entre celle du jour (k = 0) et celle de la nuit (k = 1). */
+export function mixPalette(k: number): Palette {
+  if (k <= 0) return DAY;
+  if (k >= 1) return NIGHT;
+  const out: Record<string, string | boolean> = { dark: k > 0.5 };
+  for (const key of Object.keys(DAY) as (keyof Palette)[]) {
+    const a = DAY[key];
+    const b = NIGHT[key];
+    if (typeof a !== 'string' || typeof b !== 'string') continue;
+    const bare = key === 'veilRgb';
+    const from = rgba(a);
+    const to = rgba(b);
+    const [r, g, bl, al] = from.map((v, i) => v + (to[i]! - v) * k) as Rgba;
+    const rgb = [r, g, bl].map(Math.round).join(', ');
+    out[key] = bare ? rgb : `rgba(${rgb}, ${Math.round(al * 1000) / 1000})`;
+  }
+  return out as unknown as Palette;
+}
+
+/** Va d'une palette à l'autre par les intermédiaires ; la première est là tout de suite. */
+function useDusk(night: boolean): Palette {
+  const to = night ? DUSK_STEPS : 0;
+  const [at, setAt] = useState(to);
+  const now = useRef(at);
+  useEffect(() => {
+    if (now.current === to) return;
+    const timer = setInterval(() => {
+      now.current += Math.sign(to - now.current);
+      setAt(now.current);
+      if (now.current === to) clearInterval(timer);
+    }, DUSK_MS / DUSK_STEPS);
+    return () => clearInterval(timer);
+  }, [to]);
+  dusk ??= Array.from({ length: DUSK_STEPS + 1 }, (_, i) => mixPalette(i / DUSK_STEPS));
+  return dusk[at]!;
+}
+
 /**
  * La palette du ciel de la cité ; avant que la cité réponde, celle de l'heure, revue toutes les 30 secondes.
  * À poser une fois, en haut de l'appli.
@@ -270,8 +327,7 @@ export function useDayNight(): Palette {
     const id = setInterval(() => setNight(isNight()), 30_000);
     return () => clearInterval(id);
   }, []);
-  if (m !== 'auto') return m === 'night' ? NIGHT : DAY;
-  return (city ?? night) ? NIGHT : DAY;
+  return useDusk(m !== 'auto' ? m === 'night' : city ?? night);
 }
 
 /** Les anciennes couleurs fixes (nuit), pour le panneau Dev et l'écran d'erreur. Pas pour un nouvel écran. */

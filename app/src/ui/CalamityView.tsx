@@ -2,14 +2,15 @@
 // frappe »), le miroir de la fête : en revenant dans l'appli après une frappe, la cité la rejoue, son nom écrit
 // en haut, « Passer » toujours là, puis la carte. Plusieurs frappes dans la soirée s'enchaînent, 2 s chacune,
 // celle qui touche la tour en dernier. Rien d'autre à l'écran : pas de pilule du haut, pas de bouton Bâtir.
+// À la fin, le fil de temps se referme en anneau autour de l'icône de la carte.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feelStrike } from '@/feel';
 import { CalamityResult, calamityOfDay } from '@/rules';
 import { t } from '@/i18n';
-import { Progress, Scrim, SecondaryButton, T } from './kit';
+import { Layer, Progress, Scrim, SecondaryButton, T, useLeaving, useRings } from './kit';
 import { space } from './theme';
 import { calamityName } from './words';
 
@@ -34,13 +35,20 @@ export function CalamityView({ cals, play, onDone }: {
   const order = useMemo(() => [...cals].sort((a, b) => Number(a.floorLost) - Number(b.floorLost)), [cals]);
   const n = order.length;
   const [total, setTotal] = useState(() => (n > 1 ? n * CHAIN_MS + TAIL_MS : SINGLE_MS));
-  const [elapsed, setElapsed] = useState(0);
   const [shown, setShown] = useState(0);
 
-  const done = useRef(onDone);
+  const rings = useRings();
+  const line = useRef<ViewInstance>(null);
+  const leaving = useLeaving();
+  // Le fil de temps devient l'anneau de la carte (kit/Travel.tsx).
+  const close = useCallback(() => {
+    rings?.from('fiche', rings.boxOf(line.current), { tone: 'line' });
+    onDone();
+  }, [rings, onDone]);
+  const done = useRef(close);
   useEffect(() => {
-    done.current = onDone;
-  }, [onDone]);
+    done.current = close;
+  }, [close]);
 
   // Le fil de la scène. Les refs survivent au double montage du mode strict : la scène reprend où elle en
   // était au lieu de rejouer la première frappe.
@@ -49,6 +57,8 @@ export function CalamityView({ cals, play, onDone }: {
   const end = useRef(total);
   const over = useRef(false);
   useEffect(() => {
+    // « Passer » : la scène s'en va en fondu, elle ne lance plus rien.
+    if (leaving) return;
     const startOf = (i: number) => (n > 1 ? i * CHAIN_MS : 0);
     const launch = (i: number) => {
       feelStrike();
@@ -72,7 +82,6 @@ export function CalamityView({ cals, play, onDone }: {
         setShown(i);
         launch(i);
       }
-      setElapsed(t);
       if (t >= end.current && !over.current) {
         over.current = true;
         done.current();
@@ -81,25 +90,27 @@ export function CalamityView({ cals, play, onDone }: {
     tick();
     const timer = setInterval(tick, 100);
     return () => clearInterval(timer);
-  }, [n, order, play]);
+  }, [n, order, play, leaving]);
 
   const cur = order[Math.min(shown, n - 1)];
   if (!cur) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <Layer>
       <Scrim top={0.35} bottom={null} />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.bar}>
-          <Progress hair value={elapsed / total} style={s.progress} />
-          <SecondaryButton label={t('action.skip')} onPress={onDone} />
+          <View ref={line} collapsable={false} style={s.progress}>
+            <Progress hair run={total} />
+          </View>
+          <SecondaryButton label={t('action.skip')} onPress={close} />
         </View>
         <View style={s.words} accessibilityLiveRegion="polite">
           <T v="title" onCity center>{calamityName(calamityOfDay(cur.at))}</T>
           {cur.floorLost && <T v="body" onCity center>{t('scene.lightning')}</T>}
         </View>
       </View>
-    </View>
+    </Layer>
   );
 }
 

@@ -8,15 +8,18 @@
 // Quand une calamité est en vue (docs/calamites.md), la petite pilule de braise se pose sous le palier, à la place
 // des bulles, qui descendent d'un cran ; on la touche pour ouvrir le panneau du présage.
 // Sur l'anneau « Bâtir », le nombre de chantiers en file ; on les reprend depuis Bâtir.
+// Bâtir est l'anneau qui voyage (kit/Travel.tsx) : touché, il va en tête du panneau, et il revient ici. Le disque des
+// réglages fait pareil avec la croix de son panneau. Ce qui apparaît et s'en va se fond.
 
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Bubble, CalamityPill, Gauge, Icon, IconButton, Layer, Progress, RingButton, Scrim, Stat, T, useCountUp } from './kit';
+import { Bubble, CalamityPill, Fade, Gauge, Icon, IconButton, Layer, MS, Press, Progress, RingButton, Scrim, Stat, Stay, T, useCountUp } from './kit';
 import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
@@ -34,14 +37,15 @@ export interface CalamityLine { text: string; strikeIn: number | null }
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
+ * `inSettings` : les réglages sont ouverts, leur disque est devenu la croix du panneau.
  * `onRecenter` : la vue a été déplacée au doigt ; un anneau à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
  * `popHeld` : des habitants gagnés mais pas encore annoncés (la dernière brique) ; à 0, le compteur monte jusqu'au bout.
  * `calamity` : une calamité en vue, la petite pilule de braise ; `onCalamity` ouvre le panneau du présage.
  */
-export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, onBand, bare, onRecenter, away, calamity, onCalamity }: {
+export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, onBand, bare, inSettings, onRecenter, away, calamity, onCalamity }: {
   kingdom: Kingdom; popHeld?: number; onBuild: () => void; onSettings: () => void; onTiers: () => void;
-  onBand?: (band: Band) => void; bare?: boolean; onRecenter?: () => void; away?: AwayGain | null;
+  onBand?: (band: Band) => void; bare?: boolean; inSettings?: boolean; onRecenter?: () => void; away?: AwayGain | null;
   calamity?: CalamityLine | null; onCalamity?: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -61,6 +65,15 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
   const [open, setOpen] = useState(false);
   // Un panneau par-dessus (Bâtir, paliers, réglages) cache le récap, et le referme quand on l'ouvre d'ici.
   const recap = open && !bare;
+  // Retour d'Android : le récap se referme, l'appli reste.
+  useEffect(() => {
+    if (!recap) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [recap]);
   const leave = (go: () => void) => () => {
     setOpen(false);
     go();
@@ -74,78 +87,84 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
       <Scrim />
       <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={band.onTop}>
         <View style={s.row} pointerEvents="box-none">
-          <Pressable
+          <Press
             onPress={() => setOpen(!recap)}
             accessibilityRole="button"
             accessibilityState={{ expanded: recap }}
             accessibilityLabel={t('hud.recapSaid', threat, mats.map((m) => `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}`).join(', '),
               recap)}
-            style={({ pressed }) => [s.stats, pressed && s.pressed]}
+            style={s.stats}
           >
             <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
             <View style={s.mats}>
               {mats.map((m) => <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} iconSize={iconSize.badge} onCity />)}
-              <Icon name="chevron" size={14} style={recap && s.flip} />
+              <Chevron up={recap} />
             </View>
-          </Pressable>
-          <IconButton glyph="reglages" label={t('settings.title')} onPress={leave(onSettings)} />
+          </Press>
+          <IconButton glyph="reglages" label={t('settings.title')} onPress={leave(onSettings)} travel="clair" here={!inSettings} />
         </View>
         {/* Sous le récap ouvert, le fil du palier garde sa place (le cadrage de la cité ne bouge pas), caché. */}
-        <Pressable
-          onPress={onTiers}
-          disabled={recap}
-          accessibilityRole="button"
-          accessibilityLabel={t('hud.tierSaid', tierName, pop, next?.pop)}
-          style={({ pressed }) => [s.tier, recap && s.hidden, pressed && s.pressed]}
-        >
-          <Progress hair value={toNext} />
-          <View style={s.tierLine}>
-            <T v="label" onCity numberOfLines={1}>{tierName.toUpperCase()}</T>
-            <View style={s.pop}>
-              <Icon name="population" size={13} />
-              <T v="label" tone="dim" onCity style={s.popText}>{next ? `${pop} / ${next.pop}` : pop}</T>
+        <Fade on={!recap} out={MS.layerOut} pointerEvents="box-none">
+          <Press
+            onPress={onTiers}
+            accessibilityRole="button"
+            accessibilityLabel={t('hud.tierSaid', tierName, pop, next?.pop)}
+            style={s.tier}
+          >
+            <Progress hair value={toNext} />
+            <View style={s.tierLine}>
+              <T v="label" onCity numberOfLines={1}>{tierName.toUpperCase()}</T>
+              <View style={s.pop}>
+                <Icon name="population" size={13} />
+                <T v="label" tone="dim" onCity style={s.popText}>{next ? `${pop} / ${next.pop}` : pop}</T>
+              </View>
             </View>
-          </View>
-        </Pressable>
+          </Press>
+        </Fade>
       </View>
 
-      {calamity && onCalamity && !recap && !bare && (
-        <View style={[s.away, { top: bubbleTop(insets.top, false) }]} pointerEvents="box-none">
-          <CalamityPill text={calamity.text} strikeIn={calamity.strikeIn} onPress={leave(onCalamity)} />
-        </View>
-      )}
+      <Stay>
+        {calamity && onCalamity && !recap && !bare && (
+          <Fade ms={MS.bubble} style={[s.away, { top: bubbleTop(insets.top, false) }]} pointerEvents="box-none">
+            <CalamityPill text={calamity.text} strikeIn={calamity.strikeIn} onPress={leave(onCalamity)} />
+          </Fade>
+        )}
 
-      {away && !recap && !bare && (
-        <View style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
-          <Bubble>
-            <T v="caption" tone="dim">{t('hud.away')}</T>
-            <View style={s.awayLine}>
-              {MATERIALS.filter((m) => away[m]).map((m) => (
-                <Stat
-                  key={m}
-                  icon={MAT_ICON[m]}
-                  value={`+${away[m]}`}
-                  tone="gain"
-                  accessibilityLabel={`+${away[m]} ${matName(m, away[m]!)}`}
-                />
-              ))}
-            </View>
-          </Bubble>
-        </View>
-      )}
+        {away && !recap && !bare && (
+          <Fade ms={MS.bubble} out={MS.layerOut} style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
+            <Bubble>
+              <T v="caption" tone="dim">{t('hud.away')}</T>
+              <View style={s.awayLine}>
+                {MATERIALS.filter((m) => away[m]).map((m) => (
+                  <Stat
+                    key={m}
+                    icon={MAT_ICON[m]}
+                    value={`+${away[m]}`}
+                    tone="gain"
+                    accessibilityLabel={`+${away[m]} ${matName(m, away[m]!)}`}
+                  />
+                ))}
+              </View>
+            </Bubble>
+          </Fade>
+        )}
 
-      {recap && (
-        <View style={[s.recap, { top: insets.top + space.sm + size.gauge + space.sm }]} pointerEvents="box-none">
-          <CityRecap kingdom={kingdom} marble={marble} onClose={() => setOpen(false)} />
-        </View>
-      )}
+        {recap && (
+          <View style={[s.recap, { top: insets.top + space.sm + size.gauge + space.sm }]} pointerEvents="box-none">
+            <CityRecap kingdom={kingdom} marble={marble} onClose={() => setOpen(false)} />
+          </View>
+        )}
+      </Stay>
 
-      <View
-        style={[s.bottom, { bottom: insets.bottom + space.xxl }, bare && s.hidden]}
-        pointerEvents={bare ? 'none' : 'box-none'}
+      <Fade
+        on={!bare}
+        style={[s.bottom, { bottom: insets.bottom + space.xxl }]}
+        pointerEvents="box-none"
         onLayout={band.onBottom}
       >
         <RingButton
+          travel="or"
+          here={!bare}
           icon="batir"
           label={t('action.build')}
           count={queued}
@@ -153,23 +172,29 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
           onPress={leave(onBuild)}
           accessibilityLabel={t('hud.buildSaid', queued)}
         />
-        {onRecenter && (
-          <View style={s.recenter}>
-            <IconButton glyph="recentrer" label={t('hud.recenter')} onPress={onRecenter} />
-          </View>
-        )}
-      </View>
+        <Fade on={!!onRecenter} out={MS.layerOut} style={s.recenter}>
+          <IconButton glyph="recentrer" label={t('hud.recenter')} onPress={() => onRecenter?.()} />
+        </Fade>
+      </Fade>
     </Layer>
   );
 }
 
+/** La petite flèche du récap : elle se retourne pendant qu'il s'ouvre. */
+function Chevron({ up }: { up: boolean }) {
+  const k = useSharedValue(0);
+  useEffect(() => {
+    k.value = withTiming(up ? 1 : 0, { duration: 260 });
+  }, [up, k]);
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${k.value * 180}deg` }] }));
+  return <Animated.View style={turn}><Icon name="chevron" size={14} /></Animated.View>;
+}
+
 const s = StyleSheet.create({
-  hidden: { opacity: 0 },
   top: { position: 'absolute', left: space.lg, right: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stats: { flexDirection: 'row', alignItems: 'center', gap: space.md + 2, flexShrink: 1 },
   mats: { flexDirection: 'row', alignItems: 'center', gap: space.lg, flexShrink: 1 },
-  flip: { transform: [{ rotate: '180deg' }] },
   // Le fil du palier : toute la largeur, son nom à gauche, les habitants à droite. 48 de haut pour le doigt.
   tier: { minHeight: size.tap, justifyContent: 'center', gap: space.sm - 1, paddingHorizontal: space.xs },
   tierLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -182,5 +207,4 @@ const s = StyleSheet.create({
   bottom: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   // À gauche, à la hauteur du milieu de l'anneau Bâtir.
   recenter: { position: 'absolute', left: 0, top: (size.ring - size.disc) / 2 },
-  pressed: { opacity: 0.72 },
 });

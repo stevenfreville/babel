@@ -118,6 +118,8 @@ Où on en est (8 décembre) : version de test réinstallée sur le Pixel, presqu
 
 Choix de Steven le 8 décembre : la glisse douce (A) pour les panneaux et les cartes, un quart de seconde, qui ralentit en arrivant ; les sons plus tard. Ordre : transitions, petites animations, vibrations, puis la vie de la cité.
 
+Remplacé le 10 décembre par « L'anneau » (C, sur trois propositions) : l'anneau doré voyage d'un écran à l'autre, la caméra glisse avec lui, le reste se fond sur place. Voir « Le mouvement » dans `docs/ui-guidelines.md`.
+
 1. **Les transitions** : les tiroirs glissent, les cartes montent, l'accueil et le focus passent en fondu. Un seul composant de tiroir animé dans le kit, et tous les écrans suivent (Reanimated est déjà installé).
 2. **Les petites animations** : un chiffre qui monte quand une ressource arrive, le bouton Bâtir qui respire quand un chantier attend.
 3. **La vie de la cité** : les bâtisseurs sur le chantier pendant le focus (décidé), quelques habitants qui marchent, repris de l'ancien jeu (sans MultiMesh sur le Pixel).

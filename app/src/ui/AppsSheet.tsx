@@ -12,7 +12,7 @@ import { InstalledApp, guardAvailable, installedApps, openUsageAccess } from '@/
 import { usePermissions } from '@/guard/usePermissions';
 import { appsTomorrow, getSettings, toggleApp, useSettings } from '@/kingdom/settings';
 import { t } from '@/i18n';
-import { Check, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
+import { Check, Fade, ListRow, PrimaryButton, SearchField, Sheet, SheetHead, T } from './kit';
 import { space, useColors, veil } from './theme';
 import { minutes } from './words';
 
@@ -92,33 +92,36 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
         )}
         <SearchField value={query} onChange={setQuery} placeholder={t('apps.search')} />
         <View style={s.list}>
-          <FlatList
-            data={shown}
-            keyExtractor={(a) => a.pkg}
-            style={s.fill}
-            contentContainerStyle={s.listContent}
-            keyboardShouldPersistTaps="handled"
-            initialNumToRender={12}
-            ListEmptyComponent={<T v="body" tone="dim" center style={s.empty}>{empty}</T>}
-            renderItem={({ item }) => {
-              const on = chosen.has(item.pkg);
-              let when: string | undefined;
-              if (on && !today.has(item.pkg)) when = t('apps.fromTomorrow');
-              else if (!on && today.has(item.pkg)) when = t('apps.untilTonight');
-              return (
-                <ListRow
-                  image={item.icon}
-                  title={item.name}
-                  sub={when ?? weekText(item.weekMs)}
-                  subTone={when ? 'accent' : 'dim'}
-                  selected={on}
-                  right={<Check on={on} />}
-                  onPress={() => toggleApp({ pkg: item.pkg, name: item.name })}
-                  accessibilityLabel={`${item.name}${on ? t('apps.trackedSaid') : ''}${when ? `, ${when}` : ''}`}
-                />
-              );
-            }}
-          />
+          {/* Les applis lues, la liste paraît en se fondant à la place du mot d'attente. */}
+          <Fade key={apps ? 'applis' : 'attente'} on style={s.fill}>
+            <FlatList
+              data={shown}
+              keyExtractor={(a) => a.pkg}
+              style={s.fill}
+              contentContainerStyle={s.listContent}
+              keyboardShouldPersistTaps="handled"
+              initialNumToRender={12}
+              ListEmptyComponent={<T v="body" tone="dim" center style={s.empty}>{empty}</T>}
+              renderItem={({ item }) => {
+                const on = chosen.has(item.pkg);
+                let when: string | undefined;
+                if (on && !today.has(item.pkg)) when = t('apps.fromTomorrow');
+                else if (!on && today.has(item.pkg)) when = t('apps.untilTonight');
+                return (
+                  <ListRow
+                    image={item.icon}
+                    title={item.name}
+                    sub={when ?? weekText(item.weekMs)}
+                    subTone={when ? 'accent' : 'dim'}
+                    selected={on}
+                    right={<Check on={on} />}
+                    onPress={() => toggleApp({ pkg: item.pkg, name: item.name })}
+                    accessibilityLabel={`${item.name}${on ? t('apps.trackedSaid') : ''}${when ? `, ${when}` : ''}`}
+                  />
+                );
+              }}
+            />
+          </Fade>
           {/* Le bas de la liste se fond dans le voile : pas de rangée coupée net au-dessus du bouton. */}
           <LinearGradient pointerEvents="none" colors={[veil(c, 0), veil(c, 0.95)]} style={s.fade} />
         </View>

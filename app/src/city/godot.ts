@@ -12,6 +12,7 @@ import {
   BUILDINGS, Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, cellsNearFirst, placeContext,
   placeError,
 } from '@/rules';
+import { MS } from '@/ui/kit/ms';
 import { citySnapshot } from './snapshot';
 
 /** La scène de l'appli est kingdom.tscn ; la scène principale du projet reste l'ancien jeu (captures, démo). */
@@ -96,7 +97,8 @@ export interface Band {
 /**
  * Montre où poser un bâtiment : de fins pointillés dorés sur les cases où il tient (règle placeError), rien ailleurs.
  * La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
- * null (ou 'floor') cache la grille et le curseur, et ramène la vue d'accueil.
+ * null (ou 'floor') cache la grille et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
+ * ensuite où aller, d'une seule glisse.
  * `moving` : le bâtiment qu'on déplace ; ses propres cases comptent comme libres, et la vue se cadre sur lui.
  */
 export function showPlacement(
@@ -134,16 +136,17 @@ export function showCursor(type: BuildingType, i: number, j: number, ok: boolean
 
 /**
  * Les touchers sur la cité remontent à l'appli, en case de la grille : la case d'origine pour la taille
- * du bâtiment en cours de pose, sinon la case touchée. Renvoie false si la cité n'est pas encore prête.
+ * du bâtiment en cours de pose, sinon la case touchée. `x`, `y` : le doigt à l'écran, de 0 à 1 (l'anneau de la
+ * fiche part de là). Renvoie false si la cité n'est pas encore prête.
  */
-export function listenTaps(onTap: (i: number, j: number) => void): Promise<boolean> {
+export function listenTaps(onTap: (i: number, j: number, x?: number, y?: number) => void): Promise<boolean> {
   return runOnGodotThread(() => {
     'worklet';
     const game = gameNode();
     if (!game) return false;
-    game.rn_on_tap((i: number, j: number) => {
+    game.rn_on_tap((i: number, j: number, x?: number, y?: number) => {
       'worklet';
-      scheduleOnRN(onTap, i, j);
+      scheduleOnRN(onTap, i, j, x, y);
     });
     return true;
   });
@@ -241,22 +244,23 @@ export function quake(): Promise<boolean> {
 /**
  * Revient sur la tour, vue d'accueil : la cité remplit la bande entre l'interface du haut et celle du
  * bas (en px, comme pour showPlacement). Sans bande : la dernière reçue (au départ, celle de l'accueil).
+ * La caméra y glisse en `ms` : le temps de l'anneau (ui/kit/motion.ts) ; 0, tout de suite, sous l'écran de
+ * chargement seulement.
  */
-export function cityHome(band?: Band): Promise<boolean> {
-  if (!band) return call('rn_home', []);
+export function cityHome(band?: Band, ms: number = MS.camera): Promise<boolean> {
+  if (!band) return call('rn_home', [-1, -1, ms / 1000]);
   const h = Dimensions.get('window').height;
-  return call('rn_home', [band.top / h, band.bottom / h]);
+  return call('rn_home', [band.top / h, band.bottom / h, ms / 1000]);
 }
 
 /** Le bouton « recentrer » : la caméra revient en glissant sur la vue d'accueil (la dernière bande reçue). */
 export function cityRecenter(): Promise<boolean> {
-  return call('rn_home', [-1, -1, 0.6]);
+  return cityHome();
 }
 
 /** La caméra recule lentement du chantier fini jusqu'à la vue d'accueil, en `ms`. */
 export function cityFlyHome(band: Band, ms: number): Promise<boolean> {
-  const h = Dimensions.get('window').height;
-  return call('rn_home', [band.top / h, band.bottom / h, ms / 1000]);
+  return cityHome(band, ms);
 }
 
 /**
@@ -289,7 +293,8 @@ export function cityMenace(sky: number, approach: number, phase: MenacePhase): P
 
 /**
  * Le verre de l'interface (ui/frost.ts) : les rectangles où Godot floute la cité, en JSON
- * [[x, y, largeur, hauteur, rayon], ...], en fraction de l'écran (le rayon, de sa hauteur).
+ * [[x, y, largeur, hauteur, rayon], ...], en fraction de l'écran (le rayon, de sa hauteur). Un sixième nombre :
+ * le rectangle se découvre de haut en bas en tant de secondes.
  */
 export function cityGlass(json: string): Promise<boolean> {
   return call('rn_glass', [json]);

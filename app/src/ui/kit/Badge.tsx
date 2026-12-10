@@ -3,12 +3,12 @@
 // - Badge : une icône et un court texte dans une pilule. neutral pour un coût ou une durée,
 //   gain pour ce qu'on gagne (jade), loss pour ce qui manque (braise). Même hauteur partout.
 
-import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { iconSize, size, space, themed, useColors } from '../theme';
 import { Icon, IconName } from './Icon';
 import { T } from './Text';
 import { useOnSheet } from './Surface';
+import { useCountUp } from './useCountUp';
 
 export type BadgeTone = 'neutral' | 'gain' | 'loss';
 
@@ -51,39 +51,6 @@ export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, a
       <T v="value" tone={tone ?? 'text'} onCity={onCity} numberOfLines={1}>{shown}</T>
     </View>
   );
-}
-
-/** Le temps que met un chiffre à monter jusqu'à sa nouvelle valeur. */
-const COUNT_MS = 700;
-
-/**
- * Un nombre entier qui monte (une ressource qui arrive) défile jusqu'à sa nouvelle valeur et ralentit en arrivant
- * (lot 5). Un nombre qui baisse, ou un texte, change tout de suite : une dépense n'a pas à se voir défiler.
- */
-export function useCountUp(value: string | number): string | number {
-  const [shown, setShown] = useState(value);
-  const at = useRef(value);
-  useEffect(() => {
-    const from = at.current;
-    if (typeof value !== 'number' || typeof from !== 'number' || !Number.isInteger(value) || !Number.isInteger(from)
-      || value <= from) {
-      at.current = value;
-      setShown(value);
-      return;
-    }
-    const t0 = Date.now();
-    let frame = 0;
-    const step = () => {
-      const k = Math.min(1, (Date.now() - t0) / COUNT_MS);
-      const n = Math.round(from + (value - from) * (1 - (1 - k) ** 3));
-      at.current = n;
-      setShown(n);
-      if (k < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-  return shown;
 }
 
 const useStyles = themed((c) => StyleSheet.create({

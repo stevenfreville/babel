@@ -73,6 +73,7 @@ var _shake := 0.0            ## secousse d'un séisme, qui s'amortit (le « trau
 var _shake_freq := 14.0      ## son rythme : vif pour un impact, lent pour un séisme qui roule
 var _shake_t := 0.0
 var _glide := {}             ## cadrage en cours (show_view) : départ, arrivée, durée
+var _along := Callable()     ## ce qui suit la glisse en cours (show_view) : la lune, la bande nette
 var _glide_t := 0.0
 var _glide_pitch := 0.0
 
@@ -87,9 +88,27 @@ func _ready() -> void:
 	apply()
 
 
+## Une glisse courte (jusqu'à cette durée, en secondes) prend la courbe de l'anneau de l'appli ; une longue, un
+## travelling, accélère et ralentit autant.
+const FIL_MAX := 1.0
+
+## La courbe de l'anneau (app/src/ui/kit/motion.ts) : cubic-bezier(0.5, 0, 0.1, 1). L'anneau et la caméra partent
+## et se posent ensemble.
+static func fil(k: float) -> float:
+	var t := k
+	for n in 8:
+		var u := 1.0 - t
+		var x := 1.5 * u * u * t + 0.3 * u * t * t + t * t * t
+		var dx := 1.5 * u * u - 2.4 * u * t + 2.7 * t * t
+		t = clampf(t - (x - k) / maxf(dx, 0.001), 0.0, 1.0)
+	return 3.0 * (1.0 - t) * t * t + t * t * t
+
+
 ## Cadre une vue. Clés : target, dist, pitch (degrés, à cette distance), fov, shift, yaw ; une clé absente
 ## garde la valeur actuelle. time > 0 : la caméra y glisse en douceur. Le doigt peut la reprendre en route.
-func show_view(v: Dictionary, time := 0.0) -> void:
+## `along` : appelé pendant la glisse avec son avancée (0 à 1), pour ce qui change avec la vue.
+func show_view(v: Dictionary, time := 0.0, along := Callable()) -> void:
+	_along = along
 	_vel = Vector3.ZERO
 	_vel_yaw = 0.0
 	_grab = false   # le prochain geste reprend la caméra (et le dit)
@@ -100,6 +119,7 @@ func show_view(v: Dictionary, time := 0.0) -> void:
 	if time <= 0.0:
 		_glide = {}
 		_land(goal)
+		_follow(1.0)
 		return
 	_glide_pitch = _pitch()
 	_glide = {
@@ -112,6 +132,13 @@ func show_view(v: Dictionary, time := 0.0) -> void:
 ## Un cadrage est en route.
 func gliding() -> bool:
 	return not _glide.is_empty()
+
+
+func _follow(e: float) -> void:
+	if _along.is_valid():
+		_along.call(e)
+	if e >= 1.0:
+		_along = Callable()
 
 
 func _land(g: Dictionary) -> void:
@@ -161,7 +188,7 @@ func _process(delta: float) -> void:
 	if not _glide.is_empty():
 		_glide_t += delta
 		var k := clampf(_glide_t / float(_glide["time"]), 0.0, 1.0)
-		var e := 0.5 - 0.5 * cos(PI * k)
+		var e := fil(k) if float(_glide["time"]) <= FIL_MAX else 0.5 - 0.5 * cos(PI * k)
 		var f: Dictionary = _glide["from"]
 		var g: Dictionary = _glide["to"]
 		target = (f["target"] as Vector3).lerp(g["target"], e)
@@ -170,6 +197,7 @@ func _process(delta: float) -> void:
 		fov = lerpf(f["fov"], g["fov"], e)
 		shift = lerpf(f["shift"], g["shift"], e)
 		yaw = lerpf(f["yaw"], g["yaw"], e)
+		_follow(1.0 if k >= 1.0 else e)
 		if k >= 1.0:
 			_glide = {}
 			_land(g)
@@ -376,6 +404,7 @@ func _take() -> void:
 		dist_base = dist
 		pitch_base = _glide_pitch
 		_glide = {}
+		_follow(1.0)
 	if not _grab:
 		_grab = true
 		grabbed.emit()

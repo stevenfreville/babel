@@ -28,8 +28,8 @@ const CHAIN = { name: 250, gain: 600, end: 2000 };
 /** La caméra glisse vers le chantier suivant, puis sa brique tombe. */
 const NEXT_MS = 950;
 /** Le retour à l'accueil : la glisse de la caméra, l'accueil qui se pose, le compteur qui monte, la fin. */
-const FLY = { glide: 1900, hud: 1300, count: 1750, end: 2600 };
-const SKIP = { glide: 700, hud: 350, count: 700, end: 1400 };
+const FLY = { glide: 1900, hud: 1300, count: 2100, end: 2900 };
+const SKIP = { glide: 700, hud: 350, count: 1100, end: 1900 };
 
 /** Ce que rapporte ce qui vient d'être fini ; rien pour une réparation. */
 function gainOf(d: Done) {
@@ -59,7 +59,6 @@ export function FinishView({ more, onFly, onHud, onCount, onDone }: {
   const [minutes] = useState(() => getFinished().late.minutes);
   const [at, setAt] = useState(0);
   const [step, setStep] = useState<'wait' | 'fall' | 'name' | 'gain' | 'leave'>('wait');
-  const [elapsed, setElapsed] = useState(0);
   const [band, setBand] = useState<Band | null>(null);
   const zones = useBand(setBand);
 
@@ -153,12 +152,6 @@ export function FinishView({ more, onFly, onHud, onCount, onDone }: {
   const started = step !== 'wait';
   // Les mots du haut s'effacent à l'impact, mais gardent leur place : la caméra ne bouge pas.
   const wordsStyle = useAnimatedStyle(() => ({ opacity: withTiming(started ? 0 : 1, { duration: 220 }) }));
-  useEffect(() => {
-    if (!started) return;
-    const start = Date.now();
-    const timer = setInterval(() => setElapsed(Date.now() - start), 100);
-    return () => clearInterval(timer);
-  }, [started]);
 
   const cur = scenes[at];
   if (!cur) return null;
@@ -170,7 +163,7 @@ export function FinishView({ more, onFly, onHud, onCount, onDone }: {
           <Scrim top={0.35} bottom={0.58} strong />
           <View style={[s.top, { top: insets.top + space.sm }]} pointerEvents="box-none" onLayout={zones.onTop}>
             <View style={s.bar}>
-              <View style={s.progress}>{started && <Progress hair value={elapsed / total} />}</View>
+              <View style={s.progress}>{started && <Progress hair run={total} />}</View>
               <SecondaryButton label={t('action.skip')} onPress={skip} />
             </View>
             <Animated.View style={[s.words, wordsStyle]} accessibilityLiveRegion="polite">

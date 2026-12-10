@@ -21,6 +21,7 @@ uniform float sky_line = -1.0;
 uniform int glass_count = 0;
 uniform vec4 glass_rect[16];
 uniform float glass_round[16];
+uniform float glass_alpha[16];      // 0 à 1 : un rectangle arrive et s'en va en fondu
 uniform float glass_blur = 1.0;
 // Lissage des bords (FXAA) : le téléphone n'a pas de MSAA (il faisait fuir la mémoire du Pixel),
 // alors on adoucit ici les marches d'escalier de la 3D, dans la zone nette.
@@ -109,7 +110,7 @@ void fragment() {
 			if (k >= glass_count) break;
 			vec4 r = glass_rect[k] * vec4(screen, screen);
 			float dist = rounded(p, r, glass_round[k] * screen.y);
-			inside = max(inside, 1.0 - smoothstep(-1.0, 1.0, dist));
+			inside = max(inside, (1.0 - smoothstep(-1.0, 1.0, dist)) * glass_alpha[k]);
 		}
 		if (inside > 0.0) {
 			col = mix(col, frost(screen_tex, uv, SCREEN_PIXEL_SIZE), inside);

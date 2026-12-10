@@ -1,6 +1,7 @@
 // Pendant le focus (maquette « A · Focus ») : la cité en gros plan sur le chantier (citySite), la pilule du
 // haut dit jusqu'à quand, une ligne courte dit quel chantier, le cadenas dit quelles applis sont bloquées,
-// et en bas le temps qui reste, en grand et léger, le fil d'or qui avance, et « Arrêter » comme les anneaux.
+// et en bas le temps qui reste, en grand et léger, au milieu de l'anneau de Bâtir qui s'est ouvert (Dial) : son trait
+// doré avance avec le focus, et il se referme sur Bâtir à la fin. Dessous, « Arrêter le chantier ».
 // Quand on ouvre une appli bloquée, Calamity revient ici et un panneau la nomme, avec « Retour » (le
 // chantier continue) et « Arrêter le chantier ».
 
@@ -12,7 +13,7 @@ import { FocusSession, focusEnd } from '@/kingdom/focus';
 import type { TrackedApp } from '@/kingdom/settings';
 import { Blocked, Permissions, openOverlay, openUsageAccess } from '@/guard';
 import { hour, t } from '@/i18n';
-import { ActionRow, Badge, Icon, Layer, ListRow, Pill, Progress, Scrim, SecondaryButton, Sheet, SheetHead, T } from './kit';
+import { ActionRow, Badge, Dial, Fade, Icon, Layer, ListRow, Pill, Scrim, SecondaryButton, Sheet, SheetHead, Stay, T } from './kit';
 import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { minutes, siteWhat } from './words';
@@ -98,23 +99,32 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
           <View pointerEvents="box-none"><LockLine guard={guard} /></View>
         )}
       </View>
-      {blocked ? (
-        <Sheet onLayout={band.onBottom}>
-          <SheetHead icon="cadenas" title={t('focus.wait', blocked.name)}
-            sub={t('focus.reopens', hour(end))} />
-          <ActionRow
-            secondary={{ label: t('action.stopBuilding'), onPress: onStop }}
-            primary={{ label: t('action.back'), sub: t('focus.backSub', clock(left)), onPress: guard!.onBack }}
-          />
-        </Sheet>
-      ) : (
-        <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
-          <T v="display" onCity style={s.clock}>{clock(left)}</T>
-          <T v="body" tone="dim" onCity>{t('focus.leftOf', minutes(session.minutes))}</T>
-          <Progress hair value={done} width={220} style={s.progress} />
-          <SecondaryButton label={t('action.stopBuilding')} onPress={onStop} style={s.stop} />
-        </View>
-      )}
+      {/* L'appli bloquée : le tour du chrono se referme en tête du panneau, et se rouvre au retour. */}
+      <Stay>
+        {blocked && (
+          <Sheet onLayout={band.onBottom}>
+            <SheetHead icon="cadenas" title={t('focus.wait', blocked.name)}
+              sub={t('focus.reopens', hour(end))} />
+            <ActionRow
+              secondary={{ label: t('action.stopBuilding'), onPress: onStop }}
+              primary={{ label: t('action.back'), sub: t('focus.backSub', clock(left)), onPress: guard!.onBack }}
+            />
+          </Sheet>
+        )}
+        {!blocked && (
+          <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
+            <View pointerEvents="none">
+              <Dial value={done}>
+                <T v="clock" style={s.clock}>{clock(left)}</T>
+                <T v="caption" tone="dim">{t('focus.leftOf', minutes(session.minutes))}</T>
+              </Dial>
+            </View>
+            <Fade after={400} style={s.stop}>
+              <SecondaryButton label={t('action.stopBuilding')} onPress={onStop} />
+            </Fade>
+          </View>
+        )}
+      </Stay>
     </Layer>
   );
 }
@@ -128,8 +138,7 @@ const s = StyleSheet.create({
   what: { paddingHorizontal: space.md },
   // Le badge du kit se cale à gauche : on le centre sous la ligne du chantier.
   center: { alignSelf: 'center' },
-  bottom: { position: 'absolute', left: space.xxl, right: space.xxl, alignItems: 'center', gap: 2 },
+  bottom: { position: 'absolute', left: space.xxl, right: space.xxl, alignItems: 'center', gap: space.xl },
   clock: { fontVariant: ['tabular-nums'], letterSpacing: 1 },
-  progress: { marginTop: space.md, marginBottom: space.lg },
   stop: { alignSelf: 'stretch', marginHorizontal: space.xxl * 2 },
 });

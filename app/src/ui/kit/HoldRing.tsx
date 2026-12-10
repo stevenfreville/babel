@@ -1,7 +1,8 @@
 // HoldRing : le grand anneau qu'on maintient (« Pose la dernière brique », ui/FinishView.tsx). L'arc se remplit tant
 // que le doigt tient ; lâché trop tôt, il se vide plus vite qu'il ne s'est rempli, et rien n'est perdu. Plein, il
 // prévient une fois (onFull). Le doigt peut glisser un peu sans le lâcher. Avec un lecteur d'écran, un double appui
-// suffit. Le temps est compté ici, l'arc ne fait que le montrer : la cité suit avec la même durée (finish.gd).
+// suffit. L'anneau du chrono vient s'y poser (Travel.tsx). Le temps est compté ici, l'arc ne fait que le montrer : la
+// cité suit avec la même durée (finish.gd).
 
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -110,7 +111,7 @@ export function HoldRing({ icon, label, onHold, onFull, accessibilityLabel }: {
           />
         </Svg>
         <Animated.View style={sink}>
-          <Ring icon={icon} tone="primary" d={size.holdIn} />
+          <Ring icon={icon} tone="primary" d={size.holdIn} travel="or" />
         </Animated.View>
       </View>
       <T v="label" onCity style={s.label}>{label.toUpperCase()}</T>

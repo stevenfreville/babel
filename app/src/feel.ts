@@ -1,6 +1,6 @@
 // Les vibrations (lot 5) : légères, à la pose d'un chantier qui attend, au lancement d'un focus, quand une calamité
-// frappe, et quand on pose la dernière brique d'un chantier fini. expo-haptics est chargé à la première vibration :
-// une version installée sans lui ne plante pas, elle ne vibre pas.
+// frappe, l'anneau d'or qui se pose, et la dernière brique d'un chantier fini. expo-haptics est chargé à la première
+// vibration : une version installée sans lui ne plante pas, elle ne vibre pas.
 
 type Haptics = typeof import('expo-haptics');
 
@@ -30,6 +30,12 @@ export function feelPlace(): void {
 export function feelFocus(): void {
   const h = get();
   h?.impactAsync(h.ImpactFeedbackStyle.Medium).catch(quiet);
+}
+
+/** L'anneau d'or se pose à sa place (ui/kit/Travel.tsx) : à peine un frôlement. */
+export function feelRing(): void {
+  const h = get();
+  h?.impactAsync(h.ImpactFeedbackStyle.Soft).catch(quiet);
 }
 
 /** Une calamité qui frappe la cité. */

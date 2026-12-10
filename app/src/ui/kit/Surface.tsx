@@ -8,15 +8,19 @@
 // La pilule et l'encart sont en verre dépoli : ils donnent leur rectangle à Godot, qui floute la cité
 // dessous (../frost.ts). La teinte du thème, translucide, se pose par-dessus.
 
-import { createContext, type ReactNode, useContext, useState } from 'react';
-import { LayoutChangeEvent, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import {
+  Children, createContext, Fragment, isValidElement, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useRef,
+  useState,
+} from 'react';
+import { LayoutChangeEvent, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  Easing, FadeIn, FadeOut, withTiming, type EntryAnimationsValues, type ExitAnimationsValues,
-} from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { HUD_BOTTOM, radius, space, themed, useColors, veil } from '../theme';
 import { useGlass } from '../frost';
+import { Fade, FIL, RowFade, SOFT, useLeaving } from './motion';
+import { MS } from './ms';
+import { Press } from './Press';
 import { useKeyboardHeight } from './useKeyboard';
 
 const OnSheet = createContext(false);
@@ -40,47 +44,49 @@ export function Pill({ style, children, onLayout, tone }: {
 }
 
 /**
- * Un encart de verre posé sur la cité, qui s'ouvre sous la pilule qu'on touche (le récap de la cité).
+ * Un encart de verre posé sur la cité, qui s'ouvre sous la pilule qu'on touche (le récap de la cité) : un trait doré
+ * descend et le découvre, son flou se déroule avec. Il s'en va en fondu.
  * Arrondi comme une carte, contenu en colonne. Comme un panneau, il prévient ce qu'il contient : ses disques
  * et ses badges prennent la teinte des cartes au lieu de poser du verre sur son verre.
  */
 export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const s = useStyles();
-  const glass = useGlass({ radius: radius.card, on: !useOnSheet() });
+  const glass = useGlass({ radius: radius.card, on: !useOnSheet(), roll: MS.bubble / 1000 });
+  const leaving = useLeaving();
+  const [h, setH] = useState(0);
+  /** ce qui est découvert, de 0 à 1 */
+  const k = useSharedValue(0);
+  const line = useSharedValue(0);
+  const seen = useSharedValue(0);
+  const ready = h > 0;
+  useEffect(() => {
+    if (!ready) return;
+    if (leaving) {
+      seen.set(withTiming(0, { duration: MS.layerOut, ...SOFT }));
+      return;
+    }
+    seen.set(withTiming(1, { duration: MS.out, ...SOFT }));
+    k.set(withTiming(1, { duration: MS.bubble, easing: FIL }));
+    line.set(withSequence(withTiming(1, { duration: 80 }), withDelay(MS.bubble * 0.6, withTiming(0, { duration: 180 }))));
+  }, [ready, leaving, k, line, seen]);
+  // Le cadre monte, son contenu redescend d'autant : rien ne bouge à l'écran, seul le bord du bas avance.
+  const frame = useAnimatedStyle(() => ({ opacity: seen.value, transform: [{ translateY: (k.value - 1) * h }] }));
+  const inside = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - k.value) * h }] }));
+  const edge = useAnimatedStyle(() => ({ opacity: line.value }));
   return (
-    <View onLayout={glass.onLayout} style={[s.panel, style]}>
-      <OnSheet.Provider value>{children}</OnSheet.Provider>
-    </View>
+    <Animated.View style={[s.roll, frame]}>
+      <Animated.View style={inside}>
+        <View onLayout={(e) => { setH(e.nativeEvent.layout.height); glass.onLayout(e); }} style={[s.panel, style]}>
+          <OnSheet.Provider value>{children}</OnSheet.Provider>
+        </View>
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[s.rollEdge, edge]} />
+    </Animated.View>
   );
 }
 
 /** Le voile du panneau commence un peu au-dessus de lui, pour se fondre dans la cité. */
 const VEIL_ABOVE = 90;
-
-// La glisse douce (lot 5, choix de Steven) : un panneau monte du bas en un quart de seconde et ralentit en
-// arrivant ; il redescend un peu plus vite. Son voile se fond à l'arrivée et redescend avec lui (en se fondant, il
-// laissait voir la cité à travers les rangées). L'accueil et le focus passent en fondu (Layer).
-const GLIDE_IN = 250;
-const GLIDE_OUT = 200;
-function glideIn(v: EntryAnimationsValues) {
-  'worklet';
-  return {
-    initialValues: { transform: [{ translateY: v.targetHeight }] },
-    animations: { transform: [{ translateY: withTiming(0, { duration: GLIDE_IN, easing: Easing.out(Easing.cubic) }) }] },
-  };
-}
-function glideOut(v: ExitAnimationsValues) {
-  'worklet';
-  return {
-    initialValues: { transform: [{ translateY: 0 }] },
-    animations: {
-      transform: [{ translateY: withTiming(v.currentHeight, { duration: GLIDE_OUT, easing: Easing.in(Easing.cubic) }) }],
-    },
-  };
-}
-const veilIn = FadeIn.duration(GLIDE_IN);
-const layerIn = FadeIn.duration(300);
-const layerOut = FadeOut.duration(GLIDE_OUT);
 
 /**
  * Un écran entier posé sur la cité (l'accueil, le focus) : il arrive et s'en va en fondu, pendant que l'autre
@@ -88,19 +94,70 @@ const layerOut = FadeOut.duration(GLIDE_OUT);
  */
 export function Layer({ children, onLayout }: { children?: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {
   return (
-    <Animated.View entering={layerIn} exiting={layerOut} style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onLayout}>
+    <Fade ms={MS.layer} out={MS.layerOut} style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onLayout}>
       {children}
-    </Animated.View>
+    </Fade>
   );
 }
 
+// Un panneau n'arrive pas en glissant : son voile tombe sur la cité, l'anneau qu'on a touché va se poser en tête
+// (Travel.tsx), et le reste apparaît autour de lui, rangée par rangée, vers le bas. En partant, le contenu s'efface
+// d'abord, le voile ensuite ; si un autre panneau prend la suite, le voile l'attend un peu (la cité ne clignote pas).
+
+/** Les panneaux ouverts dont le voile n'est pas encore là, et les voiles d'avant, qui attendent le leur pour partir. */
+let coming = 0;
+const waiting = new Set<() => void>();
+/** Chaque rangée attend un peu plus que celle du dessus, jusque-là. */
+const ROW_PER_DP = 0.9;
+const ROW_LATEST = 330;
+/** Une rangée qui arrive après l'ouverture (un conseil, une erreur) n'attend pas. */
+const OPENING_MS = 500;
+
+const OpenedAt = createContext<RefObject<number> | null>(null);
+
+/** Une rangée d'un panneau, en fondu, à son tour. */
+function Row({ children }: { children?: ReactNode }) {
+  const opened = useContext(OpenedAt);
+  const k = useSharedValue(0);
+  const begun = useRef(false);
+  const look = useAnimatedStyle(() => ({ opacity: k.value }));
+  return (
+    <Animated.View
+      onLayout={(e) => {
+        if (begun.current) return;
+        begun.current = true;
+        const late = Date.now() - (opened?.current ?? 0) > OPENING_MS;
+        const after = late ? 0 : MS.rowAfter + Math.min(ROW_LATEST, e.nativeEvent.layout.y * ROW_PER_DP);
+        k.set(withDelay(after, withTiming(1, { duration: MS.row, ...SOFT }), ReduceMotion.Never));
+      }}
+      style={[rowStyle, look]}
+    >
+      <RowFade.Provider value={k}>{children}</RowFade.Provider>
+    </Animated.View>
+  );
+}
+const rowStyle = { gap: space.md };
+
+/** Chaque enfant d'un panneau dans sa rangée, ceux d'un fragment compris, avec une clé qui ne change pas. */
+function rows(children: ReactNode, under = ''): ReactNode[] {
+  const out: ReactNode[] = [];
+  Children.forEach(children, (el, i) => {
+    if (el == null || typeof el === 'boolean') return;
+    const key = `${under}${isValidElement(el) && el.key != null ? `k${el.key}` : i}`;
+    if (isValidElement<{ children?: ReactNode }>(el) && el.type === Fragment) out.push(...rows(el.props.children, `${key}.`));
+    else out.push(<Row key={key}>{el}</Row>);
+  });
+  return out;
+}
+
 /**
- * Le panneau du bas (Bâtir, Réglages, Placer…) : pas de verre, un voile qui monte du bas, de bord à bord,
+ * Le panneau du bas (Bâtir, Réglages, Placer…) : pas de verre, un voile en bas de l'écran, de bord à bord,
  * transparent un peu au-dessus du panneau, presque plein dessous. Il compte lui-même la marge du bas du téléphone.
  * Il ne monte jamais plus haut que le fil du palier de l'accueil (HUD_BOTTOM) : au-delà, son contenu défile,
  * et son voile ne passe pas sur le haut de l'accueil.
  * `onHeight` : sa hauteur, pour cadrer la cité au-dessus. `onLayout` : pour savoir où il commence.
- * À poser dans une vue qui prend tout l'écran (StyleSheet.absoluteFill).
+ * À poser dans une vue qui prend tout l'écran (StyleSheet.absoluteFill). Ses enfants arrivent en fondu, l'un après
+ * l'autre ; `tall` d'un seul bloc (sa liste prend la hauteur qui reste).
  */
 export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: (e: LayoutChangeEvent) => void;
@@ -115,6 +172,43 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [h, setH] = useState(0);
+  const leaving = useLeaving();
+  const opened = useRef(0);
+  const came = useRef(false);
+  const veilK = useSharedValue(0);
+  const body = useSharedValue(inline || !tall ? 1 : 0);
+  useLayoutEffect(() => {
+    if (inline || leaving) return;
+    opened.current = Date.now();
+    coming += 1;
+    came.current = false;
+    return () => { if (!came.current) coming -= 1; };
+  }, [inline, leaving]);
+  useEffect(() => {
+    if (leaving) {
+      body.set(withTiming(0, { duration: MS.out, ...SOFT }));
+      const go = (after: number) => veilK.set(withDelay(after, withTiming(0, { duration: MS.veilOut, ...SOFT }), ReduceMotion.Never));
+      if (coming === 0) {
+        go(0);
+        return;
+      }
+      // Un autre panneau prend la suite : ce voile attend que le sien soit presque posé, la cité ne clignote pas entre.
+      const relay = () => go(MS.veil / 2);
+      waiting.add(relay);
+      return () => { waiting.delete(relay); };
+    }
+    if (tall) body.set(withDelay(MS.rowAfter, withTiming(1, { duration: MS.row, ...SOFT }), ReduceMotion.Never));
+    else body.set(withTiming(1, { duration: MS.out, ...SOFT }));
+    if (h <= 0) return;
+    veilK.set(withTiming(1, { duration: MS.veil, ...SOFT }));
+    if (inline || came.current) return;
+    came.current = true;
+    coming -= 1;
+    for (const relay of waiting) relay();
+    waiting.clear();
+  }, [leaving, inline, tall, h, body, veilK]);
+  const veilLook = useAnimatedStyle(() => ({ opacity: veilK.value }));
+  const bodyLook = useAnimatedStyle(() => ({ opacity: body.value }));
   // Clavier ouvert : le panneau et son voile se posent dessus, et prennent d'autant moins de hauteur.
   const keyboard = useKeyboardHeight();
   const kb = inline ? 0 : keyboard;
@@ -124,6 +218,7 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   const maxH = win.height - kb - ceiling;
   const above = Math.max(0, Math.min(VEIL_ABOVE, win.height - kb - h - (ceiling - space.md)));
   const layout = (e: LayoutChangeEvent) => {
+    if (leaving) return;
     const height = e.nativeEvent.layout.height;
     setH(height);
     onHeight?.(height);
@@ -131,16 +226,18 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   };
   // Le voile est presque plein (0,86) dès le haut du panneau, un peu plus bas encore (0,95).
   const full = h > 0 ? Math.min(1, (above + space.xxl) / (h + above)) : 0.3;
-  const content = <OnSheet.Provider value>{children}</OnSheet.Provider>;
+  const content = (
+    <OnSheet.Provider value>
+      <OpenedAt.Provider value={opened}>{inline || tall ? children : rows(children)}</OpenedAt.Provider>
+    </OnSheet.Provider>
+  );
   const pad = { paddingBottom: (inline || kb ? 0 : insets.bottom) + space.xl };
   return (
     <>
       {!inline && h > 0 && (
         <Animated.View
-          entering={veilIn}
-          exiting={glideOut}
           pointerEvents="none"
-          style={[s.veil, { height: h + (tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }]}
+          style={[s.veil, { height: h + (tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }, veilLook]}
         >
           <LinearGradient colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]} locations={[0, full, 1]} style={StyleSheet.absoluteFill} />
         </Animated.View>
@@ -148,15 +245,15 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
       {inline || tall ? (
         <Animated.View
           onLayout={layout}
-          entering={inline ? undefined : glideIn}
-          exiting={inline ? undefined : glideOut}
-          style={[inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style]}
+          style={[
+            inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style, bodyLook,
+          ]}
         >
           {content}
         </Animated.View>
       ) : (
         // La marge du bas est dans ce qui défile : le contenu file jusqu'au bord de l'écran, sans coupure au-dessus.
-        <Animated.View onLayout={layout} entering={glideIn} exiting={glideOut} style={[s.sheetWrap, { maxHeight: maxH, bottom: kb }]}>
+        <Animated.View onLayout={layout} style={[s.sheetWrap, { maxHeight: maxH, bottom: kb }, bodyLook]}>
           <ScrollView
             style={s.scroll}
             contentContainerStyle={[s.sheet, pad, style]}
@@ -200,29 +297,36 @@ export function Scrim({ top = 0.26, bottom = 0.66, strong }: { top?: number | nu
 }
 
 /**
- * Une carte dans un panneau (une tuile de Bâtir). `selected` : bord doré. `dashed` : une amélioration
- * ou un bâtiment pas encore débloqué. `off` : grisée, on ne peut pas la toucher.
+ * Une carte dans un panneau (une tuile de Bâtir). `selected` : bord doré, qui vient et s'en va en fondu. `dashed` :
+ * une amélioration ou un bâtiment pas encore débloqué. `off` : grisée, on ne peut pas la toucher.
  */
 export function Card({ children, selected, dashed, off, onPress, style, accessibilityLabel }: {
   children?: ReactNode; selected?: boolean; dashed?: boolean; off?: boolean; onPress?: () => void;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string;
 }) {
   const s = useStyles();
-  const look = [s.card, selected && s.cardOn, dashed && s.dashed, off && s.off, style];
+  const on = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    on.set(withTiming(selected ? 1 : 0, { duration: selected ? 260 : 180, ...SOFT }));
+  }, [selected, on]);
+  const gold = useAnimatedStyle(() => ({ opacity: on.value }));
+  const look = [s.card, dashed && s.dashed, off && s.off, style];
+  const edge = selected !== undefined && <Animated.View pointerEvents="none" style={[s.cardOn, gold]} />;
   if (!onPress) {
-    return <View accessible accessibilityLabel={accessibilityLabel} style={look}>{children}</View>;
+    return <View accessible accessibilityLabel={accessibilityLabel} style={look}>{edge}{children}</View>;
   }
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, selected }}
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [...look, pressed && s.pressed]}
+      style={look}
     >
+      {edge}
       {children}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -237,6 +341,8 @@ const useStyles = themed((c) => StyleSheet.create({
     borderRadius: radius.card, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder,
     padding: space.lg, gap: space.xs,
   },
+  roll: { overflow: 'hidden', borderRadius: radius.card },
+  rollEdge: { position: 'absolute', left: radius.card, right: radius.card, bottom: 0, height: 1.5, borderRadius: 1, backgroundColor: c.icon },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // bottom -1 : pas de liseré de cité sous le voile quand la hauteur tombe entre deux pixels.
   veil: { position: 'absolute', left: 0, right: 0, bottom: -1 },
@@ -248,8 +354,11 @@ const useStyles = themed((c) => StyleSheet.create({
     borderRadius: radius.card, padding: space.md,
     backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder,
   },
-  cardOn: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.cardOn },
+  // Par-dessus le filet pâle de la carte : même boîte, bord compris.
+  cardOn: {
+    position: 'absolute', left: -1, right: -1, top: -1, bottom: -1, borderRadius: radius.card,
+    borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.cardOn,
+  },
   dashed: { borderStyle: 'dashed', borderColor: c.cardOnBorder },
   off: { opacity: 0.5 },
-  pressed: { backgroundColor: c.cardOn },
 }));
