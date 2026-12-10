@@ -117,11 +117,18 @@ Chiffrées en transit : oui. Suppression : pas de compte, donc rien à demander 
 
 ## Les captures
 
-Huit au plus, 1080 × 1920 minimum. Prises sur le téléphone de test, cité de démonstration (pas celle de Steven) :
+En ligne le 10 décembre 2026, dans cet ordre (`art/store/final/fr/`, refaites par `python art/store/final/gen.py fr`),
+cité de démonstration sur l'émulateur et rendus Godot, jamais la cité de Steven :
 
-1. La cité au matin, la tour à plusieurs étages : « Ta cité monte quand tu lâches ton téléphone. »
-2. Un focus en cours : « Le focus bâtit. »
-3. Le présage et la Menace qui monte : « Le scroll détruit. »
-4. Une calamité qui frappe : « Trop de scroll, et elle arrive. »
-5. Bâtir : « Améliore ta cité. »
-6. L'écran verrouillé et le widget : « Ta cité, même téléphone fermé. »
+1. « Pose ton téléphone. Bâtis. »
+2. « Le focus bâtit ta cité. »
+3. « Une calamité approche. »
+4. « Passé ta limite, elle frappe. »
+5. « Tu répares, et tu repars. »
+6. « Choisis quoi bâtir, et où. »
+7. « Du village à l'empire. »
+8. « Ta cité, sans ouvrir l'appli. »
+
+Bannière : « Le jeu de cité qui se joue en posant ton téléphone. »
+
+La version envoyée : 1.0.0 (code 1), compilée depuis le commit efcc170, `release/1.0.0/calamity-1.0.0-d.aab`.

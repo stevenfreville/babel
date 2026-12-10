@@ -22,3 +22,6 @@ site/.firebase/
 
 # Fichier de bruit écrit par Blender (simulations de fumée)
 waveletNoiseTile.bin
+
+# Versions de sortie signées (.aab, .apk, vidéo de la déclaration) : hors du dépôt
+/release/
