@@ -29,7 +29,9 @@ object CityPhoto {
   /** sans repère de Godot : la cité est sous le milieu de la photo, à 64 % de sa hauteur */
   private const val CITY_Y = 0.64f
   /** la part de la photo, à chaque bord, qui prolonge l'image dans un widget trop large */
-  private const val EDGE = 0.06f
+  private const val EDGE = 0.12f
+  /** les bandes de couleur de ce prolongement, de haut en bas : le ciel, puis le sable */
+  private const val EDGE_ROWS = 6
 
   fun file(ctx: Context) = File(ctx.filesDir, FILE)
 
@@ -106,8 +108,8 @@ object CityPhoto {
       val left = (cx - cw / 2f).coerceIn(0f, w - cw)
       canvas.drawBitmap(src, Rect(left.toInt(), top.toInt(), (left + cw).toInt(), (top + ch).toInt()), Rect(0, 0, outW, outH), paint)
     } else {
-      // Trop étroite : la bande entière de la photo au milieu ; chaque côté prolonge, flou, le bord de la
-      // photo du même côté (du sable et du ciel, jamais un bâtiment étiré).
+      // Trop étroite : la bande entière de la photo au milieu ; chaque côté prolonge les couleurs du bord de
+      // la photo du même côté (du sable et du ciel, jamais un rempart ni un bâtiment étiré en traînée).
       val band = Rect(0, top.toInt(), w.toInt(), (top + ch).toInt())
       val sharpW = w * scale
       val x0 = (outW - sharpW) / 2f
@@ -117,15 +119,14 @@ object CityPhoto {
         Rect(w.toInt() - edge, band.top, w.toInt(), band.bottom) to RectF(x0 + sharpW * 0.8f, 0f, outW.toFloat(), outH.toFloat()),
       )
       for ((from, to) in sides) {
-        val tiny = Bitmap.createBitmap(4, maxOf(4, outH / 20), Bitmap.Config.ARGB_8888)
-        Canvas(tiny).drawBitmap(src, from, Rect(0, 0, tiny.width, tiny.height), paint)
+        val tiny = edgeColors(src, from)
         canvas.drawBitmap(tiny, null, to, paint)
         tiny.recycle()
       }
       val layer = canvas.saveLayer(0f, 0f, outW.toFloat(), outH.toFloat(), null)
       canvas.drawBitmap(src, band, RectF(x0, 0f, x0 + sharpW, outH.toFloat()), paint)
       // Les bords de l'image nette se fondent dans le flou.
-      val fade = sharpW * 0.14f
+      val fade = sharpW * 0.2f
       val mask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
       mask.shader = LinearGradient(x0, 0f, x0 + sharpW, 0f,
         intArrayOf(0, Color.BLACK, Color.BLACK, 0),
@@ -135,6 +136,34 @@ object CityPhoto {
     }
     src.recycle()
     return out
+  }
+
+  /**
+   * Les couleurs d'un bord de la photo, une par bande de haut en bas. Dans chaque bande, la moyenne des tons
+   * du milieu : un rempart, une ombre ou un bâtiment, plus sombres que le sable autour, n'y comptent pas.
+   */
+  private fun edgeColors(src: Bitmap, from: Rect): Bitmap {
+    val w = from.width()
+    val h = from.height()
+    val px = IntArray(w * h)
+    src.getPixels(px, 0, w, from.left, from.top, w, h)
+    val tiny = Bitmap.createBitmap(1, EDGE_ROWS, Bitmap.Config.ARGB_8888)
+    val step = h / EDGE_ROWS.toFloat()
+    for (i in 0 until EDGE_ROWS) {
+      // Les bandes se recouvrent : le dégradé reste doux d'une à l'autre.
+      val y0 = ((i - 0.4f) * step).toInt().coerceIn(0, h - 1)
+      val y1 = ((i + 1.4f) * step).toInt().coerceIn(y0 + 1, h)
+      val tones = ArrayList<Int>()
+      for (y in y0 until y1 step 3) for (x in 0 until w step 3) tones.add(px[y * w + x])
+      tones.sortBy { Color.red(it) * 3 + Color.green(it) * 6 + Color.blue(it) }
+      val mid = tones.subList((tones.size * 0.4f).toInt(), maxOf((tones.size * 0.4f).toInt() + 1, (tones.size * 0.8f).toInt()))
+      tiny.setPixel(0, i, Color.rgb(
+        mid.sumOf { Color.red(it) } / mid.size,
+        mid.sumOf { Color.green(it) } / mid.size,
+        mid.sumOf { Color.blue(it) } / mid.size,
+      ))
+    }
+    return tiny
   }
 
   /** Où Godot a vu la cité dans la photo, de 0 à 1 ; null si la photo n'en dit rien. */
