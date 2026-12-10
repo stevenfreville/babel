@@ -405,6 +405,13 @@ func draw_state(d: Dictionary) -> void:
 		_tower(floors)
 		_shadows_all(list)
 		tower_changed.emit()
+	# L'étage en chantier sera posé d'un coup (la dernière brique) : ses pièces se lisent dès maintenant, sans bloquer.
+	if floor_site < 0.0:
+		_next_tower = null
+	elif _next_tower == null or _next_tower.floors != floors + 1:
+		_next_tower = Tower.new(floors + 1)
+		_next_here = false
+		Models.ask_tower(_next_tower)
 	var banners_key := "%d:%d" % [floors, embellish]
 	if banners_key != _shown_banners:
 		_shown_banners = banners_key
@@ -1273,7 +1280,17 @@ func _draw_ruins(ruins: Array) -> void:
 
 # --- La tour -------------------------------------------------------------------------------
 
+var _next_tower: Tower       ## la tour avec l'étage en chantier, dont les pièces se préparent
+var _next_here := false      ## ses pièces sont là
+var _tower_soon := false     ## l'étage va être posé : la calculer dès que ses pièces sont là
+
+## L'étage en chantier va être posé (Finish) : la nouvelle tour se calcule pendant que la brique attend.
+func ready_tower() -> void:
+	_tower_soon = _next_tower != null
+
+
 func _tower(floors: int) -> void:
+	_tower_soon = false
 	tower = Tower.new(floors)
 	var model := Models.tower_body(tower)
 	_tower_body.mesh = model if model else tower.build_body()
@@ -2037,6 +2054,11 @@ func _tower_hides(o: Vector3, n: Vector3, t_max: float) -> bool:
 
 ## Le bâtiment fantôme respire doucement, les flèches flottent.
 func _process(delta: float) -> void:
+	if _next_tower and not _next_here:
+		_next_here = Models.take_tower(_next_tower)
+	if _tower_soon and _next_here:
+		_tower_soon = false
+		Models.prepare_tower(_next_tower)
 	if not _cranes.is_empty():
 		_move_cranes(delta)
 	# Les lames des scieries tournent le jour ; le soir elles ralentissent et s'arrêtent, comme les passants

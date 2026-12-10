@@ -46,6 +46,9 @@ bulle, ni présage, ni demande de note, et ne prend pas de photo pour le widget.
 La durée d'appui est écrite deux fois, à garder pareilles : `HOLD_MS` et `LET_GO` dans `HoldRing.tsx`, `HOLD` et
 `LET_GO` dans `finish.gd`.
 
+Un étage de plus refait toute la tour. Pour que l'impact ne gèle pas, ses pièces se lisent en arrière-plan dès que
+l'étage est en chantier (`Models.ask_tower`), et la tour se calcule pendant que la brique attend (`Models.prepare_tower`).
+
 ## Pour l'essayer
 
 - Dans l'appli : Réglages, Outils de test, onglet Cité, « Dernière brique » (bâtiment, étage, trois d'un coup), puis

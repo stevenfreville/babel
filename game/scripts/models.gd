@@ -14,6 +14,11 @@ static var _cache := {}
 static var _shader: Shader
 static var _site_shader: Shader
 static var _hurt_shader: Shader
+static var _open := {}          ## les fichiers lus, gardés jusqu'à la fin de l'image (_scene)
+static var _asked := false      ## tower.glb se lit en arrière-plan (ask_tower)
+static var _next: Dictionary = {}   ## la tour suivante, calculée d'avance (prepare_tower)
+
+const TOWER := "res://models/tower.glb"
 
 
 ## Le maillage de l'objet `node` du fichier models/`file`.glb, matières prêtes, ou null.
@@ -26,7 +31,7 @@ static func mesh(file: String, node: String) -> ArrayMesh:
 		out = mesh(SWAP[key][0], SWAP[key][1])
 	var path := "res://models/%s.glb" % file
 	if out == null and ON and ResourceLoader.exists(path):
-		var root: Node = (load(path) as PackedScene).instantiate()
+		var root: Node = _scene(path).instantiate()
 		var mi := root.find_child(node, true, false) as MeshInstance3D
 		if mi:
 			out = (mi.mesh as ArrayMesh).duplicate()
@@ -38,8 +43,78 @@ static func mesh(file: String, node: String) -> ArrayMesh:
 	return out
 
 
+## Le fichier `path`, lu une seule fois pour toutes les pièces demandées dans la même image : relire tower.glb (22 Mo)
+## pour chaque étage gelait la cité. Il est rendu à la fin de l'image : ses pièces inutiles ne restent pas en mémoire.
+static func _scene(path: String) -> PackedScene:
+	if not _open.has(path):
+		if _open.is_empty():
+			(func() -> void: _open.clear()).call_deferred()
+		if path == TOWER and _asked:
+			_asked = false
+			_open[path] = ResourceLoader.load_threaded_get(path)
+		if _open.get(path) == null:
+			_open[path] = load(path)
+	return _open[path]
+
+
 static func is_model(m: Mesh) -> bool:
 	return m != null and m.has_meta("model")
+
+
+## Les pièces de tower.glb dont `tower` a besoin : ses étages, le bout de sa rampe, le mur de l'étage en chantier.
+static func _tower_parts(tower: Tower) -> Array[String]:
+	var out: Array[String] = ["chantier"]
+	for i in tower.floors:
+		var node := "base" if i == 0 else "niveau_%d" % Tower.level_of(tower.floor_radius(i))
+		out.append(node)
+		if i == tower.floors - 1:
+			out.append(node + "_fin")
+	out.append("mur_%d" % Tower.level_of(_wall_r(tower) + 0.02))
+	return out
+
+
+static func _has_tower(tower: Tower) -> bool:
+	return _tower_parts(tower).all(func(n: String) -> bool: return _cache.has("tower:" + n))
+
+
+## Les pièces de `tower` seront bientôt là : le fichier se lit en arrière-plan s'il en manque.
+static func ask_tower(tower: Tower) -> void:
+	if _asked or _has_tower(tower) or not ON or not ResourceLoader.exists(TOWER):
+		return
+	_asked = ResourceLoader.load_threaded_request(TOWER) == OK
+
+
+## Les pièces demandées par ask_tower sont rangées dès que le fichier est lu. Vrai quand `tower` est prête.
+static func take_tower(tower: Tower) -> bool:
+	if _has_tower(tower):
+		return true
+	if _asked and ResourceLoader.load_threaded_get_status(TOWER) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		for n in _tower_parts(tower):
+			mesh("tower", n)
+		return true
+	return false
+
+
+## Calcule `tower` d'avance, sur un autre fil : tower_body n'aura plus qu'à l'envoyer à la carte graphique.
+static func prepare_tower(tower: Tower) -> void:
+	if int(_next.get("floors", -1)) == tower.floors:
+		return
+	_drop_next()
+	var parts := _tower_pieces(tower)
+	if parts.is_empty():
+		return
+	for p in parts:
+		p["arrays"] = (p["mesh"] as ArrayMesh).surface_get_arrays(p["surface"])
+	_next = {"floors": tower.floors, "parts": parts}
+	_next["task"] = WorkerThreadPool.add_task(func() -> void:
+		for p: Dictionary in parts:
+			_bend_arrays(p["arrays"], p["how"]))
+
+
+static func _drop_next() -> void:
+	if not _next.is_empty():
+		WorkerThreadPool.wait_for_task_completion(_next["task"])
+	_next = {}
 
 
 ## La tour entière en un maillage, à la forme de `tower` (Tower.radius_at), ou null sans modèle.
@@ -47,79 +122,104 @@ static func is_model(m: Mesh) -> bool:
 ## (Tower.level_of), puis _place le pose à son rayon et donne sa pente à sa rampe. Sous l'étage en chantier,
 ## le bout de la rampe : le mur finit en s'arrondissant au lieu d'une tranche.
 static func tower_body(tower: Tower) -> ArrayMesh:
-	if mesh("tower", "base") == null or mesh("tower", "niveau_0") == null:
+	var parts: Array[Dictionary] = []
+	if int(_next.get("floors", -1)) == tower.floors:
+		WorkerThreadPool.wait_for_task_completion(_next["task"])
+		parts = _next["parts"]
+		_next = {}
+	else:
+		parts = _tower_pieces(tower)
+		for p in parts:
+			p["arrays"] = (p["mesh"] as ArrayMesh).surface_get_arrays(p["surface"])
+			_bend_arrays(p["arrays"], p["how"])
+	if parts.is_empty():
 		return null
 	var out := ArrayMesh.new()
+	for p in parts:
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"])
+		out.surface_set_material(out.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
+	out.set_meta("model", true)
+	return out
+
+
+## Les étages cuits de `tower`, surface par surface, et comment plier chacun (_bend_arrays). Vide sans modèle.
+static func _tower_pieces(tower: Tower) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if mesh("tower", "base") == null or mesh("tower", "niveau_0") == null:
+		return out
 	for i in tower.floors:
 		var k := Tower.level_of(tower.floor_radius(i))
 		var node := "base" if i == 0 else "niveau_%d" % k
 		var f := mesh("tower", node)
 		if f == null:
-			return null
+			return []
 		var ib := 0 if i == 0 else 2
 		var rb := Tower.R0 if i == 0 else Tower.level_radius(k)
-		_place(out, f, tower, i, ib, rb)
-		var end := mesh("tower", node + "_fin")
-		if i == tower.floors - 1 and end != null:
-			_place(out, end, tower, i, ib, rb)
-	out.set_meta("model", true)
+		var how := _place(tower, i, ib, rb)
+		for m: ArrayMesh in [f, mesh("tower", node + "_fin") if i == tower.floors - 1 else null]:
+			if m:
+				for si in m.get_surface_count():
+					out.append({"mesh": m, "surface": si, "how": how})
 	return out
 
 
-## Pose en étage `i` de `tower` l'étage cuit `m` (l'étage `ib` d'une colonne de rayon `rb`) : tourné d'un
+## Comment poser en étage `i` de `tower` un étage cuit (l'étage `ib` d'une colonne de rayon `rb`) : tourné d'un
 ## tiers de tour par étage d'écart, pour que sa rampe continue celle d'en dessous ; le tambour poussé à son
 ## rayon ; la rampe, au-delà de la couronne, poussée sur la pente de la tour, de son départ à son arrivée.
 ## Entre les deux (le dessus des marches, le dessous du ruban qui rentre dans le mur), un fondu.
-static func _place(out: ArrayMesh, m: ArrayMesh, tower: Tower, i: int, ib: int, rb: float) -> void:
+static func _place(tower: Tower, i: int, ib: int, rb: float) -> PackedFloat64Array:
 	var o_baked := rb + Tower.ramp_w(rb)
-	_bend(out, m, i * Tower.H, (i - ib) * Tower.TURNS_PER_FLOOR * TAU, Tower.A0 + ib * Tower.TURNS_PER_FLOOR * TAU,
+	return PackedFloat64Array([i * Tower.H, (i - ib) * Tower.TURNS_PER_FLOOR * TAU, Tower.A0 + ib * Tower.TURNS_PER_FLOOR * TAU,
 		rb * 1.035 + 0.14, tower.floor_radius(i) - rb,
-		tower.ramp_outer(i * Tower.H) - o_baked, tower.ramp_outer((i + 1) * Tower.H) - o_baked)
+		tower.ramp_outer(i * Tower.H) - o_baked, tower.ramp_outer((i + 1) * Tower.H) - o_baked])
 
 
-## Copie `m` dans `out`, monté de `dy` et tourné de `turn` autour de l'axe de la tour, chaque sommet écarté
-## de l'axe : de `d` en dedans du rayon `blend`, et au-delà (la rampe) de `o0` au départ à `o1` à l'arrivée,
-## selon l'angle compté depuis `a0` (un tiers de tour par étage).
-static func _bend(out: ArrayMesh, m: ArrayMesh, dy: float, turn: float, a0: float, blend: float, d: float,
-		o0: float, o1: float) -> void:
+## Plie les sommets de `arrays` sur place. `how`, dans l'ordre : montés de `dy` et tournés de `turn` autour de l'axe
+## de la tour, chaque sommet écarté de l'axe : de `d` en dedans du rayon `blend`, et au-delà (la rampe) de `o0` au
+## départ à `o1` à l'arrivée, selon l'angle compté depuis `a0` (un tiers de tour par étage). Rien que du calcul :
+## tourne aussi sur un autre fil (prepare_tower).
+static func _bend_arrays(arrays: Array, how: PackedFloat64Array) -> void:
+	var dy := how[0]
+	var turn := how[1]
+	var a0 := how[2]
+	var blend := how[3]
+	var d := how[4]
+	var o0 := how[5]
+	var o1 := how[6]
 	var span := Tower.TURNS_PER_FLOOR * TAU
 	var c := cos(turn)
 	var s := sin(turn)
-	for si in m.get_surface_count():
-		var arrays := m.surface_get_arrays(si)
-		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var nrm = arrays[Mesh.ARRAY_NORMAL]
-		var tng = arrays[Mesh.ARRAY_TANGENT]
-		for k in v.size():
-			var p := v[k]
-			var rho := sqrt(p.x * p.x + p.z * p.z)
-			if rho > 0.001:
-				var off := d
-				var lam := smoothstep(blend, blend + 0.15, rho)
-				if lam > 0.0:
-					var t := fposmod(atan2(p.z, p.x) - a0, TAU) / span
-					if t > 2.0:
-						t -= 3.0
-					off = lerpf(d, lerpf(o0, o1, clampf(t, 0.0, 1.5)), lam)
-				var f := (rho + off) / rho
-				p.x *= f
-				p.z *= f
-			v[k] = Vector3(p.x * c - p.z * s, p.y + dy, p.x * s + p.z * c)
-			if nrm is PackedVector3Array:
-				var n: Vector3 = nrm[k]
-				nrm[k] = Vector3(n.x * c - n.z * s, n.y, n.x * s + n.z * c)
-			if tng is PackedFloat32Array:
-				var tx: float = tng[k * 4]
-				var tz: float = tng[k * 4 + 2]
-				tng[k * 4] = tx * c - tz * s
-				tng[k * 4 + 2] = tx * s + tz * c
-		arrays[Mesh.ARRAY_VERTEX] = v
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var nrm = arrays[Mesh.ARRAY_NORMAL]
+	var tng = arrays[Mesh.ARRAY_TANGENT]
+	for k in v.size():
+		var p := v[k]
+		var rho := sqrt(p.x * p.x + p.z * p.z)
+		if rho > 0.001:
+			var off := d
+			var lam := smoothstep(blend, blend + 0.15, rho)
+			if lam > 0.0:
+				var t := fposmod(atan2(p.z, p.x) - a0, TAU) / span
+				if t > 2.0:
+					t -= 3.0
+				off = lerpf(d, lerpf(o0, o1, clampf(t, 0.0, 1.5)), lam)
+			var f := (rho + off) / rho
+			p.x *= f
+			p.z *= f
+		v[k] = Vector3(p.x * c - p.z * s, p.y + dy, p.x * s + p.z * c)
 		if nrm is PackedVector3Array:
-			arrays[Mesh.ARRAY_NORMAL] = nrm
+			var n: Vector3 = nrm[k]
+			nrm[k] = Vector3(n.x * c - n.z * s, n.y, n.x * s + n.z * c)
 		if tng is PackedFloat32Array:
-			arrays[Mesh.ARRAY_TANGENT] = tng
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(si))
+			var tx: float = tng[k * 4]
+			var tz: float = tng[k * 4 + 2]
+			tng[k * 4] = tx * c - tz * s
+			tng[k * 4 + 2] = tx * s + tz * c
+	arrays[Mesh.ARRAY_VERTEX] = v
+	if nrm is PackedVector3Array:
+		arrays[Mesh.ARRAY_NORMAL] = nrm
+	if tng is PackedFloat32Array:
+		arrays[Mesh.ARRAY_TANGENT] = tng
 
 
 ## Le mur de briques de l'étage en chantier de `tower` (models.py, site_wall), ou null. Toujours au même endroit
@@ -128,8 +228,7 @@ static func site_wall(tower: Tower) -> ArrayMesh:
 	var n := tower.floors
 	if n < 1:
 		return null
-	var below := tower.floor_radius(n - 1)
-	var r_out := minf(tower.radius_at(n * Tower.H) - 0.02, below * 0.984 - 0.23)
+	var r_out := _wall_r(tower)
 	var k := Tower.level_of(r_out + 0.02)
 	var key := "mur:%d:%.3f" % [k, r_out]
 	if _cache.has(key):
@@ -139,10 +238,18 @@ static func site_wall(tower: Tower) -> ArrayMesh:
 		return null
 	var out := ArrayMesh.new()
 	var off := r_out - (Tower.level_radius(k) - 0.02)
-	_bend(out, src, 0.0, 0.0, 0.0, 1e6, off, off, off)
+	for si in src.get_surface_count():
+		var arrays := src.surface_get_arrays(si)
+		_bend_arrays(arrays, PackedFloat64Array([0.0, 0.0, 0.0, 1e6, off, off, off]))
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
 	out.set_meta("model", true)
 	_cache[key] = out
 	return out
+
+
+static func _wall_r(tower: Tower) -> float:
+	return minf(tower.radius_at(tower.floors * Tower.H) - 0.02, tower.floor_radius(tower.floors - 1) * 0.984 - 0.23)
 
 
 ## Le modèle coupé à `ratio` de sa hauteur (les murs d'un chantier, sans le toit). null si `m` n'est pas

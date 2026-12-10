@@ -91,6 +91,7 @@ func stage(b: Dictionary, small: bool, auto: bool, yaw := KingdomView.HOME_YAW) 
 	_planted = false
 	var corners: Array[Vector3] = []
 	if _tower:
+		view.ready_tower()
 		_c = Vector3(0, view.tower.top_y(), 0)
 		_half = view.tower.radius_at(_c.y)
 		var a := atan2(cos(KingdomView.HOME_YAW), sin(KingdomView.HOME_YAW))
