@@ -4,6 +4,7 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "headers": [
+      { "source": "/focus-service-demo.mp4", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
       { "source": "**/*.@(woff2|avif|webp|jpg|png|svg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
       { "source": "**", "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
