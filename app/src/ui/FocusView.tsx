@@ -72,8 +72,10 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   const insets = useSafeAreaInsets();
   const band = useBand(onBand);
   const end = focusEnd(session);
-  const left = end - now;
-  const done = 1 - left / (session.minutes * 60_000);
+  const full = session.minutes * 60_000;
+  // `now` date du dernier battement d'horloge, donc parfois d'avant le lancement : jamais plus que la durée choisie.
+  const left = Math.min(end - now, full);
+  const done = 1 - left / full;
   const blocked = guard?.blocked ?? null;
 
   const what = siteWhat(kingdom) ?? t('focus.noSite');
