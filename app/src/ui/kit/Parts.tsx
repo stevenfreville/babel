@@ -25,7 +25,7 @@ export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon
 }) {
   const inRow = !title && !icon && sub != null && typeof sub !== 'string';
   const line = sub == null || inRow ? null
-    : typeof sub === 'string' ? <T v="caption" tone="dim" center>{sub}</T> : <View style={s.center}>{sub}</View>;
+    : typeof sub === 'string' ? <T v="caption" tone="dim" center style={s.wide}>{sub}</T> : <View style={s.center}>{sub}</View>;
   return (
     <View style={s.head}>
       {(label || onClose) && (
@@ -40,7 +40,7 @@ export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon
         </View>
       )}
       {icon && <Ring icon={icon} tone={ring} />}
-      {title && <T v="title" center numberOfLines={2} style={icon && s.underRing}>{title}</T>}
+      {title && <T v="title" center numberOfLines={2} style={[s.wide, icon && s.underRing]}>{title}</T>}
       {line}
     </View>
   );
@@ -285,6 +285,8 @@ const s = StyleSheet.create({
   appIcon: { width: size.appIcon, height: size.appIcon, borderRadius: 10 },
   appIconEmpty: { alignItems: 'center', justifyContent: 'center' },
   head: { alignItems: 'center', gap: 3 },
+  // Un texte mesuré au plus juste perd parfois son dernier mot sur Android (« YouTube can ») : toute la largeur.
+  wide: { alignSelf: 'stretch' },
   // Le nom du panneau et l'anneau fermer : 48 de haut, le nom au milieu, l'anneau dans le coin.
   headTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2 },
   headClose: { minHeight: size.disc, paddingHorizontal: size.disc + space.xs },
