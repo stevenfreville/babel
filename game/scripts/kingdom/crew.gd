@@ -208,16 +208,21 @@ func show_site(is_floor: bool, i: int, j: int, size: int, depth: int) -> void:
 	var side := toward.cross(Vector3.UP)
 	if is_floor:
 		var y := view.tower.top_y()
-		var r := view.tower.radius_at(y)
+		var room := view.tower.top_room()
 		var base_a := atan2(toward.z, toward.x)
-		# Trois qui tapent, en arc devant ; un qui porte, le long du bord.
-		for k in 3:
-			var a := base_a + (k - 1) * 0.75
-			var p := Vector3(cos(a) * r * 0.62, y, sin(a) * r * 0.62)
+		# Ceux qui tapent, en arc devant (trois s'il y a la place, deux sur le sommet fin d'une haute tour), sans
+		# se toucher ; un qui porte, le long du bord.
+		var rb := room * 0.6
+		var n := 3 if room > 0.95 else 2
+		var da := clampf(2.0 * asin(minf(0.23 / rb, 1.0)), 0.75, 1.2)
+		for k in n:
+			var a := base_a + (k - (n - 1) * 0.5) * da
+			var p := Vector3(cos(a) * rb, y, sin(a) * rb)
 			_add_builder(false, p, p, atan2(-p.x, -p.z))
 		var a0 := base_a - 1.3
 		var a1 := base_a + 1.3
-		_add_builder(true, Vector3(cos(a0) * r * 0.8, y, sin(a0) * r * 0.8), Vector3(cos(a1) * r * 0.8, y, sin(a1) * r * 0.8), 0.0)
+		var rc := room * 0.9
+		_add_builder(true, Vector3(cos(a0) * rc, y, sin(a0) * rc), Vector3(cos(a1) * rc, y, sin(a1) * rc), 0.0)
 	else:
 		var dp := maxi(depth if depth > 0 else size, 1)
 		var c := KingdomMap.footprint_center(i, j, maxi(size, 1), dp)

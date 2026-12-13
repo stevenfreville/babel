@@ -69,7 +69,7 @@ static func _tower_parts(tower: Tower) -> Array[String]:
 		out.append(node)
 		if i == tower.floors - 1:
 			out.append(node + "_fin")
-	out.append("mur_%d" % Tower.level_of(_wall_r(tower) + 0.02))
+	out.append("mur_%d" % Tower.level_of(_wall_r(tower) + 0.02 + Tower.WALL_IN))
 	return out
 
 
@@ -229,7 +229,7 @@ static func site_wall(tower: Tower) -> ArrayMesh:
 	if n < 1:
 		return null
 	var r_out := _wall_r(tower)
-	var k := Tower.level_of(r_out + 0.02)
+	var k := Tower.level_of(r_out + 0.02 + Tower.WALL_IN)
 	var key := "mur:%d:%.3f" % [k, r_out]
 	if _cache.has(key):
 		return _cache[key]
@@ -237,7 +237,7 @@ static func site_wall(tower: Tower) -> ArrayMesh:
 	if src == null:
 		return null
 	var out := ArrayMesh.new()
-	var off := r_out - (Tower.level_radius(k) - 0.02)
+	var off := r_out - (Tower.level_radius(k) - 0.02 - Tower.WALL_IN)
 	for si in src.get_surface_count():
 		var arrays := src.surface_get_arrays(si)
 		_bend_arrays(arrays, PackedFloat64Array([0.0, 0.0, 0.0, 1e6, off, off, off]))

@@ -107,7 +107,7 @@ func setup(p_tower: Tower, p_city: City, person_mat: Material, brick_mat: Materi
 		_set_color(k, WORKER_ROBES[rng.randi() % WORKER_ROBES.size()])
 
 	# Bâtisseurs sur l'étage en chantier.
-	var top_r := tower.radius_at(tower.top_y()) - 0.9
+	var top_r := maxf(tower.top_room() - 0.3, 0.1)
 	for k in N_TOP:
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * top_r

@@ -4,16 +4,23 @@ extends RefCounted
 ## des bandes de briques émaillées et un dernier étage en chantier.
 ## Le nombre d'étages varie : dans le jeu, la tour grandit étage par étage.
 
-## Une base large qui s'affine jusqu'au sommet, quel que soit le nombre d'étages : une tour qui monte haut
+## Une base large qui s'affine jusqu'à un sommet fin, quel que soit le nombre d'étages : une tour qui monte haut
 ## doit avoir un gros pied. La base garde son rayon R0, le sommet R_END, et la pente entre les deux suit la
-## tour : chaque nouvel étage la redresse un peu. Une tour de moins de SPAN_MIN étages est le pied d'une tour
-## de SPAN_MIN étages. Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
+## tour : chaque nouvel étage la redresse un peu. Le pied s'évase en plus (FLARE de rayon en plus au sol), un
+## surplus qui s'efface doucement sur deux à trois fois FOOT étages : à 100 étages comme à 10, les premiers étages
+## rétrécissent à l'œil, sans cassure. Une tour de moins de SPAN_MIN étages est le pied d'une tour de SPAN_MIN
+## étages. Planches : art/progression/tour-fine/pied.png puis progressif.png (option 2).
+## Les modèles Blender (tools/blender/models.py) reprennent ces nombres.
 const H := 1.7            ## hauteur d'un étage
 const R0 := 4.8           ## rayon de la base
-const R_END := 1.45       ## rayon du sommet
-const SHAPE := 1.4        ## courbure du cône : plus raide en bas, presque droit en haut
+const R_END := 0.7        ## rayon du sommet
+const SHAPE := 1.1        ## courbure du fût : presque un cône droit, qui s'affine jusqu'en haut
+const FLARE := 1.6        ## ce que le pied évasé ajoute au rayon, au sol
+const FOOT := 8.0         ## en étages : le surplus du pied est divisé par e tous les FOOT étages, à peu près
 const SPAN_MIN := 6       ## en étages : sous cette hauteur, la tour est le pied d'une tour plus haute
 const LEVELS := 11        ## étages cuits dans Blender, aux rayons level_radius(0 à LEVELS)
+const LEVEL_P := 1.5      ## les rayons cuits se resserrent vers le haut, où un écart se voit plus
+const WALL_IN := 0.2      ## le mur en chantier cuit k est à WALL_IN en dedans de la colonne k (models.py)
 const STEP := 0.21        ## petit retrait entre le mur et le bord intérieur de la rampe
 const TURNS_PER_FLOOR := 1.0 / 3.0   ## un tiers de tour de rampe par étage
 const A0 := PI * 0.5      ## angle de départ de la rampe (face à la caméra par défaut)
@@ -38,9 +45,12 @@ func top_y() -> float:
 
 
 ## Le rayon à la hauteur y : R0 au pied, R_END en haut du dernier étage (le chantier), au-delà aussi.
+## Un fût qui s'affine de R0 - FLARE à R_END, plus le pied évasé : FLARE * u^(étages / FOOT), presque une
+## exponentielle sur une haute tour, qui retombe pile à zéro au sommet.
 func radius_at(y: float) -> float:
-	var u := clampf(1.0 - y / (H * maxf(floors, SPAN_MIN)), 0.0, 1.0)
-	return R_END + (R0 - R_END) * pow(u, SHAPE)
+	var span := maxf(floors, SPAN_MIN)
+	var u := clampf(1.0 - y / (H * span), 0.0, 1.0)
+	return R_END + (R0 - FLARE - R_END) * pow(u, SHAPE) + FLARE * pow(u, maxf(span / FOOT, 1.0))
 
 
 ## Largeur de la rampe (ramp_w des modèles Blender) : plus étroite en haut, où les tambours rétrécissent.
@@ -49,7 +59,7 @@ func ramp_width(y: float) -> float:
 
 
 static func ramp_w(r: float) -> float:
-	return 0.5 + 0.1 * r
+	return 0.38 + 0.125 * r
 
 
 ## Le bord extérieur de la rampe (son mur) à la hauteur y.
@@ -59,11 +69,17 @@ func ramp_outer(y: float) -> float:
 
 ## L'étage cuit dans Blender le plus proche du rayon r, et le rayon de l'étage cuit k.
 static func level_of(r: float) -> int:
-	return clampi(roundi((r - R_END) / (R0 - R_END) * LEVELS), 0, LEVELS)
+	var x := clampf((r - R_END) / (R0 - R_END), 0.0, 1.0)
+	return clampi(roundi(pow(x, 1.0 / LEVEL_P) * LEVELS), 0, LEVELS)
 
 
 static func level_radius(k: int) -> float:
-	return R_END + (R0 - R_END) * k / LEVELS
+	return R_END + (R0 - R_END) * pow(float(k) / LEVELS, LEVEL_P)
+
+
+## Le haut du dernier étage fini, où se tient le chantier : son rayon, couronne déduite (CROWN_IN de models.py).
+func top_room() -> float:
+	return floor_radius(maxi(floors - 1, 0)) - 0.2
 
 
 func floor_radius(i: int) -> float:

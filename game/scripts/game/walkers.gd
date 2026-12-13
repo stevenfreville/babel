@@ -181,9 +181,9 @@ func _rebuild() -> void:
 	var ramp0 := tower.ramp_point(0.0, LANE_UP)
 
 	for k in target["top"]:
-		var r := tower.radius_at(tower.top_y()) - 0.9
+		var r := tower.top_room() - 0.3
 		var a := rng.randf() * TAU
-		var d := sqrt(rng.randf()) * maxf(r, 0.3)
+		var d := sqrt(rng.randf()) * maxf(r, 0.1)
 		_add("top", PackedVector3Array([Vector3(cos(a) * d, tower.top_y() + 0.03, sin(a) * d)]), ["#a8743f", "#efe6d3"][k % 2])
 	for k in target["porter"]:
 		if sources.is_empty():

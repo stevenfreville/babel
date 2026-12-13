@@ -101,7 +101,7 @@ func stage(b: Dictionary, small: bool, auto: bool, yaw := KingdomView.HOME_YAW) 
 		_split_tower()
 		# Trois maçons sur le haut de la tour, autour de la brique.
 		for o: float in [-0.95, 0.95, 1.75]:
-			corners.append(_c + Vector3(cos(a + o), 0, sin(a + o)) * _half * 0.62)
+			corners.append(_c + Vector3(cos(a + o), 0, sin(a + o)) * view.tower.top_room() * 0.62)
 	else:
 		_c = KingdomView._core(b)
 		var dm := KingdomMap.dims(b)

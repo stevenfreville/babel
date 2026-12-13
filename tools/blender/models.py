@@ -30,7 +30,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "game", "models")
 BAKE_DIR = os.path.join(ROOT, "tools", "blender", "bakes")
 ONLY = arg("--only", "")
-# Les étages de la tour sont cuits en colonne, à LEVELS + 1 rayons de R_END à R0 : le jeu prend pour chaque
+# Les étages de la tour sont cuits en colonne, à LEVELS + 1 rayons de R_END à R0, resserrés vers le haut
+# (LEVEL_P) : le jeu prend pour chaque
 # étage le plus proche, le pousse à son rayon et donne sa pente à la rampe (Models.tower_body).
 # Même nombre dans game/scripts/tower.gd.
 LEVELS = arg("--levels", 11)
@@ -42,7 +43,9 @@ TEX = arg("--tex", 1024)
 # colonne, à un rayon donné (COLUMN).
 H = 1.7
 R0 = 4.8           # rayon de la base
-R_END = 1.45       # rayon du sommet
+R_END = 0.7        # rayon du sommet
+LEVEL_P = 1.5      # les rayons cuits se resserrent vers le haut (Tower.level_radius)
+WALL_IN = 0.2      # le mur en chantier cuit k est à WALL_IN en dedans de la colonne k (Tower.WALL_IN)
 TURN = 1.0 / 3.0   # tours de rampe par étage
 A0 = math.pi * 0.5
 STEPS = 18         # marches par étage
@@ -57,7 +60,7 @@ CAP_OVER = 0.04    # et son débord de chaque côté
 CROWN_H = 0.24     # couronne d'un tambour : hauteur
 CROWN_OUT = 0.12   # débord hors du mur
 CROWN_IN = 0.2     # largeur sur le dessus, vers l'intérieur
-RIBBON = 0.5       # épaisseur du ruban de la rampe sous le nez des marches
+RIBBON = 0.5       # épaisseur du ruban de la rampe sous le nez des marches (ribbon : moins sur un étage étroit)
 ROUND = 0.18       # rayon de l'arrondi du bord bas du ruban : vu de dessous, il ne finit pas en lame de papier
 FIN_T = 0.45       # le bout de la rampe au sommet, en étages (seulement sous l'étage en chantier)
 DOOR_A = 0.95      # angle de la porte (comme dans le jeu)
@@ -71,7 +74,7 @@ COLUMN = [R0]
 
 def level_r(k):
     """Rayon de l'étage cuit k (Tower.level_radius)."""
-    return R_END + (R0 - R_END) * k / LEVELS
+    return R_END + (R0 - R_END) * (k / LEVELS) ** LEVEL_P
 
 
 def radius_at(y):
@@ -86,7 +89,7 @@ def seed(base):
 
 def ramp_w(y):
     """Largeur de la rampe (Tower.ramp_width), plus étroite en haut, où les tambours rétrécissent."""
-    return 0.5 + 0.1 * radius_at(y)
+    return 0.38 + 0.125 * radius_at(y)
 
 
 def gb(x, y, z):
@@ -653,20 +656,28 @@ def band_outer(i, t):
     return radius_at(y) + ramp_w(y)
 
 
+def ribbon():
+    """L'épaisseur du ruban de la colonne en cours : RIBBON sur les larges étages du bas, 0,26 m sur les étages
+    étroits du haut, où un ruban épais faisait un gros bandeau autour d'un tambour fin."""
+    return min(RIBBON, max(0.26, 0.16 + 0.09 * COLUMN[0]))
+
+
 def band_bottom(i, t=0.0):
     """Le dessous de la rampe : un ruban d'épaisseur constante (RIBBON sous le nez des marches) qui suit la
     pente d'un étage à l'autre, sans rien qui dépasse. Un mur qui descendait jusqu'à l'étage du dessous
     faisait un ergot à chaque étage : la tour s'affine trop peu pour qu'il s'y pose comme sur la maquette.
     Au rez-de-chaussée, la rampe part du sol en plein et s'en décolle en arc."""
-    z = t * H + H / STEPS - RIBBON
+    z = t * H + H / STEPS - ribbon()
     if i == 0:
         s = min(max((t - 0.25) / 0.75, 0.0), 1.0)
         return -0.12 + (z + 0.12) * s * s * (3.0 - 2.0 * s)
     return z
 
 
-def round_edge(o, zb, c=ROUND):
+def round_edge(o, zb, c=None):
     """Le bord bas du ruban, arrondi en quart de cercle : du bas du mur (o, zb + c) au dessous (o - c, zb)."""
+    if c is None:
+        c = min(ROUND, ribbon() * 0.5)
     return [(o - c + c * math.cos(math.radians(-a)), zb + c + c * math.sin(math.radians(-a)))
             for a in (0.0, 30.0, 60.0, 90.0)]
 
@@ -1053,14 +1064,15 @@ def site_wall(k, M):
     """Le mur de l'étage k en chantier (k >= 1), comme sur la maquette : des briques en quinconce sur un arc,
     qui montent en marches bien nettes jusqu'à SITE_ROWS rangs, puis redescendent en escalier vers l'avant.
     Il est toujours au même endroit vu de l'accueil (SITE_HOURS), sur le futur tambour : son bord extérieur au
-    rayon de la colonne moins 2 cm. Le jeu le pousse pour qu'il ne monte jamais sur la couronne du tambour qui le
+    rayon de la colonne moins 2 cm et WALL_IN (le jeu le pose en retrait du dernier tambour). Le jeu le pousse pour qu'il ne monte jamais sur la couronne du tambour qui le
     porte (Models.site_wall) : la rampe et son arrivée restent dehors, rien ne se chevauche. Le jeu ne montre
     que les rangs déjà posés (Models.cut, selon l'avancée)."""
-    th = 0.3
+    r_out = radius_at(k * H) - 0.02 - WALL_IN
+    th = min(0.3, max(0.16, 0.25 * r_out))   # plus mince sur le sommet fin d'une haute tour
 
     def rm(a):
         """Le milieu du mur à l'angle a."""
-        return radius_at(k * H) - 0.02 - th * 0.5
+        return r_out - th * 0.5
 
     pitch = BRICK_L + BRICK_GAP
     up = (SITE_ROWS - SITE_BASE + 1) // 2           # marches qui montent
@@ -1126,13 +1138,14 @@ def scaffold(M):
     """Le chantier du sommet, comme sur la maquette du désert : un échafaudage de perches fines ligaturées, avec
     son plancher et un bloc posé dessus, une croix, et autour des outils, un seau, un bac de mortier et
     une pile de briques. Posé sur le dessus du dernier étage (origine), à gauche vu de l'accueil ; le mur
-    de briques (site_wall) est à droite, derrière."""
+    de briques (site_wall) est à droite, derrière. Le sommet d'une haute tour est fin (Tower.top_room : 0,52 m
+    de rayon à 100 étages) : tout tient dans SITE_R de l'axe, l'échafaudage est étroit et haut."""
     parts = []
     rnd = random.Random(7)
     # Centre de l'échafaudage : à gauche, vu de l'accueil, pour laisser voir les marches du mur derrière.
     ca = HOME_A + 1.7
-    cx, cz = math.cos(ca) * 0.42, math.sin(ca) * 0.42
-    hw, hd, py = 0.47, 0.43, 1.4   # demi-largeur, demi-profondeur, hauteur du plancher
+    cx, cz = math.cos(ca) * 0.14, math.sin(ca) * 0.14
+    hw, hd, py = 0.27, 0.25, 1.4   # demi-largeur, demi-profondeur, hauteur du plancher
     corners = [(cx - hw, cz - hd), (cx + hw, cz - hd), (cx + hw, cz + hd), (cx - hw, cz + hd)]
     # Quatre perches fines, un peu de travers, qui dépassent du plancher de hauteurs inégales.
     for (x, z), extra in zip(corners, (0.38, 0.26, 0.42, 0.3)):
@@ -1154,14 +1167,14 @@ def scaffold(M):
     (xa, za), (xb, zb_) = corners[1], corners[2]
     parts.append(pole("echarpe", gb(xa, 0.05, za), gb(xb, py - 0.1, zb_), 0.017, M["wood"]))
     # Le plancher : des planches minces, pas tout à fait alignées, et un bloc posé dessus.
-    for k in range(6):
-        x = cx - hw + 0.1 + k * (2 * hw - 0.2) / 5
+    for k in range(4):
+        x = cx - hw + 0.08 + k * (2 * hw - 0.16) / 3
         p = box("planche", gb(x + rnd.uniform(-0.01, 0.01), py + 0.02 + rnd.uniform(-0.004, 0.004), cz),
-                (0.17, 2 * hd + 0.1, 0.035), M["plank_light"], rot_z=rnd.uniform(-0.035, 0.035))
+                (0.14, 2 * hd + 0.08, 0.035), M["plank_light"], rot_z=rnd.uniform(-0.035, 0.035))
         bevel(p, 0.008, 1)
         apply_all(p)
         parts.append(p)
-    p = box("bloc", gb(cx + 0.1, py + 0.17, cz - 0.05), (0.34, 0.3, 0.26), M["site2"], rot_z=0.3)
+    p = box("bloc", gb(cx + 0.05, py + 0.13, cz - 0.03), (0.24, 0.2, 0.18), M["site2"], rot_z=0.3)
     bevel(p, 0.03, 2)
     apply_all(p)
     parts.append(p)
@@ -1169,52 +1182,42 @@ def scaffold(M):
     def at(a, rr, y):
         return Vector(gb(math.cos(a) * rr, y, math.sin(a) * rr))
 
-    # Une pile de briques sur une palette, à droite devant.
+    # Une pile de briques sur une palette, à droite devant : deux briques par rang, croisées d'un rang à l'autre.
     pa = HOME_A - 0.55
-    pal = box("palette", at(pa, 0.8, 0.05), (0.62, 0.5, 0.09), M["plank_light"], rot_z=-pa)
+    pr = 0.3
+    pal = box("palette", at(pa, pr, 0.05), (0.4, 0.4, 0.09), M["plank_light"], rot_z=-pa)
     bevel(pal, 0.012, 1)
     apply_all(pal)
     parts.append(pal)
     rnd = random.Random(9)
+    c = at(pa, pr, 0.0)
+    n = Vector((math.cos(pa), -math.sin(pa), 0.0))
+    t = Vector((-math.sin(pa), -math.cos(pa), 0.0))
     for layer in range(3):
-        for u in (-0.19, 0.0, 0.19):
-            for v in (-0.12, 0.12):
-                if layer == 2 and u > 0.1:
-                    continue
-                c = at(pa, 0.8, 0.0)
-                n = Vector((math.cos(pa), -math.sin(pa), 0.0))
-                t = Vector((-math.sin(pa), -math.cos(pa), 0.0))
-                if layer % 2:
-                    pos = c + n * u * 0.9 + t * v * 1.4
-                    rot, size = -pa + math.pi * 0.5, (0.34, 0.16, 0.13)
-                else:
-                    pos = c + n * v + t * u
-                    rot, size = -pa, (0.16, 0.34, 0.13)
-                b = box("brique", (pos.x, pos.y, 0.17 + layer * 0.14), size, M[f"site{rnd.randrange(3)}"],
-                        rot_z=rot + rnd.uniform(-0.06, 0.06))
-                bevel(b, 0.015, 1)
-                apply_all(b)
-                parts.append(b)
-    # Quelques briques par terre, au pied du mur.
-    for k in range(4):
-        a = HOME_A + math.pi + 0.2 + k * 0.32
-        b = box("brique", at(a, 0.47 + 0.08 * (k % 2), 0.065), (0.34, 0.16, 0.13), M[f"site{k % 3}"],
+        for sd in (-1.0, 1.0):
+            if layer == 2 and sd > 0:
+                continue
+            if layer % 2:
+                pos, size = c + t * sd * 0.085, (0.34, 0.16, 0.13)
+            else:
+                pos, size = c + n * sd * 0.085, (0.16, 0.34, 0.13)
+            b = box("brique", (pos.x, pos.y, 0.17 + layer * 0.14), size, M[f"site{rnd.randrange(3)}"],
+                    rot_z=-pa + rnd.uniform(-0.06, 0.06))
+            bevel(b, 0.015, 1)
+            apply_all(b)
+            parts.append(b)
+    # Deux briques par terre, au pied du mur.
+    for k in range(2):
+        a = HOME_A + math.pi + 0.35 + k * 0.4
+        b = box("brique", at(a, 0.16 + 0.05 * k, 0.065), (0.34, 0.16, 0.13), M[f"site{k % 3}"],
                 rot_z=rnd.uniform(0, math.pi))
         bevel(b, 0.015, 1)
         apply_all(b)
         parts.append(b)
-    # Un bac de mortier, un seau, un marteau et une truelle.
-    ma = HOME_A + 0.35
-    tub = box("bac", at(ma, 0.8, 0.09), (0.5, 0.36, 0.18), M["plank_light"], rot_z=-ma)
-    bevel(tub, 0.02, 2)
-    apply_all(tub)
-    cut(tub, box("c", at(ma, 0.8, 0.17), (0.42, 0.28, 0.12), M["mortar"], rot_z=-ma))
-    parts.append(tub)
-    mortar = box("mortier", at(ma, 0.8, 0.12), (0.43, 0.29, 0.04), M["mortar"], rot_z=-ma)
-    parts.append(mortar)
-    sa = HOME_A + 1.9
-    sp = at(sa, 0.76, 0.0)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.14, depth=0.26, vertices=16, location=(sp.x, sp.y, 0.13))
+    # Un seau, un marteau et une truelle, devant. Plus de bac de mortier : il ne tient plus sur un sommet fin.
+    sa = HOME_A + 0.75
+    sp = at(sa, 0.34, 0.0)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.1, depth=0.2, vertices=16, location=(sp.x, sp.y, 0.1))
     seau = bpy.context.active_object
     seau.data.materials.append(M["wood"])
     bm = bmesh.new()
@@ -1225,18 +1228,18 @@ def scaffold(M):
             v.co.y *= 1.15
     bm.to_mesh(seau.data)
     bm.free()
-    bevel(seau, 0.02, 2)
+    bevel(seau, 0.018, 2)
     apply_all(seau)
     parts.append(seau)
-    ha = HOME_A + 0.85
-    hp = at(ha, 0.68, 0.03)
-    parts.append(beam("manche", (hp.x - 0.15, hp.y, 0.03), (hp.x + 0.15, hp.y + 0.05, 0.03), 0.035, M["wood"]))
-    head = box("tete", (hp.x + 0.17, hp.y + 0.05, 0.045), (0.06, 0.14, 0.06), M["iron"], rot_z=0.15)
+    ha = HOME_A + 0.2
+    hp = at(ha, 0.3, 0.03)
+    parts.append(beam("manche", (hp.x - 0.12, hp.y, 0.03), (hp.x + 0.12, hp.y + 0.04, 0.03), 0.03, M["wood"]))
+    head = box("tete", (hp.x + 0.14, hp.y + 0.04, 0.04), (0.05, 0.12, 0.05), M["iron"], rot_z=0.15)
     parts.append(head)
-    ta = HOME_A + 0.05
-    tp = at(ta, 0.6, 0.012)
-    parts.append(box("truelle", (tp.x, tp.y, 0.012), (0.16, 0.1, 0.02), M["iron"], rot_z=0.7))
-    parts.append(beam("manche", (tp.x + 0.06, tp.y - 0.06, 0.03), (tp.x + 0.16, tp.y - 0.15, 0.04), 0.03, M["wood"]))
+    ta = HOME_A - 0.15
+    tp = at(ta, 0.16, 0.012)
+    parts.append(box("truelle", (tp.x, tp.y, 0.012), (0.14, 0.09, 0.02), M["iron"], rot_z=0.7))
+    parts.append(beam("manche", (tp.x + 0.05, tp.y - 0.05, 0.03), (tp.x + 0.13, tp.y - 0.12, 0.04), 0.03, M["wood"]))
     ob = join(parts, "chantier", origin=(0, 0, 0))
     smooth(ob, 35.0)
     return ob

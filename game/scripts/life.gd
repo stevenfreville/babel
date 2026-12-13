@@ -213,15 +213,14 @@ func _birds() -> void:
 func _perches(tower: Tower) -> void:
 	perches.clear()
 	if Models.mesh("tower", "chantier") != null:
-		# Chantier modélisé (tools/blender/models.py, scaffold) : les oiseaux se posent sur le haut
-		# de l'échafaudage et sur le rebord du dernier étage.
+		# Chantier modélisé (tools/blender/models.py, scaffold) : les oiseaux se posent sur les bords
+		# du plancher de l'échafaudage, étroit (0,54 × 0,5 m, à 0,14 m de l'axe), et sur le rebord du dernier étage.
 		var top := tower.top_y()
-		var c := Vector3(-0.45, top + 2.1, -0.35)
-		for k in 4:
-			var x := (k - 1.5) * 0.4
-			perches.append(c + Vector3(x, 0, -0.6))
-			perches.append(c + Vector3(x, 0, 0.6))
-		var rim := tower.radius_at(top) - 0.12
+		var c := Vector3(-0.12, top + 1.45, 0.07)   # le dessus du plancher (py de models.py)
+		for x: float in [-0.13, 0.13]:
+			perches.append(c + Vector3(x, 0, -0.25))
+			perches.append(c + Vector3(x, 0, 0.25))
+		var rim := tower.top_room() + 0.12
 		for k in 8:
 			var a := TAU * (k + 0.5) / 8.0
 			perches.append(Vector3(cos(a) * rim, top + 0.02, sin(a) * rim))
