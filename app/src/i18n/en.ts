@@ -273,14 +273,14 @@ export const en: Strings = {
   'tier.newBuilding': 'new building',
   'tier.moreRoom': 'More room',
   'tier.aroundTower': 'all around the tower',
-  'tier.moreTilesSaid': (n) => `${n} more tile${s(n)}`,
+  'tier.moreTilesSaid': (n) => `${n} more ring${s(n)}`,
   'tier.tip': 'Tiers follow your residents. House more people to reach the next one.',
   'tier.next': (name) => `Next tier: ${name}`,
   'tiers.title': 'Tiers',
   'tiers.close': 'Close tiers',
   'tiers.popSaid': (pop, next) =>
     (next != null ? `${pop} resident${s(pop)}, next tier at ${next}` : `${pop} resident${s(pop)}, every tier reached`),
-  'tiers.tiles': (n) => `+${n} tile${s(n)}`,
+  'tiers.tiles': (n) => `+${n} ring${s(n)}`,
   'tiers.start': 'Start',
   'tiers.here': 'you are here',
 

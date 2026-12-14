@@ -321,13 +321,13 @@ func _split_cage() -> void:
 					best = k
 			return best, dirs.map(func(d: Vector3) -> Vector3: return d * half))
 	var h := cage.get_aabb().end.y * xf.basis.y.length()
-	var walls := KingdomView._footprints(_others(), 0.0)
-	var d := TownGround.door_dir(_b)
-	var door := Vector3(d.x, 0, d.y)      # ce pan-là s'efface le premier, sur le chemin des habitants
+	var walls := KingdomMap.Footprints.of(_others(), 0.0)
+	var door := TownGround.door_way(_b)   # ce pan-là s'efface le premier, sur le chemin des habitants
+	var turn := xf.basis.orthonormalized()   # l'échafaudage suit le bâtiment, tourné sur sa parcelle
 	for k in 4:
-		var dir: Vector3 = dirs[k]
+		var dir: Vector3 = turn * dirs[k]
 		var pivot := Node3D.new()
-		pivot.position = _c + xf.basis * (dir * half)
+		pivot.position = _c + xf.basis * (dirs[k] * half)
 		pivot.visible = false
 		add_child(pivot)
 		var mi := MeshInstance3D.new()
@@ -339,7 +339,7 @@ func _split_cage() -> void:
 		for s in [0.4, 0.7, 1.0]:
 			free = free and not crew._in(walls, pivot.position + dir * h * s)
 		_panels.append({"pivot": pivot, "axis": Vector3.UP.cross(dir), "at": pivot.position, "dir": dir, "h": h,
-				"free": free, "down": false, "late": 0.06 * k, "tower": false, "stay": 0.95 if dir == door else 1.5})
+				"free": free, "down": false, "late": 0.06 * k, "tower": false, "stay": 0.95 if dir.dot(door) > 0.9 else 1.5})
 
 
 ## L'échafaudage de l'étage, en dix pans autour de la tour.
@@ -453,14 +453,24 @@ func _man(k: int, at: Vector3, look: Vector3, hammer: bool) -> Node3D:
 
 ## Trois maçons aux coins du chantier, du côté de la caméra : entre deux pans, aucun ne leur tombe dessus.
 func _corners(b: Dictionary, dm: Vector2i) -> Array[Vector3]:
-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
-	var hx := dm.x * KingdomMap.CELL * 0.5
-	var hz := dm.y * KingdomMap.CELL * 0.5
-	var walls := KingdomView._footprints(_others(), 0.25)
+	var f := KingdomMap.frame_of(b)
+	var half := KingdomMap.half_of(b)
+	# Sur une parcelle en éventail : le quart de tour de son repère dont les axes regardent le plus la caméra.
+	var eye := Vector3(sin(KingdomView.HOME_YAW), 0, cos(KingdomView.HOME_YAW))
+	var turn := f.basis
+	for k in range(1, 4):
+		var q := f.basis * Basis(Vector3.UP, k * PI * 0.5)
+		if (q.x + q.z).dot(eye) > (turn.x + turn.z).dot(eye) + 0.001:
+			turn = q
+	if absf(turn.x.dot(f.basis.x)) < 0.5:
+		half = Vector2(half.y, half.x)
+	var hx := half.x
+	var hz := half.y
+	var walls := KingdomMap.Footprints.of(_others(), 0.25)
 	var out: Array[Vector3] = []
 	for o: Vector3 in [Vector3(hx + 0.2, 0, hz + 0.55), Vector3(-hx - 0.3, 0, hz + 0.35), Vector3(hx + 0.5, 0, -hz - 0.1),
 			Vector3(hx + 0.95, 0, hz + 0.1), Vector3(-hx * 0.2 - 0.6, 0, hz + 1.7), Vector3(hx + 1.7, 0, -hz * 0.2 - 0.6)]:
-		var p := c + o
+		var p := f.origin + turn * o
 		if out.size() >= 3 or crew._in(walls, p) or Vector2(p.x, p.z).length() < Tower.R0 + 1.0:
 			continue
 		out.append(p)
@@ -548,11 +558,10 @@ func _seat_palm() -> void:
 
 ## Cinq habitants arrivent en file jusqu'à la porte, par le premier chemin droit que rien ne barre.
 func _call_folk() -> void:
-	var d := TownGround.door_dir(_b)
-	var dir := Vector3(d.x, 0, d.y)
-	var door := TownGround._door_point(_b, d)
+	var dir := TownGround.door_way(_b)
+	var door := TownGround.door_at(_b)
 	var near := door + dir * 0.7
-	var walls := KingdomView._footprints(_others(), 0.3)
+	var walls := KingdomMap.Footprints.of(_others(), 0.3)
 	var far := near + dir * 1.5
 	for a: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.3, -1.3]:
 		var way := dir.rotated(Vector3.UP, a)

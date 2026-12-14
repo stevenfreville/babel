@@ -9,8 +9,8 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  BUILDINGS, Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, cellsNearFirst, placeContext,
-  placeError,
+  BUILDINGS, Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, fanCenter, fanFits,
+  fanPose, fanRuns, placeContext,
 } from '@/rules';
 import { MS } from '@/ui/kit/ms';
 import { citySnapshot } from './snapshot';
@@ -99,58 +99,54 @@ export interface Band {
 }
 
 /**
- * Montre où poser un bâtiment : de fins pointillés dorés sur les cases où il tient (règle placeError), rien ailleurs.
- * La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
- * null (ou 'floor') cache la grille et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
+ * Montre où poser un bâtiment : de fins pointillés dorés sur les parcelles où il tient (règle placeError), rien
+ * ailleurs. La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
+ * null (ou 'floor') cache les parcelles et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
  * ensuite où aller, d'une seule glisse.
- * `moving` : le bâtiment qu'on déplace ; ses propres cases comptent comme libres, et la vue se cadre sur lui.
+ * `moving` : le bâtiment qu'on déplace ; ses propres parcelles comptent comme libres, et la vue se cadre sur lui.
  */
 export function showPlacement(
   type: BuildingType | 'floor' | null, k: Kingdom, band: Band = { top: 70, bottom: 350 }, moving?: number,
 ): Promise<boolean> {
-  if (type === null || type === 'floor') return call('rn_place', [0, 0, '', 0, 0]);
+  if (type === null || type === 'floor') return call('rn_place_fan', [0, 0, '', 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
-  const ctx = placeContext(k, moving);
   const { w, d } = BUILDINGS[type];
-  const r = ctx.radius;
-  const n = 2 * r + 1;
-  // Une lettre par case de la zone : 'o' fait partie d'un emplacement possible, 'x' non, '.' hors zone.
-  const cells = new Array<string>(n * n).fill('.');
-  for (const [i, j] of cellsNearFirst(r)) {
-    const at = (j + r) * n + (i + r);
-    if (cells[at] === '.') cells[at] = 'x';
-    if (placeError(k, type, i, j, ctx) !== null) continue;
-    for (let dj = 0; dj < d; dj++) {
-      for (let di = 0; di < w; di++) {
-        const ci = i + di + r, cj = j + dj + r;
-        if (ci < n && cj < n) cells[cj * n + ci] = 'o';
-      }
-    }
-  }
+  // Les suites de parcelles qui font partie d'un emplacement possible, rang par rang (fanRuns).
+  const runs = JSON.stringify(fanRuns(type, placeContext(k, moving)));
   const lifted = moving == null ? undefined : building(k, moving);
-  const aim = lifted ? [true, lifted.i, lifted.j] : [];
-  return call('rn_place', [w, r, cells.join(''), band.top / h, band.bottom / h, d, ...aim]);
-}
-
-/** L'emprise du bâtiment posé en (i, j) : ses cases en losanges dorés et le bâtiment fantôme s'il tient, braise sinon. */
-export function showCursor(type: BuildingType, i: number, j: number, ok: boolean): Promise<boolean> {
-  const { w, d } = BUILDINGS[type];
-  return call('rn_cursor', [i, j, w, ok, type, d]);
+  const aim = lifted && fanFits(lifted.type, lifted.i, lifted.j) ? [true, ...fanCenter(lifted.type, lifted.i, lifted.j)] : [];
+  return call('rn_place_fan', [w, d, runs, band.top / h, band.bottom / h, ...aim]);
 }
 
 /**
- * Les touchers sur la cité remontent à l'appli, en case de la grille : la case d'origine pour la taille
- * du bâtiment en cours de pose, sinon la case touchée. `x`, `y` : le doigt à l'écran, de 0 à 1 (l'anneau de la
- * fiche part de là). Renvoie false si la cité n'est pas encore prête.
+ * L'emprise du bâtiment posé sur la parcelle (i, j) : sa part d'anneau en doré et le bâtiment fantôme s'il tient,
+ * braise sinon. Rien quand le doigt ne désigne aucune parcelle (la place de la tour, le dehors du plan).
+ * `id` : le numéro qu'il a ou qu'il aura ; la cour d'un atelier est d'un côté ou de l'autre selon lui (fanPose),
+ * et le fantôme montre le bâtiment tel qu'il sera.
  */
-export function listenTaps(onTap: (i: number, j: number, x?: number, y?: number) => void): Promise<boolean> {
+export function showCursor(type: BuildingType, i: number, j: number, ok: boolean, id = 0): Promise<boolean> {
+  const { w, d } = BUILDINGS[type];
+  if (!fanFits(type, i, j)) return call('rn_cursor_fan', [0, 0, 0, 0, 0, 0, false]);
+  const { arc, pol } = fanPose(type, i, j, id);
+  return call('rn_cursor_fan', [...arc, w, d, ok, type, pol[0], pol[1], pol[2]]);
+}
+
+/**
+ * Les touchers sur la cité remontent à l'appli. Sur un bâtiment, une flèche ou la tour : sa parcelle (i, j), la
+ * tour étant (-1, -1). Sur le sol : le point touché, `gx` et `gz` en mètres, que les règles traduisent en
+ * parcelle (pickAt, buildingOn) ; i et j ne veulent alors rien dire. `x`, `y` : le doigt à l'écran, de 0 à 1
+ * (l'anneau de la fiche part de là). Renvoie false si la cité n'est pas encore prête.
+ */
+export function listenTaps(
+  onTap: (i: number, j: number, x?: number, y?: number, gx?: number, gz?: number) => void,
+): Promise<boolean> {
   return runOnGodotThread(() => {
     'worklet';
     const game = gameNode();
     if (!game) return false;
-    game.rn_on_tap((i: number, j: number, x?: number, y?: number) => {
+    game.rn_on_tap((i: number, j: number, x?: number, y?: number, gx?: number, gz?: number) => {
       'worklet';
-      scheduleOnRN(onTap, i, j, x, y);
+      scheduleOnRN(onTap, i, j, x, y, gx, gz);
     });
     return true;
   });

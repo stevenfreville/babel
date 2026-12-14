@@ -642,13 +642,18 @@ func _on_tap(pos: Vector2) -> void:
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
-	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos)
+	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos, p)
 
 
 ## La case touchée, et le doigt à l'écran (0 à 1) : l'anneau de l'appli part de là vers la fiche.
-func _tell_tap(cell: Vector2i, pos: Vector2) -> void:
+## `ground` : le point du sol sous le doigt, en mètres, quand on vise le sol. Sur les parcelles en éventail, c'est
+## lui que l'appli lit pour trouver l'emplacement (fanSpotAt, app/src/rules/fan.ts) : la case n'y veut rien dire.
+func _tell_tap(cell: Vector2i, pos: Vector2, ground := Vector3.INF) -> void:
 	var at := pos / get_viewport().get_visible_rect().size
-	_tap_cb.call(cell.x, cell.y, at.x, at.y)
+	if ground == Vector3.INF:
+		_tap_cb.call(cell.x, cell.y, at.x, at.y)
+	else:
+		_tap_cb.call(cell.x, cell.y, at.x, at.y, ground.x, ground.z)
 
 
 func _load_sample() -> void:
@@ -880,7 +885,7 @@ func rn_focus(i: int, j: int, size: int, top := 0.1, bottom := 0.45, type := "",
 	var span := maxf(FOCUS_SPAN, maxi(size, depth) * 2.5) * KingdomMap.CELL
 	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), CityCamera.DIST_MIN)
 	var middle := top + band * 0.5
-	var goal := KingdomMap.footprint_center(i, j, size, depth) + Vector3(0, 1.0, 0)
+	var goal := view.spot_center(i, j, size, depth) + Vector3(0, 1.0, 0)
 	_site_args = []
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": FOCUS_PITCH, "fov": FOCUS_FOV,
@@ -922,6 +927,42 @@ func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4,
 		_placing_camera(radius, top, bottom, at)
 	elif size == 0 and was_placing:
 		_place_band = Vector3.ZERO
+
+
+## La pose sur les parcelles en éventail (app/src/rules/fan.ts). `runs` : le JSON des suites de parcelles où le
+## bâtiment peut aller (KingdomView.show_lots) ; "" la cache. Le bâtiment fait `w` parts le long du rang et `d` rangs
+## de fond. Le reste comme rn_place. `aim` : la vue vise le point (ax, az), en mètres.
+func rn_place_fan(w: int, d: int, runs: String, top := 0.08, bottom := 0.4, aim := false, ax := 0.0, az := 0.0) -> void:
+	crew.hide_site()
+	_focus_on = NO_CELL
+	var was_placing := view.placing_size > 0
+	var list: Array = []
+	if w > 0 and runs != "":
+		var parsed = JSON.parse_string(runs)
+		if parsed is Array:
+			list = parsed
+	view.show_lots(w, d, list)
+	var radius := view.map.radius
+	var band := Vector3(radius, top, bottom)
+	var at := Vector3(ax, 0, az) if aim and w > 0 else Vector3.ZERO
+	if w > 0 and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
+		_place_band = band
+		_place_aim = at
+		if not was_placing:
+			view.reveal(GLIDE * GRID_AT, GLIDE * MARK_AT)
+		_placing_camera(radius, top, bottom, at)
+	elif w == 0 and was_placing:
+		_place_band = Vector3.ZERO
+
+
+## L'emprise posée sur la part d'anneau (r0, r1, a0, a1), de `w` parts sur `d` rangs ; son fantôme en (x, z),
+## tourné de `yaw`. w 0 : cache tout.
+func rn_cursor_fan(r0: float, r1: float, a0: float, a1: float, w: int, d: int, ok: bool, type := "",
+		x := 0.0, z := 0.0, yaw := 0.0) -> void:
+	if w <= 0:
+		view.show_cursor(0, 0, 0, false)
+		return
+	view.show_cursor_fan([r0, r1, a0, a1], Vector2i(w, d), ok, type, [x, z, yaw])
 
 
 ## L'emprise posée en (i, j) : `size` cases le long de i, `depth` le long de j (0 : un carré).
@@ -1041,7 +1082,7 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 		pitch = SITE_FLOOR_PITCH
 	else:
 		var dp := maxi(depth if depth > 0 else size, 1)
-		goal = KingdomMap.footprint_center(i, j, maxi(size, 1), dp) + Vector3(0, 0.6, 0)
+		goal = view.spot_center(i, j, maxi(size, 1), dp) + Vector3(0, 0.6, 0)
 		d = SITE_DIST + (maxi(maxi(size, dp), 1) - 1) * 4.0
 		pitch = SITE_PITCH
 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)

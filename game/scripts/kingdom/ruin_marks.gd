@@ -68,10 +68,11 @@ func _draw(marked: Array) -> void:
 	var mounds := 0
 	var keep := {}
 	for b: Dictionary in marked:
-		var dm := KingdomMap.dims(b)
-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
-		var w := dm.x * KingdomMap.CELL
-		var wd := dm.y * KingdomMap.CELL
+		# Le repère de la ruine : tourné avec sa parcelle sur un plan en éventail.
+		var f := KingdomMap.frame_of(b)
+		var c := f.origin
+		var w := KingdomMap.half_of(b).x * 2.0
+		var wd := KingdomMap.half_of(b).y * 2.0
 		var kind: String = b["struck"]
 		var seed := fposmod(int(b["id"]) * 0.6180339, 1.0)
 		# Le carré au sol déborde de la ruine : la marque se voit autour d'elle.
@@ -79,15 +80,15 @@ func _draw(marked: Array) -> void:
 		var base := verts.size()
 		var y := 0.12   # au-dessus des dalles de la place (0,1 m au plus)
 		verts.append_array(PackedVector3Array([
-			c + Vector3(-half.x, y, -half.y), c + Vector3(half.x, y, -half.y),
-			c + Vector3(half.x, y, half.y), c + Vector3(-half.x, y, half.y)]))
+			c + f.basis * Vector3(-half.x, y, -half.y), c + f.basis * Vector3(half.x, y, -half.y),
+			c + f.basis * Vector3(half.x, y, half.y), c + f.basis * Vector3(-half.x, y, half.y)]))
 		uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
 		var col := Color((KINDS.find(kind) + 0.5) / 4.0, seed, 0, 1)
 		cols.append_array(PackedColorArray([col, col, col, col]))
 		idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 		if kind == "sand":
 			# À moitié sous le sable : la dune s'appuie sur le côté d'où soufflait la tempête.
-			_mound(st, c + windward * w * 0.36, w * 0.55, wd * 0.55, minf(w, wd) * 0.34, seed)
+			_mound(st, c + windward * minf(w, wd) * 0.36, w * 0.55, wd * 0.55, minf(w, wd) * 0.34, seed, f.basis)
 			mounds += 1
 		elif kind == "fire":
 			keep[int(b["id"])] = c
@@ -132,7 +133,7 @@ func _draw(marked: Array) -> void:
 
 
 ## Une dune de sable amassé : un dôme bas et mou, allongé, plus haut au centre, couleur du sable.
-func _mound(st: SurfaceTool, c: Vector3, rx: float, rz: float, h: float, seed: float) -> void:
+func _mound(st: SurfaceTool, c: Vector3, rx: float, rz: float, h: float, seed: float, turn := Basis()) -> void:
 	const RINGS := 6
 	const SEGS := 18
 	var top := Color("#dcc19a")
@@ -147,7 +148,7 @@ func _mound(st: SurfaceTool, c: Vector3, rx: float, rz: float, h: float, seed: f
 			var x := cos(a) * rx * k * wob
 			var z := sin(a) * rz * k * wob
 			var y := h * pow(maxf(1.0 - k * k, 0.0), 1.4) - 0.02
-			row.append([c + Vector3(x, y, z), foot.lerp(top, 1.0 - k)])
+			row.append([c + turn * Vector3(x, y, z), foot.lerp(top, 1.0 - k)])
 		ring_pts.append(row)
 	var apex := c + Vector3(0, h, 0)
 	for s in SEGS:

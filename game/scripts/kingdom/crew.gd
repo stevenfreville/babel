@@ -56,7 +56,7 @@ var _w_speed := PackedFloat32Array()
 var _w_pause := PackedFloat32Array()   ## secondes d'arrêt qui restent
 var _w_next := PackedFloat32Array()    ## secondes avant le prochain arrêt
 var _w_thr := PackedFloat32Array()     ## nuit à partir de laquelle il rentre
-var _blockers: Array[Rect2] = []
+var _blockers := KingdomMap.Footprints.new()
 var _list: Array = []
 
 # Les bâtisseurs.
@@ -116,7 +116,7 @@ func setup(p_view: KingdomView, p_mat: Material) -> void:
 ## Les bâtiments posés (rn_show) : les passants ne marchent pas au travers.
 func set_buildings(list: Array) -> void:
 	_list = list
-	_blockers = KingdomView._footprints(list, 0.35)
+	_blockers = KingdomMap.Footprints.of(list, 0.35)
 	_rings()
 	for k in _walkers.size():
 		# Un passant tombé dans un bâtiment (il vient d'être posé) repart d'un endroit libre de la place.
@@ -168,11 +168,27 @@ func _rings() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
 	var outer := maxf(view.built_r, KingdomView.PLAZA_R) + 0.9
+	# Sur les parcelles en éventail, les rues font le tour de la tour : les passants les suivent, du côté de
+	# la caméra. Le plan (rules/fan.ts) donne les bouts de rue ronde tracés : x, z, x, z, demi-largeur, classe 1.
+	var streets: Array[float] = []
+	if view.map.is_fan():
+		for e: Array in view.map.plan.get("edges", []):
+			var m := Vector2(float(e[0]) + float(e[2]), float(e[1]) + float(e[3])) * 0.5
+			var at := snappedf(Vector2(float(e[0]), float(e[1])).length(), 0.1)
+			if int(e[5]) == 1 and at > KingdomView.PLAZA_R + 1.0 and not streets.has(at) \
+					and absf(wrapf(atan2(m.y, m.x) - _front(), -PI, PI)) < FRONT_ARC:
+				streets.append(at)
+		streets.sort()
+	var n := 0
 	for k in _walkers.size():
 		if k % 3 == 0:
 			_w_r[k] = r.randf_range(KingdomView.PLAZA_IN + 0.5, KingdomView.PLAZA_R - 0.6)
 		else:
-			_w_r[k] = outer + r.randf_range(0.0, 1.4)
+			if streets.is_empty():
+				_w_r[k] = outer + r.randf_range(0.0, 1.4)
+			else:
+				_w_r[k] = streets[n % streets.size()] + r.randf_range(-0.45, 0.45)
+				n += 1
 			# rn_show revient souvent : on ne déplace que celui qui n'est pas encore de son côté.
 			if _outside_arc(k, _w_ang[k]):
 				_w_ang[k] = _front() + rng.randf_range(-FRONT_ARC, FRONT_ARC)
@@ -225,15 +241,24 @@ func show_site(is_floor: bool, i: int, j: int, size: int, depth: int) -> void:
 		_add_builder(true, Vector3(cos(a0) * rc, y, sin(a0) * rc), Vector3(cos(a1) * rc, y, sin(a1) * rc), 0.0)
 	else:
 		var dp := maxi(depth if depth > 0 else size, 1)
-		var c := KingdomMap.footprint_center(i, j, maxi(size, 1), dp)
+		var c := view.spot_center(i, j, maxi(size, 1), dp)
 		var hx := maxi(size, 1) * KingdomMap.CELL * 0.5
 		var hz := dp * KingdomMap.CELL * 0.5
+		# Sur une parcelle en éventail, le chantier est tourné : son tour aussi.
+		var turn := Basis()
+		var here := view.building_in(i, j)
+		if here.has("arc"):
+			var f := KingdomMap.frame_of(here)
+			var h := KingdomMap.half_of(here)
+			turn = f.basis
+			hx = h.x
+			hz = h.y
 		# Les autres bâtiments : personne ne se tient dedans.
 		var others: Array = []
 		for b: Dictionary in _list:
 			if int(b["i"]) != i or int(b["j"]) != j:
 				others.append(b)
-		var walls := KingdomView._footprints(others, 0.25)
+		var walls := KingdomMap.Footprints.of(others, 0.25)
 		# Le tour du chantier, juste devant l'échafaudage (dedans, ses planches les cacheraient), les places
 		# du côté de la caméra d'abord ; les bâtisseurs y tapent, à un mètre au moins l'un de l'autre.
 		var spots: Array = []
@@ -241,6 +266,7 @@ func show_site(is_floor: bool, i: int, j: int, size: int, depth: int) -> void:
 			var a := TAU * k / 32.0
 			var d := Vector3(cos(a), 0, sin(a))
 			var reach := 1.0 / maxf(absf(d.x) / (hx + 0.45), absf(d.z) / (hz + 0.45))
+			d = turn * d
 			spots.append([d.dot(toward), c + d * reach, d])
 		spots.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 		var n := 2 if size <= 1 else 3
@@ -359,19 +385,12 @@ func _place(w: Node3D, a: float, r: float, dir: float, walking: bool) -> void:
 	_arms(w, sin(t * 4.5 + a * 6.5) if walking else 0.0)
 
 
-func _in(rects: Array[Rect2], p: Vector3) -> bool:
-	for rect in rects:
-		if rect.has_point(Vector2(p.x, p.z)):
-			return true
-	return false
+func _in(walls: KingdomMap.Footprints, p: Vector3) -> bool:
+	return walls.has3(p)
 
 
 func _blocked(a: float, r: float) -> bool:
-	var p := Vector2(cos(a) * r, sin(a) * r)
-	for rect in _blockers:
-		if rect.has_point(p):
-			return true
-	return false
+	return _blockers.has(Vector2(cos(a) * r, sin(a) * r))
 
 
 func _work() -> void:

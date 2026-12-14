@@ -3,18 +3,20 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BUILD_MENU, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, Material,
-  MATERIALS, START, STORE, TIERS, TOWER_HALF, WORKSHOP, ZONE_MAX_FILL,
+  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, MATERIALS,
+  Material, START, STORE, TIERS, WORKSHOP,
 } from './defs';
-import { Creek, creekOf, isCreek } from './creek';
-import { PLAN_RADIUS, buildable, isPlaza } from './plan';
+import {
+  FanContext, FanError, MAX_RINGS, fanFootprint, fanFromGrid, fanLotAt, fanNearestFree, fanOccupied, fanPlaceError,
+  fanRings, fanSpotAt, fanStart,
+} from './fan';
 
 export type BuildingState = 'built' | 'site' | 'ruin';
 
 export interface Building {
   id: number;
   type: BuildingType;
-  /** case d'origine (coin le plus bas) ; la tour est au centre, en 0, 0 */
+  /** sa parcelle d'origine dans l'éventail (fan.ts) : j le rang, i la place dans le rang */
   i: number;
   j: number;
   state: BuildingState;
@@ -52,14 +54,16 @@ export interface Kingdom {
   nextId: number;
   /** identifiants des faits déjà appliqués (les plus récents seulement) */
   doneFacts: string[];
+  /** la cité est sur les parcelles en éventail ; absent : une sauvegarde du quadrillage, à ranger (settle) */
+  plan?: 'fan';
 }
 
 export function newKingdom(now: number, seed: number): Kingdom {
   const k: Kingdom = {
     v: 1, seed, createdAt: now, clock: now, res: { ...START.res }, buildings: [],
-    floors: 0, tier: 0, queue: [], nextId: 1, doneFacts: [],
+    floors: 0, tier: 0, queue: [], nextId: 1, doneFacts: [], plan: 'fan',
   };
-  for (const b of START.base) {
+  for (const b of fanStart()) {
     k.buildings.push({ id: k.nextId++, type: b.type, i: b.i, j: b.j, state: 'built', base: true });
   }
   return k;
@@ -148,10 +152,10 @@ export function tierForPop(pop: number): number {
   return t;
 }
 
-/** Ce qu'un palier débloque : ses bâtiments (dans l'ordre des règles) et les cases gagnées tout autour de la tour. */
+/** Ce qu'un palier débloque : ses bâtiments (dans l'ordre des règles) et les anneaux de parcelles gagnés autour de la tour. */
 export function tierUnlocks(tier: number): { types: BuildingType[]; ring: number } {
   const types = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].tier === tier);
-  const ring = tier > 0 ? TIERS[tier]!.radius - TIERS[tier - 1]!.radius : 0;
+  const ring = tier > 0 ? TIERS[tier]!.rings - TIERS[tier - 1]!.rings : 0;
   return { types, ring };
 }
 
@@ -171,27 +175,21 @@ export function hitsFor(k: Kingdom, level: number): number {
 }
 
 // --- La carte -------------------------------------------------------------------------------
+// La cité est en éventail (fan.ts) : des anneaux de parcelles autour de la tour, deux rangs dos à dos entre deux
+// rues rondes. La « case » (i, j) d'un bâtiment est sa parcelle d'origine : j son rang (0 et 1 pour le premier
+// anneau), i sa place dans le rang.
 
-const key = (i: number, j: number) => `${i},${j}`;
-
-/** Les cases d'un bâtiment de ce type posé en (i, j), son coin : w cases le long de i, d le long de j. */
+/** Les parcelles d'un bâtiment de ce type posé en (i, j) : w le long du rang, d rangs de fond. */
 export function footprint(type: BuildingType, i: number, j: number): [number, number][] {
-  const { w, d } = BUILDINGS[type];
-  const cells: [number, number][] = [];
-  for (let dj = 0; dj < d; dj++) for (let di = 0; di < w; di++) cells.push([i + di, j + dj]);
-  return cells;
+  return fanFootprint(type, i, j);
 }
 
-/** Cases prises par les bâtiments, chantiers et ruines compris. */
+/** Parcelles prises par les bâtiments, chantiers et ruines compris. */
 export function occupied(k: Kingdom): Set<string> {
-  const occ = new Set<string>();
-  for (const b of k.buildings) {
-    for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(key(ci, cj));
-  }
-  return occ;
+  return fanOccupied(k.buildings);
 }
 
-/** Le bâtiment (ou le chantier, ou la ruine) qui couvre la case (i, j), s'il y en a un. */
+/** Le bâtiment (ou le chantier, ou la ruine) qui couvre la parcelle (i, j), s'il y en a un. */
 export function buildingAt(k: Kingdom, i: number, j: number): Building | undefined {
   return k.buildings.find((b) => {
     const { w, d } = BUILDINGS[b.type];
@@ -199,141 +197,103 @@ export function buildingAt(k: Kingdom, i: number, j: number): Building | undefin
   });
 }
 
+/** Le bâtiment dont la parcelle est sous le point (x, z) du sol, en mètres (sur une rue : celle d'à côté). */
+export function buildingOn(k: Kingdom, x: number, z: number): Building | undefined {
+  const lot = fanLotAt(x, z);
+  return lot && buildingAt(k, lot.i, lot.j);
+}
+
+/** La tour, telle que Godot la renvoie quand on la touche : (-1, -1), qui n'est la parcelle de personne. */
 export function isTower(i: number, j: number): boolean {
-  return Math.abs(i) <= TOWER_HALF && Math.abs(j) <= TOWER_HALF;
+  return i === -1 && j === -1;
 }
 
-export function inZone(i: number, j: number, radius: number): boolean {
-  return i * i + j * j <= radius * radius;
-}
-
-const freeByZone = new Map<string, number>();
-
-/** Les cases de la zone où l'on peut bâtir : ni la place, ni une rue du plan (plan.ts), ni le fleuve. */
-function freeCells(seed: number, radius: number): number {
-  const id = `${seed}|${radius}`;
-  let n = freeByZone.get(id);
-  if (n === undefined) {
-    const creek = creekOf(seed);
-    n = cellsNearFirst(radius).filter(([i, j]) => buildable(i, j) && !isCreek(creek, i, j)).length;
-    freeByZone.set(id, n);
-  }
-  return n;
-}
-
-let lastZone: { sig: string; radius: number } | undefined;
+let lastZone: { sig: string; rings: number } | undefined;
 
 /**
- * Rayon de la zone constructible, en cases. Il grandit à chaque palier, puis de lui-même, et l'île s'étend avec
- * le royaume :
- * - les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL des cases où l'on peut bâtir ;
- * - chaque bâtiment de Bâtir déjà débloqué garde au moins une place (une carrière ne tient pas dans tous les îlots) ;
- * - aucun bâtiment ne reste dehors.
+ * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. Il grandit à chaque palier, puis de
+ * lui-même (fanRings) : les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL des parcelles, chaque bâtiment de
+ * Bâtir déjà débloqué garde une place, aucun ne reste dehors.
  */
-export function zoneRadius(k: Kingdom): number {
+export function zoneRings(k: Kingdom): number {
   const sig = `${k.seed}|${k.tier}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
-  if (lastZone?.sig === sig) return lastZone.radius;
-  const occ = occupied(k);
-  let radius: number = TIERS[k.tier]!.radius;
-  for (const b of k.buildings) {
-    for (const [ci, cj] of footprint(b.type, b.i, b.j)) radius = Math.max(radius, Math.ceil(Math.hypot(ci, cj)));
-  }
-  radius = Math.min(radius, PLAN_RADIUS);
-  while (radius < PLAN_RADIUS && occ.size > ZONE_MAX_FILL * freeCells(k.seed, radius)) radius++;
-  const creek = creekOf(k.seed);
-  const menu = BUILD_MENU.filter((t) => BUILDINGS[t].tier <= k.tier);
-  const fits = (type: BuildingType, r: number) => cellsNearFirst(r).some(([i, j]) => footprint(type, i, j).every(
-    ([ci, cj]) => inZone(ci, cj, r) && buildable(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)),
-  ));
-  while (radius < PLAN_RADIUS && !menu.every((t) => fits(t, radius))) radius++;
-  lastZone = { sig, radius };
-  return radius;
+  if (lastZone?.sig === sig) return lastZone.rings;
+  const rings = fanRings(k.tier, k.buildings);
+  lastZone = { sig, rings };
+  return rings;
 }
 
-/** tower : la tour et sa place, qui reste libre ; street : une rue du plan (plan.ts). */
-export type PlaceError = 'outside' | 'tower' | 'street' | 'water' | 'taken';
+/**
+ * outside : au-delà du dernier anneau ouvert ; street : à cheval sur un rayon ; tower : la place, qui reste libre
+ * (elle n'a pas de parcelle : c'est le toucher qui le dit, pickAt).
+ */
+export type PlaceError = FanError | 'tower';
 
 /**
- * Ce qu'il faut savoir pour tester une case : à calculer une fois quand on en teste beaucoup.
- * `ignore` : le bâtiment qu'on déplace, dont les cases comptent comme libres (on peut le décaler d'une case).
+ * Ce qu'il faut savoir pour tester une parcelle : à calculer une fois quand on en teste beaucoup.
+ * `ignore` : le bâtiment qu'on déplace, dont les parcelles comptent comme libres (on peut le décaler d'un cran).
  */
-export function placeContext(k: Kingdom, ignore?: number): { occ: Set<string>; radius: number; creek: Creek } {
+export function placeContext(k: Kingdom, ignore?: number): FanContext {
   const occ = occupied(k);
   const lifted = ignore == null ? undefined : building(k, ignore);
-  if (lifted) for (const [ci, cj] of footprint(lifted.type, lifted.i, lifted.j)) occ.delete(key(ci, cj));
-  return { occ, radius: zoneRadius(k), creek: creekOf(k.seed) };
+  if (lifted) for (const [ci, cj] of footprint(lifted.type, lifted.i, lifted.j)) occ.delete(`${ci},${cj}`);
+  return { occ, rings: zoneRings(k) };
 }
 
-/** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */
+/** Peut-on poser un bâtiment de ce type sur la parcelle (i, j) ? null si oui, sinon la raison. */
 export function placeError(k: Kingdom, type: BuildingType, i: number, j: number, ctx = placeContext(k)): PlaceError | null {
-  for (const [ci, cj] of footprint(type, i, j)) {
-    if (isPlaza(ci, cj)) return 'tower';
-    if (!inZone(ci, cj, ctx.radius)) return 'outside';
-    if (!buildable(ci, cj)) return 'street';
-    if (isCreek(ctx.creek, ci, cj)) return 'water';
-    if (ctx.occ.has(key(ci, cj))) return 'taken';
-  }
-  return null;
-}
-
-const cellsByRadius = new Map<number, [number, number][]>();
-
-/** Les cases de la zone, de la plus proche de la tour à la plus lointaine. */
-export function cellsNearFirst(radius: number): [number, number][] {
-  let cells = cellsByRadius.get(radius);
-  if (!cells) {
-    const list: [number, number, number][] = [];
-    for (let j = -radius; j <= radius; j++) {
-      for (let i = -radius; i <= radius; i++) if (inZone(i, j, radius)) list.push([i, j, i * i + j * j]);
-    }
-    list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
-    cells = list.map(([i, j]) => [i, j] as [number, number]);
-    cellsByRadius.set(radius, cells);
-  }
-  return cells;
+  return fanPlaceError(type, i, j, ctx);
 }
 
 /**
- * Range les bâtiments mal placés, à l'ouverture d'une sauvegarde. Deux cas : une cité d'avant le plan de rues
- * (14 décembre), dont des bâtiments sont sur la place ou sur une rue ; une sauvegarde d'avant les emprises en
- * largeur × profondeur (8 décembre), où une scierie d'une case en prend maintenant deux et chevauche sa voisine.
- * Ceux qui tiennent gardent leur place, du plus ancien au plus récent. Les autres vont sur la place libre la plus
- * proche de la leur, les plus grands d'abord (leurs îlots sont rares). Une fois rangée, la cité ne bouge plus.
- * Vrai si l'un a bougé.
+ * Ce que désigne un toucher du sol au point (x, z), en mètres, pour ce type : sa parcelle d'origine, et pourquoi il
+ * ne peut pas y aller (null s'il le peut). La place de la tour et le dehors du plan n'ont pas de parcelle : (-1, -1).
+ */
+export function pickAt(
+  k: Kingdom, type: BuildingType, x: number, z: number, ctx = placeContext(k),
+): { i: number; j: number; err: PlaceError | null } {
+  const spot = fanSpotAt(x, z, type);
+  if (typeof spot === 'string') return { i: -1, j: -1, err: spot };
+  return { ...spot, err: fanPlaceError(type, spot.i, spot.j, ctx) };
+}
+
+/**
+ * Range la cité à l'ouverture d'une sauvegarde. Une cité du quadrillage (avant le 14 décembre, sans `plan`) passe
+ * sur les parcelles, une fois pour toutes : chaque bâtiment va sur l'emplacement libre le plus proche de là où il
+ * était (fanFromGrid). Une cité déjà sur les parcelles ne bouge pas, sauf un bâtiment qui n'y tiendrait plus : il
+ * va sur la place libre la plus proche de la tour. Vrai si quelque chose a changé.
  */
 export function settle(k: Kingdom): boolean {
+  if (k.plan !== 'fan') {
+    const to = fanFromGrid(k.buildings);
+    for (const b of k.buildings) {
+      const lot = to.get(b.id);
+      if (lot) [b.i, b.j] = [lot.i, lot.j];
+    }
+    k.plan = 'fan';
+    return true;
+  }
   const occ = new Set<string>();
-  const creek = creekOf(k.seed);
-  const fits = (type: BuildingType, i: number, j: number) =>
-    footprint(type, i, j).every(([ci, cj]) => buildable(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)));
-  const take = (b: Building) => {
-    for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(key(ci, cj));
-  };
+  const ctx: FanContext = { occ, rings: MAX_RINGS };
+  const take = (b: Building) => { for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(`${ci},${cj}`); };
+  // Les bâtiments bien placés gardent leur place, du plus ancien au plus récent ; les autres se casent ensuite.
   const lost: Building[] = [];
   for (const b of [...k.buildings].sort((x, y) => x.id - y.id)) {
-    if (fits(b.type, b.i, b.j)) take(b);
+    if (fanPlaceError(b.type, b.i, b.j, ctx) === null) take(b);
     else lost.push(b);
   }
-  const size = (b: Building) => BUILDINGS[b.type].w * BUILDINGS[b.type].d;
   let moved = false;
-  for (const b of lost.sort((x, y) => size(y) - size(x) || x.id - y.id)) {
-    const far = (p: [number, number]) => (p[0] - b.i) ** 2 + (p[1] - b.j) ** 2;
-    // Dans la zone d'abord ; faute de place, de plus en plus loin.
-    for (let radius = zoneRadius(k) + 2; radius <= PLAN_RADIUS; radius += 4) {
-      const spot = cellsNearFirst(radius).filter(([i, j]) => fits(b.type, i, j)).sort((p, q) => far(p) - far(q))[0];
-      if (!spot) continue;
-      [b.i, b.j] = spot;
-      moved = true;
-      break;
-    }
+  for (const b of lost) {
+    const spot = fanNearestFree(b.type, ctx);
+    if (!spot) continue;
+    [b.i, b.j] = [spot.i, spot.j];
     take(b);
+    moved = true;
   }
   return moved;
 }
 
-/** La case libre la plus proche de la tour pour ce type (le joueur place lui-même ; ceci sert aux tests et au debug). */
+/** L'emplacement libre le plus proche de la tour pour ce type (le joueur place lui-même ; ceci sert aux tests et au debug). */
 export function nearestFree(k: Kingdom, type: BuildingType): { i: number; j: number } | null {
-  const ctx = placeContext(k);
-  for (const [i, j] of cellsNearFirst(ctx.radius)) if (placeError(k, type, i, j, ctx) === null) return { i, j };
-  return null;
+  return fanNearestFree(type, placeContext(k));
 }

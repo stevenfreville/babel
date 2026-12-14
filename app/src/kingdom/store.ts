@@ -7,25 +7,75 @@ import { Fact, Kingdom, Report, advance, newKingdom, settle } from '@/rules';
 
 const FILE = new File(Paths.document, 'kingdom.json');
 const TMP_NAME = 'kingdom.tmp.json';
+/** La cité telle qu'elle était sur le quadrillage, gardée une fois avant son passage sur les parcelles (settle). */
+const GRID_COPY_NAME = 'kingdom-quadrillage.json';
 
 let kingdom: Kingdom = load();
 const listeners = new Set<() => void>();
 
+/**
+ * Ne remplace jamais une sauvegarde sans la garder. Le 14 décembre, un rechargement à chaud a lancé settle() sur des
+ * règles à moitié écrites : l'erreur a été prise pour une sauvegarde illisible, et une cité neuve a écrasé la vraie.
+ * - Une sauvegarde lisible que notre code n'arrive pas à ranger : ce n'est pas elle qui est cassée. En version de
+ *   test, l'erreur remonte et rien n'est écrit (le rechargement suivant la retrouve). Chez un joueur, elle est mise
+ *   de côté avant qu'une cité neuve prenne sa place.
+ * - Une sauvegarde illisible : mise de côté elle aussi, puis une cité neuve.
+ */
 function load(): Kingdom {
+  let text: string | undefined;
+  let saved: Kingdom | undefined;
   try {
     if (FILE.exists) {
-      const k = JSON.parse(FILE.textSync()) as Kingdom;
-      if (k.v === 1) {
-        if (settle(k)) write(k);
-        return k;
-      }
+      text = FILE.textSync();
+      saved = JSON.parse(text) as Kingdom;
     }
   } catch (e) {
-    console.warn('Sauvegarde illisible, nouveau royaume', e);
+    console.warn('Sauvegarde illisible', e);
+    saved = undefined;
   }
+  if (saved && saved.v === 1 && text !== undefined) {
+    try {
+      // Le passage sur les parcelles est un aller simple : on garde la sauvegarde d'avant, à côté, avant tout.
+      if (saved.plan !== 'fan') keepCopy(GRID_COPY_NAME, text);
+      // Sur une copie : si le rangement casse en route, la sauvegarde lue reste entière.
+      const k = structuredClone(saved);
+      if (settle(k)) write(k);
+      return k;
+    } catch (e) {
+      if (__DEV__) throw e;
+      console.warn('Sauvegarde lisible mais impossible à ranger : mise de côté, nouveau royaume', e);
+    }
+  }
+  setAside(text);
   const k = newKingdom(Date.now(), Math.floor(Math.random() * 2 ** 31));
   write(k);
   return k;
+}
+
+/** Garde ce texte dans un fichier à côté de la sauvegarde, s'il n'y est pas déjà. */
+function keepCopy(name: string, text: string): void {
+  try {
+    const copy = new File(Paths.document, name);
+    if (!copy.exists) copy.writeSync(text);
+  } catch (e) {
+    console.warn(`Copie ${name} impossible`, e);
+  }
+}
+
+/** Met de côté la sauvegarde qu'une cité neuve va remplacer : son texte s'il a pu être lu, sinon le fichier lui-même. */
+function setAside(text: string | undefined): void {
+  const name = `kingdom-ecartee-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  if (text !== undefined) {
+    keepCopy(name, text);
+    return;
+  }
+  try {
+    // Un File neuf : moveSync fait pointer l'objet sur sa destination (voir write).
+    const old = new File(Paths.document, 'kingdom.json');
+    if (old.exists) old.moveSync(new File(Paths.document, name), { overwrite: true });
+  } catch (e) {
+    console.warn('Sauvegarde illisible impossible à mettre de côté', e);
+  }
 }
 
 /**

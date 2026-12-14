@@ -69,22 +69,23 @@ export const STORE: Record<Material, number> = { wood: 200, brick: 100, marble: 
 /** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
 export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'garden', 'villa', 'quarry'];
 
-/** Paliers du royaume : habitants pour l'atteindre, rayon de la zone constructible (en cases). */
+/**
+ * Paliers du royaume : habitants pour l'atteindre, anneaux de parcelles ouverts d'office (fan.ts). Ensuite la cité
+ * en ouvre d'elle-même en se remplissant (ZONE_MAX_FILL) : le rempart recule avec elle.
+ */
 export const TIERS = [
-  { name: 'Village', pop: 0, radius: 5 },
-  { name: 'Bourg', pop: 100, radius: 7 },
-  { name: 'Ville', pop: 250, radius: 9 },
-  { name: 'Empire', pop: 500, radius: 11 },
+  { name: 'Village', pop: 0, rings: 1 },
+  { name: 'Bourg', pop: 100, rings: 1 },
+  { name: 'Ville', pop: 250, rings: 2 },
+  { name: 'Empire', pop: 500, rings: 2 },
 ] as const;
 
 /**
- * La zone grandit aussi d'elle-même pour que les bâtiments ne couvrent jamais plus que cette part des cases où l'on
- * peut bâtir (hors place, rues et fleuve). 0,6 de toute la zone avant le plan de rues ; 0,85 depuis (14 déc.) : les
- * rues donnent déjà de l'air, et les maisons se touchent en îlots.
+ * La zone grandit aussi d'elle-même pour que les bâtiments ne couvrent jamais plus que cette part des parcelles où
+ * l'on peut bâtir (hors fleuve). 0,6 de toute la zone avant le plan de rues ; 0,85 depuis (14 déc.) : les rues
+ * donnent déjà de l'air, et les maisons se touchent en îlots.
  */
 export const ZONE_MAX_FILL = 0.85;
-/** La tour occupe les cases de -TOWER_HALF à +TOWER_HALF autour du centre. */
-export const TOWER_HALF = 2;
 
 /** Chaque étage loge des habitants. */
 export const FLOOR_POP = 5;
@@ -136,20 +137,12 @@ export const DAMAGED_SHARE = 0.5;
 /** À partir de ce niveau, la tour perd aussi son dernier étage. */
 export const FLOOR_LOSS_LEVEL = 3;
 
-/** Le royaume de départ. Ces quatre bâtiments forment le socle : ils ne tombent jamais. */
+/**
+ * Le royaume de départ. Ses quatre bâtiments (deux maisons, une scierie, une briqueterie : fanStart, dans fan.ts)
+ * forment le socle : ils ne tombent jamais.
+ */
 export const START = {
   res: { wood: 50, brick: 20, marble: 0 } as Record<Material, number>,
-  base: [
-    // Au bord de la place, qui reste libre. Vus depuis l'accueil : une maison au bord de chacune des deux avenues
-    // de devant, la porte sur l'avenue ; la scierie à gauche, la briqueterie à droite, tournées vers la place.
-    // Entre les deux avenues, face au joueur, le sable reste libre : c'est là qu'il bâtit d'abord, et trois cases
-    // sur deux (i de 1 à 3, j de 4 à 5) y attendent une carrière. Toujours sur une case du plan et hors du fleuve
-    // (tests dans rules.test.ts).
-    { type: 'house', i: -1, j: 4 },
-    { type: 'house', i: 4, j: -1 },
-    { type: 'sawmill', i: -4, j: 3 },
-    { type: 'brickworks', i: 3, j: -3 },
-  ] as { type: BuildingType; i: number; j: number }[],
 };
 
 /** Durées de focus proposées, en minutes. */

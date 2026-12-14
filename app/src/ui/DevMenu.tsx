@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BUILDINGS, BuildingType, CalamityKind, FLOOR_LOSS_LEVEL, Fact, Kingdom, MATERIALS, MENACE, QUEUE_MAX, Report, TIERS,
-  building, calamityOfDay, cellsNearFirst, forceCalamityKind, forcedCalamityKind, menacePhase, nextFloor, placeContext,
+  building, calamityOfDay, fanLotsNearFirst, forceCalamityKind, forcedCalamityKind, menacePhase, nextFloor, placeContext,
   placeError, population, queueFull, tierForPop,
 } from '@/rules';
 import { catchUp, getKingdom, resetKingdom, update, useKingdom } from '@/kingdom/store';
@@ -158,7 +158,7 @@ function addBuildings(count: number): string {
       const type = types[Math.floor(Math.random() * types.length)]!;
       const ctx = placeContext(k);
       // parmi les premières places libres : la cité pousse autour de la tour, sans être tirée au cordeau
-      const spots = cellsNearFirst(ctx.radius).filter(([i, j]) => placeError(k, type, i, j, ctx) === null).slice(0, 8);
+      const spots = fanLotsNearFirst(ctx.rings).filter(([i, j]) => placeError(k, type, i, j, ctx) === null).slice(0, 8);
       const spot = spots[Math.floor(Math.random() * spots.length)];
       if (!spot) continue;
       k.buildings.push({ id: k.nextId++, type, i: spot[0], j: spot[1], state: 'built' });

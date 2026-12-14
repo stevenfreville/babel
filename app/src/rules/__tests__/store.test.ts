@@ -41,7 +41,7 @@ describe('les ateliers stockent', () => {
   it('un atelier de plus, une réserve de plus, une fois debout', () => {
     const k = newKingdom(T0, 1);
     k.res.wood = 200;
-    expect(startBuild(k, 'brickworks', 1, 4).ok).toBe(true);
+    expect(startBuild(k, 'brickworks', 1, 0).ok).toBe(true);
     expect(storeCap(k).brick).toBe(100);
     applyFocus(k, 45);
     expect(storeCap(k).brick).toBe(200);

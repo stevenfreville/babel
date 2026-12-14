@@ -14,8 +14,8 @@ import { AppState, BackHandler, Dimensions, StyleSheet, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, missing, moveBuilding, moveError, placeError, previewFocus,
-  putFirst, queueFull,
+  BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, buildingOn, missing, moveBuilding, moveError, pickAt,
+  placeContext, placeError, previewFocus, putFirst, queueFull,
   MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable, upgradeSpec,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
@@ -217,28 +217,33 @@ export default function Home() {
     movedRef.current = camMoved;
   }, [mode, focus, camMoved]);
 
-  // Un toucher sur la cité. Pendant la pose : la case choisie, jade si elle convient, braise sinon.
+  // Un toucher sur la cité. Pendant la pose : la parcelle choisie, dorée si elle convient, braise sinon.
   // À l'accueil et dans Bâtir : un bâtiment (ruine et chantier compris) ouvre sa fiche. Fiche ouverte,
   // toucher un autre bâtiment passe à la sienne.
-  const onTap = useCallback((i: number, j: number, x?: number, y?: number) => {
+  // Sur le sol, la cité donne le point touché (gx, gz, en mètres) : les règles en font une parcelle.
+  const onTap = useCallback((i: number, j: number, x?: number, y?: number, gx?: number, gz?: number) => {
     const m = modeRef.current;
+    const ground = gx !== undefined && gz !== undefined;
     if (m.kind === 'place' && m.type !== 'floor') {
-      const err = placeError(getKingdom(), m.type, i, j);
-      setPick({ i, j, err });
-      showCursor(m.type, i, j, err === null);
+      const k = getKingdom();
+      const at = ground ? pickAt(k, m.type, gx, gz) : { i, j, err: placeError(k, m.type, i, j) };
+      setPick(at);
+      showCursor(m.type, at.i, at.j, at.err === null, k.nextId);
       return;
     }
     if (m.kind === 'move') {
       const k = getKingdom();
       const b = building(k, m.id);
-      const err = moveError(k, m.id, i, j);
-      if (!b || err === 'notBuilt') return;
-      setPick({ i, j, err });
-      showCursor(b.type, i, j, err === null);
+      if (!b) return;
+      // Ses propres parcelles comptent comme libres : on peut le décaler d'un cran.
+      const at = ground ? pickAt(k, b.type, gx, gz, placeContext(k, m.id)) : { i, j, err: moveError(k, m.id, i, j) };
+      if (at.err === 'notBuilt') return;
+      setPick({ i: at.i, j: at.j, err: at.err });
+      showCursor(b.type, at.i, at.j, at.err === null, b.id);
       return;
     }
     if ((m.kind === 'home' || m.kind === 'build' || m.kind === 'detail') && !focusRef.current) {
-      const b = buildingAt(getKingdom(), i, j);
+      const b = ground ? buildingOn(getKingdom(), gx, gz) : buildingAt(getKingdom(), i, j);
       if (!b) return;
       // L'anneau de la fiche part du doigt, et y retourne en fermant : la caméra revient à la vue d'où l'on a touché,
       // sauf si elle avait été déplacée. D'une fiche à l'autre, il reste en tête du panneau et change d'icône.
@@ -711,7 +716,7 @@ export default function Home() {
     const b = building(k, m.id);
     if (!b) return;
     showPlacement(b.type, k, band, b.id);
-    if (lifting.current) showCursor(b.type, b.i, b.j, true);
+    if (lifting.current) showCursor(b.type, b.i, b.j, true, b.id);
     lifting.current = false;
   }, []);
 

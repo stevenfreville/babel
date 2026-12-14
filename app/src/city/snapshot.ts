@@ -1,24 +1,32 @@
 // Ce que Godot doit savoir pour dessiner le royaume : un petit objet JSON, envoyé à chaque changement.
 // Godot ne connaît pas les règles : il dessine ce qu'on lui donne (bâtiments, chantiers, ruines,
-// étages, ruisseau, taille de l'île) et renvoie les touchers.
+// étages, ruisseau, taille de l'île) et renvoie les touchers. Il ne connaît pas non plus le plan en éventail
+// (rules/fan.ts) : chaque bâtiment arrive avec sa place en mètres et sa part d'anneau.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Done, Kingdom, PlanData, creekOf, doorSide, embellishLevel,
-  floorRecord, hpLeft, isDamaged, occupied, planData, zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, CELL_M, CalamityKind, Creek, Done, FanPlan, FanPose, Kingdom, creekOf,
+  embellishLevel, fanPlan, fanPose, fanWall, floorRecord, hpLeft, isDamaged, zoneRings,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
 export interface CityBuilding {
   id: number;
   type: BuildingType;
+  /** sa parcelle d'origine : Godot la renvoie quand on le touche */
   i: number;
   j: number;
-  /** emprise en cases, le long de i et de j */
+  /** emprise en parcelles, le long du rang et en profondeur */
   w: number;
   d: number;
   state: BuildingState;
-  /** le côté de sa porte, vers la rue ou la place qui le borde (absent : aucune ne le borde, Godot choisit) */
-  door?: [number, number];
+  /** où va son modèle : x, z (m), lacet, rayon de son rang, courbure, sens de la porte (fanPose) */
+  pol: FanPose['pol'];
+  /** la cour d'un atelier, à côté du modèle : x, z, lacet, largeur, fond */
+  yard?: FanPose['yard'];
+  /** sa part d'anneau : du rayon r0 à r1, de l'angle a0 à a1 */
+  arc: FanPose['arc'];
+  /** la boîte droite qui tient cette part d'anneau : x0, z0, x1, z1 */
+  box: FanPose['box'];
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
   progress?: number;
   /** l'étiquette au-dessus du chantier en tête de file : « 30 min sur 1 h » */
@@ -34,11 +42,11 @@ export interface CityBuilding {
 
 export interface CitySnapshot {
   seed: number;
-  /** rayon de la zone constructible, en cases : l'île le suit */
+  /** rayon de la cité, en pas de 2,5 m, juste en deçà du rempart : l'île et la vue de pose le suivent */
   radius: number;
   creek: Creek;
-  /** le plan de rues : les cases réservées et les rues à tracer aujourd'hui (rules/plan.ts) */
-  plan: PlanData;
+  /** le plan : les rues à tracer aujourd'hui, le rayon du rempart, les murs mitoyens et les champs (fanPlan) */
+  plan: FanPlan;
   floors: number;
   /** avancée de l'étage en chantier, de 0 à 1, ou null s'il n'y en a pas en file */
   floorSite: number | null;
@@ -48,6 +56,9 @@ export interface CitySnapshot {
   embellish: number;
   buildings: CityBuilding[];
 }
+
+/** Du dernier pas de la cité au milieu du rempart, en pas de 2,5 m (Rampart.MARGIN dans Godot). */
+const WALL_MARGIN = 0.78;
 
 const progress = (left: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1);
 
@@ -78,13 +89,13 @@ export function citySnapshot(
   const headTag = head && tags ? focusNum(head.minutesLeft) : null;
   const floorTag = head?.kind === 'floor' ? headTag : null;
   const tagId = head?.kind === 'building' ? head.id : null;
-  const radius = zoneRadius(k);
+  const rings = zoneRings(k);
   return {
     seed: k.seed,
-    radius,
+    radius: Math.round(fanWall(rings) / CELL_M - WALL_MARGIN),
     creek: creekOf(k.seed),
     // Le bâtiment qu'on déplace garde sa rue : le plan ne change pas sous le doigt.
-    plan: planData(occupied(k), radius),
+    plan: fanPlan(k.buildings.map((b) => ({ id: b.id, type: b.type, i: b.i, j: b.j, sound: b.state === 'built' && !isDamaged(b) })), rings),
     floors,
     floorSite,
     floorTag,
@@ -92,9 +103,7 @@ export function citySnapshot(
     embellish: embellishLevel(floorRecord(k) === k.floors ? { ...k, floors, floorsBest: floors } : k),
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
-      const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
-      const door = doorSide(b.i, b.j, w, d);
-      if (door) out.door = door;
+      const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state, ...fanPose(b.type, b.i, b.j, b.id) };
       if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;
       // Une réparation en tête de file a aussi son étiquette : le bâtiment reste debout pendant les travaux.
       if (b.id === tagId && headTag) out.tag = headTag;

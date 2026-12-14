@@ -35,7 +35,7 @@ func _init() -> void:
 func build(map: KingdomMap, island, exits: Array[float], built_r: float, emb := 0) -> void:
 	built_emb = emb
 	var stone := emb >= KingdomView.EMB_STONE_WALL
-	var r := (map.radius + MARGIN) * KingdomMap.CELL
+	var r := map.wall_r()
 	var wall := Geo.col(STONE if stone else MUD)
 	var top := Geo.col(STONE_TOP if stone else MUD_TOP)
 	var rng := RandomNumberGenerator.new()

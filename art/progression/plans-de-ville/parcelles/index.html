@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcelles courbes ou quadrillage</title>
+<meta name="claude:search" content="Comparaison visuelle de trois façons de découper la ville d'un jeu de construction autour d'une tour : des parcelles en parts d'anneau, un quadrillage dans un rempart rond, un quadrillage dans un rempart carré. La même ville rendue par le moteur dans chaque disposition, vue de haut, depuis l'accueil et de près, avec des schémas de parcelles, des chiffres et un avis. Fond de nuit, images de désert doré, filet doré.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : la question, le défaut de départ, puis la même ville en trois colonnes (A, B, C) vue par vue,
+   les chiffres, ce que chaque piste demande, l'avis. Un seul monde visuel : la nuit de l'appli, pas de thème clair. */
+:root{color-scheme:dark;--bg:#141a2b;--panel:#1b2236;--ink:#efe6d6;--mute:#b3ab9c;--gold:#d6b36a;--sand:#e8c48a;--line:#2c3550;--bad:#e0705f;
+  --display:Jost,system-ui,sans-serif;--body:Jost,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.6vw,50px)/1.05 var(--display);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute)}
+.rule{border:0;border-top:1px solid var(--gold);opacity:.55;margin:0}
+.know{border-left:2px solid var(--gold);padding:8px 0 8px 14px;margin:18px 0 0;max-width:70ch}
+img{max-width:100%}
+figure{margin:0}
+figure img{width:100%;display:block;border-radius:6px;cursor:zoom-in;background:#222a40}
+figcaption{font-size:15px;color:var(--mute);margin-top:6px}
+figcaption strong{color:var(--ink);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0 6px}
+.legend div{border-top:1px solid var(--gold);padding-top:10px}
+.letter{color:var(--gold);font-weight:600;font-size:22px;margin-right:8px}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute);margin-left:6px;vertical-align:2px}
+.tag.g{border-color:var(--gold);color:var(--gold)}
+.view{margin:30px 0 0}
+.view h3{margin-bottom:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:820px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.78fr);gap:12px;max-width:980px}
+@media(max-width:760px){.duo{grid-template-columns:1fr}}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:760px){
+  .legend{grid-template-columns:1fr}
+  .three,.four{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+  .three figure,.four figure{flex:none;width:74vw;scroll-snap-align:start}
+}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 28px;margin-top:8px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+ul.plain{padding-left:18px;margin:0 0 12px;max-width:70ch}
+ul.plain li{margin-bottom:6px}
+.opts{margin:8px 0 18px;padding:0;list-style:none;max-width:76ch}
+.opts li{padding:6px 0 6px 14px;border-left:2px solid var(--line);margin-bottom:8px;color:var(--mute)}
+.opts li strong{color:var(--ink)}
+.opts li.pick{border-left-color:var(--gold)}
+.opts li.pick::after{content:" · mon choix";color:var(--gold);font-size:14px}
+.note{font-size:14px;color:var(--mute)}
+.red{color:var(--bad)}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;max-width:900px;font-size:15px;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+tr.now td{color:var(--mute)}
+#zoom{position:fixed;inset:0;background:rgba(8,10,18,.92);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;border-radius:6px}
+#zoom button{position:absolute;top:12px;right:12px;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--gold);background:var(--bg);color:var(--ink);font:inherit;font-size:22px;cursor:pointer}
+#zoom button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="band wrap" style="padding-bottom:22px">
+  <h1>Parcelles courbes ou quadrillage</h1>
+  <p class="lead">Tu voulais voir les deux pistes avant de choisir : des parcelles qui suivent les anneaux, ou le retour au quadrillage. Voici la même ville dans chaque disposition. Toutes les images sortent du moteur, avec les modèles d'aujourd'hui.</p>
+  <p class="know">Tu as choisi A, l'éventail, le 14 décembre. Le carré (colonne B) reste dans le jeu tant que A n'est pas prêt.</p>
+</header>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Où en est A</h2>
+  <p>La bascule est faite le 14 décembre : l'appli et le jeu tournent sur les parcelles. Ta cité passe sur les anneaux à sa prochaine ouverture, une fois, chaque bâtiment au plus près de là où il était ; l'ancienne sauvegarde reste gardée à côté. Ta cité de test y est déjà passée sur le Pixel. Rien n'est commité, et la fluidité reste à mesurer.</p>
+  <div class="three" style="margin-top:16px">
+    <figure><img src="img/jeu-thomas007.jpg" alt="Le jeu du dépôt après la bascule : un village d'une semaine, ses maisons au bord de la place ronde" loading="lazy"><figcaption><strong>Après la bascule</strong> · Thomas à une semaine, joué sur les vraies règles</figcaption></figure>
+    <figure><img src="img/jeu-thomas030.jpg" alt="Le jeu du dépôt après la bascule : une ville d'un mois, un anneau bâti, des champs derrière" loading="lazy"><figcaption><strong>Après la bascule</strong> · Thomas à un mois</figcaption></figure>
+    <figure><img src="img/jeu-thomas365.jpg" alt="Le jeu du dépôt après la bascule : une cité d'un an, trois anneaux de palais et de maisons tournés vers leurs rues" loading="lazy"><figcaption><strong>Après la bascule</strong> · Thomas à un an</figcaption></figure>
+  </div>
+  <p style="margin-top:16px">Les images suivantes datent d'avant la bascule : elles sortent du même moteur, piloté par les mêmes règles.</p>
+  <div class="three" style="margin-top:16px">
+    <figure><img src="img/pose-libre-thomas030.jpg" alt="L'écran de pose d'une maison : les parcelles libres en pointillés dorés, en parts d'anneau" loading="lazy"><figcaption><strong>Écran de pose</strong> · les parcelles libres, avant de toucher</figcaption></figure>
+    <figure><img src="img/pose-doigt-thomas030.jpg" alt="L'écran de pose : la parcelle sous le doigt luit, la maison y apparaît tournée vers sa rue" loading="lazy"><figcaption><strong>Écran de pose</strong> · la parcelle sous le doigt, la maison déjà tournée vers sa rue</figcaption></figure>
+    <figure><img src="img/regles-haut-sophie365.jpg" alt="Une cité du quadrillage rangée sur les parcelles par les nouvelles règles, vue de haut" loading="lazy"><figcaption><strong>Sophie à un an</strong> · sa cité du quadrillage, rangée sur les parcelles par les règles</figcaption></figure>
+  </div>
+  <div class="three" style="margin-top:16px">
+    <figure><img src="img/etats-cite-thomas.jpg" alt="Une cité en anneaux avec des chantiers dans leur échafaudage, des ruines et des bâtiments abîmés, tous tournés avec leur parcelle" loading="lazy"><figcaption><strong>Tous les états</strong> · chantiers, ruines et bâtiments abîmés suivent leur parcelle</figcaption></figure>
+    <figure><img src="img/etats-fete-thomas.jpg" alt="La dernière brique d'une maison : les étincelles, les maçons qui lèvent les bras dans la rue" loading="lazy"><figcaption><strong>Dernière brique</strong> · la fête de fin de chantier, les maçons dans la rue</figcaption></figure>
+    <figure><img src="img/pose-villa-thomas365.jpg" alt="L'écran de pose d'une villa : une part d'anneau de deux parcelles sur deux rangs, la villa fantôme dessus" loading="lazy"><figcaption><strong>Pose d'une villa</strong> · deux parcelles sur deux rangs</figcaption></figure>
+  </div>
+  <ul class="plain" style="margin-top:14px">
+    <li>Fait dans le moteur : la pose, les chantiers, les ruines, les gravats, les bâtisseurs, les passants sur les rues rondes, la fête de fin de chantier, les quatre calamités, la scierie et la grue.</li>
+    <li>Fait dans l'appli : la pose et le déplacement sur les parcelles, le toucher, la fiche des bâtiments, le rangement des anciennes cités, les tests.</li>
+    <li>Reste : essayer la pose et le toucher au doigt sur le Pixel, et y mesurer la fluidité.</li>
+    <li>Une cité rangée est moins serrée autour de la place que sur les images du bas : chaque bâtiment reste près de là où il était.</li>
+    <li>Les petits jardins devant les portes n'existent pas encore sur les parcelles : la porte donne sur la rue.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Ce qui clochait ce matin</h2>
+  <p>Le plan rond traçait des rues courbes, mais chaque bâtiment restait posé droit, sur une case carrée. Les coins dépassent sur les rues et les maisons ne suivent pas la courbe.</p>
+  <div class="duo" style="margin-top:16px">
+    <figure><img src="img/pres-rond-thomas365.jpg" alt="Le plan rond de ce matin, vu de près : des maisons droites le long de rues courbes" loading="lazy"><figcaption><strong>Le rond de ce matin</strong> · capture du moteur, de près</figcaption></figure>
+    <figure><img src="img/schema-rond-thomas-j365.svg" alt="Schéma vu du dessus du plan rond : des carrés posés sur des rues courbes, des points rouges où ils mordent sur la rue" loading="lazy"><figcaption><strong>Vu du dessus</strong> · <span class="red">en rouge</span>, là où un bâtiment mord sur une rue : 33 endroits dans la ville de Thomas</figcaption></figure>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>La même ville, trois façons</h2>
+  <p>Mêmes bâtiments, même tour, même lumière. Seul le découpage du sol change.</p>
+  <div class="legend">
+    <div><h3><span class="letter">A</span>L'éventail</h3><p>Les parcelles sont des parts d'anneau. Deux rangs dos à dos entre deux rues rondes, chaque bâtiment tourné vers sa rue.</p></div>
+    <div><h3><span class="letter">B</span>Le carré, rempart rond<span class="tag g">dans le jeu</span></h3><p>Des rues droites, la place ronde, le rempart rond. Des champs remplissent les croissants entre la ville et le mur.</p></div>
+    <div><h3><span class="letter">C</span>Le carré, rempart carré</h3><p>Le même quadrillage, mais le mur suit la ville : quatre pans droits, une tour à chaque coin.</p></div>
+  </div>
+
+  <div class="view">
+    <h3>Vue de haut · Sophie à un an, 83 bâtiments</h3>
+    <div class="three">
+      <figure><img src="img/haut-eventail-sophie365.jpg" alt="A, l'éventail, vu de haut : une ville ronde en anneaux serrés" loading="lazy"><figcaption><strong>A</strong> · l'éventail</figcaption></figure>
+      <figure><img src="img/haut-carre-rond-sophie365.jpg" alt="B, le carré dans un rempart rond, vu de haut" loading="lazy"><figcaption><strong>B</strong> · carré, rempart rond</figcaption></figure>
+      <figure><img src="img/haut-enceinte-sophie365.jpg" alt="C, le carré dans un rempart carré, vu de haut" loading="lazy"><figcaption><strong>C</strong> · carré, rempart carré</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="view">
+    <h3>Accueil de l'appli · Sophie à trois mois, 47 bâtiments</h3>
+    <div class="three">
+      <figure><img src="img/accueil-eventail-sophie090.jpg" alt="A, l'éventail, depuis l'accueil : des rangées de maisons courbes autour de la place" loading="lazy"><figcaption><strong>A</strong> · les rangées tournent autour de la place</figcaption></figure>
+      <figure><img src="img/accueil-carre-rond-sophie090.jpg" alt="B, le carré dans un rempart rond, depuis l'accueil" loading="lazy"><figcaption><strong>B</strong> · ce que tu as sur ton téléphone</figcaption></figure>
+      <figure><img src="img/accueil-enceinte-sophie090.jpg" alt="C, le carré dans un rempart carré, depuis l'accueil" loading="lazy"><figcaption><strong>C</strong> · de là, presque comme B</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="view">
+    <h3>De près · Thomas à un an, 34 bâtiments</h3>
+    <div class="three">
+      <figure><img src="img/pres-eventail-thomas365.jpg" alt="A, l'éventail, de près : une rangée de maisons de brique qui épouse la place" loading="lazy"><figcaption><strong>A</strong> · la rangée épouse la place</figcaption></figure>
+      <figure><img src="img/pres-carre-rond-thomas365.jpg" alt="B, le carré dans un rempart rond, de près" loading="lazy"><figcaption><strong>B</strong> · carré, rempart rond</figcaption></figure>
+      <figure><img src="img/pres-enceinte-thomas365.jpg" alt="C, le carré dans un rempart carré, de près" loading="lazy"><figcaption><strong>C</strong> · carré, rempart carré</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="view">
+    <h3>Vue de haut · Thomas à un mois, 17 bâtiments</h3>
+    <div class="three">
+      <figure><img src="img/haut-eventail-thomas030.jpg" alt="A, l'éventail, une jeune ville vue de haut" loading="lazy"><figcaption><strong>A</strong> · un seul anneau ouvert</figcaption></figure>
+      <figure><img src="img/haut-carre-rond-thomas030.jpg" alt="B, le carré dans un rempart rond, une jeune ville vue de haut" loading="lazy"><figcaption><strong>B</strong> · carré, rempart rond</figcaption></figure>
+      <figure><img src="img/haut-enceinte-thomas030.jpg" alt="C, le carré dans un rempart carré, une jeune ville vue de haut" loading="lazy"><figcaption><strong>C</strong> · carré, rempart carré</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="view">
+    <h3>Les parcelles vues du dessus · Thomas à un an</h3>
+    <div class="three">
+      <figure><img src="img/schema-eventail-thomas-j365.svg" alt="Schéma de A : des parcelles en parts d'anneau entre des rues rondes" loading="lazy"><figcaption><strong>A</strong> · aucune emprise ne mord sur une rue</figcaption></figure>
+      <figure><img src="img/schema-carre-rond-thomas-j365.svg" alt="Schéma de B : des cases carrées dans un rempart rond" loading="lazy"><figcaption><strong>B</strong> · pareil, mais des cases perdues le long du mur</figcaption></figure>
+      <figure><img src="img/schema-enceinte-thomas-j365.svg" alt="Schéma de C : des cases carrées dans un rempart carré" loading="lazy"><figcaption><strong>C</strong> · pareil, la ville va jusqu'au mur</figcaption></figure>
+    </div>
+    <p class="note" style="margin-top:10px">Le joueur est en bas. Les parcelles claires sont libres.</p>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Courber les modèles ne sert à rien</h2>
+  <p>Tu parlais de cases un peu incurvées. J'ai essayé les deux : les modèles courbés pour remplir leur part d'anneau, et les mêmes modèles simplement tournés vers leur rue. On ne voit pas la différence. Les modèles peuvent donc rester tels qu'ils sont, ce qui enlève le plus gros risque de A.</p>
+  <div class="pair" style="margin-top:16px">
+    <figure><img src="img/pres-eventail-thomas365.jpg" alt="L'éventail avec les modèles courbés" loading="lazy"><figcaption><strong>Courbés</strong> · chaque modèle déformé sur sa parcelle</figcaption></figure>
+    <figure><img src="img/pres-eventail-droit-thomas365.jpg" alt="L'éventail avec les modèles seulement tournés" loading="lazy"><figcaption><strong>Tournés</strong> · les modèles d'aujourd'hui, sans y toucher</figcaption></figure>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Les chiffres</h2>
+  <p>À taille de ville comparable, environ 1 900 m² dans les murs (2 400 m² pour C, dont le carré est plus grand).</p>
+  <div class="scrollx">
+  <table>
+    <thead><tr><th></th><th>Parcelles</th><th>Palais possibles</th><th>Carrières possibles</th><th>Sol où l'on peut bâtir</th></tr></thead>
+    <tbody>
+      <tr class="now"><td>Le rond de ce matin</td><td>105</td><td>17</td><td>4</td><td>35 %</td></tr>
+      <tr><td>A · l'éventail, 2 anneaux</td><td>156</td><td>36</td><td>18</td><td>47 %</td></tr>
+      <tr><td>B · carré, rempart rond</td><td>132</td><td>28</td><td>8</td><td>44 %</td></tr>
+      <tr><td>C · carré, rempart carré</td><td>164</td><td>32</td><td>12</td><td>43 %</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Palais et carrières : combien on en caserait au mieux, chacun seul dans la ville. A gagne des parcelles parce que ses rues rondes sont plus étroites qu'une case (1,8 m contre 2,5 m).</p>
+  <p style="margin-top:14px">Les tailles que prend la ville quand le rempart recule :</p>
+  <div class="scrollx">
+  <table>
+    <thead><tr><th></th><th>1re taille</th><th>2e</th><th>3e</th><th>4e</th></tr></thead>
+    <tbody>
+      <tr><td>A · un anneau de plus à chaque fois</td><td>60</td><td>156</td><td>276</td><td>432</td></tr>
+      <tr><td>B · une enceinte de rues de plus</td><td>56</td><td>132</td><td>236</td><td>384</td></tr>
+      <tr><td>C · une enceinte de rues de plus</td><td>68</td><td>164</td><td>308</td><td>484</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Ce que chaque piste demande</h2>
+  <div class="cols">
+    <div><h3><span class="letter">A</span>Le gros chantier</h3>
+      <ul class="plain">
+        <li>La pose quitte la grille : les règles (où l'on peut bâtir, déplacer, ranger les cités existantes) sont à réécrire.</li>
+        <li>L'écran de pose doit dessiner des parts d'anneau au lieu de cases.</li>
+        <li>Dans le moteur, jardinets, murets, champs et trajets des habitants sont calés sur des cases.</li>
+        <li>Les modèles ne changent pas.</li>
+        <li>Plusieurs jours de travail, puis une mesure sur le Pixel. Ton royaume serait rangé une troisième fois.</li>
+      </ul></div>
+    <div><h3><span class="letter">B</span>Rien</h3>
+      <ul class="plain">
+        <li>C'est fait, et vu sur ton téléphone.</li>
+        <li>Reste un défaut connu : hors des murs, les pistes filent trop droit.</li>
+      </ul></div>
+    <div><h3><span class="letter">C</span>Un petit chantier</h3>
+      <ul class="plain">
+        <li>Le rempart et la zone deviennent carrés. Le mur carré est déjà écrit dans la copie de rendu.</li>
+        <li>Les croissants de champs disparaissent : la ville va jusqu'au mur.</li>
+        <li>Les règles gagnent une ligne (zone carrée au lieu de ronde).</li>
+      </ul></div>
+  </div>
+  <h3 style="margin-top:18px">Ce que ces images ne montrent pas pour A</h3>
+  <ul class="plain">
+    <li>Du côté du joueur, le rang qui regarde la place tourne le dos à la caméra. On voit des toits et des murs pleins, pas des portes.</li>
+    <li>Les échafaudages, les ruines et la fosse de la carrière restent carrés dans leur part d'anneau.</li>
+    <li>Le nombre d'images par seconde sur le Pixel.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap">
+  <h2>Mon avis</h2>
+  <p>Depuis l'accueil, les trois se ressemblent : la différence se voit surtout de haut et de près, autour de la place. A est pourtant la seule qui donne à la ville une silhouette à elle. Tout y suit la tour, la place et le rempart, et chaque anneau fait une marche nette pour l'idée d'hier : la tour repousse le rempart.</p>
+  <p>C'est aussi la seule qui coûte cher, alors que B marche déjà.</p>
+  <ul class="opts">
+    <li class="pick"><strong>A, l'éventail.</strong> Si l'allure de la ville vaut quelques jours. B reste dans le jeu tant que A n'est pas prêt, donc rien ne casse en route.</li>
+    <li><strong>B, on ne touche à rien.</strong> Le bon choix si tu veux avancer d'abord sur le reste de l'appli. A peut se faire plus tard.</li>
+    <li><strong>C, le carré jusqu'au mur.</strong> Si le quadrillage te plaît et que les croissants de champs te gênent. Peu de travail, une allure plus nette.</li>
+  </ul>
+</section>
+
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Image agrandie"><button type="button" aria-label="Fermer">×</button><img alt=""></div>
+<script>
+{
+const zoom=document.getElementById('zoom'),zi=zoom.querySelector('img'),zb=zoom.querySelector('button');
+let last=null;
+const close=()=>{zoom.classList.remove('on');if(last)last.focus();};
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.tagName==='IMG'&&!zoom.contains(t)){last=t;zi.src=t.src;zi.alt=t.alt;zoom.classList.add('on');zb.focus();}
+  else if(zoom.classList.contains('on'))close();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zoom.classList.contains('on'))close();});
+}
+</script>
+</body>
+</html>

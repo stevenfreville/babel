@@ -119,6 +119,7 @@ var _ruins: Array[MultiMeshInstance3D] = []   ## les ruines, un groupe par modè
 var _shadows: Node3D
 var _overlay: MeshInstance3D
 var _overlay_mat: ShaderMaterial
+var _overlay_fan_mat: ShaderMaterial   ## les pointillés des parcelles en éventail (show_lots)
 var _cursor: MeshInstance3D         ## l'emprise choisie, en losanges dorés (place_mark.gdshader)
 var _cursor_mat: ShaderMaterial
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
@@ -203,7 +204,7 @@ const PLAZA_IN := Tower.R0 + 1.05
 const PLAZA_R := 9.0
 
 func _paved_square(list: Array) -> ArrayMesh:
-	var rects := _footprints(list, 0.08)
+	var rects := KingdomMap.Footprints.of(list, 0.08)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var st := Geo.begin()
@@ -237,7 +238,7 @@ func _paved_square(list: Array) -> ArrayMesh:
 
 ## Un rang de dalles entre les rayons r0 et r1 : des parts d'anneau égales, d'environ `length` de long.
 func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: float, thick: float,
-		shift: float, color: Color, rects: Array[Rect2], rng: RandomNumberGenerator) -> void:
+		shift: float, color: Color, rects: KingdomMap.Footprints, rng: RandomNumberGenerator) -> void:
 	var n := maxi(int(TAU * (r0 + r1) * 0.5 / length), 8)
 	var da := TAU / n
 	for k in n:
@@ -251,9 +252,8 @@ func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: flo
 		var tone := color.darkened(rng.randf_range(0.0, 0.09))
 		var free := true
 		for q: Vector3 in c + [_polar((r0 + r1) * 0.5, (a0 + a1) * 0.5)]:
-			for rect in rects:
-				if rect.has_point(Vector2(q.x, q.z)):
-					free = false
+			if rects.has3(q):
+				free = false
 		if not free:
 			continue
 		var up := Vector3(0, thick, 0)
@@ -269,8 +269,12 @@ func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: flo
 static func _footprints(list: Array, grow: float) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for b: Dictionary in list:
+		if b.has("box"):
+			var q: Array = b["box"]
+			rects.append(Rect2(float(q[0]), float(q[1]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])).grow(grow))
+			continue
 		var dm := KingdomMap.dims(b)
-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+		var c := KingdomMap.center_of(b)
 		var hx := dm.x * CELL * 0.5 + grow
 		var hz := dm.y * CELL * 0.5 + grow
 		rects.append(Rect2(c.x - hx, c.z - hz, hx * 2.0, hz * 2.0))
@@ -770,6 +774,9 @@ func _xform(b: Dictionary) -> Transform3D:
 			else:
 				s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
 	tall *= float(variant(b)["tall"])
+	if b.has("pol"):
+		if not (key == "mine" and _pit):
+			rot = float(b["pol"][2])
 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
 
 
@@ -796,6 +803,8 @@ func _around(b: Dictionary) -> Array:
 	var c := Vector3(r.get_center().x, 0, r.get_center().y)
 	var xf := _xform(b)
 	var built: bool = b["state"] == "built"
+	var fan := b.has("yard")
+	var yb := Basis(Vector3.UP, float(b["yard"][2])) if fan else Basis()
 	var put := func(node: String, at: Transform3D) -> void:
 		var m := Models.mesh("famille-cours", node)
 		if m:
@@ -806,22 +815,25 @@ func _around(b: Dictionary) -> Array:
 				var side := 1.0 if xf.basis.z.z > 0.5 else -1.0
 				put.call("tas_grumes", xf * Transform3D(Basis(), Vector3(0.93 * side, 0, 0.3)))
 				if r.size != Vector2.ZERO:
-					put.call("cour_scierie", Transform3D(xf.basis, c))
+					put.call("cour_scierie", Transform3D(yb if fan else xf.basis, c))
 		"brickworks":
 			if built and r.size != Vector2.ZERO:
-				put.call("cour_briqueterie", Transform3D(Basis(), c))
+				put.call("cour_briqueterie", Transform3D(yb, c))
 		"quarry":
 			if built and r.size != Vector2.ZERO:
-				put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
+				if fan:
+					put.call("cour_carriere", Transform3D(yb * Basis(Vector3.UP, -PI * 0.5), c))
+				else:
+					put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
 			var dm := KingdomMap.dims(b)
-			if _is_pit(b) and mini(dm.x, dm.y) == 2 and maxi(dm.x, dm.y) == 3:
+			if _is_pit(b) and mini(dm.x, dm.y) == 2 and maxi(dm.x, dm.y) == 3 and not b.has("pol"):
 				var wall := Models.mesh("famille-carriere", "mur_x" if dm.x > dm.y else "mur_z")
 				# Aux murs du chantier, il n'est encore qu'à mi-hauteur.
 				var up := WALLS_CUT if not built and site_stage(float(b.get("progress", 0.0))) == 1 else 1.0
 				if wall and hurt_level(b) > 0:
 					wall = Models.hurt(wall, 1)
 				if wall:
-					out.append([wall, Transform3D(Basis.from_scale(Vector3(1, up, 1)), KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))])
+					out.append([wall, Transform3D(Basis.from_scale(Vector3(1, up, 1)), KingdomMap.center_of(b))])
 	return out
 
 
@@ -829,6 +841,8 @@ func _around(b: Dictionary) -> Array:
 ## plus longue que large (une scierie 2 × 1, une carrière 3 × 2), au bout le plus proche de la tour ;
 ## le reste est sa cour (_yard). Ne dépend que de la case : le fantôme de la pose tombe au même endroit.
 static func _core(b: Dictionary) -> Vector3:
+	if b.has("pol"):
+		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1]))
 	var dm := KingdomMap.dims(b)
 	var side := mini(dm.x, dm.y)
 	var i := int(b["i"])
@@ -841,11 +855,17 @@ static func _core(b: Dictionary) -> Vector3:
 ## La cour d'un bâtiment plus long que large : ce que son cœur laisse de l'emprise, en mètres (x, z).
 ## Vide pour un bâtiment carré.
 static func _yard(b: Dictionary) -> Rect2:
+	if b.has("pol"):
+		if not b.has("yard"):
+			return Rect2()
+		var y: Array = b["yard"]
+		var ys := Vector2(float(y[3]), float(y[4]))
+		return Rect2(Vector2(float(y[0]), float(y[1])) - ys * 0.5, ys)
 	var dm := KingdomMap.dims(b)
 	var side := mini(dm.x, dm.y)
 	if dm.x == dm.y:
 		return Rect2()
-	var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var lot := KingdomMap.center_of(b)
 	var core := _core(b)
 	var size := Vector2((dm.x - side) * CELL, dm.y * CELL) if dm.x > side else Vector2(dm.x * CELL, (dm.y - side) * CELL)
 	# La cour est de l'autre côté du centre de l'emprise que le cœur.
@@ -885,8 +905,8 @@ static func _pit_turn(b: Dictionary) -> float:
 func _pit_floor(b: Dictionary, p: Vector3) -> float:
 	if not _is_pit(b):
 		return 0.0
-	var c := _core(b)
-	var m := maxf(absf(p.x - c.x), absf(p.z - c.z))
+	var q := (p - _core(b)).rotated(Vector3.UP, -_pit_turn(b)) if b.has("pol") else p - _core(b)
+	var m := maxf(absf(q.x), absf(q.z))
 	if m >= PIT_HALF:
 		return 0.0
 	return -clampi(int((PIT_HALF + 0.02 - m) / PIT_LEDGE) + 1, 1, PIT_STEPS) * PIT_STEP_H
@@ -898,6 +918,17 @@ func _holes_for(list: Array) -> Array[Rect2]:
 	for b: Dictionary in list:
 		if _is_pit(b):
 			var c := _core(b)
+			if b.has("pol"):
+				var turn := Basis(Vector3.UP, _pit_turn(b))
+				var poly := PackedVector2Array()
+				var box := Rect2(Vector2(c.x, c.z), Vector2.ZERO)
+				for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					var v := c + turn * Vector3(q.x * PIT_HALF, 0, q.y * PIT_HALF)
+					poly.append(Vector2(v.x, v.z))
+					box = box.expand(Vector2(v.x, v.z))
+				Desert.cuts[box] = poly
+				holes.append(box)
+				continue
 			holes.append(Rect2(c.x - PIT_HALF, c.z - PIT_HALF, PIT_HALF * 2.0, PIT_HALF * 2.0))
 	return holes
 
@@ -1145,7 +1176,10 @@ func _multi(mesh: Mesh, xforms: Array[Transform3D], paints: Array = [], tones: A
 	return mmi
 
 
+var _all: Array = []   ## les bâtiments montrés (building_in)
+
 func _buildings(list: Array) -> void:
+	_all = list
 	for g in _groups:
 		g.queue_free()
 	_groups.clear()
@@ -1168,8 +1202,14 @@ func _buildings(list: Array) -> void:
 		var xf := _xform(b)
 		centers[int(b["id"])] = xf.origin
 		var dm := KingdomMap.dims(b)
-		var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
-		built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
+		var lot := KingdomMap.center_of(b)
+		var pad_turn := 0.0
+		if b.has("pol"):
+			lot = xf.origin
+			pad_turn = float(b["pol"][2])
+			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + mini(dm.x, dm.y) * CELL * 0.5)
+		else:
+			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
 		var model: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 		match b["state"]:
@@ -1191,7 +1231,10 @@ func _buildings(list: Array) -> void:
 					var yard := _yard(b)
 					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2)
 				else:
-					Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
+					if b.has("pol"):
+						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(w * 0.9, 0.05, w * 0.9), Geo.col("#d9c49e"), 0.2, pad_turn)
+					else:
+						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
 				any_pad = true
 				# Le jardin se plante sans échafaudage : la terre retournée, puis les murets à mi-hauteur.
 				if b["type"] == "garden":
@@ -1200,16 +1243,16 @@ func _buildings(list: Array) -> void:
 						continue
 					xf = Transform3D(xf.basis.scaled(Vector3(1, 0.5 if stage == 1 else 1.0, 1)), xf.origin)
 				elif stage == 0:
-					_footing_at(pads, xf.origin, w, int(b["id"]))
+					_footing_at(pads, xf.origin, w, int(b["id"]), pad_turn)
 					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
 					var low := maxf(full_h * 0.8, 1.6)
-					_scaffold_at(pads, xf.origin, w * 0.84, low)
+					_scaffold_at(pads, xf.origin, w * 0.84, low, pad_turn)
 					tops[int(b["id"])] = low
 					continue
 				if b["type"] == "garden":
 					pass
 				elif not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
-					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
+					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6), pad_turn)
 				if stage == 1 and dug and _pit_dug:
 					model = _pit_dug   # la fosse est creusée, la grue pas encore montée
 				elif stage == 1 and b["type"] != "garden":
@@ -1292,22 +1335,23 @@ func _buildings(list: Array) -> void:
 	_hits.clear()
 	for b: Dictionary in list:
 		var id := int(b["id"])
-		var dm := KingdomMap.dims(b)
-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
-		var hx := dm.x * CELL * 0.42
-		var hz := dm.y * CELL * 0.42
+		# La boîte est dans le repère du bâtiment : droite sur le quadrillage, tournée avec sa parcelle en éventail.
+		var f := KingdomMap.frame_of(b)
+		var back := f.affine_inverse()
+		var hx := KingdomMap.half_of(b).x * 0.84
+		var hz := KingdomMap.half_of(b).y * 0.84
 		# Toute l'emprise répond, cour comprise, à hauteur d'homme ; le modèle, jusqu'à son toit.
-		var box := AABB(Vector3(c.x - hx, 0.0, c.z - hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
+		var box := AABB(Vector3(-hx, 0.0, -hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
 		if b["state"] == "site":
 			box.size.y = float(tops[id])
 		elif b["state"] == "ruin":
 			box.size.y = 1.2   # des pans de murs à hauteur d'homme
 		else:
-			box = box.merge(_xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
+			box = box.merge((back * _xform(b)) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
 		var top := box.end.y   # du sol au toit : le fond de la fosse n'a pas à grandir la boîte
 		box.position.y = 0.0
 		box.size.y = top
-		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
+		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1), "back": back})
 	if _plaza:
 		_plaza.mesh = _paved_square(list)
 		_decor_free = _footprints(list, 0.45)
@@ -1320,32 +1364,34 @@ static func site_stage(progress: float) -> int:
 
 
 ## Les fondations d'un chantier : un muret de pierre au ras du sol, une pile de planches et une de briques.
-func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int) -> void:
+func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int, turn := 0.0) -> void:
 	var stone := Geo.col("#cbb796")
 	var o := w * 0.36
 	var t := 0.16
 	var h := 0.24
+	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
 	for s: float in [-1.0, 1.0]:
-		Geo.box(st, c + Vector3(0, h * 0.5, s * o), Vector3(o * 2.0 + t, h, t), stone, 0.04)
-		Geo.box(st, c + Vector3(s * o, h * 0.5, 0), Vector3(t, h, o * 2.0 - t), stone, 0.04)
+		Geo.box(st, c + b * Vector3(0, h * 0.5, s * o), Vector3(o * 2.0 + t, h, t), stone, 0.04, turn)
+		Geo.box(st, c + b * Vector3(s * o, h * 0.5, 0), Vector3(t, h, o * 2.0 - t), stone, 0.04, turn)
 	var side := 1.0 if id % 2 == 0 else -1.0
-	var planks := c + Vector3(side * o * 0.35, 0, -o * 0.3)
+	var planks := c + b * Vector3(side * o * 0.35, 0, -o * 0.3)
 	for k in 3:
-		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#aa896a"), 0.02, 0.1 * k)
-	var bricks := c + Vector3(-side * o * 0.35, 0, o * 0.3)
+		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#aa896a"), 0.02, turn + 0.1 * k)
+	var bricks := c + b * Vector3(-side * o * 0.35, 0, o * 0.3)
 	for k in 2:
-		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03)
+		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03, turn)
 
 
 ## Un échafaudage de bois autour d'un chantier, de côté `w` et de hauteur `h`. Le modèle Meshy
 ## (models/chantier.glb, une cage de 2,1 m, l'échelle vers +z) quand il existe : rangé dans _cages et
 ## dessiné avec les bâtiments. Sinon, fait en code : quatre poteaux, deux rangs de traverses, un plancher
 ## à mi-hauteur et une échelle, comme l'icône du chantier (art/ui/planches/planche-v1.jpg).
-func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
+func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float, turn := 0.0) -> void:
 	var cage := Models.mesh("chantier", "chantier")
+	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
 	if cage:
 		var a := cage.get_aabb()
-		_cages.append(Transform3D(Basis.from_scale(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
+		_cages.append(Transform3D(b.scaled_local(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
 		return
 	var wood := Geo.col("#a8763f")
 	var dark := Geo.col("#7d5430")
@@ -1353,18 +1399,18 @@ func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
 	var t := 0.12
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			Geo.box(st, c + Vector3(sx * o, h * 0.5, sz * o), Vector3(t, h, t), wood)
+			Geo.box(st, c + b * Vector3(sx * o, h * 0.5, sz * o), Vector3(t, h, t), wood, 0.0, turn)
 	for y: float in [h * 0.5, h * 0.97]:
 		for s: float in [-1.0, 1.0]:
-			Geo.box(st, c + Vector3(0, y, s * o), Vector3(w + t, t * 0.75, t * 0.75), dark)
-			Geo.box(st, c + Vector3(s * o, y, 0), Vector3(t * 0.75, t * 0.75, w + t), dark)
-	Geo.box(st, c + Vector3(0, h * 0.5 + t * 0.55, o + 0.24), Vector3(w + t, 0.07, 0.46), wood)
-	var lad := c + Vector3(o + 0.3, 0, -o * 0.35)
+			Geo.box(st, c + b * Vector3(0, y, s * o), Vector3(w + t, t * 0.75, t * 0.75), dark, 0.0, turn)
+			Geo.box(st, c + b * Vector3(s * o, y, 0), Vector3(t * 0.75, t * 0.75, w + t), dark, 0.0, turn)
+	Geo.box(st, c + b * Vector3(0, h * 0.5 + t * 0.55, o + 0.24), Vector3(w + t, 0.07, 0.46), wood, 0.0, turn)
+	var lad := c + b * Vector3(o + 0.3, 0, -o * 0.35)
 	for s: float in [-0.2, 0.2]:
-		Geo.box(st, lad + Vector3(0, h * 0.3, s), Vector3(0.07, h * 0.6, 0.07), wood)
+		Geo.box(st, lad + b * Vector3(0, h * 0.3, s), Vector3(0.07, h * 0.6, 0.07), wood, 0.0, turn)
 	var rungs := int(h * 0.6 / 0.32)
 	for r in rungs:
-		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark)
+		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark, 0.0, turn)
 
 
 ## Les ruines (tools/blender/famille.py) : le même bâtiment, tombé, à la même place et tourné pareil. Un atelier
@@ -1385,9 +1431,9 @@ func _draw_ruins(ruins: Array) -> void:
 		var kind: String = r["type"]
 		var dm := KingdomMap.dims(r)
 		var xf := _xform(r)
-		if kind == "quarry":
+		if kind == "quarry" and not r.has("pol"):
 			# Le mur en équerre au fond et à gauche, comme celui de la carrière debout.
-			xf = Transform3D(Basis() if dm.x >= dm.y else Basis(Vector3.UP, PI * 0.5), KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y))
+			xf = Transform3D(Basis() if dm.x >= dm.y else Basis(Vector3.UP, PI * 0.5), KingdomMap.center_of(r))
 		at.get_or_add(RUINS[kind], []).append(xf)
 		var yard := _yard(r)
 		if kind != "quarry" and yard.size != Vector2.ZERO:
@@ -1543,7 +1589,7 @@ func _ground_texture(list: Array) -> void:
 		pave = 1.0
 	sand_mat.set_shader_parameter("pave_k", pave)
 	if pave > 0.0 and town:
-		var sh := (map.radius + Rampart.MARGIN) * CELL + 1.5
+		var sh := map.wall_r() + 1.5
 		sand_mat.set_shader_parameter("street_map", _street_map(sh))
 		sand_mat.set_shader_parameter("street_rect", Vector4(-sh, -sh, 0.5 / sh, 0.5 / sh))
 
@@ -1707,6 +1753,9 @@ func _make_overlay() -> void:
 	_overlay_mat = ShaderMaterial.new()
 	_overlay_mat.shader = load("res://shaders/zone_grid.gdshader")
 	_overlay_mat.set_shader_parameter("cell", CELL)
+	_overlay_fan_mat = ShaderMaterial.new()
+	_overlay_fan_mat.shader = load("res://shaders/zone_fan.gdshader")
+	_overlay_fan_mat.set_shader_parameter("cell", CELL)
 	_overlay.material_override = _overlay_mat
 	_overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_overlay.visible = false
@@ -1736,8 +1785,9 @@ func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 		for i in n:
 			var k := j * n + i
 			img.set_pixel(i, j, Color.WHITE if k < cells.length() and cells[k] == "o" else Color.BLACK)
+	_overlay.material_override = _overlay_mat
 	_overlay_mat.set_shader_parameter("cells", ImageTexture.create_from_image(img))
-	_overlay_mat.set_shader_parameter("reach", 1000.0)   # tout se voit jusqu'au premier toucher
+	_overlay_set("reach", 1000.0)   # tout se voit jusqu'au premier toucher
 	_set_grid_k(_grid_k)
 	_overlay_mat.set_shader_parameter("center", float(r))
 	_overlay_mat.set_shader_parameter("n", float(n))
@@ -1786,7 +1836,7 @@ func _grid_fade(to: float, wait := 0.0) -> void:
 
 func _set_grid_k(k: float) -> void:
 	_grid_k = k
-	_overlay_mat.set_shader_parameter("strength", k * (0.6 if _city_night() else 0.8))
+	_overlay_set("strength", k * (0.6 if _city_night() else 0.8))
 
 
 func _mark_fade(to: float) -> void:
@@ -1858,22 +1908,128 @@ func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) ->
 		_mark_fade(1.0 if on else 0.0)
 	if not on:
 		if placing_size > 0:
-			_overlay_mat.set_shader_parameter("reach", 1000.0)
+			_overlay_set("reach", 1000.0)
 		return
 	_cursor.visible = true
 	_ghost.visible = ok and type != ""
 	var dm := Vector2i(size, depth if depth > 0 else size)
+	var here := building_in(i, j)
+	if here.has("arc"):
+		show_cursor_fan(here["arc"], dm, ok, type, here.get("pol", []))
+		return
+	if not _cursor.mesh is PlaneMesh:
+		_cursor.mesh = PlaneMesh.new()
 	var c := KingdomMap.footprint_center(i, j, dm.x, dm.y)
 	(_cursor.mesh as PlaneMesh).size = Vector2(dm.x + 2.0 * MARK_PAD, dm.y + 2.0 * MARK_PAD) * CELL
 	_cursor.position = c + Vector3(0, 0.09, 0)
 	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
 	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
 	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
-	_overlay_mat.set_shader_parameter("focus", Vector2(c.x, c.z))
-	_overlay_mat.set_shader_parameter("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
+	_overlay_set("focus", Vector2(c.x, c.z))
+	_overlay_set("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
 	if _ghost.visible:
 		_ghost.mesh = meshes[mesh_key(type, 0)]
 		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "w": dm.x, "d": dm.y})
+
+
+# --- Les parcelles en éventail ---------------------------------------------------------------
+# L'appli (app/src/rules/fan.ts) pose les bâtiments sur des parts d'anneau. Elle seule connaît le plan : ici, on
+# dessine les parts qu'elle donne.
+
+func _overlay_set(param: String, value: Variant) -> void:
+	_overlay_mat.set_shader_parameter(param, value)
+	_overlay_fan_mat.set_shader_parameter(param, value)
+
+
+## Le bâtiment montré dont la case (ou la parcelle) d'origine est (i, j) ; vide s'il n'y en a pas.
+func building_in(i: int, j: int) -> Dictionary:
+	for b: Dictionary in _all:
+		if int(b["i"]) == i and int(b["j"]) == j:
+			return b
+	return {}
+
+
+## Le milieu de l'emprise posée en (i, j) : celui du bâtiment qui s'y trouve, s'il est sur une parcelle en
+## éventail ; sinon celui de ses cases.
+func spot_center(i: int, j: int, w: int, d := 0) -> Vector3:
+	var b := building_in(i, j)
+	if b.has("arc"):
+		return KingdomMap.center_of(b)
+	return KingdomMap.footprint_center(i, j, w, d)
+
+
+## Une part d'anneau à plat, du rayon r0 à r1 et de l'angle a0 à a1. UV : de 0 à 1 le long de l'arc, puis du
+## rayon ; UV2 : son milieu, en mètres.
+static func _sector(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float, steps: int) -> void:
+	var am := (a0 + a1) * 0.5
+	var mid := Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5
+	for s in steps:
+		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var u := float(s + q.x) / steps
+			var a := lerpf(a0, a1, u)
+			var r := r1 if q.y == 1 else r0
+			st.set_uv(Vector2(u, q.y))
+			st.set_uv2(mid)
+			st.add_vertex(Vector3(cos(a) * r, 0, sin(a) * r))
+
+
+## Montre où poser sur les parcelles en éventail. `runs` : les suites de parcelles où le bâtiment peut aller,
+## [r0, r1, a0, da, n] (du rayon r0 à r1, n parts de da radians depuis l'angle a0). Chacune a ses pointillés dorés
+## (zone_fan.gdshader). Le bâtiment fait `w` parts le long du rang et `d` rangs de fond. w 0 : cache tout.
+func show_lots(w: int, d: int, runs: Array) -> void:
+	placing_size = w
+	placing_dims = Vector2i(w, d) if w > 0 else Vector2i.ZERO
+	if w == 0 and not _town_wait.is_empty():
+		_town.callv(_town_wait)
+		rebuilt.emit()   # les lanternes et la lumière des portes ont pu changer (Glows)
+	if w <= 0 or runs.is_empty():
+		_grid_fade(0.0)
+		show_cursor(0, 0, 0, false)
+		return
+	if not _grid_on:
+		_grid_fade(1.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for run: Array in runs:
+		var a0 := float(run[2])
+		var da := float(run[3])
+		for k in int(run[4]):
+			_sector(st, float(run[0]), float(run[1]), a0 + k * da, a0 + (k + 1) * da, 3)
+	_overlay.mesh = st.commit()
+	_overlay.material_override = _overlay_fan_mat
+	_overlay_set("reach", 1000.0)   # tout se voit jusqu'au premier toucher
+	_set_grid_k(_grid_k)
+	_overlay.position = Vector3(0, 0.07, 0)
+
+
+## L'emprise d'un bâtiment sur sa part d'anneau `arc` ([r0, r1, a0, a1]), de dm.x parts sur dm.y rangs : la même
+## marque que show_cursor, courbée comme la parcelle. `pol` : où va son fantôme (x, z, lacet).
+func show_cursor_fan(arc: Array, dm: Vector2i, ok: bool, type := "", pol: Array = []) -> void:
+	if not _mark_on:
+		_mark_fade(1.0)
+	_cursor.visible = true
+	_ghost.visible = ok and type != "" and pol.size() >= 3
+	var r0 := float(arc[0])
+	var r1 := float(arc[1])
+	var a0 := float(arc[2])
+	var a1 := float(arc[3])
+	# La marge du halo, comme autour des cases : une part de la parcelle de chaque côté.
+	var pr := MARK_PAD * (r1 - r0) / dm.y
+	var pa := MARK_PAD * (a1 - a0) / dm.x
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_sector(st, r0 - pr, r1 + pr, a0 - pa, a1 + pa, 6 * dm.x)
+	_cursor.mesh = st.commit()
+	_cursor.position = Vector3(0, 0.09, 0)
+	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
+	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
+	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
+	var am := (a0 + a1) * 0.5
+	_overlay_set("focus", Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5)
+	_overlay_set("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
+	if _ghost.visible:
+		_ghost.mesh = meshes[mesh_key(type, 0)]
+		_ghost.transform = _xform({"id": 0, "type": type, "i": 0, "j": 0, "w": dm.x, "d": dm.y, "pol": [pol[0], pol[1], pol[2], 0.0, 0.0, 1]})
 
 
 # --- Étiquette du chantier en cours --------------------------------------------------------
@@ -1936,7 +2092,7 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 			continue
 		var id := int(b["id"])
 		var dm := KingdomMap.dims(b)
-		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))
+		var c: Vector3 = centers.get(id, KingdomMap.center_of(b))
 		_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
 	if floor_tag != "":
 		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
@@ -2058,16 +2214,16 @@ func _hurt_material() -> ShaderMaterial:
 ## Les gravats au pied d'un bâtiment abîmé : quelques blocs tombés au bord de son emprise, d'autant plus
 ## qu'il a perdu de points. Les mêmes briques que les ruines.
 func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
-	var dm := KingdomMap.dims(b)
-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var f := KingdomMap.frame_of(b)   # tourné avec la parcelle en éventail
+	var c := f.origin
 	var lost := int(b["hpMax"]) - int(b["hp"])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(b["id"]) * 7919 + lost
 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
 	if b["type"] in ["quarry", "palace"]:   # des éclats de pierre ivoire, pas de la brique
 		bricks = [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#c9bda6")]
-	var hx := dm.x * CELL * 0.5
-	var hz := dm.y * CELL * 0.5
+	var hx := KingdomMap.half_of(b).x
+	var hz := KingdomMap.half_of(b).y
 	for n in 3 + lost * 3:
 		var t := rng.randf_range(-0.75, 0.75)
 		var o: Vector3
@@ -2076,6 +2232,7 @@ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
 			1: o = Vector3(t * hx, 0, -hz * 0.8)
 			2: o = Vector3(hx * 0.8, 0, t * hz)
 			_: o = Vector3(-hx * 0.8, 0, t * hz)
+		o = f.basis * o
 		var sz := Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.14, 0.28), rng.randf_range(0.2, 0.4))
 		# Au-dessus de la fosse, les gravats sont tombés sur le gradin au-dessous.
 		var y := _pit_floor(b, c + o)
@@ -2112,7 +2269,7 @@ func show_marks(list: Array) -> void:
 		var i := int(b["i"])
 		var j := int(b["j"])
 		var dm := KingdomMap.dims(b)
-		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(i, j, dm.x, dm.y))
+		var c: Vector3 = centers.get(id, KingdomMap.center_of(b))
 		var crowded := false
 		for m in _marks:
 			var o: Vector3 = m["at"]
@@ -2162,16 +2319,25 @@ func building_at(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
 	var best := INF
 	var out := Vector2i(-9999, -9999)
 	for h in _hits:
-		var p = (h["box"] as AABB).intersects_ray(o, n)
+		var back: Transform3D = h["back"]
+		var p = (h["box"] as AABB).intersects_ray(back * o, back.basis * n)
 		if p == null:
 			continue
-		var t := o.distance_to(p)
+		var t := (back * o).distance_to(p)
 		if t < best:
 			best = t
 			out = h["cell"]
 	if out.x != -9999 and _tower_hides(o, n, best):
 		return Vector2i(-9999, -9999)
 	return out
+
+
+## Le doigt est-il sur la tour, de son pied à l'étage en chantier ?
+func tower_at(camera: Camera3D, screen_pos: Vector2) -> bool:
+	var o := camera.project_ray_origin(screen_pos)
+	var n := camera.project_ray_normal(screen_pos)
+	# Jusqu'au sol, ou loin devant si le rayon ne descend pas.
+	return _tower_hides(o, n, o.y / -n.y if n.y < -0.001 else 600.0)
 
 
 ## Le rayon passe-t-il dans la tour (ses tambours qui rétrécissent) avant la distance t_max ?

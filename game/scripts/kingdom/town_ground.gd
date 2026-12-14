@@ -86,11 +86,11 @@ func setup(mat: Material, palm: Mesh) -> void:
 ## (+x et +z, HOME_YAW), celle qui regarde le plus la place. Ne dépend que de sa case : une maison ne se
 ## retourne pas quand on bâtit à côté. Les modèles ont leur porte sur +z (tools/blender, Meshy).
 static func door_dir(b: Dictionary) -> Vector2i:
-	# Avec un plan de rues, l'appli dit vers quelle rue il regarde (doorSide, rules/plan.ts).
+	# Sur l'ancien quadrillage, l'état disait vers quelle rue il regarde. Sur les parcelles, c'est door_way.
 	if b.has("door"):
 		return Vector2i(int(b["door"][0]), int(b["door"][1]))
 	var dm := KingdomMap.dims(b)
-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var c := KingdomMap.center_of(b)
 	var to := -Vector2(c.x, c.z)
 	if absf(to.x - to.y) < 0.5:
 		return Vector2i(1, 0) if int(b["id"]) % 2 == 0 else Vector2i(0, 1)
@@ -110,14 +110,31 @@ static func _lives(type: String) -> bool:
 ## Le seuil : au milieu du côté de la porte, au ras du mur.
 static func _door_point(b: Dictionary, d: Vector2i) -> Vector3:
 	var dm := KingdomMap.dims(b)
-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var c := KingdomMap.center_of(b)
 	return c + Vector3(d.x * (dm.x * CELL * 0.5 - 0.1), 0, d.y * (dm.y * CELL * 0.5 - 0.1))
+
+
+## Le sens de la porte, en mètres : celui de la façade du modèle sur une parcelle en éventail.
+static func door_way(b: Dictionary) -> Vector3:
+	if b.has("pol"):
+		var yaw := float(b["pol"][2])
+		return Vector3(sin(yaw), 0, cos(yaw))
+	var d := door_dir(b)
+	return Vector3(d.x, 0, d.y)
+
+
+## Le seuil, en mètres : sur une parcelle en éventail, au milieu de la façade du modèle.
+static func door_at(b: Dictionary) -> Vector3:
+	if b.has("pol"):
+		var dm := KingdomMap.dims(b)
+		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1])) + door_way(b) * (mini(dm.x, dm.y) * CELL * 0.5 - 0.1)
+	return _door_point(b, door_dir(b))
 
 
 ## Le côté d'un bâtiment sans porte (ateliers, carrière) qui regarde la place, en quart de tour.
 static func _toward(b: Dictionary) -> Vector2i:
 	var dm := KingdomMap.dims(b)
-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+	var c := KingdomMap.center_of(b)
 	if absf(c.x) > absf(c.z):
 		return Vector2i(-int(signf(c.x)), 0)
 	return Vector2i(0, -int(signf(c.z)) if c.z != 0.0 else 1)
@@ -149,6 +166,8 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	_rects = KingdomView._footprints(list, 0.05)
 	var occ := {}
 	for b: Dictionary in list:
+		if b.has("pol"):
+			continue
 		var dm := KingdomMap.dims(b)
 		for di in dm.x:
 			for dj in dm.y:
@@ -176,6 +195,10 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 		if b["state"] == "built" and _lives(b["type"]):
 			if xforms.has(int(b["id"])) and KingdomView.hurt_level(b) == 0:
 				_details(st, b, xforms[int(b["id"])], rng)
+			if b.has("pol"):
+				if KingdomView.hurt_level(b) < 2:
+					doors.append(door_at(b) + door_way(b) * 0.35)
+				continue
 			_front(st, b, occ, rng)
 			if KingdomView.hurt_level(b) < 2:
 				var d := door_dir(b)
@@ -183,6 +206,9 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 		elif b["type"] == "garden" and b["state"] == "built":
 			var at := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), 1, 1)
 			var turn_g := Basis(Vector3.UP, door_rot(b))
+			if b.has("pol"):
+				at = Vector3(float(b["pol"][0]), 0, float(b["pol"][1]))
+				turn_g = Basis(Vector3.UP, float(b["pol"][2]))
 			match int(KingdomView.variant(b)["model"]):
 				0:
 					_add_palm(at + turn_g * Vector3(-0.74, 0.1, -0.74), 0.5, rng)
@@ -191,10 +217,13 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 						_add_palm(at + turn_g * Vector3(q.x, 0.06, q.y), q.z, rng)
 	if not map.plan.is_empty():
 		_block_walls(st, list, occ)
+		_fan_walls(st, map)
 	_holes(st, map, occ, used, rng)
 	_junction_palms(net["degree"], rng)
 	_street_lanterns(st)
-	if map.radius >= FIELDS_FROM:
+	if map.plan.has("fields"):
+		_fan_fields(st, map, island, built_r, rng)
+	elif map.radius >= FIELDS_FROM:
 		_fields(st, map, island, occ, used, built_r, rng)
 	if embellish >= KingdomView.EMB_AVENUES:
 		_avenue_trees(st)
@@ -305,7 +334,7 @@ func _plan_paths(map: KingdomMap) -> Dictionary:
 	exits.clear()
 	for e in map.plan.get("exits", []):
 		exits.append(float(e))
-	plan_wall_r = (map.radius + Rampart.MARGIN) * CELL + 0.6
+	plan_wall_r = map.wall_r() + 0.6
 	for c: Array in map.plan.get("cells", []):
 		used[Vector2i(int(c[0]), int(c[1]))] = 1
 	for e: Array in map.plan.get("edges", []):
@@ -715,7 +744,7 @@ func street_w(w: float) -> float:
 ## Les pistes de sortie, du bord de la place jusqu'aux portes du rempart (un peu au-delà, sous la porte) :
 ## dans les murs, ce sont des rues comme les autres, pavées avec elles.
 func _exit_avenues(map: KingdomMap, built_r: float) -> void:
-	var r_wall := (map.radius + Rampart.MARGIN) * CELL + 0.4
+	var r_wall := map.wall_r() + 0.4
 	for e in exits:
 		var prev := trail_point(e, KingdomView.PLAZA_R - 0.35, built_r)
 		var r := KingdomView.PLAZA_R - 0.35
@@ -738,7 +767,7 @@ func _plaza_fountain(st: SurfaceTool, map: KingdomMap, built_r: float) -> void:
 			if _try_fountain(st, Vector3(cos(a), 0, sin(a)) * r):
 				return
 	# Les places libres de la zone, de la plus proche de l'entrée de la grande rue à la plus loin.
-	var r_max := (map.radius + Rampart.MARGIN) * CELL - 1.9
+	var r_max := map.wall_r() - 1.9
 	var aim := trail_point(main, KingdomView.PLAZA_R + 2.5, built_r)
 	var spots: Array[Vector2] = []
 	var n := int(r_max / 0.5)
@@ -851,6 +880,47 @@ func _fields(st: SurfaceTool, map: KingdomMap, island, occ: Dictionary, used: Di
 				_grove(st, at, rng)
 			else:
 				_field(st, at, plot % 2 == 0, CROP[(plot / 7) % CROP.size()], rng)
+
+
+## Parcelles en éventail : les murs entre deux maisons voisines, donnés par le plan (le point entre elles, puis
+## la direction de leurs façades).
+func _fan_walls(st: SurfaceTool, map: KingdomMap) -> void:
+	var clay := Geo.col(CLAY)
+	for w: Array in map.plan.get("walls", []):
+		var c := Vector3(float(w[0]), 0, float(w[1]))
+		var f := Vector3(float(w[2]), 0, float(w[3]))
+		var turn := atan2(f.x, f.z)
+		Geo.box(st, c + f * 0.14 + Vector3(0, 0.5, 0), Vector3(0.78, 1.0, 0.15), clay, 0.03, turn, clay.lightened(0.08))
+		Geo.box(st, c + f * 1.0 + Vector3(0, 0.19, 0), Vector3(0.78, 0.46, 0.15), clay, 0.03, turn, clay.lightened(0.08))
+
+
+## Parcelles en éventail : les champs, sur les parcelles libres que donne le plan (x, z, lacet, lot de culture, largeur).
+func _fan_fields(st: SurfaceTool, map: KingdomMap, island, built_r: float, rng: RandomNumberGenerator) -> void:
+	for f: Array in map.plan.get("fields", []):
+		var at := Vector3(float(f[0]), 0, float(f[1]))
+		var q := Vector2(at.x, at.z)
+		if absf(map.river_offset(at)) < island.river_half(at) + 2.5:
+			continue
+		var on_trail := false
+		for e in exits:
+			on_trail = on_trail or trail_point(e, q.length(), built_r).distance_to(q) < 2.4
+		if on_trail or not _claim(_box_at(at, Vector2(1.15, 1.15))):
+			continue
+		var plot := int(f[3])
+		var turn := float(f[2])
+		var w := float(f[4])
+		if plot % 7 == 0:
+			_grove(st, at, rng)
+			continue
+		var basis := Basis(Vector3.UP, turn)
+		Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(w, 0.02, 2.5), Geo.col(FIELD_SOIL), 0.0, turn)
+		var rows := 5
+		for k in rows:
+			var tone := Geo.col(CROP[(plot / 7) % CROP.size()]).darkened(rng.randf_range(0.0, 0.05))
+			if plot % 2 == 0:
+				Geo.box(st, at + basis * Vector3(0, 0.06, (k - (rows - 1) * 0.5) * 0.5), Vector3(w - 0.06, 0.1, 0.3), tone, 0.04, turn)
+			else:
+				Geo.box(st, at + basis * Vector3((k - (rows - 1) * 0.5) * w / 5.0, 0.06, 0), Vector3(0.3, 0.1, 2.44), tone, 0.04, turn)
 
 
 func _field(st: SurfaceTool, at: Vector3, along_x: bool, crop: String, rng: RandomNumberGenerator) -> void:

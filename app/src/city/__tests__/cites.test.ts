@@ -1,12 +1,12 @@
 // Des cités jouées par le bot sur les vraies règles, pour les voir dans Godot à une semaine, un mois, trois mois, un an.
 // Ne tourne que sur demande : WRITE_CITIES=<dossier> npx vitest run src/city/__tests__/cites.test.ts
 // puis Godot --path <copie du jeu> res://kingdom.tscn -- --sample=<dossier>/thomas-j090.json (tools/cite-sim/render.sh).
-// Le bot de rythme pose au plus près de la tour ; ici il pose comme un joueur : le long d'une rue, près de ses
-// voisins, les ateliers d'un côté et les grandes maisons de l'autre, un jardin tous les cinq bâtiments.
+// Le bot de rythme pose au plus près de la tour ; ici il pose comme un joueur : près de la tour et de ses voisins,
+// les ateliers d'un côté et les grandes maisons de l'autre, un jardin tous les cinq bâtiments.
 import { it } from 'vitest';
 import {
-  BUILDINGS, BuildingType, HOME_YAW, Kingdom, MENACE, applyCalamity, cellsNearFirst, collect, footprint, isPlaza, newKingdom, occupied,
-  placeContext, placeError, population, rng, startBuild, streetClass, zoneRadius,
+  BuildingType, CELL_M, HOME_YAW, Kingdom, MENACE, applyCalamity, collect, fanCenter, fanLotsNearFirst, footprint, newKingdom, occupied,
+  placeContext, placeError, population, rng, startBuild, zoneRings,
 } from '../../rules';
 import { ACCEPT, Bot, FOCUS_PER_DAY, SCROLL, calamityLevels } from '../../rules/__tests__/bot';
 import { setLang } from '../../i18n';
@@ -21,7 +21,6 @@ const FAMILY: Partial<Record<BuildingType, 'riche' | 'prod'>> = { villa: 'riche'
 
 function pick(k: Kingdom, type: BuildingType, rand: () => number, garden = false): { i: number; j: number } | null {
   const ctx = placeContext(k);
-  const { w, d } = BUILDINGS[type];
   const fam = FAMILY[type] ?? 'logis';
   const goal = { logis: [-0.5, 0.5], riche: [0.3, 1.0], prod: [0.7, -0.7] }[fam];
   let gx = goal[0]! * RIGHT[0] + goal[1]! * TOWARD[0], gz = goal[0]! * RIGHT[1] + goal[1]! * TOWARD[1];
@@ -29,24 +28,25 @@ function pick(k: Kingdom, type: BuildingType, rand: () => number, garden = false
   gx /= n; gz /= n;
   const zoneW = { logis: 1.2, riche: 2.4, prod: 4.0 }[fam];
   let best: { i: number; j: number } | null = null, bestScore = Infinity;
-  for (const [i, j] of cellsNearFirst(ctx.radius)) {
+  for (const [i, j] of fanLotsNearFirst(ctx.rings)) {
     if (placeError(k, type, i, j, ctx) !== null) continue;
+    // Ses voisins : les parcelles d'à côté dans le rang, et celle qui lui tourne le dos dans l'îlot. Toute parcelle
+    // donne sur une rue : plus besoin de chercher un accès.
     const own = new Set(footprint(type, i, j).map(([a, b]) => `${a},${b}`));
-    let access = false, near = 0;
+    let near = 0;
     for (const [ci, cj] of footprint(type, i, j)) {
-      for (const [di, dj] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-        const oi = ci + di!, oj = cj + dj!;
-        if (own.has(`${oi},${oj}`)) continue;
-        if (isPlaza(oi, oj) || streetClass(oi, oj) !== undefined) access = true;
-        if (ctx.occ.has(`${oi},${oj}`)) near++;
+      for (const [oi, oj] of [[ci - 1, cj], [ci + 1, cj], [ci, cj ^ 1]]) {
+        if (!own.has(`${oi},${oj}`) && ctx.occ.has(`${oi},${oj}`)) near++;
       }
     }
-    const x = i + (w - 1) / 2, z = j + (d - 1) / 2;
+    // En pas de 2,5 m, comme sur le quadrillage : les mêmes poids.
+    const [mx, mz] = fanCenter(type, i, j);
+    const x = mx / CELL_M, z = mz / CELL_M;
     const r = Math.hypot(x, z);
     const cos = (x * gx + z * gz) / Math.max(r, 1e-6);
     const score = garden
-      ? r * 0.5 - Math.min(near, 2) * 1.2 + (access ? 0 : 3) + rand() * 1.5
-      : r * 0.7 + (access ? 0 : 5) - Math.min(near, 3) * 0.55 + (1 - cos) * zoneW + rand() * 0.7;
+      ? r * 0.5 - Math.min(near, 2) * 1.2 + rand() * 1.5
+      : r * 0.7 - Math.min(near, 3) * 0.55 + (1 - cos) * zoneW + rand() * 0.7;
     if (score < bestScore) { bestScore = score; best = { i, j }; }
   }
   return best;
@@ -91,7 +91,7 @@ function play(seed: number, profile: keyof typeof SCROLL, focus: [number, number
       fs.writeFileSync(`${OUT}/${file}.json`, JSON.stringify(s));
       const count: Record<string, number> = {};
       for (const b of k.buildings) count[b.type] = (count[b.type] ?? 0) + 1;
-      console.log(file, 'hab', population(k), 'palier', k.tier, 'étages', k.floors, 'rayon', zoneRadius(k), 'cases', occupied(k).size,
+      console.log(file, 'hab', population(k), 'palier', k.tier, 'étages', k.floors, 'anneaux', zoneRings(k), 'parcelles', occupied(k).size,
         'bâtiments', k.buildings.length, JSON.stringify(count), 'rues', s.plan.edges.length, 'json', JSON.stringify(s).length);
     }
   }

@@ -294,14 +294,14 @@ export const fr = {
   'tier.newBuilding': 'nouveau bâtiment',
   'tier.moreRoom': 'Plus de place',
   'tier.aroundTower': 'tout autour de la tour',
-  'tier.moreTilesSaid': (n: number) => `${n} cases de plus`,
+  'tier.moreTilesSaid': (n: number) => `${n} ${plural(n, 'anneau', 'anneaux')} de plus`,
   'tier.tip': 'Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant.',
   'tier.next': (name: string) => `Prochain palier : ${name}`,
   'tiers.title': 'Paliers',
   'tiers.close': 'Fermer les paliers',
   'tiers.popSaid': (pop: number, next?: number) =>
     (next != null ? `${pop} habitants, prochain palier à ${next}` : `${pop} habitants, tous les paliers sont atteints`),
-  'tiers.tiles': (n: number) => `+${n} cases`,
+  'tiers.tiles': (n: number) => `+${n} ${plural(n, 'anneau', 'anneaux')}`,
   'tiers.start': 'Le départ',
   'tiers.here': 'tu y es',
 

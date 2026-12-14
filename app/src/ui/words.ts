@@ -214,7 +214,6 @@ export function placeErrorText(e: PlaceError): string {
     case 'taken': return t('place.taken');
     case 'tower': return t('place.tower');
     case 'outside': return t('place.outside');
-    case 'water': return t('place.water');
     case 'street': return t('place.street');
   }
 }

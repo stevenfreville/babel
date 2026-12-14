@@ -60,7 +60,20 @@ describe('l’état de la cité', () => {
     const k = sample();
     const s = citySnapshot(k);
     expect(s.floors).toBe(7);
-    expect(s.radius).toBeGreaterThanOrEqual(11);
+    // L'Empire ouvre deux anneaux : le rempart à 24,5 m, la cité à 9 pas de 2,5 m.
+    expect(s.plan.wall).toBeCloseTo(24.5);
+    expect(s.radius).toBe(9);
+    expect(s.plan.exits).toHaveLength(3);
+    expect(s.plan.edges.length).toBeGreaterThan(3);
+    // Chaque bâtiment arrive avec sa place en mètres et sa part d'anneau : Godot ne connaît pas les parcelles.
+    for (const b of s.buildings) {
+      expect(b.pol).toHaveLength(6);
+      expect(b.arc[1]).toBeGreaterThan(b.arc[0]);
+      expect(Math.hypot(b.pol[0], b.pol[1])).toBeLessThan(s.plan.wall);
+      expect(b.box[2]).toBeGreaterThan(b.box[0]);
+    }
+    expect(s.buildings.filter((b) => b.yard).map((b) => b.type).sort()).toEqual(
+      s.buildings.filter((b) => BUILDINGS[b.type].w > BUILDINGS[b.type].d).map((b) => b.type).sort());
     expect(s.creek.a).toBeGreaterThan(0);
     expect(s.buildings.length).toBe(k.buildings.length);
     const sites = s.buildings.filter((b) => b.state === 'site');

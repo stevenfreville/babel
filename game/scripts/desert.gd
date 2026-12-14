@@ -202,6 +202,9 @@ func inner_mesh(holes: Array[Rect2]) -> ArrayMesh:
 
 ## Le triangle `tri` (en x, z) moins les rectangles `holes` : des triangles, dans le même sens que lui.
 ## Intact s'il ne touche aucun trou (rendu tel quel, seul). Sert au sable et à la place pavée (KingdomView).
+## Parcelles en éventail : l'ouverture exacte d'une carrière tournée, par sa boîte (KingdomView._holes_for).
+static var cuts := {}
+
 static func carve(tri: PackedVector2Array, holes: Array[Rect2]) -> Array[PackedVector2Array]:
 	var box := Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2])
 	var pieces: Array[PackedVector2Array] = [tri]
@@ -209,6 +212,8 @@ static func carve(tri: PackedVector2Array, holes: Array[Rect2]) -> Array[PackedV
 		if not h.intersects(box):
 			continue
 		var cut := PackedVector2Array([h.position, Vector2(h.end.x, h.position.y), h.end, Vector2(h.position.x, h.end.y)])
+		if cuts.has(h):
+			cut = cuts[h]
 		var next: Array[PackedVector2Array] = []
 		for p in pieces:
 			next.append_array(Geometry2D.clip_polygons(p, cut))
