@@ -120,6 +120,11 @@ export function toggleApp(app: TrackedApp): void {
   publishIfChanged(changeRules(settings, { apps }, Date.now()));
 }
 
+/** iPhone : tout le choix du sélecteur d'Apple d'un coup, pour demain (tout de suite pendant la mise en place). */
+export function setApps(apps: TrackedApp[]): void {
+  publishIfChanged(changeRules(settings, { apps }, Date.now()));
+}
+
 function publishIfChanged(next: Settings): void {
   if (JSON.stringify(next) !== JSON.stringify(settings)) publish(next);
 }
