@@ -385,10 +385,11 @@ Rien d'autre : pas de coordonnées, pas de position (la localisation par adresse
 le 9 décembre), pas d'achats, pas d'historique, pas de suivi publicitaire.
 
 **La règle propre à l'iPhone** : ce qui vient de Temps d'écran ne doit pas quitter le téléphone, c'est dans le
-contrat d'Apple pour Family Controls. Sur Android, les statistiques envoient « une calamité approche », « une
-calamité a frappé » et le nombre d'applis suivies. Sur iPhone, ces trois-là découlent de Temps d'écran : je
-conseille de ne pas les envoyer. Restent les gestes faits dans le jeu (premier lancement, un blocage lancé ou
-arrêté, un bâtiment posé, un palier). À régler avec la session du Mac quand elle branchera les statistiques.
+contrat d'Apple pour Family Controls. Choix de Steven (14 décembre, rapporté par la session du Mac) : « seulement
+les minutes », comme Unfried. Sur iPhone, aucun nombre de minutes ne part (l'événement « une calamité approche »
+perd son délai avant la frappe), les autres événements restent les mêmes que sur Android. Le tableau ci-dessus
+ne change pas. J'avais conseillé de couper aussi « une calamité approche » et « une calamité a frappé », qui
+découlent de Temps d'écran : pas retenu. Unfried est en ligne avec la même règle.
 
 Aujourd'hui la version TestFlight n'envoie rien du tout (ni PostHog ni Firebase). Ces étiquettes décrivent la
 version qui sortira : à relire le jour de l'envoi.
@@ -437,8 +438,8 @@ blocage.
 | « the apps you picked stay behind a shield » | L'écran de blocage s'affiche bien sur une appli choisie, pendant tout le blocage. |
 | « You can stop anytime » | « Stop building » lève le blocage tout de suite. |
 | « At 75 you get a quiet heads-up » | La notification arrive à 75 % de la limite. |
-| « Go 10 minutes past your limit and it strikes », « Every 30 minutes after » | Les seuils de Temps d'écran déclenchent bien aux mêmes minutes qu'Android. Apple limite à 20 seuils par activité surveillée. |
-| « Tap "Block 1 hr" and it turns away » | Le bouton existe et bloque une heure. |
+| « Go 10 minutes past your limit and it strikes », « Every 30 minutes after » | Les seuils de Temps d'écran déclenchent bien aux mêmes minutes qu'Android. D'après le Mac, 20 seuils par activité et 20 activités suffisent jusqu'à 10 h au-delà de la limite. |
+| « Tap "Block 1 hr" and it turns away » | Le bouton existe et bloque une heure. Prévu aussi depuis la notification, avec repli sur l'ouverture de l'appli. |
 | « A new limit or app list counts from the next day » | Même règle que sur Android. |
 | « Anonymous stats [...] turn them off in Settings > Privacy » | PostHog et Crashlytics sont branchés, et le réglage coupe tout. |
 | « Notifications: finished builds and calamity warnings » | Les deux existent. Si le compte à rebours en direct (Live Activity) est fait, on peut l'ajouter. |
