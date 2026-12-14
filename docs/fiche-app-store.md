@@ -48,7 +48,7 @@ description à vérifier sur le vrai téléphone (section 11).
 | Build | | la 1.0.0 (1) est sur TestFlight | à choisir à l'envoi |
 | Connexion requise (vérification) | | décocher : pas de compte | à saisir |
 | Coordonnées (vérification) | | prénom, nom, téléphone, e-mail de Steven | à saisir par Steven |
-| Remarques (vérification) | 4 000 | section 9 (1 252) | brouillon |
+| Remarques (vérification) | 4 000 | section 9 (1 327) | brouillon |
 | Publication de la version | | « Publier cette version manuellement » | pour choisir le jour de la sortie |
 | Politique de confidentialité (Confidentialité de l'app) | | `https://calamityapp.com/privacy`, et `/confidentialite` pour le français | la page ne parle que d'Android (section 12) |
 | Étiquettes de confidentialité | | section 8 | à déclarer |
@@ -394,19 +394,21 @@ découlent de Temps d'écran : pas retenu. Unfried est en ligne avec la même r�
 Aujourd'hui la version TestFlight n'envoie rien du tout (ni PostHog ni Firebase). Ces étiquettes décrivent la
 version qui sortira : à relire le jour de l'envoi.
 
-## 9. Les notes pour la vérification d'Apple (brouillon, 1 252 caractères)
+## 9. Les notes pour la vérification d'Apple (brouillon, 1 327 caractères)
 
 Apple regarde de près les applis qui utilisent Family Controls. Ces notes disent quoi tester et pourquoi on s'en
-sert. À relire avec la session du Mac sur la version finale : les noms des boutons et le parcours doivent être
-exacts.
+sert. Le parcours et les mots de l'écran de blocage viennent de la session du Mac (14 décembre, test en cours sur
+l'iPhone XR). À relire sur la version finale : les noms des boutons doivent être exacts. Sur iPhone, le bouton des
+autorisations dit « Continue » et pas « Allow » : Apple refuse qu'on pousse à accepter (règle 5.1.1, leçon
+d'Unfried).
 
 ```
 Calamity is a city-building game that runs on the user's own Screen Time. There is no account, no login, no purchase and no ads.
 
 How to see the main flow (about 3 minutes):
-1. Open the app and tap "Get started". Allow Screen Time access when iOS asks, then pick one or more apps and a daily limit.
-2. Tap "Build", pick a building, place it, then tap "Block my apps" and choose 25 min.
-3. Leave Calamity and open one of the apps you picked: it is shielded until the timer ends. Back in Calamity, "Stop building" ends the block at any time.
+1. Open the app and tap "Get started". On "My apps", tap "Choose apps": iOS asks for Screen Time access, then shows Apple's app picker. Pick one or more apps, then a daily limit.
+2. The app walks you to your first house. Place it, tap "Block my apps" and choose 25 min.
+3. Leave Calamity and open one of the apps you picked: the shield says "[app name] can wait", with "Back" and "Stop building". "Stop building" ends the block at any time.
 4. Outside a block, time spent on the picked apps counts toward the daily limit. Near the limit the app warns that a calamity is coming; past the limit, buildings in the city get damaged. Nothing else on the phone is affected.
 
 Family Controls: the app requests individual authorization (AuthorizationCenter, .individual). It is a self-control tool for the person who owns the phone, not a parental control app. We use FamilyActivityPicker to let the user pick apps, DeviceActivity to count time on those apps against the limit the user chose, and ManagedSettings to shield them during a block. Screen Time data stays on the device: it is never sent to us or to any third party.
