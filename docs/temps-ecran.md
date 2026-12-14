@@ -141,7 +141,9 @@ Hypothèse : un utilisateur type fait 1 h 30 de focus par jour (deux sessions) e
 **Les ressources (revenu passif)**
 - Au départ : 1 scierie, 1 briqueterie, 2 maisons (10 habitants), 50 bois, 20 briques.
 - Une scierie rapporte 3 bois par heure (environ 70 par jour), une briqueterie 2 briques par heure (environ 50 par jour), une carrière 1 marbre par heure (environ 24 par jour).
-- Pas de plafond de stock : aucune raison d'ouvrir l'appli pour ramasser.
+- **Les ateliers stockent** (choix de Steven, 14 décembre, à la place de « pas de plafond de stock ») : chaque atelier debout garde 200 bois, 100 briques ou 100 marbre. Quand ils sont pleins, la production attend ; un stock déjà au-dessus n'est jamais coupé. Un prix plus gros que la réserve demande un atelier de plus (« Il te faut une briqueterie de plus. ») : les étages coûtent 10 briques de plus à chaque fois, donc la tour demande une briqueterie de plus tous les 10 étages. Le bois et le marbre ne bloquent rien (prix maximum 100 et 60).
+- Toujours rien à ramasser : ouvrir l'appli ne vide pas un stock plein, seul un chantier le fait, et un chantier demande de bloquer ses applis. Les réserves tiennent 2 à 4 jours de production.
+- Simulé sur les vraies règles (15 parties par joueur, un an) : le rythme ne bouge pas (étages à un an : Léa 40 → 38, Thomas 54 → 52, Sophie 110 → 108 ; paliers aux mêmes jours). Le stock de briques est plein 60 à 85 % du temps. Tant qu'il n'y a pas de limite de place, une briqueterie de plus ne prend la place de rien.
 
 **Ce qu'on construit**
 

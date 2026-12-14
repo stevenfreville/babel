@@ -15,7 +15,7 @@ import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
 import { ActionRow, Choices, CostLine, GainLine, SecondaryButton, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
-import { buildGain, buildingIcon, buildingName, minutes, theName } from './words';
+import { buildGain, buildingIcon, buildingName, minutes, storeHint, theName } from './words';
 
 export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
@@ -63,7 +63,7 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   let hint: string;
   let hintLoss = false;
   if (error === 'cost') {
-    hint = t('upgrade.noMaterials');
+    hint = (up && storeHint(kingdom, up.cost)) ?? t('upgrade.noMaterials');
     hintLoss = true;
   } else if (error === 'queueFull') {
     hint = t('queue.full');

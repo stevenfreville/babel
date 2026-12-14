@@ -4,7 +4,7 @@
 
 import {
   BUILDINGS, BUILD_MENU, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, Material,
-  START, TIERS, TOWER_HALF, ZONE_MAX_FILL,
+  MATERIALS, START, STORE, TIERS, TOWER_HALF, WORKSHOP, ZONE_MAX_FILL,
 } from './defs';
 import { Creek, creekOf, isCreek } from './creek';
 import { PLAN_RADIUS, buildable, isPlaza } from './plan';
@@ -117,6 +117,18 @@ export function ratesPerHour(k: Kingdom): Record<Material, number> {
     if (makes && b.state === 'built') r[makes.material] += makes.perHour * (isDamaged(b) ? DAMAGED_SHARE : 1);
   }
   return r;
+}
+
+/**
+ * Ce que les ateliers peuvent garder de chaque matière : STORE par atelier debout (abîmé, il garde autant ;
+ * en ruines ou en chantier, rien). Au-delà, la production attend (collect, time.ts).
+ */
+export function storeCap(k: Kingdom): Record<Material, number> {
+  const cap: Record<Material, number> = { wood: 0, brick: 0, marble: 0 };
+  for (const m of MATERIALS) {
+    cap[m] = STORE[m] * k.buildings.filter((b) => b.type === WORKSHOP[m] && b.state === 'built').length;
+  }
+  return cap;
 }
 
 /**

@@ -54,7 +54,7 @@ Focus builds your city. Scrolling destroys it.
 Calamity is a cozy city builder for Android that runs on your screen time. If you're trying to reduce screen time, pick the apps that eat your day, set a daily limit, and three rules do the rest.
 
 Time pays
-Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect, no cap.
+Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect.
 
 Focus builds
 Start a focus timer for 25 min, 1 hr or 2 hr. Until it ends, Calamity blocks the apps you picked, and your build moves forward: a house, a villa, the next floor of your tower. Open a blocked app and Calamity comes back to the front. You can stop anytime; the minutes you put in still count.
@@ -148,7 +148,7 @@ How do I build?
 Start a focus timer for 25 min, 1 hr or 2 hr. The apps you picked stay blocked until it ends, and your build moves forward: houses, workshops, a villa, the next floor of your tower. You choose what to build and where.
 
 Where do materials come from?
-Your workshops make wood, bricks and marble around the clock, app closed or not. Nothing to collect, no cap.
+Your workshops make wood, bricks and marble around the clock, app closed or not. Nothing to collect.
 
 What happens when I scroll?
 Your apps open normally and count toward your daily limit. The Threat goes from 0 to 100 as you use them, and at 75 you get a quiet heads-up. Go 10 minutes past your limit and the calamity strikes, then again every 30 minutes, harder each time, until you stop or tap "Block 1 hr".

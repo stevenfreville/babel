@@ -436,7 +436,7 @@ describe('les calamités', () => {
 });
 
 describe('advance : rejouer les faits du natif', () => {
-  it('compte le revenu passif, sans plafond', () => {
+  it('compte le revenu passif', () => {
     const k = newKingdom(T0, 1);
     advance(k, [], T0 + 10 * HOUR);
     expect(k.res.wood).toBeCloseTo(80);

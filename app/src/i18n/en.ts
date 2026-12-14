@@ -59,6 +59,8 @@ const own = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' 
 const the = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `Floor ${floor}` : `Your ${SHORT[type]}`);
 const article = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 const a = (type: BuildingType) => article(SHORT[type]);
+/** "brickyards", "quarries". */
+const many = (type: BuildingType) => `${SHORT[type].replace(/y$/, 'ie')}s`;
 
 const TIER = ['Village', 'Town', 'City', 'Empire'];
 const tier = (t: number) => TIER[t] ?? '';
@@ -145,6 +147,9 @@ export const en: Strings = {
   'place.tapTile': 'Tap an empty tile',
   'place.topFloor': 'At the top of the tower',
   'place.noMaterials': 'Not enough materials.',
+  'store.need': (type, more, has) =>
+    more > 1 ? `You need ${more} more ${many(type)}.` : has ? `You need one more ${SHORT[type]}.` : `You need ${a(type)}.`,
+  'store.full': 'full',
   'place.cannot': 'This build can’t start right now.',
   'place.tip': 'Focus builds: your build only moves forward during a focus, now or later.',
   'move.free': 'Free. Nothing is lost.',
@@ -283,7 +288,8 @@ export const en: Strings = {
   'recap.title': 'Your city',
   'recap.close': 'Close summary',
   'recap.rateSaid': (n) => `${signed(n)} per hour`,
-  'recap.matsNote': 'It adds up on its own, even with the app closed.',
+  'recap.stockSaid': (stock, cap, m) => `${stock} of ${cap} ${matName(m, cap)}`,
+  'recap.matsNote': 'It adds up on its own. More workshops, more storage.',
   'recap.floorsSaid': (n) => `${n} floor${s(n)}`,
   'recap.homesNote': 'Houses and floors give them a home.',
 

@@ -16,7 +16,7 @@ import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
 import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
-import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, theName } from './words';
+import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, storeHint, theName } from './words';
 
 export interface Pick {
   i: number;
@@ -75,7 +75,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
     hint = placeErrorText(pick.err);
     hintLoss = true;
   } else if (finishes && 'error' in finishes) {
-    hint = finishes.error === 'cost' ? t('place.noMaterials') : t('place.cannot');
+    hint = finishes.error === 'cost' ? storeHint(kingdom, spec.cost) ?? t('place.noMaterials') : t('place.cannot');
     hintLoss = true;
   } else {
     const the = theName(type, floor.n);

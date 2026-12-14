@@ -53,6 +53,19 @@ export const UPGRADE: Partial<Record<BuildingType, BuildingType>> = Object.fromE
   (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].upgradeOf).map((t) => [BUILDINGS[t].upgradeOf!, t]),
 );
 
+/** L'atelier qui produit chaque matière. */
+export const WORKSHOP: Record<Material, BuildingType> = { wood: 'sawmill', brick: 'brickworks', marble: 'quarry' };
+
+/**
+ * Les ateliers stockent (Steven, 14 décembre) : chaque atelier debout garde tant de sa matière. Quand ils sont
+ * pleins, la production attend ; un stock déjà au-dessus n'est jamais coupé. Un prix plus gros que ce que les
+ * ateliers peuvent garder demande un atelier de plus : les étages coûtent 10 briques de plus à chaque fois, donc
+ * la tour demande une briqueterie de plus tous les 10 étages. Le bois et le marbre ne bloquent rien (prix
+ * maximum 100 et 60). Rien à ramasser pour autant : un stock plein ne se vide qu'en lançant un chantier.
+ * Simulé sur Léa, Thomas et Sophie : les paliers et la tour gardent leur rythme.
+ */
+export const STORE: Record<Material, number> = { wood: 200, brick: 100, marble: 100 };
+
 /** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
 export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'garden', 'villa', 'quarry'];
 

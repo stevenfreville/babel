@@ -18,7 +18,7 @@ Le focus bâtit ta cité. Le scroll la détruit.
 Choisis les applis qui te prennent trop de temps et ta limite du jour. Trois règles font le reste.
 
 Le temps donne
-Tes ateliers produisent du bois, de la brique et du marbre toute la journée, même appli fermée. Rien à récolter, pas de plafond.
+Tes ateliers produisent du bois, de la brique et du marbre toute la journée, même appli fermée. Rien à récolter.
 
 Le focus bâtit
 Lance un focus de 25 min, 1 h ou 2 h. Jusqu'à la fin, Calamity bloque les applis que tu as choisies et ton chantier avance : une maison, une villa, le prochain étage de ta tour. Si tu ouvres une appli bloquée, Calamity revient devant. Tu peux arrêter quand tu veux, les minutes déjà faites comptent.

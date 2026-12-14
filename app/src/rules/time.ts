@@ -4,7 +4,8 @@
 import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
 import { calamityOfDay } from './phases';
 import {
-  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, population, ratesPerHour, tierForPop,
+  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, population, ratesPerHour, storeCap,
+  tierForPop,
 } from './kingdom';
 import { rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
 import { hash, rng } from './rng';
@@ -53,12 +54,16 @@ export function emptyReport(): Report {
   return { done: [], calamities: [], tierUps: [], wasted: 0 };
 }
 
-/** Compte le revenu passif jusqu'à `now`. */
+/**
+ * Compte le revenu passif jusqu'à `now`. Les ateliers s'arrêtent quand ils sont pleins (storeCap) ; ce qui est
+ * déjà en stock au-dessus reste là.
+ */
 export function collect(k: Kingdom, now: number): void {
   if (now <= k.clock) return;
   const hours = (now - k.clock) / HOUR;
   const rates = ratesPerHour(k);
-  for (const m of MATERIALS) k.res[m] += rates[m] * hours;
+  const cap = storeCap(k);
+  for (const m of MATERIALS) k.res[m] += Math.min(rates[m] * hours, Math.max(0, cap[m] - k.res[m]));
   k.clock = now;
 }
 

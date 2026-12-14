@@ -3,8 +3,8 @@
 // Le chantier se paie tout de suite, puis n'avance que pendant le focus (time.ts).
 // Déplacer un bâtiment, lui, est gratuit et immédiat.
 
-import { BUILDINGS, BuildingType, Cost, MATERIALS, QUEUE_MAX, REBUILD_FOCUS, UPGRADE, floorSpec } from './defs';
-import { Building, Kingdom, PlaceError, building, isDamaged, placeContext, placeError } from './kingdom';
+import { BUILDINGS, BuildingType, Cost, MATERIALS, Material, QUEUE_MAX, REBUILD_FOCUS, STORE, UPGRADE, floorSpec } from './defs';
+import { Building, Kingdom, PlaceError, building, isDamaged, placeContext, placeError, storeCap } from './kingdom';
 
 /** upgradeOnly : ce bâtiment s'obtient en améliorant ; notBuilt : rien de debout à améliorer ; top : déjà au plus haut. */
 export type UpgradeError = 'notBuilt' | 'top';
@@ -22,6 +22,20 @@ export function missing(k: Kingdom, cost: Cost): Cost {
   for (const m of MATERIALS) {
     const need = (cost[m] ?? 0) - k.res[m];
     if (need > 0) out[m] = Math.ceil(need);
+  }
+  return out;
+}
+
+/**
+ * Les ateliers qu'il faut en plus pour pouvoir payer ce prix un jour : ceux dont la matière coûte plus que ce que
+ * les ateliers debout peuvent garder (et que le stock n'a pas déjà). Vide si attendre suffit.
+ */
+export function workshopsNeeded(k: Kingdom, cost: Cost): Partial<Record<Material, number>> {
+  const cap = storeCap(k);
+  const out: Partial<Record<Material, number>> = {};
+  for (const m of MATERIALS) {
+    const need = cost[m] ?? 0;
+    if (need > Math.max(cap[m], k.res[m])) out[m] = Math.ceil(need / STORE[m]) - cap[m] / STORE[m];
   }
   return out;
 }

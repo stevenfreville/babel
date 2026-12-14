@@ -46,6 +46,9 @@ function the(type: BuildingType | 'floor', floor?: number): string {
   return o.startsWith('ton ') ? `Le ${o.slice(4)}` : `La ${o.slice(3)}`;
 }
 
+/** Les ateliers au pluriel, pour « 3 briqueteries de plus ». */
+const WORKSHOPS: Partial<Record<BuildingType, string>> = { sawmill: 'scieries', brickworks: 'briqueteries', quarry: 'carrières' };
+
 /** Avec un article indéfini : « une villa », « un palais ». */
 function a(type: BuildingType): string {
   const o = OWN[type];
@@ -162,6 +165,11 @@ export const fr = {
   'place.tapTile': 'Touche une case libre',
   'place.topFloor': 'Au sommet de la tour',
   'place.noMaterials': 'Il manque des matériaux.',
+  /** ce prix dépasse ce que les ateliers gardent (STORE) : il faut `more` ateliers de plus ; `has` : on en a déjà un */
+  'store.need': (type: BuildingType, more: number, has: boolean) =>
+    more > 1 ? `Il te faut ${more} ${WORKSHOPS[type] ?? ''} de plus.` : `Il te faut ${a(type)}${has ? ' de plus' : ''}.`,
+  /** pour l'oreille, après une matière dont les ateliers sont pleins */
+  'store.full': 'plein',
   'place.cannot': 'Impossible de lancer ce chantier maintenant.',
   'place.tip': 'Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard.',
   'move.free': 'Gratuit, rien ne se perd.',
@@ -301,7 +309,8 @@ export const fr = {
   'recap.title': 'Ta cité',
   'recap.close': 'Fermer le récap',
   'recap.rateSaid': (n: number) => `${rate(n)} par heure`,
-  'recap.matsNote': 'Ça monte tout seul, même appli fermée.',
+  'recap.stockSaid': (stock: number, cap: number, m: Material) => `${stock} ${matName(m, stock)} sur ${cap}`,
+  'recap.matsNote': 'Ça monte tout seul. Plus d’ateliers, plus de réserve.',
   'recap.floorsSaid': (n: number) => `${n} étages`,
   'recap.homesNote': 'Chaque maison et chaque étage en loge.',
 

@@ -40,14 +40,16 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
  * `onCity` : posé directement sur la cité (la ligne des matières de l'accueil), le chiffre prend son halo.
  */
 export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, accessibilityLabel }: {
-  icon: IconName; value: string | number; tone?: 'loss' | 'gain'; iconSize?: number; onCity?: boolean; accessibilityLabel?: string;
+  icon: IconName; value: string | number; tone?: 'loss' | 'gain' | 'accent'; iconSize?: number; onCity?: boolean;
+  accessibilityLabel?: string;
 }) {
   const s = useStyles();
   const c = useColors();
   const shown = useCountUp(value);
   return (
     <View style={s.stat} accessible accessibilityLabel={accessibilityLabel ?? String(value)}>
-      <Icon name={icon} size={is} color={tone ? c[tone] : undefined} />
+      {/* `accent` : l'icône est déjà en or, seul le chiffre la rejoint (un stock plein). */}
+      <Icon name={icon} size={is} color={tone && tone !== 'accent' ? c[tone] : undefined} />
       <T v="value" tone={tone ?? 'text'} onCity={onCity} numberOfLines={1}>{shown}</T>
     </View>
   );

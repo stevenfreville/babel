@@ -18,7 +18,7 @@ import {
 import { t } from '@/i18n';
 import { Amount, CostLine, GainLine, IconName, PrimaryButton, RingButton, Sheet, SheetHead, T, UpMark } from './kit';
 import { size, space } from './theme';
-import { Gain, atTier, buildGain, buildingIcon, buildingName, focusNum, headSite, minutes, ownName } from './words';
+import { Gain, atTier, buildGain, buildingIcon, buildingName, focusNum, headSite, minutes, ownName, storeHint } from './words';
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -129,6 +129,8 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
   const i = Math.min(at, choices.length - 1);
   const pick = choices[i]!;
   const lack = pick.cost ? missing(kingdom, pick.cost) : {};
+  // Ce prix dépasse ce que les ateliers gardent : attendre ne suffira pas, il faut un atelier de plus.
+  const store = pick.cost && !pick.locked ? storeHint(kingdom, pick.cost) : null;
   const goTo = (n: number) => row.current?.scrollTo({ x: n * SLOT, animated: true });
   const pad = Math.max(0, (rowW - SLOT) / 2);
 
@@ -200,10 +202,10 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
           <View ref={center} collapsable={false} pointerEvents="none" style={[s.center, { left: (rowW - size.ringBig) / 2 }]} />
         </View>
 
-        <View style={s.detail} accessible accessibilityLabel={pick.said}>
+        <View style={s.detail} accessible accessibilityLabel={store ? `${pick.said}, ${store}` : pick.said}>
           <T v="title" center numberOfLines={1}>{pick.name}</T>
           {/* La ligne reste là même vide : le tiroir ne change pas de hauteur (la cité ne saute pas). */}
-          <T v="caption" tone="dim" center numberOfLines={1}>{pick.sub ?? ' '}</T>
+          <T v="caption" tone={store ? 'loss' : 'dim'} center numberOfLines={1}>{store ?? pick.sub ?? ' '}</T>
           {pick.locked ? (
             <View style={s.line}>
               <T v="caption" tone="dim">{atTier(pick.locked.tier)}</T>

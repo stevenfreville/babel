@@ -16,7 +16,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Band } from '@/city/godot';
-import { Kingdom, MATERIALS, TIERS, menacePercent, population } from '@/rules';
+import { Kingdom, MATERIALS, TIERS, menacePercent, population, storeCap } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
 import { Bubble, CalamityPill, Fade, Gauge, Icon, IconButton, Layer, MS, Press, Progress, RingButton, Scrim, Stat, Stay, T, useCountUp } from './kit';
@@ -80,6 +80,11 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
   };
 
   const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
+  // Les ateliers stockent : le chiffre d'une matière passe à l'or quand ses ateliers sont pleins.
+  const cap = storeCap(kingdom);
+  const isFull = (m: (typeof mats)[number]) => cap[m] > 0 && kingdom.res[m] >= cap[m];
+  const matSaid = (m: (typeof mats)[number]) =>
+    `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}${isFull(m) ? ` (${t('store.full')})` : ''}`;
 
   return (
     <Layer onLayout={band.onRoot}>
@@ -91,13 +96,14 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
             onPress={() => setOpen(!recap)}
             accessibilityRole="button"
             accessibilityState={{ expanded: recap }}
-            accessibilityLabel={t('hud.recapSaid', threat, mats.map((m) => `${res(kingdom.res[m])} ${matName(m, res(kingdom.res[m]))}`).join(', '),
-              recap)}
+            accessibilityLabel={t('hud.recapSaid', threat, mats.map(matSaid).join(', '), recap)}
             style={s.stats}
           >
             <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
             <View style={s.mats}>
-              {mats.map((m) => <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} iconSize={iconSize.badge} onCity />)}
+              {mats.map((m) => (
+                <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} tone={isFull(m) ? 'accent' : undefined} iconSize={iconSize.badge} onCity />
+              ))}
               <Chevron up={recap} />
             </View>
           </Press>

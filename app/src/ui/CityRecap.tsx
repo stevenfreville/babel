@@ -1,11 +1,12 @@
 // Le récap de la cité (maquette B, choisie le 8 décembre) : il s'ouvre sous la pilule du haut quand on la touche.
-// Pour chaque matière, le stock, ce qui la produit et le gain par heure ; puis les habitants et ce qui les loge.
+// Pour chaque matière, le stock sur ce que les ateliers peuvent garder (« 86 / 200 », en or quand c'est plein), ce
+// qui la produit et le gain par heure ; puis les habitants et ce qui les loge.
 // Une ligne courte sous chaque groupe dit comment ça marche. Un bâtiment abîmé met son icône en braise :
 // il produit ou loge moitié moins, c'est ce qui fait baisser le chiffre.
 
 import { StyleSheet, View } from 'react-native';
 import {
-  BUILDINGS, BuildingType, Kingdom, MATERIALS, Material, isDamaged, population, ratesPerHour, standingCount,
+  BUILDINGS, BuildingType, Kingdom, MATERIALS, Material, isDamaged, population, ratesPerHour, standingCount, storeCap,
 } from '@/rules';
 import { t } from '@/i18n';
 import { Amount, IconButton, Panel, Stat, T } from './kit';
@@ -27,6 +28,7 @@ export function CityRecap({ kingdom, marble, onClose }: {
   onClose: () => void;
 }) {
   const rates = ratesPerHour(kingdom);
+  const cap = storeCap(kingdom);
   const count = standingCount(kingdom);
   const hurt = new Set(kingdom.buildings.filter(isDamaged).map((b) => b.type));
   const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
@@ -43,10 +45,14 @@ export function CityRecap({ kingdom, marble, onClose }: {
       {mats.map((m) => {
         const stock = Math.floor(kingdom.res[m]);
         const makers = MAKERS[m].filter((t) => count[t] > 0);
-        const said = [`${stock} ${matName(m, stock)}`, ...makers.map(name), t('recap.rateSaid', Math.round(rates[m] * 10) / 10)];
+        const stockSaid = cap[m] > 0 ? t('recap.stockSaid', stock, cap[m], m) : `${stock} ${matName(m, stock)}`;
+        const said = [stockSaid, ...makers.map(name), t('recap.rateSaid', Math.round(rates[m] * 10) / 10)];
         return (
           <View key={m} style={s.row} accessible accessibilityLabel={said.join(', ')}>
-            <View style={s.grow}><Stat icon={MAT_ICON[m]} value={stock} /></View>
+            <View style={[s.grow, s.stock]}>
+              <Stat icon={MAT_ICON[m]} value={stock} tone={cap[m] > 0 && stock >= cap[m] ? 'accent' : undefined} />
+              {cap[m] > 0 && <T v="caption" tone="dim" numberOfLines={1}>{`/ ${cap[m]}`}</T>}
+            </View>
             {makers.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} tone={hurt.has(t) ? 'loss' : 'dim'} />)}
             <T v="value" tone={rates[m] > 0 ? 'gain' : 'dim'} numberOfLines={1} style={s.rate}>{perHour(rates[m])}</T>
           </View>
@@ -71,6 +77,7 @@ const s = StyleSheet.create({
   // Le disque de fermeture se range dans le coin, comme dans la maquette.
   head: { flexDirection: 'row', alignItems: 'center', marginTop: -space.sm, marginRight: -space.sm },
   grow: { flex: 1, minWidth: 0 },
+  stock: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 34 },
   group: { marginTop: space.md },
   rate: { minWidth: 56, textAlign: 'right' },

@@ -5,7 +5,7 @@
 ## 1. L'appli en cinq lignes (vérifiées dans le code)
 
 1. Calamity est un jeu de cité pour Android qui se joue en posant son téléphone : on choisit les applis qui prennent trop de temps et une limite du jour (30 min, 1 h, 1 h 30 ou 2 h ; `kingdom/settings.ts`).
-2. **Le temps donne** : scierie, briqueterie et carrière produisent du bois, des briques et du marbre, même appli fermée, sans plafond de stock (`rules/time.ts`), donc aucune raison d'ouvrir l'appli pour ramasser.
+2. **Le temps donne** : scierie, briqueterie et carrière produisent du bois, des briques et du marbre, même appli fermée. Depuis le 14 décembre, les ateliers stockent : chacun garde 200 bois, 100 briques ou 100 marbre (`STORE`, `rules/defs.ts`) et s'arrête quand il est plein. Il n'y a toujours rien à ramasser : un stock plein ne se vide qu'en lançant un chantier. Ne plus écrire « no cap » ni « pas de plafond ».
 3. **Le focus bâtit** : un focus de 25 min, 1 h ou 2 h bloque les applis choisies (Calamity revient devant si on en ouvre une) et fait avancer les chantiers : bâtiments, améliorations, étages de la tour.
 4. **Le scroll détruit** : la Menace va de 0 à 100 (la part de la limite déjà utilisée) ; une calamité approche à 75, frappe 10 min après la limite, puis toutes les 30 min plus fort, et dès le niveau 3 la tour perd son dernier étage. On répare avec du focus seulement, les quatre bâtiments du départ ne tombent jamais, et « Bloquer 1 h » l'éloigne.
 5. Paliers Village, Bourg, Ville, Empire ; cité sur l'écran verrouillé (si on l'allume) et en widget. Pas de compte, pas de pub, le temps d'écran ne quitte pas le téléphone, les statistiques anonymes se coupent dans Confidentialité, aucune autorisation d'accessibilité.
@@ -156,7 +156,7 @@ Elles reviennent partout (appli, fiche, site, vidéo) : **Time pays. Focus build
 
 | Pilier (en anglais, pour T2 à T8) | Les preuves, toutes vérifiables dans l'appli |
 | --- | --- |
-| **1. A city you build by putting your phone down.** You pick what to build and where. It only goes up while you focus. | Bâtir : on choisit le bâtiment et la case (placement libre, déplacement gratuit). Le chantier n'avance que pendant un focus de 25 min, 1 h ou 2 h, applis choisies bloquées. Ressources produites même appli fermée, sans plafond. Tour sans limite de hauteur, cité sur l'écran verrouillé et en widget. |
+| **1. A city you build by putting your phone down.** You pick what to build and where. It only goes up while you focus. | Bâtir : on choisit le bâtiment et la case (placement libre, déplacement gratuit). Le chantier n'avance que pendant un focus de 25 min, 1 h ou 2 h, applis choisies bloquées. Ressources produites même appli fermée, rien à ramasser. Tour sans limite de hauteur, cité sur l'écran verrouillé et en widget. |
 | **2. Scrolling has a cost you can see, not a lecture.** | La Menace de 0 à 100 dans la pilule du haut. À 75, une notification silencieuse ; à la limite, une calamité approche ; 10 min après, elle frappe (pluie de feu, tempête de sable, séisme ou crue), puis toutes les 30 min plus fort, et la foudre vise la tour. Aucune phrase qui culpabilise, aucun graphique : une scène rejouée et une carte (« 2 buildings in ruins »). Et on repart : réparer ne coûte que du focus, les bâtiments du départ ne tombent jamais, « Block 1 hr » l'éloigne. |
 | **3. Honest by design.** No account. No ads. Your screen time stays on your phone. | Pas de compte, pas de pub, pas d'identifiant publicitaire. Le temps par appli est lu dans le journal d'Android et ne part pas. Les statistiques anonymes (événements de jeu, modèle du téléphone, identifiant tiré au hasard) se coupent dans Settings > Privacy, et alors plus rien ne part. Pas d'autorisation d'accessibilité. Une limite ou une liste d'applis changée ne compte qu'à partir du lendemain, pour qu'on ne la remonte pas en plein scroll. |
 
@@ -172,7 +172,7 @@ Your city, the apps you track and your screen time stay on your phone. Calamity 
 Calamity is free on Google Play, with no ads, and everything in the app is open. (Note pour Steven : ne pas écrire « forever » tant que le modèle n'est pas tranché ; si Calamity+ arrive, cette réponse change.)
 
 **"A game to keep me on my phone? Really?"**
-It's made for short visits. Your city earns on its own with the app closed, there's nothing to collect and no cap to babysit. The only way to build is a focus, and during a focus your apps are blocked. Most days you open it for a minute, pick what to build, and put the phone down.
+It's made for short visits. Your city earns on its own with the app closed, and there's nothing to collect. The only way to build is a focus, and during a focus your apps are blocked. Most days you open it for a minute, pick what to build, and put the phone down.
 
 **"What if I mess up?"** (ajoutée : c'est la peur de Léa)
 A calamity damages buildings, and the worst can put some in ruins or knock the top floor off your tower. Nothing is lost for good. Repairs cost focus, not materials, and your first four buildings can never fall. Tomorrow the Threat starts again from zero.

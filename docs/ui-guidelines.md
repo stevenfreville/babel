@@ -169,7 +169,7 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
 
 ## Chiffres et badges
 
-- `Stat` : une icône et un chiffre, sans fond. Dans la ligne du haut (avec `onCity`). `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné.
+- `Stat` : une icône et un chiffre, sans fond. Dans la ligne du haut (avec `onCity`). `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné. `accent` met seulement le chiffre en or, comme son icône : une matière dont les ateliers sont pleins (accueil et récap, où le stock s'écrit « 200 / 200 »).
 - Toute quantité s'écrit en icône et en nombre, jamais en mot (Steven, 8 décembre) : « [bois] 40 », pas
   « 40 bois ». Le mot ne reste que pour la lecture vocale (`accessibilityLabel`).
 - `Amount` : une icône et un nombre en petit, sans fond. La pièce de base des lignes qui suivent.

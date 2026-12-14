@@ -4,7 +4,7 @@
 
 import {
   BUILDINGS, Building, BuildingType, CalamityKind, Cost, DAMAGED_SHARE, FLOOR_POP, Kingdom, MATERIALS, Material,
-  PlaceError, Report, building, hpLeft, isDamaged, popOf,
+  PlaceError, Report, WORKSHOP, building, hpLeft, isDamaged, popOf, storeCap, workshopsNeeded,
 } from '../rules';
 import { t } from '../i18n';
 import type { DoneHow } from '../i18n/fr';
@@ -102,6 +102,16 @@ export function stateText(b: Building): string {
 export function costText(cost: Cost): string {
   const parts = MATERIALS.filter((m) => (cost[m] ?? 0) > 0).map((m) => `${cost[m]} ${matName(m, cost[m]!)}`);
   return parts.length ? parts.join(', ') : t('cost.free');
+}
+
+/**
+ * « Il te faut une briqueterie de plus. » : ce prix dépasse ce que les ateliers peuvent garder (STORE), attendre
+ * ne suffira pas. null quand ce n'est qu'une question de temps.
+ */
+export function storeHint(k: Kingdom, cost: Cost): string | null {
+  const need = workshopsNeeded(k, cost);
+  const m = MATERIALS.find((x) => need[x] != null);
+  return m ? t('store.need', WORKSHOP[m], need[m]!, storeCap(k)[m] > 0) : null;
 }
 
 /** Ce que rapporte un bâtiment, une fois debout. */
