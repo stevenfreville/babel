@@ -121,7 +121,7 @@ static func prepare_tower(tower: Tower) -> void:
 	if parts.is_empty():
 		return
 	for p in parts:
-		p["arrays"] = (p["mesh"] as ArrayMesh).surface_get_arrays(p["surface"])
+		p["arrays"] = _source(p["mesh"], p["surface"])
 	_next = {"floors": tower.floors, "parts": parts}
 	_next["task"] = WorkerThreadPool.add_task(func() -> void:
 		for p: Dictionary in parts:
@@ -139,16 +139,7 @@ static func _drop_next() -> void:
 ## (Tower.level_of), puis _place le pose à son rayon et donne sa pente à sa rampe. Sous l'étage en chantier,
 ## le bout de la rampe : le mur finit en s'arrondissant au lieu d'une tranche.
 static func tower_body(tower: Tower) -> ArrayMesh:
-	var parts: Array[Dictionary] = []
-	if int(_next.get("floors", -1)) == tower.floors:
-		WorkerThreadPool.wait_for_task_completion(_next["task"])
-		parts = _next["parts"]
-		_next = {}
-	else:
-		parts = _tower_pieces(tower)
-		for p in parts:
-			p["arrays"] = (p["mesh"] as ArrayMesh).surface_get_arrays(p["surface"])
-			_bend_arrays(p["arrays"], p["how"])
+	var parts := _bent_parts(tower)
 	if parts.is_empty():
 		return null
 	var out := ArrayMesh.new()
@@ -157,6 +148,83 @@ static func tower_body(tower: Tower) -> ArrayMesh:
 		out.surface_set_material(out.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
 	out.set_meta("model", true)
 	return out
+
+
+## La même tour, un maillage par étage (KingdomView les pose un par un), ou rien sans modèle. En un seul bloc,
+## une tour de 136 étages envoyait 960 000 triangles à chaque image même quand on n'en voyait que le pied : 32
+## images par seconde sur le Pixel (mesuré le 14 décembre). Étage par étage, le jeu ne dessine que ceux qui sont à
+## l'écran, et chacun garde les niveaux de détail calculés à l'import : les étages lointains s'allègent tout seuls.
+static func tower_floors(tower: Tower) -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	var parts := _bent_parts(tower)
+	if parts.is_empty():
+		return out
+	for i in tower.floors:
+		var m := ArrayMesh.new()
+		m.set_meta("model", true)
+		out.append(m)
+	for p in parts:
+		var m := out[int(p["floor"])]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"], [], _lods_of(p["mesh"], p["surface"]))
+		m.surface_set_material(m.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
+	return out
+
+
+## Les pièces de `tower` pliées à sa forme : celles que prepare_tower a calculées d'avance, sinon sur place.
+static func _bent_parts(tower: Tower) -> Array[Dictionary]:
+	var parts: Array[Dictionary] = []
+	if int(_next.get("floors", -1)) == tower.floors:
+		WorkerThreadPool.wait_for_task_completion(_next["task"])
+		parts = _next["parts"]
+		_next = {}
+	else:
+		parts = _tower_pieces(tower)
+		for p in parts:
+			p["arrays"] = _source(p["mesh"], p["surface"])
+			_bend_arrays(p["arrays"], p["how"])
+	return parts
+
+
+## Les surfaces cuites déjà lues : leurs tableaux et leurs niveaux de détail. Les relire sur la carte graphique à
+## chaque étage (136 fois pour une haute tour, alors qu'il n'y a qu'une douzaine d'étages cuits) coûtait cher.
+static var _read: Dictionary = {}
+
+
+static func _read_surface(m: ArrayMesh, si: int) -> Dictionary:
+	var key := "%d:%d" % [m.get_instance_id(), si]
+	if not _read.has(key):
+		var lods := {}
+		var d: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), si)
+		var wide := int(d.get("index_count", 0)) > 0 and (d["index_data"] as PackedByteArray).size() / int(d["index_count"]) >= 4
+		for l: Dictionary in d.get("lods", []):
+			var raw: PackedByteArray = l["index_data"]
+			var idx := PackedInt32Array()
+			if wide:
+				idx = raw.to_int32_array()
+			else:
+				idx.resize(raw.size() / 2)
+				for k in idx.size():
+					idx[k] = raw.decode_u16(k * 2)
+			lods[float(l["edge_length"])] = idx
+		_read[key] = {"mesh": m, "arrays": m.surface_get_arrays(si), "lods": lods}
+	return _read[key]
+
+
+## Les tableaux de la surface, à plier : _bend_arrays écrit dans les sommets, les normales et les tangentes, donc
+## chaque étage en reçoit sa copie (un tableau compact se partage, il ne se copie pas tout seul). Le reste
+## (couleurs, UV, triangles) ne change pas et reste partagé entre les étages.
+static func _source(m: ArrayMesh, si: int) -> Array:
+	var out: Array = (_read_surface(m, si)["arrays"] as Array).duplicate()
+	for a: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]:
+		if out[a] != null:
+			out[a] = out[a].duplicate()
+	return out
+
+
+## Les niveaux de détail de la surface, tels que l'import les a calculés : ses indices allégés par longueur
+## d'arête. Plier un étage déplace ses sommets sans changer ses triangles : ils restent bons.
+static func _lods_of(m: ArrayMesh, si: int) -> Dictionary:
+	return _read_surface(m, si)["lods"]
 
 
 ## Les étages cuits de `tower`, surface par surface, et comment plier chacun (_bend_arrays). Vide sans modèle.
@@ -176,7 +244,7 @@ static func _tower_pieces(tower: Tower) -> Array[Dictionary]:
 		for m: ArrayMesh in [f, mesh("tower", node + "_fin") if i == tower.floors - 1 else null]:
 			if m:
 				for si in m.get_surface_count():
-					out.append({"mesh": m, "surface": si, "how": how})
+					out.append({"mesh": m, "surface": si, "how": how, "floor": i})
 	return out
 
 

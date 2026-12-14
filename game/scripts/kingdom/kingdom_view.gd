@@ -95,7 +95,9 @@ var _decor_queued := false
 var town: TownGround             ## chemins, jardinets, lanternes, champs et rempart (town_ground.gd)
 var _shown_town := ""
 var _town_wait: Array = []      ## [liste, clé] reçus pendant une pose : appliqués à sa fin (show_grid)
-var _tower_body: MeshInstance3D
+var _tower_body: MeshInstance3D                 ## la tour faite en code, quand il n'y a pas de modèle
+var _tower_floors: Array[MeshInstance3D] = []   ## le modèle, un nœud par étage : seuls ceux à l'écran sont dessinés
+var _tower_top := 0.0                           ## le haut du modèle
 var _site_wall: MeshInstance3D
 var _wall_model: ArrayMesh          ## le mur de briques Blender de l'étage en chantier (null : mur fait en code)
 var _scaffold: MeshInstance3D
@@ -1411,9 +1413,22 @@ func ready_tower() -> void:
 func _tower(floors: int) -> void:
 	_tower_soon = false
 	tower = Tower.new(floors)
-	var model := Models.tower_body(tower)
-	_tower_body.mesh = model if model else tower.build_body()
-	_tower_body.material_override = null if model else mat
+	# Un nœud par étage (Models.tower_floors) : le jeu ne dessine que ceux qui sont à l'écran, et allège les lointains.
+	var levels := Models.tower_floors(tower)
+	var model := not levels.is_empty()
+	while _tower_floors.size() < levels.size():
+		var mi := _add(null, true)
+		mi.material_override = null
+		_tower_floors.append(mi)
+	_tower_top = tower.top_y()
+	for i in _tower_floors.size():
+		var on := i < levels.size()
+		_tower_floors[i].mesh = levels[i] if on else null
+		_tower_floors[i].visible = on
+		if on:
+			_tower_top = maxf(_tower_top, levels[i].get_aabb().end.y)
+	_tower_body.mesh = null if model else tower.build_body()
+	_tower_body.visible = not model
 	_wall_model = Models.site_wall(tower) if model else null
 	_site_wall.mesh = _wall_model if _wall_model else tower.build_site_wall()
 	_site_wall.material_override = null if _wall_model else mat
@@ -2163,8 +2178,7 @@ func building_at(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
 func _tower_hides(o: Vector3, n: Vector3, t_max: float) -> bool:
 	# Le vrai modèle de la tour, et l'échafaudage de l'étage en chantier posé dessus.
 	var top := tower.top_y()
-	if _tower_body.mesh:
-		top = maxf(top, _tower_body.mesh.get_aabb().end.y)
+	top = maxf(top, _tower_top)
 	if floor_site >= 0.0:
 		top += Tower.H
 	var t := 0.0
