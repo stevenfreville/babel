@@ -26,19 +26,29 @@ const VOICES := 16
 const METEOR_LEAD := 0.5
 const HERO_LEAD := 0.8
 const BOLT_LEAD := 0.8
-const WIND_FADE := 1.5   ## secondes pour que le vent entre ou sorte
+const WIND_FADE := 1.5   ## secondes pour que le fond entre ou sorte
 const WIND_TURN := 3.0   ## secondes pour qu'il passe du calme à la menace
 const WIND_DB := -4.0
 
-## Le fond de la cité. Rien n'y tourne en boucle à l'oreille (Steven, 14 décembre 2026 : « c'est le même qui tourne
-## en boucle » ; le fond était alors une boucle de 16 s avec ses bruits dedans). Trois vents presque plats, de
-## longueurs différentes (23, 31 et 29 s), partis chacun d'un endroit au hasard : ils ne se recalent jamais pareil,
-## et les deux vents du calme enflent chacun à son rythme. Par-dessus, tirés au hasard : un artisan qui donne
-## quelques coups (lequel, combien, à quel écart, à quelle hauteur et de quelle distance : tout change à chaque
-## fois), et un souffle de vent. Quand la calamité approche, les artisans se taisent, les souffles se rapprochent
-## et le tonnerre gronde au loin. Les mêmes nombres que FOND dans art/son/gen.py, qui rejoue ce tirage pour la
-## page d'écoute et pour mesurer l'équilibre.
-const BEDS: PackedStringArray = ["vent_1", "vent_2", "vent_dur"]
+## Le fond de la cité. Deux choses que Steven a entendues le 14 décembre 2026 le règlent :
+## - rien n'y tourne en boucle (« c'est le même qui tourne en boucle » : le fond était une boucle de 16 s avec ses
+##   bruits dedans). Tout est tiré au hasard : un artisan qui donne quelques coups (lequel, combien, à quel écart,
+##   à quelle hauteur et de quelle distance, tout change à chaque fois) ;
+## - le vent ne souffle pas tout le temps (« le vent tout le temps, c'est un peu gênant », même baissé deux fois).
+##   Il passe : il se lève, reste quelques secondes, retombe, ou ce n'est qu'un souffle. Puis plus de vent du tout
+##   pendant une demi-minute à une minute. Entre deux vents, on n'entend que les artisans.
+## Quand la calamité approche, les artisans se taisent, les vents reviennent plus souvent et plus durs, et le
+## tonnerre gronde au loin. Les mêmes nombres que FOND dans art/son/gen.py, qui rejoue ce tirage pour la page
+## d'écoute et pour mesurer l'équilibre.
+const BEDS: PackedStringArray = ["vent_1", "vent_2", "vent_dur"]   ## deux vents pour le calme, un dur pour la menace
+const WIND_FIRST := Vector2(4.0, 12.0)   ## secondes avant le premier vent, à l'ouverture
+const WIND_GAP := Vector2(25.0, 60.0)    ## secondes sans vent entre deux vents
+const WIND_NEAR := 0.4                   ## cet écart, multiplié par ça quand la calamité est là
+const WIND_RISE := Vector2(3.0, 6.0)     ## un vent qui passe : il se lève en tant de secondes,
+const WIND_STAY := Vector2(3.0, 9.0)     ## reste,
+const WIND_FALL := Vector2(4.0, 8.0)     ## puis retombe
+const WIND_PEAK := Vector2(0.6, 1.0)     ## sa force au plus fort
+const GUST_ODDS := 0.4                   ## quatre fois sur dix, le vent n'est qu'un souffle de quelques secondes
 ## Un métier : ses coups, combien au moins, combien au plus, les secondes entre deux coups, le jeu sur cet écart.
 const CRAFTS := [
 	[["vie_pierre_1", "vie_pierre_2"], 3, 6, 0.46, 0.03],   # le tailleur de pierre
@@ -48,10 +58,9 @@ const CRAFTS := [
 	[["vie_argile_1", "vie_argile_2"], 1, 3, 1.1, 0.4],     # un pot qu'on pose
 ]
 const LIFE_GAP := Vector2(1.2, 4.5)     ## secondes entre deux artisans
-const LIFE_REST := Vector2(8.0, 15.0)   ## de temps en temps (LIFE_REST_ODDS), un long silence : seulement le vent
+const LIFE_REST := Vector2(8.0, 15.0)   ## de temps en temps (LIFE_REST_ODDS), un long silence
 const LIFE_REST_ODDS := 0.15
 const LIFE_FAR := Vector2(-7.0, 0.0)    ## sa distance, en dB
-const GUST_GAP := Vector2(7.0, 20.0)    ## secondes entre deux souffles
 const GROWL_GAP := Vector2(7.0, 16.0)   ## secondes entre deux grondements, quand elle approche
 
 static var _me: Sound
@@ -60,17 +69,20 @@ var _streams := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _playing: PackedStringArray = []   ## le son de chaque voix
 var _queue: Array = []                 ## [secondes restantes, son, dB, vitesse, départ]
-var _beds: Array[AudioStreamPlayer] = []   ## les trois vents (BEDS) : deux pour le calme, un pour la menace
-var _swell := PackedFloat32Array([1.0, 1.0])     ## la force de chaque vent du calme, qui enfle et retombe
-var _swell_to := PackedFloat32Array([1.0, 1.0])
-var _swell_in := PackedFloat32Array([0.0, 0.0])
+var _beds: Array[AudioStreamPlayer] = []   ## les trois vents (BEDS)
+var _wind_in := 8.0     ## secondes avant le prochain vent
+var _pass := -1         ## le vent qui passe (son rang dans BEDS) ; -1 : pas de vent
+var _pass_t := 0.0      ## depuis qu'il s'est levé
+var _pass_rise := 0.0
+var _pass_stay := 0.0
+var _pass_fall := 0.0
+var _pass_peak := 1.0
 var _life_in := 2.0     ## secondes avant le prochain artisan
-var _gust_in := 5.0     ## avant le prochain souffle
 var _growl_in := 4.0    ## avant le prochain grondement
 var _last_craft := -1
 var _muted := true    ## coupé tant que l'appli (ou la scène, sur ordinateur) n'a pas dit le contraire
 var _live := true     ## l'appli est devant
-var _wind := false
+var _wind := false    ## le fond est demandé (la cité est à l'écran)
 var _menace := 0.0
 var _mix := 0.0
 var _gain := 0.0
@@ -90,7 +102,7 @@ static func vary(sound: String, db := 0.0, spread := 0.1, delay := 0.0) -> void:
 		_me._ask(sound, db, 1.0 + _me._rng.randf_range(-spread, spread), delay, 0.0)
 
 
-## Une scène coupée (« Passer », une autre frappe qui commence) : ses sons s'arrêtent, le vent reste.
+## Une scène coupée (« Passer », une autre frappe qui commence) : ses sons s'arrêtent, le fond reste.
 static func hush() -> void:
 	if _me:
 		_me._silence(false)
@@ -121,18 +133,18 @@ static func report() -> String:
 	for p in _me._voices:
 		if p.playing:
 			n += 1
-	return "%d voix, vent %.2f (menace %.2f, %s), %s, %s" % [n, _me._gain, _me._mix,
-			"joue" if _me._beds[0].playing else "arrêté", "coupé" if _me._muted else "allumé",
+	return "%d voix, fond %.2f (menace %.2f, %s), %s, %s" % [n, _me._gain, _me._mix,
+			"un vent passe" if _me._pass >= 0 else "pas de vent", "coupé" if _me._muted else "allumé",
 			"devant" if _me._live else "derrière"]
 
 
-## Le vent de fond tourne tant que la cité est à l'écran.
+## Le fond (les artisans, un vent de temps en temps) vit tant que la cité est à l'écran.
 static func wind(on: bool) -> void:
 	if _me:
 		_me._wind = on
 
 
-## La calamité approche, de 0 (rien à l'horizon) à 1 (elle est là) : le vent durcit.
+## La calamité approche, de 0 (rien à l'horizon) à 1 (elle est là) : les vents durcissent et se rapprochent.
 static func menace(level: float) -> void:
 	if _me:
 		_me._menace = clampf(level, 0.0, 1.0)
@@ -141,6 +153,7 @@ static func menace(level: float) -> void:
 func _ready() -> void:
 	_me = self
 	_rng.randomize()
+	_wind_in = _rng.randf_range(WIND_FIRST.x, WIND_FIRST.y)
 	for n in NAMES:
 		var path := DIR + n + ".ogg"
 		if ResourceLoader.exists(path):
@@ -226,8 +239,13 @@ func _silence(with_wind: bool) -> void:
 		p.stop()
 	if with_wind:
 		_gain = 0.0
-		for b in _beds:
-			b.stop()
+		_calm()
+
+
+func _calm() -> void:
+	if _pass >= 0:
+		_beds[_pass].stop()
+		_pass = -1
 
 
 func _process(delta: float) -> void:
@@ -240,36 +258,58 @@ func _process(delta: float) -> void:
 			else:
 				rest.append(q)
 		_queue = rest
-	# Le vent : il entre doucement, et durcit quand la calamité approche.
+	# Le fond : il entre doucement, et durcit quand la calamité approche.
 	var want := 1.0 if _wind and _live and not _muted else 0.0
 	_gain = move_toward(_gain, want, delta / WIND_FADE)
 	_mix = move_toward(_mix, _menace, delta / WIND_TURN)
 	if _gain <= 0.0:
-		if _beds[0].playing:
-			for b in _beds:
-				b.stop()
+		_calm()
 		return
-	for b in _beds:
-		# Chacun part d'un endroit au hasard : deux ouvertures de l'appli ne commencent pas pareil.
-		if not b.playing and b.stream:
-			b.play(_rng.randf() * b.stream.get_length())
-	for i in 2:
-		_swell_in[i] -= delta
-		if _swell_in[i] <= 0.0:
-			_swell_in[i] = _rng.randf_range(5.0, 13.0)
-			_swell_to[i] = _rng.randf_range(0.45, 1.0)
-		_swell[i] = move_toward(_swell[i], _swell_to[i], delta * 0.06)
-	var calm := cos(_mix * PI * 0.5) * _gain
-	for i in 2:
-		_beds[i].volume_db = linear_to_db(maxf(calm * _swell[i], 0.0001)) + WIND_DB
-		# Un vent qui enfle monte un peu : sa boucle n'a donc jamais deux fois la même durée.
-		_beds[i].pitch_scale = remap(_swell[i], 0.45, 1.0, 0.95, 1.05)
-	_beds[2].volume_db = linear_to_db(maxf(sin(_mix * PI * 0.5) * _gain, 0.0001)) + WIND_DB
+	_blow(delta)
 	if _gain >= 1.0:
 		_life(delta)
 
 
-## Ce qui vit par-dessus le vent, tiré au hasard : les artisans, les souffles, le tonnerre au loin.
+## Le vent ne souffle pas tout le temps : il passe, puis plus rien jusqu'au prochain.
+func _blow(delta: float) -> void:
+	if _pass < 0:
+		if _gain < 1.0:
+			return
+		_wind_in -= delta
+		if _wind_in > 0.0:
+			return
+		_wind_in = _rng.randf_range(WIND_GAP.x, WIND_GAP.y) * lerpf(1.0, WIND_NEAR, _mix)
+		if _rng.randf() < GUST_ODDS:
+			# Un souffle court. Quand elle est proche, une fois sur deux, il porte du sable.
+			var gust := "souffle_1" if _rng.randf() < 0.5 else "souffle_2"
+			if _mix > 0.5 and _rng.randf() < 0.5:
+				gust = "rafale"
+			_start(gust, WIND_DB + _rng.randf_range(-8.0, -2.0) + 4.0 * _mix, _rng.randf_range(0.85, 1.15), 0.0, true)
+			return
+		# Un vent qui passe : un des deux vents du calme, le vent dur quand elle approche. Il part d'un endroit
+		# au hasard de son fichier et à une hauteur tirée : deux vents ne se ressemblent pas.
+		var k := 2 if _rng.randf() < smoothstep(0.3, 0.7, _mix) else _rng.randi_range(0, 1)
+		var b := _beds[k]
+		if not b.stream:
+			return
+		_pass = k
+		_pass_t = 0.0
+		_pass_rise = _rng.randf_range(WIND_RISE.x, WIND_RISE.y)
+		_pass_stay = _rng.randf_range(WIND_STAY.x, WIND_STAY.y)
+		_pass_fall = _rng.randf_range(WIND_FALL.x, WIND_FALL.y)
+		_pass_peak = _rng.randf_range(WIND_PEAK.x, WIND_PEAK.y)
+		b.volume_db = -80.0
+		b.pitch_scale = _rng.randf_range(0.94, 1.06)
+		b.play(_rng.randf() * b.stream.get_length())
+	_pass_t += delta
+	var fall_at := _pass_rise + _pass_stay
+	var force := smoothstep(0.0, _pass_rise, _pass_t) * (1.0 - smoothstep(fall_at, fall_at + _pass_fall, _pass_t))
+	_beds[_pass].volume_db = linear_to_db(maxf(force * _pass_peak * _gain, 0.0001)) + WIND_DB
+	if _pass_t >= fall_at + _pass_fall:
+		_calm()
+
+
+## Ce qui vit dans la cité, tiré au hasard : les artisans, et le tonnerre au loin quand elle approche.
 func _life(delta: float) -> void:
 	_life_in -= delta
 	if _life_in <= 0.0:
@@ -278,13 +318,6 @@ func _life(delta: float) -> void:
 		# Plus elle approche, plus les artisans se taisent.
 		if _rng.randf() >= smoothstep(0.3, 0.7, _mix):
 			_craftsman()
-	_gust_in -= delta
-	if _gust_in <= 0.0:
-		_gust_in = _rng.randf_range(GUST_GAP.x, GUST_GAP.y) * lerpf(1.0, 0.45, _mix)
-		var gust := "souffle_1" if _rng.randf() < 0.5 else "souffle_2"
-		if _mix > 0.5 and _rng.randf() < 0.5:
-			gust = "rafale"   # elle est proche : le vent porte du sable
-		_start(gust, WIND_DB + _rng.randf_range(-8.0, -2.0) + 4.0 * _mix, _rng.randf_range(0.85, 1.15), 0.0, true)
 	if _mix > 0.3:
 		_growl_in -= delta
 		if _growl_in <= 0.0:

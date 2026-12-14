@@ -1040,7 +1040,7 @@ def a_gronde(dur, seed, pan):
     return lp(reverb(b, IR_VASTE, 0.5), 2600)
 
 
-# Le tirage du fond, les mêmes nombres que dans game/scripts/sound.gd (CRAFTS et _life).
+# Le tirage du fond, les mêmes nombres que dans game/scripts/sound.gd (CRAFTS, _blow et _life).
 FOND = {
     # métier : (ses coups, combien au moins, au plus, secondes entre deux coups, jeu sur cet écart)
     "metiers": [(("vie_pierre_1", "vie_pierre_2"), 3, 6, 0.46, 0.03), (("vie_bois_1", "vie_bois_2"), 2, 5, 0.55, 0.04),
@@ -1048,9 +1048,13 @@ FOND = {
                 (("vie_argile_1", "vie_argile_2"), 1, 3, 1.1, 0.4)],
     "pause": (1.2, 4.5), "repos": (0.15, 8.0, 15.0),      # entre deux artisans ; de temps en temps, un long silence
     "loin": (-7.0, 0.0), "hauteur": (0.93, 1.07),         # sa distance (dB) et sa hauteur, tirées à chaque fois
-    "souffle": (7.0, 20.0), "souffle_db": (-8.0, -2.0), "souffle_hauteur": (0.85, 1.15),
+    # Le vent ne souffle pas tout le temps (Steven, 14 décembre 2026 : « le vent tout le temps, c'est un peu gênant »).
+    # Il passe, puis plus de vent pendant `vent` secondes (multipliées par `vent_proche` quand la calamité est là).
+    "vent_debut": (4.0, 12.0), "vent": (25.0, 60.0), "vent_proche": 0.4,
+    # un vent qui passe : il se lève, reste, retombe (secondes), sa force au plus fort, sa hauteur
+    "passage": ((3.0, 6.0), (3.0, 9.0), (4.0, 8.0), (0.6, 1.0), (0.94, 1.06)),
+    "souffle_part": 0.4, "souffle_db": (-8.0, -2.0), "souffle_hauteur": (0.85, 1.15),   # ou ce n'est qu'un souffle
     "gronde": (7.0, 16.0), "gronde_hauteur": (0.88, 1.08),
-    "houle": (0.45, 1.0, 5.0, 13.0, 0.06),                # chaque vent calme enfle entre ces deux forces, à ce rythme
 }
 
 # La brique, sa nature, son volume visé (LUFS). Les mêmes noms que dans game/scripts/sound.gd.
@@ -1082,6 +1086,7 @@ BRICKS = {
     "souffle_2": (lambda: a_souffle(3.2, 1230, [(450, .6), (800, 1), (1400, .8), (2500, .4)], 0.2), "shot", -29),
     "gronde_1": (lambda: a_gronde(3.8, 110, -0.4), "shot", -19), "gronde_2": (lambda: a_gronde(3.2, 111, 0.5), "shot", -19),
 }
+FOND_GRAINE = (7, 7)   # les tirages des deux extraits de la page d'écoute (calme, menace)
 LE_FOND = [n for n in BRICKS if n.startswith(("vent_", "vie_", "souffle_", "gronde_"))] + ["rafale"]
 
 # Les scènes du jeu, rejouées pour la page d'écoute : (brique, instant, volume en dB, vitesse). Les instants sont
@@ -1122,35 +1127,39 @@ def prise(bricks, menace, dur, seed, life=True):
     n = n_(dur)
     out = np.zeros((n, 2))
 
-    def bed(name):
-        x = bricks[name]
-        off = int(rng.integers(len(x)))
-        return np.tile(x, (int(np.ceil((n + off) / len(x))) + 1, 1))[off: off + n]
-
-    def houle():
-        lo, hi, t0, t1, speed = FOND["houle"]
-        w = np.ones(n)
-        v, goal, left = 1.0, 1.0, 0.0
-        step = n_(0.05)
-        for i in range(0, n, step):
-            left -= 0.05
-            if left <= 0:
-                left, goal = rng.uniform(t0, t1), rng.uniform(lo, hi)
-            v += float(np.clip(goal - v, -speed * 0.05, speed * 0.05))
-            w[i: i + step] = v
-        return w[:, None]
-
-    calm, storm = np.cos(menace * np.pi / 2), np.sin(menace * np.pi / 2)
-    out += (bed("vent_1") * houle() + bed("vent_2") * houle()) * calm + bed("vent_dur") * storm
-    if not life:
-        return out
-
     def shot(name, at, db, speed):
         if at < dur - 0.2:
             put(out, repitch(bricks[name], speed), at, 10 ** (db / 20))
 
-    quiet = float(np.clip((menace - 0.3) / 0.4, 0, 1))
-    quiet = quiet * quiet * (3 - 2 * quiet)
+    def smooth(x):
+        x = np.clip(x, 0, 1)
+        return x * x * (3 - 2 * x)
+
+    quiet = float(smooth((menace - 0.3) / 0.4))
+    winds = []
+    t = rng.uniform(*FOND["vent_debut"])
+    while t < dur:  # le vent : il passe, puis plus rien jusqu'au prochain
+        gap = rng.uniform(*FOND["vent"]) * (1.0 + (FOND["vent_proche"] - 1.0) * menace)
+        if rng.random() < FOND["souffle_part"]:
+            name = "souffle_1" if rng.random() < 0.5 else "souffle_2"
+            if menace > 0.5 and rng.random() < 0.5:
+                name = "rafale"
+            shot(name, t, rng.uniform(*FOND["souffle_db"]) + 4 * menace, rng.uniform(*FOND["souffle_hauteur"]))
+            winds.append((t, len(bricks[name]) / SR, name))
+            t += gap
+            continue
+        name = "vent_dur" if rng.random() < quiet else ("vent_1", "vent_2")[int(rng.integers(2))]
+        rise, stay, fall, peak, speed = (rng.uniform(*r) for r in FOND["passage"])
+        x = bricks[name]
+        off, m = int(rng.integers(len(x))), n_((rise + stay + fall) * speed) + 2
+        x = repitch(np.tile(x, (int(np.ceil((off + m) / len(x))) + 1, 1))[off: off + m], speed)
+        s_ = np.arange(len(x)) / SR
+        put(out, x * (smooth(s_ / rise) * (1 - smooth((s_ - rise - stay) / fall)) * peak)[:, None], t)
+        winds.append((t, rise + stay + fall, name))
+        t += rise + stay + fall + gap
+    if not life:
+        return out, winds
+
     t, last = 2.0, -1
     while t < dur:  # les artisans
         if rng.random() >= quiet:
@@ -1165,11 +1174,6 @@ def prise(bricks, menace, dur, seed, life=True):
                 at += gap + rng.uniform(-jit, jit)
         chance, r0, r1 = FOND["repos"]
         t += rng.uniform(r0, r1) if rng.random() < chance else rng.uniform(*FOND["pause"])
-    t = 5.0
-    while t < dur:  # les souffles
-        name = "rafale" if menace > 0.5 and rng.random() < 0.5 else ("souffle_1" if rng.random() < 0.5 else "souffle_2")
-        shot(name, t, rng.uniform(*FOND["souffle_db"]) + 4 * menace, rng.uniform(*FOND["souffle_hauteur"]))
-        t += rng.uniform(*FOND["souffle"]) * (1.0 + (0.45 - 1.0) * menace)
     t = 4.0
     while menace > 0.3 and t < dur:  # le tonnerre au loin
         shot("gronde_1" if rng.random() < 0.5 else "gronde_2", t, -12 + 10 * menace + rng.uniform(-3, 0),
@@ -1220,12 +1224,14 @@ def jeu(only):
                 p = n_(PRE)
                 encode(np.concatenate([x[-p:], x, x[:p]]) if kind == "loop" else x, os.path.join(page, name + ".mp3"), "mp3")
     if all(n in bricks for n in LE_FOND):
-        # Le fond, tiré comme dans la cité : une minute au calme, 45 s quand la calamité approche.
-        for name, menace, dur in (("calme", 0.0, 60.0), ("menace", 0.8, 45.0)):
-            take = prise(bricks, menace, dur, 7)
-            bare = prise(bricks, menace, dur, 7, life=False)
-            print(f"fond {name:8s} {dur:5.0f} s  {loudness(take):6.1f} LUFS (le vent seul {loudness(bare):6.1f}), "
-                  f"au plus fort {loudness(take, True):6.1f}, crête {np.abs(take).max():.2f}")
+        # Le fond, tiré comme dans la cité : une minute et demie au calme, une minute quand la calamité approche.
+        for name, menace, dur, seed in (("calme", 0.0, 90.0, FOND_GRAINE[0]), ("menace", 0.8, 60.0, FOND_GRAINE[1])):
+            take = prise(bricks, menace, dur, seed)
+            bare, winds = prise(bricks, menace, dur, seed, life=False)
+            there = sum(min(at + d, dur) - at for at, d, _ in winds) / dur
+            print(f"fond {name:8s} {dur:5.0f} s  {loudness(take):6.1f} LUFS, au plus fort {loudness(take, True):6.1f}, "
+                  f"crête {np.abs(take).max():.2f} ; du vent {there * 100:.0f} % du temps : "
+                  + ", ".join(f"{w} à {at:.0f} s ({d:.0f} s)" for at, d, w in winds))
             encode(soften(fade(take, 0.8, 1.5)), os.path.join(page, "fond-" + name + ".mp3"), "mp3")
             if os.environ.get("SON_WAV"):
                 os.makedirs(os.environ["SON_WAV"], exist_ok=True)
