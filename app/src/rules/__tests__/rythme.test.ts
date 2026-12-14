@@ -11,11 +11,13 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 /**
  * Paliers (jours) et tour au jour 42, d'après la simulation Python (avec l'amélioration sur place, 8 décembre).
  * La solidité des bâtiments (8 décembre) a été réglée pour garder ces chiffres, vérifiés ici seulement.
+ * Départ à 160 bois et 30 briques (14 décembre) : Ville 2 jours et Empire 3 à 4 jours plus tard, tour +1
+ * (Python et ce bot ; avant : sage 7, 24, 42 ; typique 7, 21, 40 ; accro 7, 22, 45, tour 25, 25, 23).
  */
 const EXPECTED = {
-  sage: { tiers: [7, 24, 42], floors42: 25 },
-  typique: { tiers: [7, 21, 40], floors42: 25 },
-  accro: { tiers: [7, 22, 45], floors42: 23 },
+  sage: { tiers: [8, 26, 46], floors42: 26 },
+  typique: { tiers: [7, 24, 43], floors42: 26 },
+  accro: { tiers: [7, 23, 48], floors42: 25 },
 } as const;
 
 describe.each(Object.keys(SCROLL) as (keyof typeof SCROLL)[])('profil %s', (profile) => {

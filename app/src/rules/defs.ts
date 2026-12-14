@@ -139,10 +139,13 @@ export const FLOOR_LOSS_LEVEL = 3;
 
 /**
  * Le royaume de départ. Ses quatre bâtiments (deux maisons, une scierie, une briqueterie : fanStart, dans fan.ts)
- * forment le socle : ils ne tombent jamais.
+ * forment le socle : ils ne tombent jamais. Le stock paie un bâtiment de chaque (maison, scierie, briqueterie,
+ * jardin) et le premier étage, 2 h 25 de chantiers avant d'attendre (Steven, 14 décembre ; avant : 50 bois et
+ * 20 briques, une maison puis plus rien). Simulé : Bourg au même jour, la tour un ou deux étages plus haut,
+ * Empire 3 à 4 jours plus tard (le bot met plus dans la tour, un peu moins dans les habitants).
  */
 export const START = {
-  res: { wood: 50, brick: 20, marble: 0 } as Record<Material, number>,
+  res: { wood: 160, brick: 30, marble: 0 } as Record<Material, number>,
 };
 
 /** Durées de focus proposées, en minutes. */

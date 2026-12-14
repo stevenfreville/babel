@@ -10,7 +10,7 @@ import statistics
 import sys
 
 # --- Réglages (copiés du doc, à modifier ici pour tester) ---
-START = {"bois": 50, "brique": 20, "marbre": 0, "maison": 2, "scierie": 1, "briqueterie": 1}
+START = {"bois": 160, "brique": 30, "marbre": 0, "maison": 2, "scierie": 1, "briqueterie": 1}
 RATE = {"scierie": ("bois", 3), "briqueterie": ("brique", 2), "carriere": ("marbre", 1)}  # par heure
 PRODUCER = {"bois": "scierie", "brique": "briqueterie", "marbre": "carriere"}
 BUILDINGS = {

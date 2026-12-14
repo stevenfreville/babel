@@ -16,12 +16,12 @@ function rich(k: Kingdom): Kingdom {
 }
 
 describe('le royaume de départ', () => {
-  it('a 2 maisons, une scierie, une briqueterie, 10 habitants, 50 bois et 20 briques', () => {
+  it('a 2 maisons, une scierie, une briqueterie, 10 habitants, 160 bois et 30 briques', () => {
     const k = newKingdom(T0, 1);
     expect(k.buildings.map((b) => b.type).sort()).toEqual(['brickworks', 'house', 'house', 'sawmill']);
     expect(k.buildings.every((b) => b.base)).toBe(true);
     expect(population(k)).toBe(10);
-    expect(k.res).toEqual({ wood: 50, brick: 20, marble: 0 });
+    expect(k.res).toEqual({ wood: 160, brick: 30, marble: 0 });
     expect(ratesPerHour(k)).toEqual({ wood: 3, brick: 2, marble: 0 });
   });
 });
@@ -44,7 +44,7 @@ describe('lancer un chantier', () => {
     const k = newKingdom(T0, 1);
     const r = startBuild(k, 'house', 1, 0);
     expect(r.ok).toBe(true);
-    expect(k.res.wood).toBe(10);
+    expect(k.res.wood).toBe(120);
     expect(population(k)).toBe(10);
     applyFocus(k, 24);
     expect(population(k)).toBe(10);
@@ -55,6 +55,7 @@ describe('lancer un chantier', () => {
   it('refuse ce qui manque, ce qui est verrouillé, une file pleine, une parcelle prise, un rayon ou hors zone', () => {
     const k = newKingdom(T0, 1);
     expect(startBuild(k, 'sawmill', 1, 0)).toEqual({ ok: true, id: 5 });
+    k.res.wood = 10;
     expect(startBuild(k, 'house', 5, 0)).toEqual({ ok: false, error: 'cost' });
     rich(k);
     expect(startBuild(k, 'villa', 5, 0)).toEqual({ ok: false, error: 'locked' });
@@ -439,8 +440,8 @@ describe('advance : rejouer les faits du natif', () => {
   it('compte le revenu passif', () => {
     const k = newKingdom(T0, 1);
     advance(k, [], T0 + 10 * HOUR);
-    expect(k.res.wood).toBeCloseTo(80);
-    expect(k.res.brick).toBeCloseTo(40);
+    expect(k.res.wood).toBeCloseTo(190);
+    expect(k.res.brick).toBeCloseTo(50);
   });
 
   it('applique chaque fait une seule fois, dans l’ordre du temps', () => {

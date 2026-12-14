@@ -18,7 +18,7 @@ describe('les ateliers stockent', () => {
   it('la production s’arrête quand les ateliers sont pleins', () => {
     const k = newKingdom(T0, 1);
     collect(k, T0 + 10 * HOUR);
-    expect(k.res).toEqual({ wood: 80, brick: 40, marble: 0 });
+    expect(k.res).toEqual({ wood: 190, brick: 50, marble: 0 });
     collect(k, T0 + 1000 * HOUR);
     expect(k.res).toEqual({ wood: 200, brick: 100, marble: 0 });
   });
@@ -28,7 +28,7 @@ describe('les ateliers stockent', () => {
     k.res.brick = 99;
     collect(k, T0 + HOUR);
     expect(k.res.brick).toBe(100);
-    expect(k.res.wood).toBe(53);
+    expect(k.res.wood).toBe(163);
   });
 
   it('un stock déjà au-dessus n’est jamais coupé, il attend seulement', () => {
