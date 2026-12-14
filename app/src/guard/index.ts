@@ -1,7 +1,8 @@
 // Le pont vers le module natif calamity-guard (app/modules/calamity-guard) : la liste des applis, les
 // autorisations, le temps du jour sur les applis suivies et le blocage pendant un focus. Sans le module
-// (iPhone pour l'instant, ou une version installée avant lui), tout répond « rien » au lieu de planter :
-// l'appli reste jouable avec le panneau de test.
+// (une version installée avant lui), tout répond « rien » au lieu de planter : l'appli reste jouable avec le
+// panneau de test. Sur iPhone, les applis suivies sont des jetons d'Apple choisis dans son sélecteur
+// (pickApps) : `pkg` est le jeton, sans nom ; le blocage est l'écran d'Apple.
 
 import { PermissionsAndroid, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
@@ -53,9 +54,17 @@ interface Native {
   setTracked(pkgs: string[]): Promise<void>;
   setTrackedNext(pkgs: string[], from: number): Promise<void>;
   usageToday(): Promise<UsageToday>;
-  openUsageAccess(): void;
+  /** sur iPhone, la fenêtre Temps d'écran : la promesse se tient quand elle se ferme */
+  openUsageAccess(): void | Promise<void>;
   openOverlay(): void;
-  openNotificationSettings(): void;
+  /** sur iPhone, la fenêtre des notifications : la promesse se tient quand elle se ferme */
+  openNotificationSettings(): void | Promise<void>;
+  /** iPhone : le sélecteur d'Apple, ouvert sur `ids` ; rend le nouveau choix */
+  pickApps?(ids: string[]): Promise<string[]>;
+  /** iPhone : les mots de l'écran de blocage, en JSON */
+  setShieldWords?(json: string): Promise<void>;
+  /** iPhone : l'heure où « Arrêter le chantier » a été touché sur l'écran de blocage, ou 0 */
+  takeStopped?(): Promise<number>;
   startFocusGuard(start: number, end: number): Promise<void>;
   stopFocusGuard(): Promise<void>;
   setFocusDone(end: number, title: string, text: string): Promise<void>;
@@ -71,9 +80,9 @@ interface Native {
   checkStormNow(): Promise<string>;
 }
 
-const native = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('CalamityGuard') : null;
+const native = Platform.OS === 'android' || Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('CalamityGuard') : null;
 
-/** Vrai si le module natif est là (Android, version compilée avec lui). */
+/** Vrai si le module natif est là (version compilée avec lui). */
 export const guardAvailable = native != null;
 
 /** Vrai si le module sait bloquer (une version installée avant l'étape 3 ne sait que compter). */
@@ -226,8 +235,32 @@ export function permissions(): Promise<Permissions> {
   return native ? native.permissions() : Promise.resolve(NONE);
 }
 
-export function openUsageAccess(): void {
-  native?.openUsageAccess();
+/** Android : les réglages de l'accès à l'usage. iPhone : la fenêtre Temps d'écran, tenue quand elle se ferme. */
+export async function openUsageAccess(): Promise<void> {
+  await native?.openUsageAccess();
+}
+
+/** iPhone : le sélecteur d'Apple, ouvert sur les jetons `ids`. Rend le nouveau choix (le même si on annule). */
+export function pickApps(ids: string[]): Promise<string[]> {
+  return native?.pickApps ? native.pickApps(ids) : Promise.resolve(ids);
+}
+
+/** Les mots de l'écran de blocage d'Apple (iPhone) ; `{app}` dans le titre devient le nom de l'appli. */
+export interface ShieldWords {
+  title: string;
+  titleAny: string;
+  sub: string;
+  back: string;
+  stop: string;
+}
+
+export function setShieldWords(w: ShieldWords): Promise<void> {
+  return native?.setShieldWords ? native.setShieldWords(JSON.stringify(w)) : Promise.resolve();
+}
+
+/** iPhone : l'heure où « Arrêter le chantier » a été touché sur l'écran de blocage (0 : jamais). Lue une fois. */
+export function takeStopped(): Promise<number> {
+  return native?.takeStopped ? native.takeStopped() : Promise.resolve(0);
 }
 
 export function openOverlay(): void {
@@ -240,6 +273,10 @@ export function openOverlay(): void {
  */
 export async function askNotifications(): Promise<boolean> {
   if (!native) return false;
+  if (Platform.OS === 'ios') {
+    await native.openNotificationSettings();
+    return (await native.permissions()).notifications;
+  }
   if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
     const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     if (r === PermissionsAndroid.RESULTS.GRANTED) return true;

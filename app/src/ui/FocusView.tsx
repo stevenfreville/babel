@@ -28,8 +28,10 @@ function clock(ms: number): string {
 
 /** « Instagram bloquée », « Instagram et TikTok bloquées », « 4 applis bloquées ». */
 function lockedText(apps: TrackedApp[]): string {
-  if (apps.length === 1) return t('focus.lockedOne', apps[0]!.name);
-  if (apps.length === 2) return t('focus.lockedTwo', apps[0]!.name, apps[1]!.name);
+  // Sur iPhone, les applis suivies sont des jetons d'Apple, sans nom : on les compte.
+  const named = apps.every((a) => a.name);
+  if (named && apps.length === 1) return t('focus.lockedOne', apps[0]!.name);
+  if (named && apps.length === 2) return t('focus.lockedTwo', apps[0]!.name, apps[1]!.name);
   return t('focus.lockedMany', apps.length);
 }
 

@@ -2,16 +2,20 @@
 // applis suivies jusqu'à la fin du chantier. Si on en ouvre une, il ramène Calamity devant, et l'écran du
 // focus dit laquelle attend (useBlocked), avec « Retour » et « Arrêter le chantier ». À la fin, appli fermée,
 // il prévient avec le texte écrit ici au lancement (« Ta maison est debout », lot 2).
+// Sur iPhone, c'est l'écran de blocage d'Apple qui s'affiche, avec les mots poussés ici ; son « Arrêter le
+// chantier » lève le blocage tout de suite, et le focus s'arrête au retour dans l'appli (takeStopped).
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { previewFocus } from '@/rules';
-import { focusEnd, getFocus, subscribeFocus } from '@/kingdom/focus';
+import { focusEnd, getFocus, stopFocus, subscribeFocus } from '@/kingdom/focus';
 import { getSettings, subscribeSettings } from '@/kingdom/settings';
 import { getKingdom } from '@/kingdom/store';
 import { focusDoneNote, siteWhat } from '@/ui/words';
-import { t } from '@/i18n';
-import { Blocked, onBlocked, setFocusDone, setFocusLive, startFocusGuard, stopFocusGuard, takeBlocked } from './index';
+import { hour, t } from '@/i18n';
+import {
+  Blocked, onBlocked, setFocusDone, setFocusLive, setShieldWords, startFocusGuard, stopFocusGuard, takeBlocked, takeStopped,
+} from './index';
 
 /** Une appli bloquée plus vieille que ça ne s'affiche plus (l'appli a été rouverte bien plus tard). */
 const STALE_MS = 2 * 60_000;
@@ -33,7 +37,16 @@ function syncGuard(force = false): void {
   if (key === guardKey && !force) return;
   guardKey = key;
   if (on) {
-    startFocusGuard(f.start, end).catch(warn);
+    // Les mots de l'écran de blocage d'abord : il les lit dès que le blocage tombe.
+    setShieldWords({
+      title: t('focus.wait', '{app}'),
+      titleAny: t('focus.waitAny'),
+      sub: t('focus.reopens', hour(end)),
+      back: t('action.back'),
+      stop: t('action.stopBuilding'),
+    })
+      .then(() => startFocusGuard(f.start, end))
+      .catch(warn);
     const after = previewFocus(getKingdom(), f.minutes);
     const note = focusDoneNote(after.report, after.kingdom, tracked);
     setFocusDone(end, note.title, note.text).catch(warn);
@@ -67,6 +80,16 @@ function fetchBlocked(): void {
     .catch((e) => console.warn('Appli bloquée illisible', e));
 }
 
+/** iPhone : « Arrêter le chantier » touché sur l'écran de blocage, appli fermée. Le temps fait jusque-là compte. */
+function fetchStopped(): Promise<void> {
+  return takeStopped()
+    .then((at) => {
+      const f = getFocus();
+      if (at > 0 && f && at > f.start) stopFocus(at);
+    })
+    .catch((e) => console.warn('Arrêt du chantier illisible', e));
+}
+
 /** « Retour » : la carte se ferme, le chantier continue. */
 export function dismissBlocked(): void {
   setBlocked(null);
@@ -75,7 +98,8 @@ export function dismissBlocked(): void {
 /** À poser une fois, sur l'écran principal. */
 export function useFocusGuard(): void {
   useEffect(() => {
-    syncGuard(true);
+    // L'arrêt d'abord : sinon le blocage repartirait pour un focus déjà arrêté.
+    void fetchStopped().then(() => syncGuard(true));
     fetchBlocked();
     const offFocus = subscribeFocus(() => syncGuard());
     const offSettings = subscribeSettings(() => syncGuard());
@@ -83,7 +107,7 @@ export function useFocusGuard(): void {
     // Au retour dans l'appli : le service a pu être arrêté par Android, et une appli bloquée attend peut-être.
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
-      syncGuard(true);
+      void fetchStopped().then(() => syncGuard(true));
       fetchBlocked();
     });
     return () => {
