@@ -9,6 +9,7 @@
 // Ce qu'on mesure : docs/plan-appli.md, étape 4 (présage vu, « Bloquer 1 h », focus finis ou arrêtés, calamités,
 // paliers), plus les étapes du premier lancement.
 
+import { TurboModuleRegistry } from 'react-native';
 import Constants from 'expo-constants';
 import type { PostHog } from 'posthog-react-native';
 import { getSettings } from '@/kingdom/settings';
@@ -62,6 +63,9 @@ type CrashlyticsModule = typeof import('@react-native-firebase/crashlytics');
 
 /** Crashlytics, chargé au moment voulu : une version installée sans Firebase ne plante pas. */
 function crashlytics(): CrashlyticsModule | null {
+  // Sans le module natif de Firebase (iPhone, tant que Firebase n'y est pas branché), le charger plante l'appli
+  // malgré le try : dans une version de sortie, Metro signale l'erreur au lieu de la relancer.
+  if (TurboModuleRegistry.get('NativeRNFBTurboApp') == null) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('@react-native-firebase/crashlytics') as CrashlyticsModule;

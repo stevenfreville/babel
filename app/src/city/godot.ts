@@ -4,7 +4,7 @@
 // Les fonctions marquées 'worklet' tournent sur le fil de Godot : elles ne voient pas les
 // variables du fil JavaScript, sauf celles qu'on leur passe.
 
-import { Dimensions } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
@@ -29,11 +29,15 @@ const DEV_PACK = 'dev-main.pck';
 /**
  * Android : la cité exportée est dans les assets, sous /main (plugins/withGodotAssets.js).
  * En dev, celle poussée par `npm run phone` (scripts/phone.mjs) passe avant : pas besoin de recompiler.
+ * iPhone : main.pck dans l'appli (`npm run sync-godot:ios`, option iosPacks d'app.json).
  */
 function cityArgs(): string[] {
   if (__DEV__) {
     const dev = new File(Paths.document, DEV_PACK);
     if (dev.exists) return ['--main-pack', decodeURI(dev.uri.replace(/^file:\/\//, '')), ...OPTIONS];
+  }
+  if (Platform.OS === 'ios') {
+    return ['--main-pack', decodeURI(new File(Paths.bundle, 'main.pck').uri.replace(/^file:\/\//, '')), ...OPTIONS];
   }
   return ['--path', '/main', ...OPTIONS];
 }
