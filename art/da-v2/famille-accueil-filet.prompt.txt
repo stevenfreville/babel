@@ -1,0 +1,9 @@
+This is a capture of the home screen of a mobile game: a one-year-old desert city around the tall Tower of Babel with its spiral ramp, a river and dunes behind. Edit this image lightly. Keep everything exactly as it is: the camera, the composition, the tower's place and size, every building at its place, the river, the dunes, the sky, the light, and above all the colours and materials of the walls. The many pale ivory palaces with a small dome stay pale ivory stone, exactly the same colour as in the capture: do not turn them into brick or clay.
+Add only these details:
+1. On each pale ivory palace: a row of small stepped merlons in ivory stone along the roof edge, and one single thin line of lapis blue glazed bricks right under the merlons, no wider than a window. Its walls stay ivory from top to bottom: no blue band, no frieze, no lions on the palaces. Its arches get a thin lapis surround.
+2. On the small ochre clay houses near the foot of the tower: a row of small stepped clay merlons along the roof edge, and on some of them one thin lapis line under the merlons.
+3. On the tower: it keeps its ochre clay, its pale stone rings and its spiral ramp. One floor out of three gets a wide lapis blue glazed band with striding golden lions; all the other floors stay plain clay.
+4. On the rampart: stepped merlons.
+The lapis is a deep, slightly dusty blue. The city stays ivory and ochre with a few thin blue lines: the blue is rare, and the tower carries almost all of it.
+
+It must still read as the same real-time 3D mobile game: simple geometry, few polygons, no photorealism, no tiny clutter. Full-bleed image, no phone frame, no text, no labels, no letters, no UI, no watermark.

@@ -1,0 +1,10 @@
+This is the asset sheet of the twelve objects of a mobile city-builder set in Babel. Row one: house, brick house, villa, palace. Row two: sawmill, brickworks, garden, quarry. Row three: ruined house, ruined brick house, ruined palace, base of the tower. Redraw the same twelve objects, same order, same layout, same three-quarter view from above, same footprints, on a plain cream paper ground, with a new art direction.
+Art direction: the objects look like hand-inked illustrations printed on paper, not like soft 3D.
+Line: every object has a dark sepia ink outline, slightly irregular, thicker on the silhouette and thinner for inner edges.
+Colour: flat colours only, no gradients, no soft shading. Each surface has one flat lit tone and one flat shadow tone. Cast shadows and shaded faces are filled with regular diagonal ink hatching.
+Shape: simplified and angular, hard edges, straight facets, nothing rounded or puffy. Brick walls are suggested by a few inked brick marks, not by a full texture.
+Paper: a fine paper grain over the whole image, colours slightly off-register like a risograph print.
+Palette of five colours only: cream paper, terracotta for clay walls, pale ivory for the stone of the palace and the quarry, sepia ink for lines and hatching, and one accent, a muted teal blue, for doors, water and awnings.
+Think of an old engraved travel-book plate, clear-line comics.
+
+It must still read as a real-time 3D mobile game that a phone can draw: simple geometry, few polygons, no photorealism, no tiny clutter. Full-bleed image, no phone frame, no text, no labels, no letters, no UI, no watermark.

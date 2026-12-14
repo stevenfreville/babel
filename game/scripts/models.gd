@@ -146,6 +146,7 @@ static func tower_body(tower: Tower) -> ArrayMesh:
 	for p in parts:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"])
 		out.surface_set_material(out.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
+	_add_lion_bands(out, tower)
 	out.set_meta("model", true)
 	return out
 
@@ -167,6 +168,8 @@ static func tower_floors(tower: Tower) -> Array[ArrayMesh]:
 		var m := out[int(p["floor"])]
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"], [], _lods_of(p["mesh"], p["surface"]))
 		m.surface_set_material(m.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
+	for i in range(1, tower.floors, BAND_EVERY):
+		_add_lion_bands(out[i], tower, i)
 	return out
 
 
@@ -225,6 +228,70 @@ static func _source(m: ArrayMesh, si: int) -> Array:
 ## d'arête. Plier un étage déplace ses sommets sans changer ses triangles : ils restent bons.
 static func _lods_of(m: ArrayMesh, si: int) -> Dictionary:
 	return _read_surface(m, si)["lods"]
+
+
+## Babylone émaillée (docs/da-batiments.md) : une ceinture de briques lapis aux lions d'or, un étage sur trois.
+## Le jeu la pose devant le tambour, elle n'est pas cuite dans tower.glb : la tour n'est pas à recuire, et « un sur
+## trois » se compte en étages du jeu, pas en étages cuits. Sa tuile : tools/da-batiments/frise_tour.py.
+const BAND_EVERY := 3
+const BAND_Y := Vector2(0.5, 1.25)   ## son bas et son haut dans l'étage, sous la couronne
+const BAND_OUT := 0.12               ## son relief : les briques qui dépassent du tambour restent dessous
+const BAND_EDGE := 0.045             ## son chanfrein
+const BAND_TILE := 1.5               ## un lion et son vide, en mètres (la largeur de la tuile)
+const BAND_TEX := "res://textures/babylone_frise.png"
+static var _band_mat: ShaderMaterial
+
+
+static func _add_lion_bands(out: ArrayMesh, tower: Tower, only := -1) -> void:
+	if tower.floors < 2 or not ResourceLoader.exists(BAND_TEX):
+		return
+	if _band_mat == null:
+		var img := (load(BAND_TEX) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		var src := StandardMaterial3D.new()
+		src.albedo_texture = ImageTexture.create_from_image(img)
+		_band_mat = _clay(src)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color.WHITE)    # pas une lampe (l'alpha de la couleur de sommet, clay.gdshaderinc)
+	var vc := BAND_EDGE / (BAND_Y.y - BAND_Y.x)
+	for i in range(1, tower.floors, BAND_EVERY):
+		if only >= 0 and i != only:
+			continue   # la tour étage par étage (tower_floors) : la ceinture de cet étage seulement
+		var wall := tower.floor_radius(i) * 1.014 - 0.02    # le tambour, son ventre compris, un peu en dedans
+		var r := wall + 0.02 + BAND_OUT
+		var lions := maxi(roundi(TAU * r / BAND_TILE), 3)
+		var seg := maxi(ceili(TAU / lions / 0.17), 1)        # des pans de 10° au plus
+		var y0 := i * Tower.H + BAND_Y.x
+		var y1 := i * Tower.H + BAND_Y.y
+		# Le profil, du bas au haut : (rayon, hauteur, v de la tuile).
+		var prof := [Vector3(wall, y0, 1.0), Vector3(r, y0 + BAND_EDGE, 1.0 - vc), Vector3(r, y1 - BAND_EDGE, vc), Vector3(wall, y1, 0.0)]
+		for t in lions:
+			for s in seg:
+				var a := TAU * (t + float(s) / seg) / lions
+				var b := TAU * (t + float(s + 1) / seg) / lions
+				var da := Vector3(cos(a), 0, sin(a))
+				var db := Vector3(cos(b), 0, sin(b))
+				var ua := float(s) / seg
+				var ub := float(s + 1) / seg
+				for k in 3:
+					var p: Vector3 = prof[k]
+					var q: Vector3 = prof[k + 1]
+					# La normale du pan : droite sur la face, vers le haut ou le bas sur un chanfrein.
+					var slope := Vector2(q.y - p.y, p.x - q.x).normalized()
+					var na := da * slope.x + Vector3.UP * slope.y
+					var nb := db * slope.x + Vector3.UP * slope.y
+					var pts := [da * p.x + Vector3.UP * p.y, db * p.x + Vector3.UP * p.y, db * q.x + Vector3.UP * q.y, da * q.x + Vector3.UP * q.y]
+					var uvs := [Vector2(ua, p.z), Vector2(ub, p.z), Vector2(ub, q.z), Vector2(ua, q.z)]
+					var nrm := [na, nb, nb, na]
+					for c in [0, 1, 2, 0, 2, 3]:
+						st.set_normal(nrm[c])
+						st.set_uv(uvs[c])
+						st.add_vertex(pts[c])
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	out.surface_set_material(out.get_surface_count() - 1, _band_mat)
 
 
 ## Les étages cuits de `tower`, surface par surface, et comment plier chacun (_bend_arrays). Vide sans modèle.

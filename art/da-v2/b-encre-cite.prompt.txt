@@ -1,0 +1,10 @@
+This is a capture of a mobile game: a small desert city around the base of the Tower of Babel, seen from above. Redraw this exact scene with a new art direction. Keep the same camera, the same composition, the same buildings at the same places with the same footprints, the tower base at the same place, the stepped quarry pit with its wooden crane in the foreground, the palms, the striped fields, the rampart. Change only how things are designed and rendered.
+Art direction: the game looks like a hand-inked illustration printed on paper, not like soft 3D.
+Line: every object has a dark sepia ink outline, slightly irregular, thicker on the silhouette and thinner for inner edges.
+Colour: flat colours only, no gradients, no soft shading. Each surface has one flat lit tone and one flat shadow tone. Cast shadows and shaded faces are filled with regular diagonal ink hatching.
+Shape: simplified and angular, hard edges, straight facets, nothing rounded or puffy. Brick walls are suggested by a few inked brick marks, not by a full texture.
+Paper: a fine paper grain over the whole image, colours slightly off-register like a risograph print.
+Palette of five colours only: cream paper for the sand, terracotta for the clay walls, pale ivory for stone, sepia ink for lines and hatching, and one accent, a muted teal blue, for doors, water and awnings.
+Think of an old engraved travel-book plate turned into an isometric city, clear-line comics.
+
+It must still read as a real-time 3D mobile game that a phone can draw: simple geometry, few polygons, no photorealism, no tiny clutter. Full-bleed image, no phone frame, no text, no labels, no letters, no UI, no watermark.

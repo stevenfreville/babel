@@ -1,0 +1,9 @@
+This is a capture of the home screen of a mobile game: a one-year-old desert city around the tall Tower of Babel with its spiral ramp, a river and dunes behind. Redraw this exact scene with a new art direction. Keep the same camera, the same composition, the tower at the same place and the same size, the same number of buildings on the same street grid with the same ground footprints, the river, the dunes, the sky. Change the shape and the design of the buildings.
+Art direction: a vertical mud city where everybody builds upward like the tower, in the spirit of desert mud-brick tower houses.
+Shape: every home keeps its ground footprint but becomes a tall narrow tower house whose walls lean slightly inwards, from three storeys for the small houses near the tower to seven storeys for the palaces that fill the city. They stand shoulder to shoulder and make a dense jagged skyline, like a forest of mud towers around the great tower. Nothing is a low cube any more, no domes.
+Material: raw umber mud, hand-smoothed, slightly irregular, crisp enough to read the edges. The top storey and the parapet of every house are whitewashed with chalky lime, and every window has a white lime surround. Windows are small dark slots stacked in vertical rows. Rows of short wooden pegs stick out of the walls. Dark carved wooden doors.
+The workshops stay low, on the ground, between the tower houses. The Tower of Babel stays far wider and far higher than everything else, in the same ochre clay as before.
+Light: low golden sun, the tall houses cast long shadows across the streets.
+Palette: raw umber and ochre mud, chalk white, dark wood, sage green palms.
+
+It must still read as a real-time 3D mobile game that a phone can draw: simple geometry, few polygons, no photorealism, no tiny clutter. Full-bleed image, no phone frame, no text, no labels, no letters, no UI, no watermark.

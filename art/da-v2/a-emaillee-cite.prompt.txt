@@ -1,0 +1,9 @@
+This is a capture of a mobile game: a small desert city around the base of the Tower of Babel, seen from above. Redraw this exact scene with a new art direction. Keep the same camera, the same composition, the same buildings at the same places with the same footprints, the tower base at the same place, the stepped quarry pit with its wooden crane in the foreground, the palms, the striped fields, the rampart. Change only how things are designed and rendered.
+Art direction: historical Babylon, the city of glazed bricks.
+Walls: sun-dried mud brick in warm ochre with crisp straight edges, not rounded putty. Every wall carries the real Mesopotamian signature: a rhythm of flat vertical buttresses and recessed niches, and a row of stepped triangular merlons along every roofline.
+Colour signature: bands of glazed bricks in deep lapis blue with small golden-yellow rosettes. The humble houses have no glaze, only clay, niches and merlons. The upgraded houses have one thin lapis band under the merlons. The pale palace becomes the jewel: its whole upper storey is lapis glazed brick with a frieze of striding golden lions, and its arches are framed in lapis. The tower base has wide lapis bands with golden lions between its tiers and flat pilasters on its drum.
+Doors in dark cedar with bronze bands. Awnings in woven cloth striped dusty red and cream.
+Light: the same warm golden late afternoon with long soft shadows.
+Palette: ochre clay, deep lapis blue, golden yellow, a touch of turquoise in the water. Nothing else.
+
+It must still read as a real-time 3D mobile game that a phone can draw: simple geometry, few polygons, no photorealism, no tiny clutter. Full-bleed image, no phone frame, no text, no labels, no letters, no UI, no watermark.

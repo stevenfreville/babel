@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trois directions pour la cité</title>
+<meta name="claude:search" content="En tête, la planche à valider de la direction choisie, Babylone émaillée, et trois dosages de bleu pour une cité d'un an (discret, mélangé, riche). Puis la comparaison de trois directions artistiques pour les bâtiments 3D d'un city-builder mobile autour de la tour de Babel : Babylone émaillée (brique bleue et lions dorés), encre et papier (trait et hachures), la cité qui grimpe (hautes maisons de terre). Pour chacune, l'écran d'accueil, la cité vue de près et la planche des bâtiments, à côté du jeu d'aujourd'hui, avec le travail et le risque. La première est choisie : la page montre aussi la même cité avec six couleurs d'émail au choix du joueur (lapis, turquoise, jade, grenat, améthyste, ivoire). On touche une image pour l'agrandir. Tons sable et argile.">
+<style>
+/* VOICE travail : trois pistes à comparer et une à choisir
+   IDEA le mur d'un studio où l'on épingle trois planches à côté du jeu actuel
+   COLOUR sable clair, argile de la tour, bleu des portes pour ce qui se choisit ; la nuit, terre brune
+   TYPE Jost, celle du jeu
+   LAYOUT titre, les quatre accueils côte à côte, une section par direction (accueil à gauche, cité et planche à droite), puis l'avis */
+:root{color-scheme:light dark;--bg:light-dark(#f3dfc0,#241a14);--band:light-dark(#e6c79c,#33251c);--ink:light-dark(#2c1c12,#f5e6d0);--soft:light-dark(#6a4c36,#cdb294);--clay:light-dark(#a0602b,#dc9a5f);--blue:light-dark(#3f5775,#a9bfdb);--on:light-dark(#fff8ec,#172029);--line:light-dark(#cda877,#59422f);--display:Jost,"Century Gothic",Futura,sans-serif;--body:Jost,"Century Gothic",Futura,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+.alt{background:var(--band)}
+h1{font:600 clamp(32px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:600 clamp(26px,3vw,36px)/1.1 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2 b{color:var(--clay);font-weight:600;margin-right:.25em}
+p{margin:0;max-width:66ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px 40px;align-items:end;margin-bottom:24px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.three figcaption{font-size:17px;color:var(--ink);line-height:1.35}
+.three .zoom img{aspect-ratio:3/4;object-fit:cover}
+.three.wide .zoom img{aspect-ratio:4/3}
+.three.tall .zoom img{aspect-ratio:9/16}
+h3{font:600 20px/1.2 var(--display);margin:28px 0 0}
+ul.ask{list-style:disc}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px 40px;align-items:end;margin-bottom:20px}
+.views{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,8fr);gap:14px;align-items:start}
+.stack{display:grid;gap:14px}
+figure{margin:0;display:grid;gap:6px;align-content:start}
+.three,.four,.duo,.six{align-items:start}
+figcaption{font-size:15px;color:var(--soft);line-height:1.3}
+.four figcaption{font-size:17px;font-weight:600;color:var(--ink)}
+.zoom{display:block;width:100%;padding:0;border:0;background:none;border-radius:10px;cursor:zoom-in;overflow:hidden}
+.zoom:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.zoom img{display:block;width:100%;height:auto}
+.four .zoom img{aspect-ratio:3/4;object-fit:cover}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 32px;margin:22px 0 0}
+.facts dt{font-weight:600;color:var(--clay)}
+.facts dd{margin:0}
+.small{font-size:15px;color:var(--soft);margin-top:14px}
+.tag{display:inline-block;margin-left:10px;padding:2px 11px;border-radius:6px;background:var(--blue);color:var(--on);font:500 15px/1.5 var(--body);letter-spacing:0;vertical-align:middle;white-space:nowrap}
+.avis{display:grid;gap:12px;margin-top:14px}
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.six figcaption,.duo figcaption{font-size:17px;font-weight:600;color:var(--ink)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px}
+.ask{margin:22px 0 0;padding-left:1.3em;max-width:66ch}.ask li{margin-bottom:6px}.ask li::marker{font-weight:600;color:var(--clay)}
+dialog{border:0;padding:0;background:transparent;max-width:100vw;max-height:100vh;width:100vw;height:100%}
+dialog::backdrop{background:#120c08e6}
+.box{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:14px}
+.box img{width:100%;height:100%;object-fit:contain}
+.close{justify-self:end;min-height:48px;padding:0 22px;border:2px solid #fff8ec;border-radius:8px;background:#2c1c12;color:#fff8ec;font:500 17px var(--body);cursor:pointer}
+.close:focus-visible{outline:3px solid #a9bfdb;outline-offset:3px}
+@media(max-width:900px){.top,.head{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.six{grid-template-columns:repeat(2,minmax(0,1fr))}.duo,.three{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.views{grid-template-columns:minmax(0,1fr)}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+</head><body>
+
+<section class="band alt"><div class="in">
+ <div class="top">
+  <h1>Toute la cité en Babylone émaillée</h1>
+  <p>Branché dans ton jeu le 14 décembre. Les arêtes sont nettes partout, comme tu l'as choisi. Les captures viennent de la copie de travail, sur l'ancien plan de rues.</p>
+ </div>
+ <div class="duo" style="margin-top:0">
+  <figure><button class="zoom" type="button"><img src="p-cite-avant.jpg" alt="La cité d'un an avec les modèles d'aujourd'hui&nbsp;: palais ivoire à toit plat, maisons de brique, la tour nue au centre"></button><figcaption>Aujourd'hui</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-cite-apres.jpg" alt="La même cité&nbsp;: toits crénelés en escalier, filets bleus sur les palais et les maisons de brique, un palais à frise de lions, deux ceintures de lions sur la tour"></button><figcaption>Après</figcaption></figure>
+ </div>
+ <div class="duo">
+  <figure><button class="zoom" type="button"><img src="p-rue-avant.jpg" alt="Une rue de la cité aujourd'hui, vue de près"></button><figcaption>Une rue, aujourd'hui</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-rue-apres.jpg" alt="La même rue avec les créneaux, les arcs cernés de bleu et les arêtes nettes"></button><figcaption>La même rue, après</figcaption></figure>
+ </div>
+ <h3>Sur l'écran d'accueil de l'appli</h3>
+ <div class="four" style="margin-top:14px">
+  <figure><button class="zoom" type="button"><img src="p-accueil-avant.jpg" alt="L'écran d'accueil aujourd'hui&nbsp;: la tour nue et la cité d'un an, toits plats" style="object-position:50% 100%"></button><figcaption>Aujourd'hui</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-accueil-apres.jpg" alt="Le même écran&nbsp;: la tour ceinte de bandes bleues à lions, les toits crénelés, des touches de bleu sur les palais" style="object-position:50% 100%"></button><figcaption>Après</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-accueil-apres-nuit.jpg" alt="Le même écran la nuit, fenêtres allumées" style="object-position:50% 100%"></button><figcaption>Après, la nuit</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-cite-apres-nuit.jpg" alt="La cité de près la nuit, créneaux découpés sur le ciel, émail sombre" style="object-position:50% 100%"></button><figcaption>De près, la nuit</figcaption></figure>
+ </div>
+ <dl class="facts">
+  <div><dt>Ce qui est fait</dt><dd>Tous les logements et leurs variantes, les ateliers, les jardins, les ruines, la ceinture de la tour, les merlons du rempart.</dd></div>
+  <div><dt>Sur le Pixel</dt><dd>Babylone ne coûte rien&nbsp;: 34 images par seconde avec comme sans, sur une cité d'un an. Mesuré le 14 décembre, téléphone tiède.</dd></div>
+  <div><dt>Le poids</dt><dd>Les arêtes nettes paient presque les créneaux. Un palais&nbsp;: 4 900 à 5 500 triangles, 4 à 7 % de plus. Une maison&nbsp;: 10 % de plus. Les ruines et la brique&nbsp;: moins qu'avant.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="head">
+  <h2>La tour&nbsp;: une ceinture de lions</h2>
+  <p>Une bande de briques lapis où marchent des lions d'or, sous la couronne de l'étage. Le jeu la pose lui-même&nbsp;: la tour n'est pas à recuire. Tu as choisi un étage sur trois.</p>
+ </div>
+ <div class="three tall">
+  <figure><button class="zoom" type="button"><img src="p-tour.jpg" alt="Le pied de la tour de près&nbsp;: deux ceintures bleues à lions dorés, la rampe et les bannières passent devant"></button><figcaption>De près</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-accueil-apres.jpg" alt="La tour entière avec une ceinture tous les trois étages" style="object-position:50% 100%"></button><figcaption>Un étage sur trois</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-accueil-5.jpg" alt="La tour entière avec une ceinture tous les cinq étages" style="object-position:50% 100%"></button><figcaption>Un étage sur cinq</figcaption></figure>
+ </div>
+ <dl class="facts">
+  <div><dt>Un sur trois <span class="tag">Ton choix</span></dt><dd>Ce que montrait la planche. De près, on en voit toujours deux&nbsp;: la tour a enfin un décor à elle.</dd></div>
+  <div><dt>Un sur cinq</dt><dd>Plus calme de loin, où les bannières rythment déjà la tour. De près, il n'en reste souvent qu'une.</dd></div>
+  <div><dt>Ça se change en une ligne</dt><dd>Rien à recuire pour passer de l'un à l'autre.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band alt"><div class="in">
+ <div class="head">
+  <h2>Le niveau se lit à l'émail</h2>
+  <p>Plus le logement monte, plus il porte de bleu. Les créneaux, eux, sont sur tous les toits.</p>
+ </div>
+ <div class="three wide">
+  <figure><button class="zoom" type="button"><img src="p-petits.jpg" alt="À droite trois maisons d'argile nue à créneaux, à gauche deux maisons de brique avec un filet bleu sous les créneaux"></button><figcaption>Maison&nbsp;: argile nue. Maison de brique&nbsp;: un filet sous les créneaux.</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-villas.jpg" alt="Deux villas&nbsp;: un bandeau bleu entre la brique et l'argile, la porte cernée de bleu"></button><figcaption>Villa&nbsp;: le bandeau de l'étage et le cadre de la porte.</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-palais.jpg" alt="Trois palais ivoire&nbsp;: deux avec un bandeau bleu et trois arcs cernés, un avec l'étage en brique bleue aux lions dorés"></button><figcaption>Palais&nbsp;: bandeau et arcs. Un sur trois porte la frise.</figcaption></figure>
+ </div>
+ <p class="small">Deux écarts avec la planche, à toi de dire s'ils te vont. La villa n'a pas de rosaces&nbsp;: sur un bandeau de 16 cm elles feraient trois pixels, et un étage entier en bleu l'aurait rendue plus riche que deux palais sur trois. La ruine du palais garde son bandeau et ses arcs, sans morceau de frise&nbsp;: deux palais sur trois n'en avaient pas.</p>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="head">
+  <h2>Ateliers, rempart et ruines</h2>
+  <p>Pas d'émail ici. Des créneaux sur le grand mur de la scierie et de la carrière, les mêmes merlons en escalier sur le rempart, et des ruines aux arêtes nettes.</p>
+ </div>
+ <div class="three wide">
+  <figure><button class="zoom" type="button"><img src="p-ateliers.jpg" alt="La carrière et son mur crénelé, la briqueterie, la scierie avec des créneaux sur son mur du fond"></button><figcaption>Carrière, briqueterie, scierie</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-rempart.jpg" alt="Une porte du rempart vue du désert&nbsp;: deux tours à coupole dorée, le mur de pierre coiffé de merlons en escalier"></button><figcaption>Le rempart</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="p-ruines.jpg" alt="Les ruines&nbsp;: un palais tombé qui garde son bandeau et ses arcs bleus, une villa et des maisons effondrées"></button><figcaption>Les ruines</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band alt"><div class="in">
+ <div class="top">
+  <h2>La planche de départ</h2>
+  <p>La famille actuelle, avec la couche de Babylone par-dessus&nbsp;: des créneaux en escalier, un peu d'émail lapis, des lions dorés. Rien n'est encore dans le jeu.</p>
+ </div>
+ <div class="duo" style="margin-top:0">
+  <figure><button class="zoom" type="button"><img src="f-planche.jpg" alt="La planche des douze bâtiments avec créneaux en escalier&nbsp;: maison en argile nue, maison de brique avec un filet bleu, villa avec un bandeau bleu à rosettes, palais ivoire avec une frise de lions, ateliers, ruines et pied de la tour avec sa bande de lions"></button><figcaption>La planche des bâtiments</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="f-cite.jpg" alt="La cité vue de près&nbsp;: maisons d'argile à créneaux, palais ivoire à frise de lions, pied de la tour ceint d'une large bande bleue à lions dorés"></button><figcaption>La cité vue de près, dans le jeu</figcaption></figure>
+ </div>
+ <dl class="facts">
+  <div><dt>Le niveau se lit à l'émail</dt><dd>Maison&nbsp;: argile nue. Maison de brique&nbsp;: un filet bleu. Villa&nbsp;: un bandeau et la porte encadrée. Palais&nbsp;: ivoire, arches cernées de bleu.</dd></div>
+  <div><dt>Les ateliers</dt><dd>Des créneaux sur leur grand mur, jamais d'émail. Les cours gardent leurs murets lisses.</dd></div>
+  <div><dt>La tour</dt><dd>Une large bande de lions dorés un étage sur trois. C'est elle qui porte le plus de bleu.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="head">
+  <h2>Combien de bleu dans une cité d'un an&nbsp;?</h2>
+  <p>Au bout d'un an, deux bâtiments sur trois sont des palais. Ce qu'on met sur le palais décide donc de la couleur de toute la ville. Trois dosages, sur l'écran d'accueil de l'appli.</p>
+ </div>
+ <div class="three">
+  <figure><button class="zoom" type="button"><img src="f-discret.jpg" alt="Dosage discret&nbsp;: palais ivoire avec un simple filet bleu, la tour seule porte de larges bandes de lions"></button><figcaption>Discret. Un filet sur chaque palais, les lions pour la tour seule.</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="a-accueil.jpg" alt="Dosage mélangé&nbsp;: la plupart des palais ont un filet bleu, quelques-uns sont très bleus"></button><figcaption>Mélangé. Un palais sur trois porte la frise aux lions. <span class="tag">Mon choix</span></figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="f-riche.jpg" alt="Dosage riche&nbsp;: tous les palais ont l'étage en brique bleue, la ville entière tire sur le bleu"></button><figcaption>Riche. La frise sur tous les palais.</figcaption></figure>
+ </div>
+ <p class="small">L'image du milieu est la toute première maquette, celle qui t'a plu&nbsp;: elle donne l'idée du mélange, avec quelques palais plus bleus qu'ils ne le seront. Le jeu choisit déjà entre trois variantes de palais, une seule porterait la frise.</p>
+ <h3>Ce que l'image ne montre pas</h3>
+ <ul class="ask">
+  <li>Les arêtes. Gemini a gardé le côté pâte à modeler. Je te montrerai la maison pilote avec des arêtes douces et des arêtes nettes, dans le vrai jeu.</li>
+  <li>La ruine du palais. Le morceau de frise sera pris dans le mur, pas pendu comme une bannière.</li>
+  <li>La couleur. La première version sort en lapis. Le choix de l'émail attendra les joyaux.</li>
+ </ul>
+</div></section>
+
+<section class="band alt"><div class="in">
+ <div class="top">
+  <h2>Les trois directions du départ</h2>
+  <p>Les bâtiments d'aujourd'hui sont propres, mais on les a déjà vus ailleurs. Argile lisse, bords ronds, et le même ocre que le sable et le ciel. Voici trois façons d'en sortir.</p>
+ </div>
+ <div class="four">
+  <figure><button class="zoom" type="button"><img src="auj-accueil.jpg" alt="L'écran d'accueil aujourd'hui&nbsp;: la tour ocre et une ville de palais ivoire à coupoles, tous pareils"></button><figcaption>Aujourd'hui</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="a-accueil.jpg" alt="Direction A&nbsp;: la tour porte des bandes de brique bleue avec des lions dorés, la ville a des créneaux et des auvents rayés"></button><figcaption>A. Babylone émaillée</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="b-accueil.jpg" alt="Direction B&nbsp;: la même vue dessinée à l'encre, aplats terre cuite et bleu sarcelle, ombres hachurées"></button><figcaption>B. Encre et papier</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="c-accueil.jpg" alt="Direction C&nbsp;: une forêt de hautes maisons de terre aux sommets blancs autour de la tour"></button><figcaption>C. La cité qui grimpe</figcaption></figure>
+ </div>
+ <p class="small">L'écran d'accueil de l'appli, avec une cité d'un an. La première image est une vraie capture du jeu. Les trois autres sont des maquettes dessinées par Gemini par-dessus cette capture&nbsp;: le jeu sera moins fin. Touche une image pour l'agrandir.</p>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="head">
+  <h2><b>A.</b>Babylone émaillée <span class="tag">Choisie</span></h2>
+  <p>On change l'ornement et la couleur. Des créneaux en escalier sur chaque toit, de la brique bleue émaillée et des lions dorés, comme sur la porte d'Ishtar. Plus un logis est noble, plus il porte de bleu.</p>
+ </div>
+ <div class="views">
+  <figure><button class="zoom" type="button"><img src="a-accueil.jpg" alt="Direction A, écran d'accueil&nbsp;: tour à bandes bleues et lions dorés"></button><figcaption>Écran d'accueil de l'appli</figcaption></figure>
+  <div class="stack">
+   <figure><button class="zoom" type="button"><img src="a-cite.jpg" alt="Direction A, la cité de près&nbsp;: maisons d'argile à créneaux, un palais entièrement en brique bleue"></button><figcaption>La cité vue de près, dans le jeu</figcaption></figure>
+   <figure><button class="zoom" type="button"><img src="a-planche.jpg" alt="Direction A, planche des douze bâtiments&nbsp;: le bleu augmente de la maison au palais"></button><figcaption>La planche des bâtiments</figcaption></figure>
+  </div>
+ </div>
+ <dl class="facts">
+  <div><dt>Ce qui reste</dt><dd>Les formes actuelles, la maison qui grandit, la lumière dorée.</dd></div>
+  <div><dt>Le travail</dt><dd>Le plus léger des trois. Créneaux et bandeaux à ajouter aux modèles, bandes bleues sur la tour.</dd></div>
+  <div><dt>Le risque</dt><dd>Un bleu franc, alors que la palette est douce jusqu'ici. Dans une cité d'un an, 44 bâtiments sur 70 sont des palais. Il faudra doser pour ne pas finir avec une ville bleue.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band alt"><div class="in">
+ <div class="head">
+  <h2>Le joueur choisit son émail</h2>
+  <p>Tout ce qui est émaillé change de couleur d'un coup. L'argile et l'or ne bougent pas. Le jeu recolore déjà les portes et les bandeaux, maison par maison&nbsp;: il reste à donner la main au joueur, et à faire pareil sur la tour.</p>
+ </div>
+ <div class="six">
+  <figure><button class="zoom" type="button"><img src="e-lapis.jpg" alt="La cité avec l'émail lapis, bleu profond"></button><figcaption>Lapis, la couleur d'origine</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-turquoise.jpg" alt="La même cité avec un émail turquoise"></button><figcaption>Turquoise</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-jade.jpg" alt="La même cité avec un émail vert jade"></button><figcaption>Jade</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-grenat.jpg" alt="La même cité avec un émail rouge grenat"></button><figcaption>Grenat</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-amethyste.jpg" alt="La même cité avec un émail violet améthyste"></button><figcaption>Améthyste</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-ivoire.jpg" alt="La même cité avec un émail ivoire"></button><figcaption>Ivoire</figcaption></figure>
+ </div>
+ <p class="small">La cité vue de près, dans le jeu. C'est la même maquette, seul l'émail est recoloré. Six couleurs choisies pour aller avec l'argile et l'or, plutôt qu'une roue de couleurs libre. Leurs noms sont des pierres, ce qui rejoint les joyaux prévus pour personnaliser la cité.</p>
+ <div class="duo">
+  <figure><button class="zoom" type="button"><img src="e-turquoise.jpg" alt="Toute la cité en émail turquoise&nbsp;: la tour et le palais vont ensemble"></button><figcaption>Une couleur pour toute la cité</figcaption></figure>
+  <figure><button class="zoom" type="button"><img src="e-melange.jpg" alt="Un émail différent par bâtiment&nbsp;: palais ivoire, bandes de la tour grenat et lapis"></button><figcaption>Une couleur par bâtiment</figcaption></figure>
+ </div>
+ <p style="margin-top:22px"><strong>Décidé le 14 décembre.</strong> Une seule couleur pour toute la cité, payée en joyaux, dans une deuxième version. La première sort en lapis, sans réglage.</p>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="head">
+  <h2><b>B.</b>Encre et papier</h2>
+  <p>On change le rendu, pas les modèles. Un trait d'encre autour de chaque forme, des aplats, des ombres hachurées, cinq couleurs en tout. Le jeu ressemble à une gravure imprimée.</p>
+ </div>
+ <div class="views">
+  <figure><button class="zoom" type="button"><img src="b-accueil.jpg" alt="Direction B, écran d'accueil&nbsp;: la tour et la ville dessinées à l'encre, rivière bleu sarcelle"></button><figcaption>Écran d'accueil de l'appli</figcaption></figure>
+  <div class="stack">
+   <figure><button class="zoom" type="button"><img src="b-cite.jpg" alt="Direction B, la cité de près&nbsp;: maisons terre cuite cernées d'un trait, ombres hachurées"></button><figcaption>La cité vue de près, dans le jeu</figcaption></figure>
+   <figure><button class="zoom" type="button"><img src="b-planche.jpg" alt="Direction B, planche des douze bâtiments dessinés à l'encre"></button><figcaption>La planche des bâtiments</figcaption></figure>
+  </div>
+ </div>
+ <dl class="facts">
+  <div><dt>Ce qui reste</dt><dd>Tous les modèles actuels.</dd></div>
+  <div><dt>Le travail</dt><dd>Le plus lourd. Contours et hachures à écrire, puis le ciel, le sable, la brume, la nuit et les calamités à reprendre dans ce style.</dd></div>
+  <div><dt>Le risque</dt><dd>C'est la maquette la plus flatteuse. Un trait fait à la main ne s'obtient pas tel quel en 3D, et le contour coûte des images par seconde sur le Pixel. À prouver sur un seul bâtiment avant de s'engager.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band alt"><div class="in">
+ <div class="head">
+  <h2><b>C.</b>La cité qui grimpe</h2>
+  <p>On change les formes. Chaque logis devient une haute maison de terre aux murs penchés, coiffée de chaux blanche. Le niveau se lit à la hauteur. Toute la ville monte, comme sa tour.</p>
+ </div>
+ <div class="views">
+  <figure><button class="zoom" type="button"><img src="c-accueil.jpg" alt="Direction C, écran d'accueil&nbsp;: de hautes maisons de terre à sommet blanc serrées autour de la tour"></button><figcaption>Écran d'accueil de l'appli</figcaption></figure>
+  <div class="stack">
+   <figure><button class="zoom" type="button"><img src="c-cite.jpg" alt="Direction C, la cité de près&nbsp;: maisons-tours de trois à sept étages, ateliers bas entre elles"></button><figcaption>La cité vue de près, dans le jeu</figcaption></figure>
+   <figure><button class="zoom" type="button"><img src="c-planche.jpg" alt="Direction C, planche des douze bâtiments&nbsp;: quatre maisons-tours de plus en plus hautes, quatre ateliers bas, les ruines"></button><figcaption>La planche des bâtiments</figcaption></figure>
+  </div>
+ </div>
+ <dl class="facts">
+  <div><dt>Ce qui reste</dt><dd>Les emprises au sol, les ateliers, la lumière et le rendu.</dd></div>
+  <div><dt>Le travail</dt><dd>Moyen. Les quatre logis qu'on vient de brancher, leurs variantes et leurs ruines sont à refaire, avec des formes simples.</dd></div>
+  <div><dt>Le risque</dt><dd>Les hautes maisons cachent les rues et le pied de la tour, et gênent pour toucher un bâtiment placé derrière. Dans une jeune cité, elles risquent de dépasser une tour encore basse.</dd></div>
+ </dl>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>Mon avis du départ</h2>
+ <div class="avis">
+  <p>Je partirais sur A. C'est la seule qui dit Babel au premier coup d'œil. Elle donne une couleur qu'on reconnaît même en tout petit sur le Play Store, et elle garde la famille qu'on vient de brancher.</p>
+  <p>J'en profiterais pour durcir un peu les arêtes. Sur la planche, les murs gardent leur côté pâte à modeler, et c'est lui qui fait générique.</p>
+  <p>C est mon second choix si tu veux une vraie rupture de silhouette. B est la plus originale, mais c'est celle où le jeu a le plus de chances de décevoir à côté de l'image.</p>
+  <p>Un mélange est possible aussi&nbsp;: le bleu et les créneaux de A, avec quelques hautes maisons de C pour casser la ligne des toits.</p>
+ </div>
+ <figure style="margin-top:24px;max-width:720px"><button class="zoom" type="button"><img src="auj-planche.jpg" alt="La planche actuelle des douze bâtiments&nbsp;: cubes d'argile arrondis, brique, palais ivoire"></button><figcaption>Pour comparer&nbsp;: la planche des bâtiments d'aujourd'hui</figcaption></figure>
+</div></section>
+
+<dialog id="big" aria-label="Image agrandie">
+ <div class="box">
+  <button class="close" type="button" id="close">Fermer</button>
+  <img id="bigimg" src="" alt="">
+ </div>
+</dialog>
+<script>
+const dlg = document.getElementById('big'), big = document.getElementById('bigimg');
+document.querySelectorAll('.zoom').forEach((b) => b.addEventListener('click', () => {
+  const im = b.querySelector('img');
+  big.src = im.src; big.alt = im.alt;
+  if (dlg.showModal) dlg.showModal();
+}));
+document.getElementById('close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', (e) => { if (e.target === big || e.target.classList.contains('box')) dlg.close(); });
+</script>
+</body></html>

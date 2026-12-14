@@ -82,11 +82,11 @@ func build(map: KingdomMap, island, exits: Array[float], built_r: float, emb := 
 		for m in run:
 			if (idx + m) % 2 == 0:
 				var am := a0 + TAU * (m + 0.5) / n
-				var p := Vector3(cos(am) * r, H + 0.13, sin(am) * r)
+				var p := Vector3(cos(am) * r, H, sin(am) * r)
 				var tone := wall.darkened(rng.randf_range(0.0, 0.06)) if stone else wall
-				Geo.box(st, p, Vector3(0.38, 0.26, T * 0.92), tone, 0.03, -(am + PI * 0.5), top)
+				_merlon(st, p, Vector3(0.54, 0.3, T * 0.92), -(am + PI * 0.5), tone, top)
 				if emb >= KingdomView.EMB_PENNANTS and ((idx + m) / 2) % PENNANT_EVERY == 0:
-					_pennant(st, p + Vector3(0, 0.13, 0), am, 0.95, Geo.col(PENNANTS[((idx + m) / 2 / PENNANT_EVERY) % PENNANTS.size()]))
+					_pennant(st, p + Vector3(0, 0.3, 0), am, 0.95, Geo.col(PENNANTS[((idx + m) / 2 / PENNANT_EVERY) % PENNANTS.size()]))
 		# Une tour ronde de chaque côté d'une porte ; la porte est du côté `side` (le long du mur).
 		for end in [[a0, (idx - 1 + n) % n, -1.0], [a1, (idx + run) % n, 1.0]]:
 			if is_gate[end[1]]:
@@ -129,7 +129,7 @@ func _gate_tower(st: SurfaceTool, r: float, a: float, side: float, emb: int, wal
 	if stone:
 		for m in 8:
 			var t := TAU * (m + 0.5) / 8.0
-			Geo.box(st, p + Vector3(cos(t) * 0.64, H + 0.99, sin(t) * 0.64), Vector3(0.24, 0.22, 0.18), wall, 0.02, -(t + PI * 0.5), top)
+			_merlon(st, p + Vector3(cos(t) * 0.64, H + 0.88, sin(t) * 0.64), Vector3(0.28, 0.24, 0.18), -(t + PI * 0.5), wall, top)
 		# Le vantail, à demi ouvert vers dehors (70° depuis la porte fermée) : de face, il se voit de la vue
 		# d'accueil ; ses faces penchent vers le ciel (Geo.tri_lit), sinon, le soleil derrière, il fait un trait noir.
 		var hinge := p + along * 0.72 + out * 0.08
@@ -191,6 +191,13 @@ static func _pennant(st: SurfaceTool, base: Vector3, am: float, h: float, color:
 	var tip := base + Vector3(0, h - 0.2, 0) + along * (0.5 + h * 0.12)
 	Geo.tri_lit(st, q0, q1, tip, color, out)
 	Geo.tri_lit(st, q0 - out * 0.004, q1 - out * 0.004, tip - out * 0.004, color.darkened(0.1), -out)
+
+
+## Babylone émaillée : un merlon à trois marches, arêtes vives, comme ceux des toits (tools/blender/babylone.py).
+## p : le milieu de sa base, size : sa largeur, sa hauteur, son épaisseur.
+static func _merlon(st: SurfaceTool, p: Vector3, size: Vector3, rot: float, color: Color, top: Color) -> void:
+	for k in 3:
+		Geo.box(st, p + Vector3(0, size.y * (k + 0.5) / 3.0, 0), Vector3(size.x * (3 - k) / 3.0, size.y / 3.0, size.z), color, 0.0, rot, top)
 
 
 ## Monte du sable : le mur grandit en deux secondes et demie.

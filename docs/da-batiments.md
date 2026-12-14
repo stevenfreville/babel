@@ -10,6 +10,64 @@ je déroule, les mesures de départ, et le processus pour refaire la famille san
 que le jeu choisit selon le bâtiment (`KingdomView.variant`). Les modèles viennent des cuissons validées, copiées telles
 quelles. Suite : images par seconde sur le Pixel, icônes de Bâtir, retirer les anciens modèles du paquet.
 
+**14 décembre, suite : Babylone émaillée.** Steven trouve les modèles génériques. Parmi trois nouvelles directions
+(page https://claude.ai/artifact/JfgP9vtm6rs8CTHz7QiwMF, images et prompts dans `art/da-v2/`), il choisit A : des créneaux
+en escalier, de la brique émaillée lapis et des lions dorés par-dessus la famille B, la tour comprise.
+Le choix de la couleur de l'émail par le joueur est décidé mais remis à une deuxième version : une seule couleur pour toute
+la cité, payée en joyaux. La première version sort en lapis, sans réglage (essais de couleurs : `tools/da-batiments/emaux.py`).
+Planche de la famille à valider : `art/da-v2/famille-nette.jpg` (tâches dans `art/da-v2/famille.json`). Règle : maison en
+argile nue, maison de brique avec un filet, villa avec un bandeau et la porte encadrée, palais ivoire aux arches cernées ;
+créneaux sur le grand mur des ateliers, jamais d'émail ; la tour porte une bande de lions un étage sur trois.
+Dosage du bleu sur les palais : « mélangé », choisi par Steven. Un modèle de palais sur trois porte la frise aux lions
+(le palais à kiosque, `palais-c`), les deux autres un filet lapis et leurs trois arcs cernés.
+
+**La couche Babylone (14 décembre) : `tools/blender/babylone.py`.** Steven a validé le pilote (maison et palais dans le
+jeu) et choisi les arêtes nettes : « ok pour le pilote, arêtes nettes ». Le script importe `famille.py` et
+`famille_variantes.py` sans les toucher et recuit toute la famille sous les mêmes noms de fichiers (`famille-*.glb`) :
+logements et variantes, ateliers, jardins, cours, ruines. Il ajoute trois pièces : les créneaux (merlons à trois marches
+sur le bord du toit, 42 triangles chacun, toujours à arêtes vives), l'émail (briques lapis `#3c4496`, en petits rangs
+pour un filet ou un arc) et la frise (le mur de l'étage repeint à fleur, des lions d'or entre les fenêtres ; le lion est
+une image, `tools/blender/babylone_lion.png`, refaite par `tools/da-batiments/lion.py`). Arêtes nettes par défaut : tous
+les arrondis à 40 %, un segment de moins (`--doux` rend les arrondis de la famille). Cuissons à part dans
+`tools/blender/bakes/babylone/`.
+La règle telle qu'elle est construite : maison en argile nue ; maison de brique, un filet lapis sous les créneaux (à la
+jonction des étages il aurait coupé le cadre de la porte) ; villa, le bandeau de l'étage et le cadre de la porte en
+lapis, sans rosaces (illisibles sur 16 cm, et un étage bleu l'aurait rendue plus riche que deux palais sur trois) ;
+palais, bandeau et trois arcs, ou la frise pour `palais-c`. Ateliers : des créneaux sur le grand mur de la scierie et
+de la carrière, jamais d'émail. Ruines : la ruine du palais garde bandeau et arcs en lapis, sans morceau de frise ; un
+gravat de brique sur deux est lapis dans la ruine de la maison de brique. Ces deux écarts avec la planche (pas de
+rosaces, pas de frise dans la ruine) sont signalés à Steven, sans réponse encore.
+La tour et le rempart se font dans le jeu, sans recuire : `tools/da-batiments/brancher_babylone.py <dossier du jeu>`
+ajoute à `scripts/models.gd` une ceinture de lions (`_add_lion_bands`, une surface de plus dans `tower_body`, un étage
+sur `BAND_EVERY`, la tuile `textures/babylone_frise.png` faite par `tools/da-batiments/frise_tour.py`) et remplace dans
+`scripts/kingdom/rampart.gd` les créneaux par des merlons à trois marches (`_merlon`). Il se relance sans dégât.
+Les essais se rendent dans une copie du jeu, `C:\dev\babylone-game` :
+`blender -b --factory-startup -P tools/blender/babylone.py -- --out C:/dev/babylone-game/models`, puis
+`Godot --headless --path C:/dev/babylone-game --import`. Les vitrines (toute la gamme, ateliers, ruines) :
+`tools/da-batiments/vitrine_babylone.py`. Captures dans `art/da-v2/nette/` (le pilote : `art/da-v2/pilote/`).
+Ce que l'essai a appris : des merlons aux arêtes lissées fondent en petits cônes, il les faut vives ; un vrai biseau les
+triplerait. Triangles, comptés dans les fichiers, face aux modèles du jeu : maison 2 760 (+10 %), maison de brique
+3 560 (-3 %), villa 4 130 (+3 %), palais 4 900 à 5 520 (+4 à +7 %), ruines -12 %. Les arêtes nettes paient presque les
+créneaux.
+**Branché dans `game/` le 14 décembre**, à la demande de Steven (« un sur trois, branche dans le jeu maintenant ») :
+les 24 modèles `game/models/famille-*.glb` et leurs textures, `game/textures/babylone_frise.png`, la ceinture dans
+`scripts/models.gd` (un étage sur trois, son choix) et les merlons dans `scripts/kingdom/rampart.gd`, par-dessus le plan
+en éventail. L'export du paquet passe, le jeu tourne sans erreur de script. Pas encore commité.
+Pour refaire : `babylone.py --out game/models`, la tuile dans `game/textures/`, `brancher_babylone.py game`, un import
+Godot. Écrire dans `game/` renvoie la cité sur le téléphone si `npm run mobile` tourne : tout poser d'un coup.
+La tour a changé le même jour (une autre session, commit 76651ca) : un maillage par étage, `tower_floors`, et la
+ceinture se pose étage par étage (`_add_lion_bands(out[i], tower, i)`). `brancher_babylone.py` suit : appliqué aux
+scripts commités, il redonne ceux du jeu.
+**Mesuré sur le Pixel le 14 décembre** (version dev, vue d'accueil, médiane des fps du jeu, téléphone tiède : 39 °C,
+bridage 1, donc plus bas qu'à froid). Cité d'un an (104 bâtiments, tour de 136 étages), ancienne tour en un bloc :
+34 de jour et 31 de nuit sans Babylone, 34 de jour avec. Babylone ne coûte rien de mesurable. Le jeu du soir (Babylone,
+éventail, tour par étage) : 37 de jour, 33 de nuit, 42 sans la cité, 38 sans le flou. Cité de Steven (10 bâtiments,
+11 étages) : 52 de jour, 46 de nuit, contre 51 et 45 avant Babylone à la même chaleur.
+Ce que ça dit : la tour par étage retire les trois quarts des triangles et ne rend que 3 images par seconde, donc les
+triangles ne sont pas le frein d'une grosse cité. Alléger les créneaux ne rapporterait rien. Pour le poids : la
+ceinture ajoute 240 à 270 triangles par étage ceint, les merlons font plus du tiers des triangles d'une maison.
+Script et relevés : rien de gardé dans le dépôt, la méthode est dans la mémoire (tests de perf sur le Pixel).
+
 ## Le prompt
 
 > Tu es directeur artistique d'un city-builder mobile situé à Babel. Huit bâtiments, une tour. Tu juges la

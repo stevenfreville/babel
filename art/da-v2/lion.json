@@ -1,0 +1,12 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "size": "1K",
+  "jobs": [
+    {
+      "id": "lion-frise",
+      "aspect": "16:9",
+      "prompt": "A single striding lion seen exactly in profile, walking towards the left, in the style of the glazed brick lions of the Processional Way of Babylon: a low relief made of moulded glazed bricks, golden ochre body, slightly paler mane and tail tuft, the horizontal brick courses faintly visible across the body, simple stylised shapes, mouth slightly open, tail curled up. Flat front-on orthographic view, no perspective, soft even light, no cast shadow. The lion is alone, centred, and fills about four fifths of the width of the image. The whole background is one perfectly flat solid magenta colour (#ff00ff), with no bricks, no ground line, no border, no text."
+    }
+  ]
+}
