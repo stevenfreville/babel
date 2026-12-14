@@ -1064,8 +1064,10 @@ BRICKS = {
     "debris": (b_debris, "shot", -16), "sable": (b_sable, "shot", -13), "rafale": (b_rafale, "shot", -19),
     "crue": (b_crue, "shot", -13), "vague": (b_vague, "shot", -16), "foudre": (b_foudre, "shot", -10),
     "presage": (b_presage, "shot", -19),
-    # Le vent baissé de 3 dB le 14 décembre 2026 (Steven, à l'écoute : « le vent il est un peu fort »), pas les artisans.
-    "vent_1": (b_vent_1, "loop", -26.5), "vent_2": (b_vent_2, "loop", -26.5), "vent_dur": (b_vent_dur, "loop", -20.3),
+    # Le vent baissé deux fois le 14 décembre 2026, à l'écoute de Steven : de 3 dB (« un peu fort »), puis de 8 dB
+    # encore au calme et de 6 dB quand elle approche (« encore beaucoup trop fort »). Les artisans n'ont pas bougé :
+    # le vent est un fond qu'on devine, pas ce qu'on entend d'abord.
+    "vent_1": (b_vent_1, "loop", -34.5), "vent_2": (b_vent_2, "loop", -34.5), "vent_dur": (b_vent_dur, "loop", -26.3),
     "vie_pierre_1": (lambda: a_coup(stone_tink(50, 2250), -0.55), "shot", -21),
     "vie_pierre_2": (lambda: a_coup(stone_tink(53, 2330), -0.55), "shot", -21),
     "vie_bois_1": (lambda: a_coup(wood_knock(480, 60), 0.5), "shot", -20),
@@ -1076,8 +1078,8 @@ BRICKS = {
     "vie_brique_2": (lambda: a_coup(brick_clack(203), 0.2), "shot", -21),
     "vie_argile_1": (lambda: a_coup(clay_tick(90, 1500), 0.7), "shot", -23),
     "vie_argile_2": (lambda: a_coup(clay_tick(91, 1900), 0.7), "shot", -23),
-    "souffle_1": (lambda: a_souffle(4.5, 1200, [(300, .6), (560, 1), (1000, .7), (1800, .35)]), "shot", -24),
-    "souffle_2": (lambda: a_souffle(3.2, 1230, [(450, .6), (800, 1), (1400, .8), (2500, .4)], 0.2), "shot", -24),
+    "souffle_1": (lambda: a_souffle(4.5, 1200, [(300, .6), (560, 1), (1000, .7), (1800, .35)]), "shot", -29),
+    "souffle_2": (lambda: a_souffle(3.2, 1230, [(450, .6), (800, 1), (1400, .8), (2500, .4)], 0.2), "shot", -29),
     "gronde_1": (lambda: a_gronde(3.8, 110, -0.4), "shot", -19), "gronde_2": (lambda: a_gronde(3.2, 111, 0.5), "shot", -19),
 }
 LE_FOND = [n for n in BRICKS if n.startswith(("vent_", "vie_", "souffle_", "gronde_"))] + ["rafale"]
@@ -1186,7 +1188,10 @@ def encode(x, path, codec):
         # game/ et Godot importe tout fichier qui bouge. Un fichier lu à moitié écrit reste marqué « invalide ».
         new = os.path.join(tmp, "x." + codec)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, *opts, new], check=True)
-        if os.path.exists(path) and open(path, "rb").read() == open(new, "rb").read():
+        # « Changé » se juge au son décodé : deux encodages du même son n'ont pas les mêmes octets (numéro de flux).
+        def pcm(f):
+            return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-f", "s16le", "-"], capture_output=True).stdout
+        if os.path.exists(path) and pcm(path) == pcm(new):
             return
         shutil.move(new, path + ".part")
         os.replace(path + ".part", path)
