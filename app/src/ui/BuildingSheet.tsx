@@ -130,7 +130,12 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
             {finishes ? (
               <ActionRow
                 secondary={{ label: t('action.back'), onPress: onBack }}
-                primary={{ label: primary, sub: t('action.blocksApps'), onPress: () => onStart(chosen) }}
+                // « Bloquer mes applis » dit déjà le blocage : dessous, ce qu'il rapporte.
+                primary={{
+                  label: primary,
+                  sub: t(primary === t('action.startFocus') ? 'action.siteMoves' : 'action.blocksApps'),
+                  onPress: () => onStart(chosen),
+                }}
               />
             ) : (
               <SecondaryButton label={t('action.back')} onPress={onBack} />

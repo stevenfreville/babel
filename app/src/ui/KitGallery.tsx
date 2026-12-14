@@ -131,7 +131,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <Badge icon="briques" text="30" tone="loss" />
             </BadgeRow>
             <Progress value={0.3} />
-            <SectionLabel>Durée du focus</SectionLabel>
+            <SectionLabel>Durée du blocage</SectionLabel>
             <Choices options={[25, 60, 120].map((d) => ({ value: d, label: d < 60 ? `${d} min` : `${d / 60} h` }))} value={dur} onChange={setDur} />
             <View style={s.hint}>
               <UpMark />
@@ -145,7 +145,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
               <Progress vertical value={0.4} style={s.stepLine} />
               <StepDisc state="next" />
             </View>
-            <PrimaryButton label="Lancer le focus" sub="Tes applis se bloquent" onPress={() => {}} />
+            <PrimaryButton label="Bloquer mes applis" sub="Tes applis se bloquent" onPress={() => {}} />
             <PrimaryButton label="Désactivé" disabled onPress={() => {}} />
             <ActionRow secondary={{ label: 'Plus tard', onPress: () => {} }} primary={{ label: 'Bâtir', onPress: () => {} }} />
 

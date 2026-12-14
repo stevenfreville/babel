@@ -12,7 +12,7 @@ import { Choices, PrimaryButton, Scrim, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { minutesShort } from './words';
 
-/** La promesse : le nom, une phrase, « Commencer ». Rien d'autre sur la cité. */
+/** La promesse : le nom, le concept en une phrase, ce que le scroll risque, « Commencer ». Rien d'autre sur la cité. */
 export function PromiseView({ onStart }: { onStart: () => void }) {
   const insets = useSafeAreaInsets();
   return (
@@ -20,7 +20,7 @@ export function PromiseView({ onStart }: { onStart: () => void }) {
       <Scrim top={0.4} bottom={0.6} />
       <View style={[s.top, { top: insets.top + space.xxl }]} pointerEvents="none" accessibilityRole="header">
         <T v="display" onCity center>Calamity</T>
-        <View>
+        <View style={s.rules}>
           <T v="title" onCity center>{t('intro.rule1')}</T>
           <T v="title" onCity center>{t('intro.rule2')}</T>
         </View>
@@ -49,5 +49,6 @@ export function LimitSheet({ onNext, onHeight }: { onNext: () => void; onHeight?
 
 const s = StyleSheet.create({
   top: { position: 'absolute', left: space.xl, right: space.xl, gap: space.md },
+  rules: { gap: space.sm },
   bottom: { position: 'absolute', left: space.xl, right: space.xl },
 });

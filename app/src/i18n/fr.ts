@@ -133,12 +133,12 @@ export const fr = {
   'done.brick': (own: string) => `Il manque une brique à ${own}`,
   'done.bricks': (n: number) => `${n} chantiers attendent leur dernière brique`,
   'done.layIt': 'Viens la poser.',
-  'finish.focusDone': 'Focus terminé',
+  'finish.focusDone': 'Blocage terminé',
   'finish.lay': 'Pose la dernière brique',
   'finish.hold': 'Maintiens',
   'finish.holdSaid': 'Maintiens pour poser la dernière brique',
-  'finish.focusSaid': (n: number) => `${n} minutes de focus`,
-  'done.focus': 'Ton focus est fini',
+  'finish.focusSaid': (n: number) => `${n} minutes de blocage`,
+  'done.focus': 'Ton blocage est fini',
   'done.appsOpen': 'Tes applis sont rouvertes.',
   'done.comeSee': 'Viens voir ta cité.',
   'will.finish': (subject: string, type: BuildingType | 'floor', how: WillHow) => {
@@ -147,11 +147,11 @@ export const fr = {
       : how === 'repaired' ? (m ? 'réparé' : 'réparée')
         : how === 'rebuilt' ? (m ? 'relevé' : 'relevée')
           : m ? 'fini' : 'finie';
-    return `${subject} sera ${what} pendant ce focus.`;
+    return `${subject} sera ${what} pendant ce blocage.`;
   },
-  'will.many': (n: number) => `${n} chantiers seront finis pendant ce focus.`,
-  'will.part': 'Ce focus en fait une partie, rien ne se perd.',
-  'will.another': (type: BuildingType | 'floor') => `Il faudra un autre focus pour ${masc(type) ? 'le' : 'la'} finir.`,
+  'will.many': (n: number) => `${n} chantiers seront finis pendant ce blocage.`,
+  'will.part': 'Ce blocage en fait une partie, rien ne se perd.',
+  'will.another': (type: BuildingType | 'floor') => `Il faudra un autre blocage pour ${masc(type) ? 'le' : 'la'} finir.`,
 
   // --- Le chantier du focus, la pose -------------------------------------------------------------------
   'site.floor': (n: number) => `Étage ${n} en chantier`,
@@ -171,7 +171,7 @@ export const fr = {
   /** pour l'oreille, après une matière dont les ateliers sont pleins */
   'store.full': 'plein',
   'place.cannot': 'Impossible de lancer ce chantier maintenant.',
-  'place.tip': 'Le focus bâtit : ton chantier n’avance que pendant un focus, maintenant ou plus tard.',
+  'place.tip': 'Le blocage bâtit : ton chantier n’avance que quand tes applis sont bloquées, maintenant ou plus tard.',
   'move.free': 'Gratuit, rien ne se perd.',
 
   // --- Boutons qui reviennent ---------------------------------------------------------------------
@@ -188,30 +188,33 @@ export const fr = {
   'action.move': 'Déplacer',
   'action.placeHere': 'Poser ici',
   'action.resume': 'Reprendre',
-  'action.startFocus': 'Lancer le focus',
+  'action.startFocus': 'Bloquer mes applis',
+  /** sous « Bloquer mes applis » : ce que le blocage rapporte */
+  'action.siteMoves': 'Ton chantier avance',
+  /** sous Améliorer, Réparer, Relever : ce que le bouton lance aussi */
   'action.blocksApps': 'Tes applis se bloquent',
   'action.stopBuilding': 'Arrêter le chantier',
   'action.seeCity': 'Voir ma cité',
   'action.block': 'Bloquer 1 h',
   'action.backToSettings': 'Revenir aux réglages',
-  'focus.length': 'Durée du focus',
-  'focus.leftSaid': (d: string) => `encore ${d} de focus`,
-  'focus.ofSaid': (d: string) => `${d} de focus`,
-  'queue.full': 'File pleine : lance un focus pour la vider.',
+  'focus.length': 'Durée du blocage',
+  'focus.leftSaid': (d: string) => `encore ${d} de blocage`,
+  'focus.ofSaid': (d: string) => `${d} de blocage`,
+  'queue.full': 'File pleine : bloque tes applis pour la vider.',
   'a11y.onOff': (title: string, on: boolean) => `${title}, ${on ? 'allumées' : 'coupées'}`,
   'kit.clearSearch': 'Effacer la recherche',
   'kit.pillSaid': (text: string, d: string) => `${text}, elle frappe dans ${d} d'applis`,
 
   // --- L'accueil ----------------------------------------------------------------------------------
   'home.cityError': 'La cité ne démarre pas (voir adb logcat)',
-  'home.focusDone': 'Focus terminé.',
+  'home.focusDone': 'Blocage terminé.',
   'home.buildCannot': 'Ce chantier ne peut pas être lancé.',
-  'home.buildWaits': 'Le chantier attend ton prochain focus.',
+  'home.buildWaits': 'Le chantier attend ton prochain blocage.',
   'home.noFit': 'Il ne tient pas ici.',
   'home.upgradeCannot': 'Cette amélioration ne peut pas être lancée.',
-  'home.upgradeWaits': 'L’amélioration attend ton prochain focus.',
+  'home.upgradeWaits': 'L’amélioration attend ton prochain blocage.',
   'home.stopWhere': (the: string, d: string) => ` ${the} : encore ${d}.`,
-  'home.stopped': "Focus arrêté, rien n'est perdu.",
+  'home.stopped': "Blocage arrêté, rien n'est perdu.",
   'hud.recapSaid': (threat: number, mats: string, open: boolean) =>
     `Menace ${threat} sur 100, ${mats}. ${open ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`,
   'hud.tierSaid': (name: string, pop: number, next?: number) =>
@@ -222,16 +225,16 @@ export const fr = {
 
   // --- Bâtir ----------------------------------------------------------------------------------------
   'build.close': 'Fermer Bâtir',
-  'build.queueSaid': (n: number, d: string) => `${n} ${plural(n, 'chantier', 'chantiers')} en file, ${d} de focus`,
+  'build.queueSaid': (n: number, d: string) => `${n} ${plural(n, 'chantier', 'chantiers')} en file, ${d} de blocage`,
   'build.markHint': 'Touche un bâtiment marqué pour l’améliorer.',
   'build.center': (name: string) => `${name}, amener au centre`,
   'build.embellish': (now: boolean, floor: number, name: string) =>
     `${now ? 'Embellit la cité' : `Étage ${floor}`} : ${name.toLowerCase()}`,
   'build.floorSaid': (n: number, d: string, gain: string, emb?: string) =>
-    `Étage ${n}, ${d} de focus, ${gain}${emb ? `. ${emb}` : ''}`,
+    `Étage ${n}, ${d} de blocage, ${gain}${emb ? `. ${emb}` : ''}`,
   'build.upSub': (has: boolean, type: BuildingType) => `${has ? 'sur' : 'il faut'} ${a(type)}`,
-  'build.upSaid': (name: string, sub: string, d: string, gain: string) => `${name}, ${sub}, ${d} de focus, ${gain}`,
-  'build.said': (name: string, d: string, gain: string) => `${name}, ${d} de focus, ${gain}`,
+  'build.upSaid': (name: string, sub: string, d: string, gain: string) => `${name}, ${sub}, ${d} de blocage, ${gain}`,
+  'build.said': (name: string, d: string, gain: string) => `${name}, ${d} de blocage, ${gain}`,
   'build.on': (type: BuildingType) => `sur ${a(type)}`,
   'build.byUpgrading': (type: BuildingType) => `en améliorant ${a(type)}`,
   'build.atPop': (pop: number) => `à ${pop} habitants`,
@@ -247,12 +250,12 @@ export const fr = {
   'upgrade.cannot': 'Ce bâtiment ne peut pas être amélioré maintenant.',
   'upgrade.tip': 'Il s’améliore sur place : tu ne paies que la différence.',
   'resume.then': (n: number) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}`,
-  'resume.thenSaid': (n: number, d: string) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}, ${d} de focus`,
+  'resume.thenSaid': (n: number, d: string) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}, ${d} de blocage`,
 
   // --- Le focus ------------------------------------------------------------------------------------
-  'focus.live': 'Focus en cours',
+  'focus.live': 'Blocage en cours',
   'focus.until': (hour: string) => ` · jusqu’à ${hour}`,
-  'focus.noSite': 'Aucun chantier en file : ce focus ne bâtit rien',
+  'focus.noSite': 'Aucun chantier en file : ce blocage ne bâtit rien',
   'focus.lockedOne': (app: string) => `${app} bloquée`,
   'focus.lockedTwo': (first: string, second: string) => `${first} et ${second} bloquées`,
   'focus.lockedMany': (n: number) => `${n} ${plural(n, 'appli bloquée', 'applis bloquées')}`,
@@ -270,7 +273,7 @@ export const fr = {
   'omen.coming': 'Une calamité approche',
   'omen.lingers': 'La calamité rôde',
   'omen.sub': (d: string, again: boolean) => `Encore ${d} d'applis et elle frappe${again ? ' encore' : ''}.`,
-  'omen.tip': 'Le scroll détruit : chaque minute d’applis la rapproche, un focus l’éloigne.',
+  'omen.tip': 'Le scroll détruit : chaque minute d’applis la rapproche, bloquer tes applis l’éloigne.',
   'omen.turnsAway': "Elle s'éloigne",
   'calamity.when': (days: number) => (days <= 0 ? 'Aujourd’hui' : days === 1 ? 'Hier' : `Il y a ${days} jours`),
   'card.hits': (when: string, n: number) => `${when}, ${n} frappes`,
@@ -316,8 +319,12 @@ export const fr = {
   'recap.homesNote': 'Chaque maison et chaque étage en loge.',
 
   // --- Le premier lancement, Comment ça marche -------------------------------------------------------
-  'intro.rule1': 'Le focus bâtit ta cité.',
-  'intro.rule2': 'Le scroll la détruit.',
+  // La promesse (14 déc. 2026). D'abord le concept en une phrase simple, celle de Steven : le geste et ce qu'il
+  // rapporte. Puis ce que le scroll provoque, sans l'expliquer : la phrase (de Steven aussi) doit donner envie
+  // d'en savoir plus. Version courte choisie par Steven le 14 décembre : sans « ta cité », qui est à l'écran juste
+  // derrière, chaque phrase tient sur une ligne. Ailleurs (site, fiche), la phrase reste entière.
+  'intro.rule1': 'Bloque tes applis pour bâtir.',
+  'intro.rule2': 'Le scroll provoque la calamité.',
   'intro.start': 'Commencer',
   'limit.title': 'Ta limite du jour',
   'limit.sub': 'Le temps d’applis que tu t’accordes chaque jour.',
@@ -325,7 +332,7 @@ export const fr = {
   'how.title': 'Comment ça marche',
   'how.time': 'Le temps donne',
   'how.timeText': 'Ta cité produit, même appli fermée.',
-  'how.focus': 'Le focus bâtit',
+  'how.focus': 'Le blocage bâtit',
   'how.focusText': 'Un chantier avance pendant que tes applis sont bloquées.',
   'how.scroll': 'Le scroll détruit',
   'how.scrollText': 'Au-delà de ta limite, une calamité approche.',
@@ -350,7 +357,7 @@ export const fr = {
   'settings.lockSaid': (on: boolean) => `Ta cité sur l’écran verrouillé, ${on ? 'allumé' : 'coupé'}`,
   'settings.cancelPlus': 'Résilier mon abonnement',
   'settings.inPlay': 'Dans Google Play',
-  'settings.howSub': 'Le temps, le focus, le scroll',
+  'settings.howSub': 'Le temps, le blocage, le scroll',
   'settings.feedbackSub': 'Ce qui te plaît, ce qui te gêne',
   'settings.privacySub': 'Ta cité et tes applis restent chez toi',
   'settings.devTools': 'Outils de test',
@@ -362,7 +369,7 @@ export const fr = {
   'apps.noGuard': 'La liste des applis arrive avec la prochaine version installée.',
   'apps.noMatch': 'Aucune appli à ce nom.',
   'apps.none': 'Aucune appli trouvée.',
-  'apps.sub': 'Elles attirent les calamités et se bloquent pendant le focus.',
+  'apps.sub': 'Elles attirent les calamités. Tu les bloques pour bâtir.',
   'apps.seeMostUsed': 'Voir tes applis les plus utilisées',
   'apps.allowUsage': 'Autorise l’accès à l’usage : elles passeront en tête.',
   'apps.search': 'Chercher une appli',
@@ -383,7 +390,7 @@ export const fr = {
   'perms.screenTime': 'Temps d’écran',
   'perms.screenTimeWhy': 'Pour compter et bloquer tes applis. Ton temps d’écran reste sur ton iPhone.',
   'perms.overlay': 'Par-dessus les applis',
-  'perms.overlayWhy': 'Pour te ramener à ta cité pendant un focus.',
+  'perms.overlayWhy': 'Pour te ramener à ta cité quand une appli est bloquée.',
   'perms.notifs': 'Notifications',
   'perms.notifsWhy': 'Pour les calamités et tes chantiers finis.',
   'perms.allowed': 'Accordée',
@@ -397,7 +404,7 @@ export const fr = {
   'notifs.signs': 'Les signes',
   'notifs.signsSub': 'Sans bruit, quand quelque chose se lève à l’horizon',
   'notifs.builds': 'Les chantiers finis',
-  'notifs.buildsSub': 'Quand un focus finit, appli fermée',
+  'notifs.buildsSub': 'Quand un blocage finit, appli fermée',
 
   // --- Ton avis, Confidentialité -------------------------------------------------------------------
   'feedback.title': 'Ton avis',

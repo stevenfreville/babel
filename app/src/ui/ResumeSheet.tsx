@@ -60,7 +60,7 @@ export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
         <T v="caption" tone="dim" center style={s.hint}>{hint}</T>
         <ActionRow
           secondary={{ label: t('action.back'), onPress: onClose }}
-          primary={{ label: t('action.startFocus'), sub: t('action.blocksApps'), onPress: () => onStart(chosen) }}
+          primary={{ label: t('action.startFocus'), sub: t('action.siteMoves'), onPress: () => onStart(chosen) }}
         />
       </Sheet>
     </View>

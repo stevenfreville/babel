@@ -36,14 +36,14 @@
   <string name="calamity_block">Block %1$d hr</string>
 
   <!-- FocusGuardService -->
-  <string name="calamity_channel_focus">Focus in progress</string>
+  <string name="calamity_channel_focus">Blocking in progress</string>
   <string name="calamity_channel_focus_desc">The current build and when your apps open again</string>
-  <string name="calamity_channel_done">Focus done</string>
-  <string name="calamity_channel_done_desc">What your focus built, when it ends with the app closed</string>
+  <string name="calamity_channel_done">Blocking done</string>
+  <string name="calamity_channel_done_desc">What you built while your apps were blocked, when it ends with the app closed</string>
   <string name="calamity_focus_title">Build in progress</string>
   <string name="calamity_focus_apps">Your apps open again at %1$s.</string>
   <string name="calamity_focus_ends">It ends at %1$s.</string>
-  <string name="calamity_done_title">Your focus is done</string>
+  <string name="calamity_done_title">Blocking is over</string>
   <string name="calamity_done_text">Your apps are unblocked.</string>
   <!-- L'heure : vide = le format du téléphone (2:45 PM ou 14:45). Le français écrit « 14 h 45 ». -->
   <string name="calamity_hour_format"></string>

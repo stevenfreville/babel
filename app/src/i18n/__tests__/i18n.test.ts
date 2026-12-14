@@ -55,8 +55,8 @@ describe('le français, inchangé', () => {
     expect(atTier(3)).toBe('À l\'Empire');
     expect(t('tier.becomes', 1)).toBe('Le village devient un bourg');
     expect(t('tier.cardTitle', 2)).toBe('Ta cité devient une ville');
-    expect(t('will.finish', 'Le palais', 'palace', 'finished')).toBe('Le palais sera fini pendant ce focus.');
-    expect(t('will.finish', 'La villa', 'villa', 'repaired')).toBe('La villa sera réparée pendant ce focus.');
+    expect(t('will.finish', 'Le palais', 'palace', 'finished')).toBe('Le palais sera fini pendant ce blocage.');
+    expect(t('will.finish', 'La villa', 'villa', 'repaired')).toBe('La villa sera réparée pendant ce blocage.');
     expect(t('done.building', 'Ta maison', 'house', 'built')).toBe('Ta maison est debout');
     expect(t('omen.sub', '10 min', true)).toBe('Encore 10 min d\'applis et elle frappe encore.');
     expect(t('apps.count', 0, false)).toBe('Aucune appli suivie pour l’instant');
@@ -85,8 +85,8 @@ describe('l’anglais', () => {
 
   it('suit le glossaire', () => {
     setLang('en');
-    expect(t('intro.rule1')).toBe('Focus builds your city.');
-    expect(t('intro.rule2')).toBe('Scrolling destroys it.');
+    expect(t('intro.rule1')).toBe('Block your apps to build.');
+    expect(t('intro.rule2')).toBe('Scrolling summons the calamity.');
     expect(t('tier.becomes', 1)).toBe('Your village is now a town');
     expect(theName('house')).toBe('Your house');
     expect(t('name.building', 'brickworks')).toBe('Brickyard');

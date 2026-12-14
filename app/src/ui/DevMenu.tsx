@@ -85,7 +85,7 @@ function focus(minutes: number): string {
   noteFinished(r, population(getKingdom()) - before, minutes);
   const n = r.done.length;
   const wasted = Math.round(r.wasted);
-  return `Focus ${minutes} min : ${n} chantier${s(n)} fini${s(n)}${wasted > 0 ? `, ${wasted} min perdues` : ''}${tierText(r)}`;
+  return `Blocage ${minutes} min : ${n} chantier${s(n)} fini${s(n)}${wasted > 0 ? `, ${wasted} min perdues` : ''}${tierText(r)}`;
 }
 
 /** Toute la file finie d'un coup, réparations et ruines comprises : un focus aussi long qu'il le faut. */
@@ -264,13 +264,13 @@ async function stormNow(): Promise<string> {
  * Les applis suivies sont bloquées pendant ces deux minutes, comme pendant un vrai focus.
  */
 function liveTest(): string {
-  if (getFocus()) return 'Un vrai focus court déjà';
+  if (getFocus()) return 'Un vrai blocage court déjà';
   const start = Date.now();
   const end = start + 2 * 60_000;
   startFocusGuard(start, end).catch(() => {});
   setFocusDone(end, 'Test fini', 'Rien n’a changé dans ta cité.').catch(() => {});
-  setFocusLive(end, siteWhat(getKingdom()) ?? 'Focus en cours').catch(() => {});
-  return 'Notification du focus pour 2 min';
+  setFocusLive(end, siteWhat(getKingdom()) ?? 'Blocage en cours').catch(() => {});
+  return 'Notification du blocage pour 2 min';
 }
 
 export function DevMenu({ fps, open, onClose, onIntro }: {
@@ -395,7 +395,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
             </Row>
             <Row label="Vibrations">
               <Btn text="Pose" onPress={feelPlace} />
-              <Btn text="Focus" onPress={feelFocus} />
+              <Btn text="Blocage" onPress={feelFocus} />
               <Btn text="Frappe" onPress={feelStrike} />
             </Row>
           </>
@@ -410,8 +410,8 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
               <Btn text="Chantier" onPress={() => setNote(floorStep())} />
             </Row>
             <Row label={`Chantiers · file ${k.queue.length}/${QUEUE_MAX}`}>
-              <Btn text="Focus 25" onPress={() => setNote(focus(25))} />
-              <Btn text="Focus 60" onPress={() => setNote(focus(60))} />
+              <Btn text="Blocage 25" onPress={() => setNote(focus(25))} />
+              <Btn text="Blocage 60" onPress={() => setNote(focus(60))} />
               <Btn text="Tout finir" onPress={() => setNote(finishAll())} />
             </Row>
             <Row label={`Bâtiments · ${standing} debout${hurt ? `, ${hurt} touché${s(hurt)}` : ''}`}>
@@ -480,7 +480,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
                 onPress={() => setNote(promoteNow() ? 'La limite et les applis de demain comptent déjà' : 'Rien de changé pour demain')}
               />
             </Row>
-            <Row label="Notification du focus (2 min, sans rien changer à la cité)">
+            <Row label="Notification du blocage (2 min, sans rien changer à la cité)">
               <Btn text="Montrer" onPress={() => setNote(liveTest())} />
               <Btn text="Couper" onPress={() => { if (!getFocus()) stopFocusGuard().catch(() => {}); setNote('Notification coupée'); }} />
             </Row>

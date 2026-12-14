@@ -38,14 +38,14 @@
   <string name="calamity_block">Bloquer %1$d h</string>
 
   <!-- FocusGuardService -->
-  <string name="calamity_channel_focus">Focus en cours</string>
+  <string name="calamity_channel_focus">Blocage en cours</string>
   <string name="calamity_channel_focus_desc">Le chantier en cours et l\'heure où tes applis rouvrent</string>
-  <string name="calamity_channel_done">Focus fini</string>
-  <string name="calamity_channel_done_desc">Ce que ton focus a bâti, quand il finit appli fermée</string>
+  <string name="calamity_channel_done">Blocage fini</string>
+  <string name="calamity_channel_done_desc">Ce que ton blocage a bâti, quand il finit appli fermée</string>
   <string name="calamity_focus_title">Chantier en cours</string>
   <string name="calamity_focus_apps">Tes applis rouvrent à %1$s.</string>
   <string name="calamity_focus_ends">Il finit à %1$s.</string>
-  <string name="calamity_done_title">Ton focus est fini</string>
+  <string name="calamity_done_title">Ton blocage est fini</string>
   <string name="calamity_done_text">Tes applis sont rouvertes.</string>
   <!-- « 14 h 45 » -->
   <string name="calamity_hour_format">%1$d h %2$02d</string>

@@ -116,7 +116,7 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
           secondary={canGo ? { label: t('action.later'), onPress: () => onConfirm(null) } : { label: t('action.back'), onPress: onBack }}
           primary={{
             label: t('action.startFocus'),
-            sub: t('action.blocksApps'),
+            sub: t('action.siteMoves'),
             disabled: !canGo,
             onPress: () => onConfirm(chosen),
           }}
