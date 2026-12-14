@@ -29,6 +29,9 @@ BLOG = ICI / 'content' / 'blog'
 RACINE = ICI.parent
 SITE = 'https://calamityapp.com'
 PLAY_URL = 'https://play.google.com/store/apps/details?id=app.calamity'
+# La Search Console valide le site par cette balise sur l'accueil, et par src/static/googlebecc31bd201b3e18.html.
+# Les deux doivent rester en ligne, sinon Google retire l'accès.
+GOOGLE_VERIF = '8flPBYD8kAmepnN2l0sQbzy5N2y0a-TMFA8-AJ0G-f8'
 CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 AUJOURDHUI = datetime.date.today().isoformat()
 # Le kit presse (T8), fait par art/press/gen.py : recopié dans public/press/ pour la page /press.
@@ -277,6 +280,8 @@ def tete(p):
         lignes.append('<meta name="robots" content="noindex">')
     else:
         lignes.append(f'<link rel="canonical" href="{url}">')
+    if p['path'] == '/':
+        lignes.append(f'<meta name="google-site-verification" content="{GOOGLE_VERIF}">')
     for lg, chemin in p.get('alternates', {}).items():
         lignes.append(f'<link rel="alternate" hreflang="{lg}" href="{SITE}{chemin}">')
     if p.get('alternates'):

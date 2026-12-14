@@ -4,7 +4,7 @@ description: "There's no official screen time limit for adults. What research sh
 slug: how-much-screen-time-adults
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "7 min read"
 primary_query: "how much screen time is too much for adults"
 related:

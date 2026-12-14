@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Is My Phone Black and White? 7 Causes and Fixes · Calamity</title>
+<meta name="description" content="Phone screen suddenly gray? On Android, check Bedtime mode, Sleep mode and color correction. Where to turn each one off, checked December 2026.">
+<link rel="canonical" href="https://calamityapp.com/blog/phone-black-and-white">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Why Is My Phone Black and White? 7 Causes and Fixes">
+<meta property="og:description" content="Phone screen suddenly gray? On Android, check Bedtime mode, Sleep mode and color correction. Where to turn each one off, checked December 2026.">
+<meta property="og:url" content="https://calamityapp.com/blog/phone-black-and-white">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-phone-black-and-white.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Why Is My Phone Black and White? 7 Causes and Fixes">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Why Is My Phone Black and White? 7 Causes and Fixes","description":"Phone screen suddenly gray? On Android, check Bedtime mode, Sleep mode and color correction. Where to turn each one off, checked December 2026.","datePublished":"2026-12-14","dateModified":"2026-12-14","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-phone-black-and-white.jpg","mainEntityOfPage":"https://calamityapp.com/blog/phone-black-and-white","url":"https://calamityapp.com/blog/phone-black-and-white","author":{"@type":"Organization","name":"The Calamity team","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Why Is My Phone Black and White? 7 Causes and Fixes</h1>
+<p class="meta">The Calamity team · <time datetime="2026-12-14">December 14, 2026</time> · 11 min read</p>
+<p>If your phone turned black and white on its own, start with the settings, not a repair shop. On Android the first suspect is Bedtime mode (Sleep mode on a Samsung Galaxy), which grays the screen on a schedule or while the phone charges at night. Swipe down from the top of the screen and turn it off in Quick Settings. Still gray in the middle of the day? Open <strong>Settings &gt; Accessibility &gt; Color &amp; motion &gt; Color correction</strong> and switch it off. On a Galaxy that&rsquo;s <strong>Settings &gt; Accessibility &gt; Vision enhancements &gt; Color correction</strong>.</p>
+<p>We checked every path below on December 14, 2026, against the help pages of Google, Samsung, Motorola, Xiaomi and Apple. Labels change between brands and Android versions, so each section says which phone a path was checked for.</p>
+<h2 id="why-is-my-phone-screen-black-and-white-find-your-case">Why is my phone screen black and white? Find your case</h2>
+<p>We found seven causes we could source for an Android phone. Match what you see, then jump to that section.</p>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Likely cause</th>
+<th>Where to turn it off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gray at night, or as soon as the phone charges at night</td>
+<td>Bedtime mode</td>
+<td>Settings &gt; Digital Wellbeing &gt; Bedtime mode</td>
+</tr>
+<tr>
+<td>The same thing on a Samsung Galaxy</td>
+<td>Sleep mode</td>
+<td>Settings &gt; Modes and Routines &gt; Sleep</td>
+</tr>
+<tr>
+<td>Gray at any hour of the day</td>
+<td>Color correction set to Grayscale</td>
+<td>Settings &gt; Accessibility &gt; Color &amp; motion &gt; Color correction</td>
+</tr>
+<tr>
+<td>Color flips when you hold both volume keys or tap an on-screen button</td>
+<td>An accessibility shortcut</td>
+<td>Settings &gt; Accessibility, on the feature&rsquo;s screen</td>
+</tr>
+<tr>
+<td>Gray, and Developer options is switched on</td>
+<td>Simulate color space set to Monochromacy</td>
+<td>Developer options &gt; Simulate color space</td>
+</tr>
+<tr>
+<td>Gray when the battery is low (some Samsung phones)</td>
+<td>Power saving mode</td>
+<td>Settings &gt; Battery and device care &gt; Battery</td>
+</tr>
+<tr>
+<td>Gray in certain apps, or since you added a screen time app</td>
+<td>That app&rsquo;s gray mode</td>
+<td>The app&rsquo;s own settings</td>
+</tr>
+</tbody>
+</table></div>
+<p>One look-alike: if only a few app icons are dimmed and the rest is in color, that isn&rsquo;t grayscale. Google&rsquo;s help says that when an app timer runs out, the app closes and its icon dims. See <a href="/blog/app-paused-android">App Paused on Android</a>.</p>
+<h2 id="why-does-my-phone-go-black-and-white-at-night-bedtime-mode">Why does my phone go black and white at night? Bedtime mode</h2>
+<p>Bedtime mode is one of the Digital Wellbeing tools, like the Focus mode and app timers in our guide to <a href="/blog/block-apps-android">blocking apps at certain times</a>. Among its screen options is Grayscale, which <a href="https://support.google.com/android/answer/9346420?hl=en">Google&rsquo;s help page</a> describes in one line: &ldquo;Changes your screen to black and white.&rdquo;</p>
+<p>It can start two ways. <strong>Use a schedule</strong> follows start and end times on the days you pick. <strong>Turn on while charging</strong> waits for you to plug the phone in between two times you set, which explains a screen that goes gray the second it touches the charger.</p>
+<p>It&rsquo;s easy to switch on by accident. In Google&rsquo;s Clock app, the Bedtime tab has a Bedtime mode option that <a href="https://support.google.com/clock/answer/9887159?hl=en">the Clock help</a> sums up as &ldquo;At bedtime, silence your phone and remove the screen&rsquo;s color.&rdquo;</p>
+<h3 id="turn-off-the-gray-and-keep-the-rest">Turn off the gray and keep the rest</h3>
+<p>This is the path <a href="https://help.motorola.com/hc/7162/17/global/en-us/CGFP2009293253.html">Motorola gives</a> for a motorola edge 60 on Android 17. Google&rsquo;s <a href="https://support.google.com/pixelphone/answer/7169926?hl=en">Pixel help</a> points to the same Customize menu for Android 13 and later.</p>
+<ol>
+<li>Open <strong>Settings</strong> and tap <strong>Digital Wellbeing</strong> (on a Pixel, <strong>Digital Wellbeing &amp; parental controls</strong>).</li>
+<li>Tap <strong>Bedtime mode</strong>.</li>
+<li>Tap <strong>Customize</strong>, then <strong>Screen options at bedtime</strong>.</li>
+<li>Turn off <strong>Grayscale</strong>.</li>
+</ol>
+<p>Grayscale is one switch among several there, so the rest of your bedtime setup stays as it was.</p>
+<h3 id="on-a-pixel-look-in-modes-too">On a Pixel, look in Modes too</h3>
+<p>In March 2025, the Android 15 QPR2 update gave Pixel phones a <strong>Modes</strong> menu, and <a href="https://support.google.com/android/answer/9069335?hl=en">Google&rsquo;s Modes help</a> now lists Bedtime under <strong>Settings &gt; Modes &gt; Bedtime</strong>. <a href="https://9to5google.com/2025/03/04/android-15-qpr2-march-pixel-update/">9to5Google&rsquo;s report</a> on that update listed Grayscale among each mode&rsquo;s display settings and noted that several modes can be on at once.</p>
+<p>So open <strong>Settings &gt; Modes</strong>, tap each mode you use, and check <strong>More settings &gt; Display settings</strong>. Google&rsquo;s page doesn&rsquo;t name the grayscale switch, so we can&rsquo;t give its exact label.</p>
+<h2 id="samsung-sleep-mode-grayscale-how-to-turn-it-off">Samsung Sleep mode grayscale: how to turn it off</h2>
+<p>On a Galaxy the same feature is Sleep mode, and Samsung&rsquo;s <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Digital Wellbeing page</a> notes: &ldquo;This was formerly called Bedtime mode or Wind Down.&rdquo; These steps come from Samsung&rsquo;s US page on <a href="https://www.samsung.com/us/support/troubleshoot/TSG10013630/">black and white displays</a>, which doesn&rsquo;t name a One UI version:</p>
+<ol>
+<li>Open <strong>Settings</strong> and tap <strong>Modes and Routines</strong>.</li>
+<li>Tap <strong>Sleep</strong>.</li>
+<li>To keep Sleep mode in color, tap <strong>Other actions</strong> and deselect <strong>Grayscale</strong>.</li>
+<li>To stop the mode, tap <strong>Turn off</strong>.</li>
+</ol>
+<p>Samsung adds a useful detail: Sleep mode runs on a schedule, so it switches itself back on if you restart the phone during the scheduled hours. A restart won&rsquo;t cure it. Your modes are also in the Quick settings panel: swipe down with two fingers and tap the Modes icon.</p>
+<p>On older Galaxy software, <a href="https://www.samsung.com/sg/support/mobile-devices/how-to-troubleshoot-when-the-samsung-phone-display-is-unexpectedly-grayscale/">Samsung Singapore&rsquo;s guide</a> (last updated August 2024) gives <strong>Settings &gt; Digital Wellbeing and parental controls &gt; Bedtime mode &gt; Turn off</strong>.</p>
+<h2 id="how-to-turn-off-grayscale-on-android-in-accessibility-settings">How to turn off grayscale on Android in Accessibility settings</h2>
+<p>Android&rsquo;s color correction is made for people with color vision deficiencies. It has three color settings and a fourth, Grayscale, which <a href="https://support.google.com/accessibility/android/answer/11183305?hl=en">Google&rsquo;s accessibility help</a> defines as &ldquo;Remove all color.&rdquo; Google&rsquo;s steps show a single switch and no schedule, so a screen that&rsquo;s gray at noon points here.</p>
+<p><strong>Pixel and phones close to Google&rsquo;s Android.</strong> Google says some of its steps need Android 13 or later.</p>
+<ol>
+<li>In <strong>Settings</strong>, open <strong>Accessibility</strong>.</li>
+<li>Go to <strong>Color &amp; motion</strong>, then <strong>Color correction</strong>.</li>
+<li>Switch off <strong>Use color correction</strong>.</li>
+</ol>
+<p><strong>Samsung Galaxy.</strong> Go to <strong>Settings &gt; Accessibility &gt; Vision enhancements &gt; Color correction</strong> and turn off the switch at the top, or choose a different color option. Samsung Singapore&rsquo;s 2024 guide calls the same menu <strong>Visibility enhancements</strong>.</p>
+<p><strong>Motorola.</strong> Go to <strong>Settings &gt; Accessibility &gt; Color correction</strong> and turn <strong>Use color correction</strong> off (motorola edge 60, Android 17).</p>
+<p><strong>Xiaomi.</strong> <a href="https://www.mi.com/global/support/faq/details/KA-609478/">Xiaomi&rsquo;s support FAQ</a> gives <strong>Settings &gt; Additional settings &gt; Accessibility &gt; Vision &gt; Color correction</strong>, where you turn off <strong>Use color correction</strong>. It doesn&rsquo;t name a software version, and a newer <a href="https://www.mi.com/global/support/faq/details/KA-728047/">Xiaomi FAQ</a> puts Accessibility directly under Settings.</p>
+<h2 id="why-does-my-phone-keep-turning-gray-an-accessibility-shortcut">Why does my phone keep turning gray? An accessibility shortcut</h2>
+<p>If color correction comes back after you turn it off, a shortcut is probably flipping it. <a href="https://support.google.com/accessibility/android/answer/7650693?hl=en">Google documents several</a>: an accessibility button on the screen, holding both volume keys, a two-finger swipe up from the bottom, and a Quick Settings tile. Color correction is on <a href="https://support.google.com/accessibility/android/answer/12637487?hl=en">Google&rsquo;s list</a> of features you can add to Quick Settings, so one stray tap up there is enough.</p>
+<p>To remove a shortcut, on Android 14 and later:</p>
+<ol>
+<li>Open <strong>Settings</strong> and tap <strong>Accessibility</strong>.</li>
+<li>Open the feature&rsquo;s screen. For color correction that&rsquo;s <strong>Color &amp; motion &gt; Color correction</strong>.</li>
+<li>Unselect its shortcut and tap <strong>Save</strong>.</li>
+</ol>
+<p>For the volume keys, press and hold both and, when the shortcut menu opens, select <strong>Edit shortcuts</strong>.</p>
+<p>On a Galaxy, <a href="https://www.samsung.com/us/support/answer/ANS10002540/">Samsung&rsquo;s vision settings page</a> says the Quick settings panel can hold a button named Color adjustment, or Color correction on the S24 and S23 series. A user on Samsung&rsquo;s US community forum says its icon looks like an eyedropper (a forum description, not Samsung documentation).</p>
+<h2 id="developer-options-simulate-color-space">Developer options: Simulate color space</h2>
+<p>Android has a hidden menu for app developers, and one of its settings, <strong>Simulate color space</strong>, recolors the whole interface. In <a href="https://developer.android.com/studio/debug/dev-options">Google&rsquo;s developer docs</a>, one of the choices is &ldquo;Monochromacy (limits color scheme to black, white, and gray)&rdquo;.</p>
+<p>Developer options only shows up after someone taps the Build number seven times, so this applies if you, or whoever set up the phone, went in there. On Android 16 and later, the docs place the menu at <strong>Settings &gt; System &gt; Developer options</strong>. Find <strong>Simulate color space</strong> and set it to <strong>Disabled</strong>. One clue from the same page: screenshots taken in a simulated color space come out in normal color.</p>
+<h2 id="does-battery-saver-turn-the-screen-black-and-white">Does battery saver turn the screen black and white?</h2>
+<p><strong>Pixel.</strong> Google&rsquo;s <a href="https://support.google.com/pixelphone/answer/6187458?hl=en">Battery Saver help</a> lists what changes: Dark theme turns on, the wallpaper dims slightly, and Extreme Battery Saver pauses most apps. Grayscale isn&rsquo;t on the list. A Pixel in Battery Saver gets darker, not gray.</p>
+<p><strong>Samsung.</strong> Samsung&rsquo;s US <a href="https://www.samsung.com/us/support/answer/ANS10001953/">Device Care page</a> lists four Power saving options, and none of them is grayscale. But Samsung Singapore&rsquo;s guide does name Power saving mode as a cause, saying it saves power by &ldquo;reducing screen brightness, changing grayscale, limiting CPU performance&rdquo;. If your Galaxy went gray as the battery dropped, go to <strong>Settings &gt; Battery and device care &gt; Battery</strong> and turn <strong>Power saving</strong> off.</p>
+<p>Two things feed the confusion. Sleep mode on a Galaxy can turn on both <strong>Grayscale</strong> and <strong>Power saving</strong>, so it&rsquo;s easy to blame the wrong one. And older Samsung phones did go gray to save power: in May 2014, <a href="https://news.samsung.com/global/galaxy-s5-explained-ultra-power-saving-mode">Samsung&rsquo;s newsroom</a> wrote that in the Galaxy S5&rsquo;s Ultra Power Saving Mode, &ldquo;the screen will be automatically changed into grayscale&rdquo;.</p>
+<h2 id="a-screen-time-app-that-turns-the-screen-gray">A screen time app that turns the screen gray</h2>
+<p>Some apps gray the screen on purpose, to make the phone less tempting. If yours changed after you added one, look in that app&rsquo;s settings first. Three examples from Google Play US listings, read on December 14, 2026 (we read the listings and didn&rsquo;t run each app for weeks):</p>
+<ul>
+<li><strong><a href="https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher&amp;hl=en&amp;gl=US">minimalist phone</a></strong> (Focus Experts) is a launcher that lists a grayscale or monochrome mode, including one for selected apps that has to be activated from a PC or Mac.</li>
+<li><strong><a href="https://play.google.com/store/apps/details?id=com.graygate&amp;hl=en&amp;gl=US">GrayGate</a></strong> (The Weird Canadian) opens the apps you pick in grayscale and gives the color back when you leave. It also adds a Quick Settings tile with a Force Gray option.</li>
+<li><strong><a href="https://play.google.com/store/apps/details?id=com.blankout.app&amp;hl=en&amp;gl=US">Blank Out</a></strong> (Blank Out Studios) has a Gray Mode: a translucent gray tint over the screen, with an intensity and a schedule you set.</li>
+</ul>
+<p>Automation apps can do it too. <a href="https://www.androidauthority.com/android-15-bedtime-mode-apis-3440779/">Android Authority reported</a> in May 2024 that Android 15 lets an app switch the display to grayscale when a Do Not Disturb schedule it created starts.</p>
+<h2 id="how-to-turn-off-grayscale-on-iphone">How to turn off grayscale on iPhone</h2>
+<p>On an iPhone the answer is short. Go to <strong>Settings &gt; Accessibility &gt; Display &amp; Text Size</strong>, tap <strong>Color Filters</strong>, and turn Color Filters off. Grayscale is one of its four preset filters, according to <a href="https://support.apple.com/en-us/111773">Apple&rsquo;s support page</a>.</p>
+<p>If the gray keeps returning, check the Accessibility Shortcut. Apple&rsquo;s <a href="https://support.apple.com/guide/iphone/iph3e2e31a5/ios">iPhone User Guide</a> (the iOS 27 edition when we read it) says a triple-click of the side button, or of the Home button on an iPhone SE, turns your chosen accessibility features on or off. Go to <strong>Settings &gt; Accessibility &gt; Accessibility Shortcut</strong> and deselect Color Filters.</p>
+<h2 id="still-black-and-white-restart-safe-mode-then-repair">Still black and white? Restart, safe mode, then repair</h2>
+<p><strong>Restart the phone.</strong> It&rsquo;s worth one try, but remember Samsung&rsquo;s warning: a scheduled mode comes right back if you restart inside its hours.</p>
+<p><strong>Try safe mode.</strong> Safe mode starts the phone without third-party apps. <a href="https://support.google.com/android/answer/7665064?hl=en">Google&rsquo;s guide</a> puts it simply: if the problem goes away in safe mode, an app is likely the cause. On a Pixel 6 or later, press and hold the Power and Volume Up buttons, then touch and hold <strong>Power off</strong> or <strong>Restart</strong> and tap <strong>OK</strong> (<a href="https://support.google.com/pixelphone/answer/2852139?hl=en">Pixel help</a>). On a Galaxy, power the phone off, turn it on, and hold Volume down when the Samsung logo appears (<a href="https://www.samsung.com/us/support/answer/ANS10003495/">Samsung help</a>).</p>
+<p><strong>Then think about hardware.</strong> We couldn&rsquo;t find a maker&rsquo;s page that lists a clean black-and-white picture as a hardware symptom. Google&rsquo;s <a href="https://support.google.com/pixelphone/answer/16250690?hl=en">Pixel screen guide</a> names flickering, a green tint, lines, and a screen that won&rsquo;t turn on. If every setting is off and the screen is still gray in safe mode, contact the maker. Samsung&rsquo;s <a href="https://www.samsung.com/uk/support/mobile-devices/fixing-galaxy-device-unusual-screen-colours/">UK page on screen colours</a> says the same.</p>
+<h2 id="if-you-end-up-liking-the-gray-screen">If you end up liking the gray screen</h2>
+<p>A handful of short trials have measured what a gray screen does to phone time, and we went through them, limits included, in <a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time? What Studies Show</a>. If you only want it at night, the Bedtime mode schedule that may have surprised you today is the tidy way to get it, and our <a href="/blog/stop-scrolling-in-bed">plan for scrolling in bed</a> builds on it.</p>
+<h2 id="where-calamity-fits">Where Calamity fits</h2>
+<p>We make Calamity, a city builder for Android, and it isn&rsquo;t a fix for this problem. Calamity doesn&rsquo;t change your screen colors and has no grayscale setting. The link is thin: a gray screen at night is your phone trying to make scrolling less appealing. Calamity takes another route. Block your apps and your city grows. Scroll past your daily limit and a calamity heads for it.</p>
+<h2 id="quick-answers">Quick answers</h2>
+<p><strong>Why did my phone turn gray?</strong> On Android, check Bedtime mode first (Sleep mode on a Samsung), then Color correction in Accessibility. Both switch off in a few taps.</p>
+<p><strong>How do I get color back on my phone?</strong> Turn off Bedtime mode or Sleep mode from Quick Settings. If nothing changes, switch off Color correction in Settings &gt; Accessibility.</p>
+<p><strong>Why does my phone go black and white at night?</strong> Bedtime mode has a Grayscale option that follows a schedule, or starts when the phone charges between hours you set. Turn off Grayscale under Screen options at bedtime.</p>
+<p><strong>How do I turn off black and white on a Samsung?</strong> Go to Settings &gt; Modes and Routines &gt; Sleep and tap Turn off, or deselect Grayscale under Other actions. If that isn&rsquo;t it, check Color correction under Accessibility &gt; Vision enhancements.</p>
+<p><strong>How do I turn off grayscale on iPhone?</strong> Go to Settings &gt; Accessibility &gt; Display &amp; Text Size &gt; Color Filters and turn Color Filters off.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is a city builder for Android. Pick the apps that take too much of your time and a daily limit. Block those apps and your city grows. Scroll past your limit and a calamity comes your way, and you repair by blocking again. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time? What Studies Show</a> and <a href="/blog/app-paused-android">App Paused on Android</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 14, 2026.</p>
+<ol>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/9346420?hl=en">Manage how you spend time on your Android phone with Digital Wellbeing</a> (Bedtime mode, its schedule and charging options, Grayscale, the Quick Settings tip, app timers).</li>
+<li>Google, Clock Help: <a href="https://support.google.com/clock/answer/9887159?hl=en">Set a bedtime schedule</a> (the Bedtime mode option in the Clock app).</li>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/7169926?hl=en">Change your screen color at night on a Pixel phone</a> (Customize &gt; Screen options at bedtime, Android 13 and later).</li>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/9069335?hl=en">Limit interruptions with Modes &amp; Do Not Disturb on Android</a> (Settings &gt; Modes &gt; Bedtime, Display settings).</li>
+<li>9to5Google: <a href="https://9to5google.com/2025/03/04/android-15-qpr2-march-pixel-update/">Android 15 QPR2 rolling out with March security update</a>, March 4, 2025 (Modes on Pixel, Grayscale among display settings, several modes at once).</li>
+<li>Motorola Help, motorola edge 60, Android 17: <a href="https://help.motorola.com/hc/7162/17/global/en-us/CGFP2009293253.html">Screen displays wrong colors</a> and <a href="https://help.motorola.com/hc/7162/17/global/en-us/CGT1704082445.html">Adjust colors at night</a> (Bedtime mode grayscale, color correction).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Use Digital Wellbeing features on your Galaxy phone or tablet</a> (Sleep mode, its former names, its Grayscale and Power saving settings).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/troubleshoot/TSG10013630/">What to do when the display is black and white on your Samsung Galaxy device</a> (turning off Sleep mode, Other actions, the restart note, Vision enhancements &gt; Color correction).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10002538/">Use Modes and Routines on your Galaxy phone or tablet</a> (modes in the Quick settings panel).</li>
+<li>Samsung Singapore support: <a href="https://www.samsung.com/sg/support/mobile-devices/how-to-troubleshoot-when-the-samsung-phone-display-is-unexpectedly-grayscale/">What to Do When Samsung Phone Display Colour is Grayscale</a>, last updated August 21, 2024 (older Bedtime mode path, Visibility enhancements, Power saving mode).</li>
+<li>Google, Android Accessibility Help: <a href="https://support.google.com/accessibility/android/answer/11183305?hl=en">Change text &amp; display settings</a> (color correction and its Grayscale type).</li>
+<li>Xiaomi support: <a href="https://www.mi.com/global/support/faq/details/KA-609478/">What to do if the screen color of the Xiaomi smartphone is white and black?</a> and <a href="https://www.mi.com/global/support/faq/details/KA-728047/">Introduction to using Accessibility features on the phone</a>.</li>
+<li>Google, Android Accessibility Help: <a href="https://support.google.com/accessibility/android/answer/7650693?hl=en">Use accessibility shortcuts</a> and <a href="https://support.google.com/accessibility/android/answer/12637487?hl=en">Find accessibility services in Quick Settings</a>.</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10002540/">Galaxy device Visibility enhancement features</a> (Quick settings buttons). The eyedropper description comes from a user reply on <a href="https://community.samsung.com/us/conversations/samsung-apps-and-services/How-to-turn-off-gray-scale/us_3512205">Samsung&rsquo;s US community forum</a>.</li>
+<li>Android Developers: <a href="https://developer.android.com/studio/debug/dev-options">Configure on-device developer options</a>, last updated December 4, 2026 (Simulate color space, Monochromacy, screenshots, enabling Developer options).</li>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/6187458?hl=en">Use Battery Saver on a Pixel phone</a> (what Battery Saver and Extreme Battery Saver limit).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001953/">Keep your Galaxy phone or tablet from slowing down with Device Care</a> (Power saving options).</li>
+<li>Samsung Newsroom: <a href="https://news.samsung.com/global/galaxy-s5-explained-ultra-power-saving-mode">Galaxy S5 Explained: Ultra Power Saving Mode</a>, May 13, 2014.</li>
+<li>Google Play listings, US, read December 14, 2026: <a href="https://play.google.com/store/apps/details?id=com.qqlabs.minimalistlauncher&amp;hl=en&amp;gl=US">minimalist phone</a>, <a href="https://play.google.com/store/apps/details?id=com.graygate&amp;hl=en&amp;gl=US">GrayGate</a>, <a href="https://play.google.com/store/apps/details?id=com.blankout.app&amp;hl=en&amp;gl=US">Blank Out</a>.</li>
+<li>Android Authority: <a href="https://www.androidauthority.com/android-15-bedtime-mode-apis-3440779/">Android 15 may let you create an even more customized bedtime routine</a>, May 7, 2024 (apps switching the display to grayscale).</li>
+<li>Apple Support: <a href="https://support.apple.com/en-us/111773">Use display and text size preferences on your iPhone, iPad, and iPod touch</a> (Color Filters) and iPhone User Guide: <a href="https://support.apple.com/guide/iphone/iph3e2e31a5/ios">Quickly turn accessibility features on or off on iPhone</a> (Accessibility Shortcut).</li>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/7665064?hl=en">Find problem apps by rebooting to safe mode on Android</a>, and Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/2852139?hl=en">Find problem apps by rebooting to safe mode</a>.</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10003495/">Power on your Galaxy phone or tablet in Safe mode</a>.</li>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/16250690?hl=en">Fix screen appearance issues on your Pixel phone</a>, and Samsung UK support: <a href="https://www.samsung.com/uk/support/mobile-devices/fixing-galaxy-device-unusual-screen-colours/">How to fix unusual screen colours on your Samsung Galaxy device</a>, updated September 2, 2026.</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/grayscale-screen-time">Does Grayscale Reduce Screen Time? What Studies Show</a></li><li><a href="/blog/app-paused-android">App Paused on Android? What It Means and How to Unpause</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

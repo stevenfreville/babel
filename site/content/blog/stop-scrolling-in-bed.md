@@ -4,12 +4,13 @@ description: "A night plan for Android: schedule Focus mode for the apps you scr
 slug: stop-scrolling-in-bed
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "8 min read"
 primary_query: "how to stop scrolling in bed"
 related:
   - block-apps-android
   - grayscale-screen-time
+  - phone-black-and-white
 ---
 
 To stop scrolling in bed, make the decision before you get into bed, because at 11:45 PM the feed usually wins. On Android that means a few settings you can set up this afternoon: schedule Focus mode to pause the apps you scroll from your cutoff time until morning, turn on Bedtime mode (Sleep mode on Samsung) so the screen goes gray and quiet, and charge the phone across the room with a separate alarm clock. Then plan for the night you break the rule, because there will be one. The steps below were checked against Google's and Samsung's help pages on December 9, 2026.

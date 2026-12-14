@@ -78,3 +78,10 @@ officiel sert en attendant.
    `firebase deploy --only hosting --account steven.freville@gmail.com`
 
 `/privacy` n'est plus une redirection vers `/confidentialite` : ce sont maintenant deux pages.
+
+## Search Console
+
+La propriété `https://calamityapp.com/` est validée par deux choses, à ne jamais retirer : le fichier
+`src/static/googlebecc31bd201b3e18.html` et la balise `google-site-verification` de l'accueil
+(`GOOGLE_VERIF` dans `build.py`). Après la mise en ligne d'un article, demander son indexation dans
+l'inspection d'URL (environ dix demandes par jour). Le suivi est dans `docs/marketing/articles.md`.

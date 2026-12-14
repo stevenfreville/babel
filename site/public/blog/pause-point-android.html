@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pause Point on Android: What It Is and How to Get It · Calamity</title>
+<meta name="description" content="What Pause Point does, which phones have it, how to turn it on and off, and what to try when it&#x27;s missing from Digital Wellbeing. Checked December 2026.">
+<link rel="canonical" href="https://calamityapp.com/blog/pause-point-android">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Pause Point on Android: What It Is and How to Get It">
+<meta property="og:description" content="What Pause Point does, which phones have it, how to turn it on and off, and what to try when it&#x27;s missing from Digital Wellbeing. Checked December 2026.">
+<meta property="og:url" content="https://calamityapp.com/blog/pause-point-android">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-pause-point-android.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pause Point on Android: What It Is and How to Get It">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Pause Point on Android: What It Is and How to Get It","description":"What Pause Point does, which phones have it, how to turn it on and off, and what to try when it's missing from Digital Wellbeing. Checked December 2026.","datePublished":"2026-12-14","dateModified":"2026-12-14","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-pause-point-android.jpg","mainEntityOfPage":"https://calamityapp.com/blog/pause-point-android","url":"https://calamityapp.com/blog/pause-point-android","author":{"@type":"Organization","name":"The Calamity team","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Pause Point on Android: What It Is and How to Get It</h1>
+<p class="meta">The Calamity team · <time datetime="2026-12-14">December 14, 2026</time> · 12 min read</p>
+<p>Pause Point is a Digital Wellbeing setting that makes you wait 10 seconds before an app you marked as distracting opens. To turn it on, open <strong>Settings &gt; Digital Wellbeing &gt; Ways to disconnect &gt; Pause Point</strong>. As of December 14, 2026, Google lists it for Pixel phones only: the Pixel 11 series on Android 17, and the Pixel 6 and newer since the September 2026 Pixel Drop. If the setting isn&rsquo;t there, either an update is missing or your phone isn&rsquo;t on the list. This guide covers both cases, plus what to use on a Samsung or another Android phone.</p>
+<p>We checked every path and date on December 14, 2026 against <a href="https://support.google.com/pixelphone/answer/9137850?hl=en">Google&rsquo;s Pixel Phone Help</a>, Google&rsquo;s announcements and named tech outlets. We say which is which, because Google&rsquo;s own pages don&rsquo;t agree yet.</p>
+<h2 id="what-is-pause-point">What is Pause Point?</h2>
+<p>Google <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">announced Pause Point</a> on May 12, 2026. You choose the apps that swallow your time. After that, each time you open one, the phone holds it back for 10 seconds and asks you a question: &ldquo;Why am I here?&rdquo; When the countdown ends, you decide whether to go in.</p>
+<p>It doesn&rsquo;t block anything. No app is locked and no daily allowance runs out. Google pitches it as the middle ground between app timers, which its announcement admits can be easy to snooze, and a total lockout. It isn&rsquo;t a separate app either. It&rsquo;s a setting inside Digital Wellbeing.</p>
+<h2 id="which-phones-have-pause-point">Which phones have Pause Point?</h2>
+<p>For now, Google&rsquo;s own pages list Pixel phones and nothing else.</p>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>Phone</th>
+<th>Status on December 14, 2026</th>
+<th>Who says so</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pixel 11, 11 Pro, 11 Pro XL, 11 Pro Fold</td>
+<td>Has it, on Android 17 and later</td>
+<td>Google&rsquo;s help page</td>
+</tr>
+<tr>
+<td>Pixel 6 to Pixel 10 series, including the &ldquo;a&rdquo; models and the Folds</td>
+<td>Rolling out since the September 2026 Pixel Drop</td>
+<td>Google&rsquo;s Pixel Drop post</td>
+</tr>
+<tr>
+<td>OnePlus 13R</td>
+<td>Seen once, on a ColorOS 17 beta</td>
+<td>Android Authority</td>
+</tr>
+<tr>
+<td>Samsung Galaxy, Motorola, Xiaomi and others</td>
+<td>Nothing official that we could find</td>
+<td>See the Samsung section below</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two Google sources appear in that table because they disagree. The help page still says, word for word, &ldquo;This feature is available on Pixel 11 series running Android 17 and later.&rdquo; But <a href="https://support.google.com/pixelphone/thread/466181739?hl=en">Google&rsquo;s September 2026 Pixel Drop post</a>, published in the Pixel community on September 15, 2026, says Pause Point &ldquo;is now rolling out to Pixel 6 and newer devices&rdquo; as part of that update. Its device table ticks every Pixel phone from the 6 series up and leaves the Pixel Tablet blank. The help page is behind, so look anyway if you have a Pixel 8.</p>
+<p>The OnePlus line is a single sighting, <a href="https://www.androidauthority.com/pause-point-expanding-3724620/">reported by Android Authority</a> on October 16, 2026. Neither OnePlus nor Google has announced it.</p>
+<h2 id="how-to-turn-on-pause-point">How to turn on Pause Point</h2>
+<p>These steps come from Google&rsquo;s Pixel Phone Help, which wrote them for the Pixel 11 series on Android 17 and later.</p>
+<ol>
+<li>Open <strong>Settings</strong>.</li>
+<li>Tap <strong>Digital Wellbeing</strong>, then <strong>Ways to disconnect</strong>, then <strong>Pause Point</strong>.</li>
+<li>Turn Pause Point on.</li>
+<li>Pick your apps and prompt types on the screen that follows.</li>
+</ol>
+<p>Google&rsquo;s page stops there. <a href="https://www.makeuseof.com/android-17-pause-point-changed-how-i-use-my-phone/">MakeUseOf&rsquo;s review</a> from September 21, 2026 adds two details: the app list is sorted by how much you used each app that day, and you can add as many apps as you like.</p>
+<h2 id="how-to-use-pause-point-what-happens-in-the-10-seconds">How to use Pause Point: what happens in the 10 seconds</h2>
+<p>Google&rsquo;s announcement mentions a breathing exercise, a session timer, favorite photos and a jump to another app, such as an audiobook. On the phone, these show up as five prompt types. Google&rsquo;s help page doesn&rsquo;t list them, so the names below come from <a href="https://www.droid-life.com/2026/09/11/pixel-11-has-a-secret-pause-point-feature-google-forgot-about/">Droid Life</a> and MakeUseOf, who both wrote about using the feature in September 2026.</p>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>Prompt</th>
+<th>What it does, as reported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Breathe</td>
+<td>An animated breathing guide that runs for the 10 seconds</td>
+</tr>
+<tr>
+<td>Remind</td>
+<td>Personal photos you picked, to swipe through</td>
+</tr>
+<tr>
+<td>Divert</td>
+<td>Points you to another app you chose ahead of time, like a reading app</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>A timer for this one session, with reminders as it runs down. It can close the app at the end</td>
+</tr>
+<tr>
+<td>Reflect</td>
+<td>Named by both outlets, described by neither</td>
+</tr>
+</tbody>
+</table></div>
+<p>Also reported:</p>
+<ul>
+<li>Turn on several types and the phone shows one at random.</li>
+<li>When the countdown ends you get two buttons, <strong>Open</strong> and <strong>Don&rsquo;t open</strong>.</li>
+<li>Closing the app and opening it again doesn&rsquo;t skip the wait.</li>
+</ul>
+<h2 id="how-to-turn-off-pause-point">How to turn off Pause Point</h2>
+<p>There are two ways out. One is harder on purpose.</p>
+<p><strong>For one app.</strong> Take the app off the list in the Pause Point settings. MakeUseOf&rsquo;s review names removing the app as one of the two ways to stop the wait. Google doesn&rsquo;t say whether it needs a restart.</p>
+<p><strong>For everything.</strong> Open <strong>Settings &gt; Digital Wellbeing &gt; Ways to disconnect &gt; Pause Point</strong> and flip the switch off. Then expect a restart. Google&rsquo;s announcement says turning Pause Point off requires restarting the phone, so that you stop and think first. The help page mentions only the switch, so follow what the screen tells you.</p>
+<p>If you tap through every pause anyway, <a href="/blog/why-app-limits-dont-work">Why App Limits Don&rsquo;t Work, and What Works Instead</a> covers the firmer options.</p>
+<h2 id="pause-point-not-showing-in-digital-wellbeing">Pause Point not showing in Digital Wellbeing?</h2>
+<p>Run these checks in order.</p>
+<ol>
+<li><strong>Check the phone.</strong> On Google&rsquo;s list, that means a Pixel 6 or newer. The Pixel Tablet isn&rsquo;t ticked.</li>
+<li><strong>Check your Android version.</strong> Open <strong>Settings &gt; About phone &gt; Android version</strong>. You need Android 17, and on a Pixel 6 to 10 that wasn&rsquo;t enough at first: in August 2026, <a href="https://www.androidauthority.com/android-17-pause-point-digital-wellbeing-pixel-11-exclusive-3700872/">Android Authority reported</a> that older Pixels on Android 17 didn&rsquo;t have the setting. It arrived with <a href="https://www.androidauthority.com/android-17-qpr1-rollout-3711654/">Android 17 QPR1</a>, the update of September 15, 2026.</li>
+<li><strong>Check for a system update.</strong> Open <strong>Settings &gt; System &gt; Software update</strong>. Google sent the September update out in waves, by carrier and model.</li>
+<li><strong>Update your apps.</strong> Digital Wellbeing is also an app on Google Play, and Google&rsquo;s Pixel Drop post says to update your apps too. In the Play Store, tap your profile icon, then <strong>Manage apps &amp; device</strong>, then <strong>See details</strong> under &ldquo;Updates available.&rdquo;</li>
+<li><strong>Look in the right spot.</strong> Droid Life found Pause Point at the top of the <strong>Ways to disconnect</strong> group in Digital Wellbeing. You can also tap <strong>Search</strong> at the top of Settings and type its name.</li>
+<li><strong>Running a beta?</strong> Droid Life noted that its Pixel 11 Pro on the Android 17 QPR2 beta had no Pause Point, while a Pixel 11 Pro Fold on the stable release did. One editor&rsquo;s observation, not a Google statement.</li>
+<li><strong>Consider where you live.</strong> A footnote on Google&rsquo;s device table says availability may vary by country and language.</li>
+</ol>
+<p>Still nothing? Google has no troubleshooting page for Pause Point, and we won&rsquo;t pass along forum fixes we couldn&rsquo;t verify. App timers don&rsquo;t depend on this rollout. If yours act up, see <a href="/blog/app-timer-not-working">Digital Wellbeing App Timer Not Working</a>.</p>
+<h2 id="pause-point-is-not-the-pause-app-button">Pause Point is not the Pause app button</h2>
+<p>Two features have &ldquo;pause&rdquo; in the name, and they do different things.</p>
+<ul>
+<li><strong>Pause Point</strong> adds a 10-second wait whenever you open an app on your list, then lets you in.</li>
+<li><strong>Pause app</strong> is older. In May 2019, <a href="https://9to5google.com/2019/05/21/digital-wellbeing-pixel-launch-pause-app/">9to5Google reported</a> a &ldquo;Pause App&rdquo; button in the menu that appears when you long-press an app icon on a Pixel home screen. Tapping it shut that app for the rest of the day. Google&rsquo;s current help pages don&rsquo;t describe the button, so we can&rsquo;t tell you where it sits on Android 17.</li>
+</ul>
+<p>So if an icon has gone dim and the app won&rsquo;t open, that isn&rsquo;t Pause Point, which always lets you through. <a href="/blog/app-paused-android">App Paused on Android</a> explains what&rsquo;s going on and how to undo it.</p>
+<h2 id="pause-point-on-samsung-and-other-android-phones">Pause Point on Samsung and other Android phones</h2>
+<p>We found no official sign of Pause Point on Galaxy phones. <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Samsung&rsquo;s Digital Wellbeing support page</a> doesn&rsquo;t mention it, and neither does <a href="https://news.samsung.com/us/samsung-begins-official-rollout-one-ui-9-latest-galaxy-experiences-devices/">Samsung&rsquo;s One UI 9 rollout announcement</a> from September 16, 2026. The same goes for Motorola, Xiaomi and other brands: no announcement from the phone makers that we could find.</p>
+<p>Two things get close.</p>
+<p><strong>The tools already on your phone.</strong> On phones with Digital Wellbeing, App timers cap an app&rsquo;s daily time and Focus mode shuts chosen apps during hours you set. Neither adds a wait at the door. <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a> has the steps for Pixel and Samsung.</p>
+<p><strong>An app that adds the pause.</strong> Here&rsquo;s what two of them say on their Google Play US listings, checked on December 14, 2026. We didn&rsquo;t run each one for weeks.</p>
+<ul>
+<li><strong><a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a></strong> (riedel.wtf) lists as its first feature &ldquo;Breathing pause: take a deep breath before distracting apps open.&rdquo; It&rsquo;s free for one app, with a Pro upgrade for unlimited apps. Its maker also has <a href="https://one-sec.app/blog/pause-point-on-all-android-devices/">a post pitching it as a stand-in for Pause Point</a>, dated August 1, 2026, before Google widened the Pixel rollout.</li>
+<li><strong><a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a></strong> puts a pause before apps or websites open, and its listing says &ldquo;The wait time can increase with each use.&rdquo; Rules can differ per app, by day and hour.</li>
+</ul>
+<p>Both listings say the app relies on Android&rsquo;s Accessibility permission: one sec to detect and interrupt the apps you chose, ScreenZen to block websites. Read each app&rsquo;s explanation of that permission before you grant it.</p>
+<h2 id="when-is-pause-point-coming-to-more-android-phones">When is Pause Point coming to more Android phones?</h2>
+<p>Google hasn&rsquo;t given a date for other brands. The record so far:</p>
+<ul>
+<li><strong>May 12, 2026.</strong> Google announces Pause Point.</li>
+<li><strong>June 2026.</strong> Android 17 reaches Pixels without it, <a href="https://www.androidauthority.com/how-to-replicate-android-17-pause-point-right-now-3687961/">per Android Authority</a>.</li>
+<li><strong>August 2026.</strong> The new Pixel 11 series has it.</li>
+<li><strong>September 15, 2026.</strong> The Pixel Drop starts bringing it to the Pixel 6 and newer.</li>
+<li><strong>October 16, 2026.</strong> It shows up on one OnePlus beta.</li>
+</ul>
+<p>Android Authority has reported two hints of a wider release. An official Android video called the feature available on &ldquo;select Android 17 devices,&rdquo; wording that isn&rsquo;t tied to Pixel. And Google said the QPR1 additions are now part of the wider Android platform, so they could reach other manufacturers&rsquo; phones later. Neither one is a date.</p>
+<h2 id="does-a-10-second-pause-work">Does a 10-second pause work?</h2>
+<p>We found no published study of Pause Point itself. The closest research is on one sec, the pause app above.</p>
+<p>In a six-week field study <a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">published in PNAS in 2023</a>, 280 people used one sec on the apps they wanted to cut back on. About 36% of the time, they closed the app again after the pause. They also tried to open those apps 37% less often than in the first week. Put together, actual openings were down 57% after six weeks.</p>
+<p>The limits matter:</p>
+<ul>
+<li>The participants were new one sec users on iPhone who volunteered from inside the app. People who seek out a pause app may not behave like everyone else, which the authors themselves call a &ldquo;self-selection bias.&rdquo;</li>
+<li>719 people were recruited and 280 used the app for all six weeks. There was no randomly assigned comparison group, and the authors call for one in future work.</li>
+<li>One of the three authors created one sec, and the paper discloses it.</li>
+</ul>
+<p>A second experiment in the same paper, with 500 people online, looked at which part of the pause does the work. The option to back out had the strongest effect. The time delay helped too. The on-screen message alone did not.</p>
+<p>Pause Point has all three: the wait, a way out and a prompt. That&rsquo;s a reason to try it, not a promise.</p>
+<h2 id="where-calamity-fits">Where Calamity fits</h2>
+<p>We make Calamity, so here&rsquo;s the plain version. Calamity has no pause before opening. If the reflex tap is your problem and your Pixel has Pause Point, use Pause Point.</p>
+<p>Calamity is a city builder for Android, and it isn&rsquo;t on iPhone. You pick the apps that take too much of your time and a daily limit for them. Tap &ldquo;Block my apps&rdquo; and a blocking session starts, for 25 minutes, 1 hour or 2 hours. Open one of those apps and Calamity comes back to the front with a short note. Meanwhile a build in your city moves forward. Go past your daily limit and a calamity heads for your city, and you repair by blocking your apps again.</p>
+<p>A pause asks you to wait. Calamity gives you something to build while your apps are blocked. It asks for usage access, display over other apps and notifications, and no Accessibility permission. Both can live on the same phone.</p>
+<h2 id="quick-answers">Quick answers</h2>
+<p><strong>What is Pause Point on Android?</strong> A Digital Wellbeing setting that makes you wait 10 seconds before an app you chose opens, with a breathing guide, photos or a session timer while you wait.</p>
+<p><strong>Why is Pause Point not showing in Digital Wellbeing?</strong> Check two things first: is the phone on Google&rsquo;s list, and does it have the September 2026 update or later? Then update your apps and look under Ways to disconnect.</p>
+<p><strong>Does Samsung have Pause Point?</strong> Not that Samsung or Google has confirmed. App timers, or a pause app such as one sec or ScreenZen, are the nearest options.</p>
+<p><strong>How do I turn off Pause Point?</strong> Switch it off in Settings &gt; Digital Wellbeing &gt; Ways to disconnect &gt; Pause Point. Google says turning it off requires restarting the phone. To free a single app, take it off the list.</p>
+<p><strong>Is there a Pause Point app?</strong> No. Pause Point is part of Digital Wellbeing in Settings. For a Digital Wellbeing icon in your app list, open it in Settings and switch on Show icon in the app list.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is a city builder for Android. Pick the apps that take too much of your time and a daily limit. Block those apps and your city grows. Scroll past your limit and a calamity comes your way, and you repair by blocking again. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a> and <a href="/blog/app-paused-android">App Paused on Android</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 14, 2026.</p>
+<ol>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/9137850?hl=en">Manage how you spend time on your Pixel phone or Pixel tablet with Digital Wellbeing</a> (Pause Point path and availability line, Focus mode, app timers, Show icon in the app list, Settings search).</li>
+<li>Google, The Keyword: <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Reclaim your time with Pause Point</a>, May 12, 2026 (the 10-second pause, what you can do during it, the restart).</li>
+<li>Google, Pixel community: <a href="https://support.google.com/pixelphone/thread/466181739?hl=en">September 2026 Pixel Drop</a>, September 15, 2026 (Pixel 6 and newer, device table, phased rollout, update your apps).</li>
+<li>Google help pages: <a href="https://support.google.com/android/answer/7680439?hl=en">Check &amp; update your Android version</a>, <a href="https://support.google.com/pixelphone/answer/4457705?hl=en">Learn when you&rsquo;ll get software updates on Google Pixel phones</a>, <a href="https://support.google.com/googleplay/answer/113412?hl=en">How to update apps on Android</a>, <a href="https://support.google.com/android/answer/9346420?hl=en">Manage how you spend time on your Android phone with Digital Wellbeing</a> (paths for the Android version, system updates and app updates; App timers and Focus mode).</li>
+<li>Android Authority: <a href="https://www.androidauthority.com/pause-point-expanding-3724620/">Pause Point on a OnePlus 13R</a>, October 16, 2026; <a href="https://www.androidauthority.com/android-17-qpr1-rollout-3711654/">Android 17 QPR1</a>, September 15, 2026; <a href="https://www.androidauthority.com/android-17-pause-point-digital-wellbeing-pixel-11-exclusive-3700872/">Pause Point limited to the Pixel 11</a>, August 20, 2026; <a href="https://www.androidauthority.com/how-to-replicate-android-17-pause-point-right-now-3687961/">Android 17 without Pause Point</a>, July 19, 2026.</li>
+<li>MakeUseOf: <a href="https://www.makeuseof.com/android-17-pause-point-changed-how-i-use-my-phone/">Android 17&rsquo;s new feature that changed how I use my phone</a>, September 21, 2026 (app list, prompt types, Open and Don&rsquo;t open, removing an app).</li>
+<li>Droid Life: <a href="https://www.droid-life.com/2026/09/11/pixel-11-has-a-secret-pause-point-feature-google-forgot-about/">Pixel 11 Has a Secret &ldquo;Pause Point&rdquo; Feature Google Forgot About</a>, September 11, 2026 (prompt types, where the setting sits, the beta observation).</li>
+<li>9to5Google: <a href="https://9to5google.com/2019/05/21/digital-wellbeing-pixel-launch-pause-app/">Digital Wellbeing hits Pixel Launcher w/ convenient &lsquo;Pause App&rsquo; buttons for some</a>, May 21, 2019 (the older Pause app button).</li>
+<li>Samsung: <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Use Digital Wellbeing features on your Galaxy phone or tablet</a> and <a href="https://news.samsung.com/us/samsung-begins-official-rollout-one-ui-9-latest-galaxy-experiences-devices/">Samsung Begins Official Rollout of One UI 9</a>, September 16, 2026 (neither mentions Pause Point).</li>
+<li>Google Play listings, US, checked December 14, 2026: <a href="https://play.google.com/store/apps/details?id=wtf.riedel.onesec&amp;hl=en&amp;gl=US">one sec</a>, <a href="https://play.google.com/store/apps/details?id=com.screenzen&amp;hl=en&amp;gl=US">ScreenZen</a>, <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing&amp;hl=en&amp;gl=US">Digital Wellbeing</a> (app features, Accessibility, Digital Wellbeing as an app).</li>
+<li>one sec: <a href="https://one-sec.app/blog/pause-point-on-all-android-devices/">How to use Pause Point on all Android Devices</a>, August 1, 2026 (the maker&rsquo;s pitch for phones without Pause Point).</li>
+<li>Grüning, Riedel and Lorenz-Spreen: <a href="https://pubmed.ncbi.nlm.nih.gov/36795756/">Directing smartphone use through the self-nudge app one sec</a>, PNAS, 2023. Full text, with the recruitment details and limits: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/">PMC9974409</a>.</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a></li><li><a href="/blog/app-paused-android">App Paused on Android? What It Means and How to Unpause</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

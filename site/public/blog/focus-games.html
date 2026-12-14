@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Games: 11 Apps That Make Focusing a Game · Calamity</title>
+<meta name="description" content="Eleven focus games for Android, iPhone, PC and the web, sorted by kind of game: what you gain, what you lose, what gets blocked. Checked December 2026.">
+<link rel="canonical" href="https://calamityapp.com/blog/focus-games">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Focus Games: 11 Apps That Make Focusing a Game">
+<meta property="og:description" content="Eleven focus games for Android, iPhone, PC and the web, sorted by kind of game: what you gain, what you lose, what gets blocked. Checked December 2026.">
+<meta property="og:url" content="https://calamityapp.com/blog/focus-games">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-focus-games.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Focus Games: 11 Apps That Make Focusing a Game">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Focus Games: 11 Apps That Make Focusing a Game","description":"Eleven focus games for Android, iPhone, PC and the web, sorted by kind of game: what you gain, what you lose, what gets blocked. Checked December 2026.","datePublished":"2026-12-14","dateModified":"2026-12-14","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-focus-games.jpg","mainEntityOfPage":"https://calamityapp.com/blog/focus-games","url":"https://calamityapp.com/blog/focus-games","author":{"@type":"Organization","name":"The Calamity team","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Focus Games: 11 Apps That Make Focusing a Game</h1>
+<p class="meta">The Calamity team · <time datetime="2026-12-14">December 14, 2026</time> · 12 min read</p>
+<p>A focus game is a timer or a tracker with a game wrapped around it: you stay on task, and something in the game grows. Which one fits depends on the kind of game you like. To grow something, Forest. To keep a small companion happy, Focus Friend or Focus Dog on a phone, Spirit City on a computer. To build a place, Age of Pomodoro or Island. To level up a character, Habitica or Focumon. To work next to other people, Focustown or On-Together. For each: what you do, what a distraction costs you, where it runs, and whether it blocks apps or only runs a timer.</p>
+<p><strong>How we checked.</strong> Every fact comes from the app&rsquo;s US Google Play listing, its Steam page or its own site, read on December 14, 2026. We did not run each app for weeks, and store pages get edited, so check the current one. We make Calamity. It&rsquo;s the seventh entry below, so read it knowing who wrote it.</p>
+<h2 id="how-to-pick-a-focus-game">How to pick a focus game</h2>
+<p>What decides whether you still open the app next month is the loop: what you get for staying, and what leaving costs.</p>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>Kind of game</th>
+<th>What keeps you going</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grow something</td>
+<td>You planted it, and walking away kills it</td>
+<td>Forest</td>
+</tr>
+<tr>
+<td>Keep a companion</td>
+<td>Someone small is counting on you</td>
+<td>Focus Friend, Focus Dog, Spirit City</td>
+</tr>
+<tr>
+<td>Build a place</td>
+<td>A town that gets bigger and can take damage</td>
+<td>Age of Pomodoro, Island</td>
+</tr>
+<tr>
+<td>Play an RPG</td>
+<td>Levels, loot and a party</td>
+<td>Habitica, Focumon</td>
+</tr>
+<tr>
+<td>Work next to others</td>
+<td>The people at the next table are working too</td>
+<td>Focustown, On-Together</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="gamified-focus-apps-where-you-grow-something">Gamified focus apps where you grow something</h2>
+<p>The oldest loop here, and the simplest. Start a timer, something grows, and leaving kills it.</p>
+<h3 id="forest">Forest</h3>
+<p>You pick a session length and a tree species, and the tree grows while the timer runs. Finish, and it joins your forest for good. <a href="https://www.forestapp.cc/">Forest&rsquo;s site</a> states the deal in one line: &ldquo;Use other apps and your tree dies.&rdquo; The FAQ has the fine print. With Deep Focus on, apps off your allowlist are blocked, and reaching one means tapping Give Up, which kills the tree. With it off, switching apps costs you nothing. Another tool, Time Guard, blocks apps on a schedule. Friends can share a session, and everyone loses the tree if one person quits (<a href="https://play.google.com/store/apps/details?id=cc.forestapp&amp;hl=en&amp;gl=US">Google Play</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone and iPad, plus Chrome and Firefox extensions. <strong>Blocks apps:</strong> yes, during a session and on a schedule. <strong>Cost:</strong> free to start, with optional paid upgrades. Google Play shows ads and in-app purchases.</p>
+<p>Forest&rsquo;s close relatives, like Flora and Focus Plant, keep the same loop. We compared them in <a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a>.</p>
+<h2 id="fun-focus-apps-with-a-companion-like-focus-friend">Fun focus apps with a companion, like Focus Friend</h2>
+<p>Here nothing dies. Someone small just looks at you.</p>
+<h3 id="focus-friend">Focus Friend</h3>
+<p>By Hank Green and Honey B Games. Start a session and a little bean settles in to work beside you. Cut it short and the listing promises the Bean will be &ldquo;really really sad.&rdquo; Finish, and it hands you prizes that buy decorations for its room. Turn on Deep Focus Mode and the apps that distract you stay locked until the timer ends (<a href="https://play.google.com/store/apps/details?id=com.underthing.focus.friend&amp;hl=en&amp;gl=US">Google Play</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone. <strong>Blocks apps:</strong> yes, in Deep Focus Mode. <strong>Cost:</strong> free, with in-app purchases. No ads label on Google Play.</p>
+<h3 id="focus-dog">Focus Dog</h3>
+<p>A donut machine runs while you focus, and a dog named Focus eats what it makes. Open another app and the machine stops. <a href="https://focusdog.app/">The app&rsquo;s site</a> is blunter: &ldquo;Close the app and the donuts vanish.&rdquo; You collect more than 120 donut recipes and climb weekly leagues. The listing describes no app blocking (<a href="https://play.google.com/store/apps/details?id=com.donutdog&amp;hl=en&amp;gl=US">Google Play</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone. <strong>Blocks apps:</strong> not described. <strong>Cost:</strong> free for the core features. Focus Dog Pro is a subscription or a one-time purchase.</p>
+<h3 id="spirit-city-lofi-sessions">Spirit City: Lofi Sessions</h3>
+<p>The computer version of the idea. Its <a href="https://store.steampowered.com/app/2113850/Spirit_City_Lofi_Sessions/">Steam page</a> calls it &ldquo;a gamified focus tool&rdquo;: your avatar sits in a cozy room with lofi music and a session timer, a to-do list, a habit tracker and a journal. The companions are Spirits, small creatures you lure out with the right mix of activities, sounds and decor. Good habits earn experience points that open up new looks for your character and room. It&rsquo;s single-player, and the page describes no penalty for stopping.</p>
+<p><strong>Runs on:</strong> Windows and Mac, through Steam. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> a paid game, with paid add-on packs.</p>
+<h2 id="focus-games-where-you-build-a-place-including-two-screen-time-games">Focus games where you build a place, including two screen time games</h2>
+<p>A place adds something the first two kinds lack: it&rsquo;s still there tomorrow, and bigger. Two of the three are also screen time games: they care less about a timer than about how much you scrolled today.</p>
+<h3 id="age-of-pomodoro">Age of Pomodoro</h3>
+<p>From the studio Shikudo. A Pomodoro timer earns minutes, and minutes build a civilization: farms and marketplaces, residents, wonders, trade with other civilizations. It&rsquo;s an idle game too, so the empire keeps growing while you&rsquo;re away. The listing doesn&rsquo;t say what quitting a session early costs, and doesn&rsquo;t mention blocking (<a href="https://play.google.com/store/apps/details?id=com.shikudo.focus.civilization.google&amp;hl=en&amp;gl=US">Google Play</a>, <a href="https://www.shikudo.com/ageofpomodoro/">Shikudo</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone and iPad. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> free, with in-app purchases. Google Play shows ads.</p>
+<h3 id="island">Island</h3>
+<p>Island hides a farming game inside a screen time app. You name the apps that swallow your time and set a daily limit for them. Stay under it and your farm produces more. Go over and the island gets a storm. At the limit, nothing locks. <a href="https://getisland.app/">Island&rsquo;s site</a> puts it this way: &ldquo;You get a threshold, not a wall.&rdquo; There&rsquo;s a timer mode too: you row out to fish, and the Google Play listing says your distracting apps are blocked meanwhile. Friends can compare screen time and visit each other&rsquo;s islands (<a href="https://play.google.com/store/apps/details?id=com.appsidekit.island&amp;hl=en&amp;gl=US">Google Play</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone. <strong>Blocks apps:</strong> only while its timer mode runs. <strong>Cost:</strong> free, with a paid Island Pro subscription for extras.</p>
+<h3 id="calamity-ours">Calamity (ours)</h3>
+<p>We make this one. It&rsquo;s a city builder for Android, and the pitch fits in two lines: block your apps to build your city, and scrolling summons the calamity. You choose the apps that eat too much of your day and set a daily limit for them. <strong>Block my apps</strong> starts a blocking session: 25 minutes, 1 hour or 2 hours. For that long those apps won&rsquo;t open (try one and Calamity returns to the front with a short note) and a build in your city moves ahead. The rest of the day they open as usual and count toward your limit. Cross it and a calamity sets out for your city and can strike it. Blocking again is how you repair.</p>
+<p><strong>Runs on:</strong> Android only. It&rsquo;s coming to Google Play and isn&rsquo;t listed yet, so for now see <a href="/">calamityapp.com</a>. <strong>Blocks apps:</strong> yes, in a blocking session you start. <strong>Not in it:</strong> a Pomodoro timer, schedules, website blocking.</p>
+<h2 id="productivity-games-that-play-like-an-rpg">Productivity games that play like an RPG</h2>
+<p>These two reward more than minutes on a timer. They&rsquo;re productivity games in the wider sense: the game runs on what you got done.</p>
+<h3 id="habitica">Habitica</h3>
+<p>Your to-do list as a pixel-art role-playing game. You make an avatar and add habits, daily tasks and to-dos. Check one off in real life and you receive gold, experience and items. The other half of the deal is in <a href="https://github.com/HabitRPG/habitica">the project&rsquo;s own description</a>, where you &ldquo;lose HP as you fail&rdquo;: HP is your character&rsquo;s health, and the FAQ says a missed daily task costs you some. Friends can form a party and fight monsters by completing tasks. The listing mentions no focus timer and no app blocking (<a href="https://play.google.com/store/apps/details?id=com.habitrpg.android.habitica&amp;hl=en&amp;gl=US">Google Play</a>).</p>
+<p><strong>Runs on:</strong> the web, Android, iPhone. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> free, with in-app purchases. Google Play shows ads.</p>
+<h3 id="focumon">Focumon</h3>
+<p>A browser game about collecting monsters. It bundles a focus timer, to-dos, time blocks and habits. The work you put in levels up and evolves pixel creatures, with a new one to discover every day and more than 100 in all. You can form a party of six or join group sessions. The landing page describes no penalty for a missed day. On cost, <a href="https://www.focumon.com/">Focumon</a> says it is &ldquo;free for everyone, with no ads or microtransactions,&rdquo; with an optional Pro Pass subscription.</p>
+<p><strong>Runs on:</strong> any web browser, on a phone or a computer, with a Chrome extension. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> free, with an optional subscription.</p>
+<h2 id="focus-games-for-working-next-to-other-people">Focus games for working next to other people</h2>
+<p>Some people work harder when someone else in the room is working. These two put you in a room.</p>
+<h3 id="focustown">Focustown</h3>
+<p>You pick a virtual café or library and sit down next to real people studying at the same moment. No camera or microphone needed. Each finished session pays coins you spend on accessories for your character, and friends can join you (<a href="https://play.google.com/store/apps/details?id=wesh.apps.focustown&amp;hl=en&amp;gl=US">Google Play</a>, <a href="https://www.focustown.app/">FocusTown</a>).</p>
+<p><strong>Runs on:</strong> Android, iPhone and iPad, and a desktop web browser. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> a free account, with an optional FocusTown Pro subscription. Google Play shows ads.</p>
+<h3 id="on-together-virtual-co-working">On-Together: Virtual Co-Working</h3>
+<p>A co-working game for your computer. On its <a href="https://store.steampowered.com/app/3707400/OnTogether_Virtual_CoWorking/">Steam page</a>, &ldquo;Digital pals hang out at the bottom of the screen while you work&rdquo; is the whole idea. Your avatar sits in a corner of the screen with your friends&rsquo; avatars, or with strangers&rsquo;. It comes with a Pomodoro timer and a to-do list. Focus time earns tickets you trade for clothes, power-ups and pets.</p>
+<p><strong>Runs on:</strong> Windows and Mac, through Steam. <strong>Blocks apps:</strong> not mentioned. <strong>Cost:</strong> a paid game.</p>
+<p>Neither Steam game does anything about the phone next to your keyboard.</p>
+<h2 id="do-focus-games-work">Do focus games work?</h2>
+<p>Partly, and one study shows which part.</p>
+<p>In a 2024 paper in JMIR Serious Games, researchers at the University of California, Los Angeles and the Max Planck Institute for Intelligent Systems tested game points. They built a chatbot to help adults form one small habit: drinking water at a chosen moment of the day. One group gained points for doing it and lost points for skipping it. Two comparison groups used the chatbot without points. Over the 21 days of the program, the points group managed it on 14.7 days on average. Each of the other groups managed 11.6 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10998180/">Lieder et al., 2024</a>).</p>
+<p>Then the catch. Self-reported habit strength rose in all three groups, and no more in the points group. In the two weeks after the points stopped, that group did it no more often than the others.</p>
+<p>What this means for you: a game is good at getting you to show up today. Whether you&rsquo;d keep going with the game gone is a separate question, and this study couldn&rsquo;t show that you would.</p>
+<p>The limits matter. Each group had roughly 40 to 50 people, recruited and paid through an online research platform. Everything was self-reported. The habit was drinking water, not focusing, and the points came from the authors&rsquo; own formula, so no app above was tested. The authors call their sample relatively small and say it can&rsquo;t rule out a lasting effect. A US National Science Foundation grant paid for the work, and the authors declared no conflicts of interest.</p>
+<p>So choose by the loop you enjoy: the study found the boost only while the points were running. And let something outside the game keep you going, like a fixed hour or a friend who expects you. More in <a href="/blog/why-app-limits-dont-work">Why App Limits Don&rsquo;t Work, and What Works Instead</a>.</p>
+<h2 id="where-calamity-fits">Where Calamity fits</h2>
+<p>We make Calamity, so weigh this section accordingly. It&rsquo;s the pick for someone whose problem is scrolling rather than studying. There&rsquo;s no Pomodoro timer in it and no schedule. What moves the game is your day: blocking your apps builds the city, and scrolling past your daily limit brings a calamity to it. To block, it uses usage access and display over other apps, with no Accessibility permission.</p>
+<p>Pick something else if:</p>
+<ul>
+<li><strong>You work in timed blocks.</strong> Forest and Focus Friend are built around the timer, and both can block apps while it runs.</li>
+<li><strong>You&rsquo;re on iPhone, or you want friends in the game.</strong> Island has a similar idea, a daily limit with something at stake, on both phones and with friends.</li>
+<li><strong>You want apps locked at fixed hours.</strong> Calamity has no schedules. Android&rsquo;s Focus mode does: see <a href="/blog/block-apps-android">how to block apps at certain times</a>.</li>
+<li><strong>You open apps on reflex and want a pause first.</strong> That&rsquo;s a different tool. See <a href="/blog/pause-point-android">Pause Point on Android</a>.</li>
+</ul>
+<h2 id="quick-answers">Quick answers</h2>
+<p><strong>What is a gamified app?</strong> An app that borrows game elements, like points, levels, collections or something to lose, for a real-life task. The study above describes gamification as game elements put to work on real-world behavior.</p>
+<p><strong>What are some apps like Forest?</strong> Flora and Focus Plant keep the same plant-growing loop. Our <a href="/blog/forest-alternatives-android">Forest alternatives list</a> covers both, and seven more Android apps.</p>
+<p><strong>What are some apps like Focus Friend?</strong> On a phone, Focus Dog is the closest here: a pet that depends on your sessions. On a computer, Spirit City: Lofi Sessions gives you a room and Spirit companions.</p>
+<p><strong>Is there a focus timer game app that also blocks apps?</strong> Yes. Per their listings and sites, Forest blocks apps in Deep Focus, Focus Friend in Deep Focus Mode, and Island in its timer mode. Most of the others run a timer and leave the rest to you.</p>
+<p><strong>Are these games for focus and attention, like brain training?</strong> Not in that sense. They&rsquo;re timers and trackers with a game on top: a reason to start a session and stay in it. We don&rsquo;t know of evidence that they train attention itself, and we make no such claim for ours.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is a city builder for Android. Pick the apps that take too much of your time and a daily limit. Block those apps and your city grows. Scroll past your limit and a calamity comes your way, and you repair by blocking again. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a> and <a href="/blog/screen-time-apps-android">Screen Time Apps for Android, Compared</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 14, 2026. Google Play listings are the US versions.</p>
+<ol>
+<li>Forest, Seekrtech: <a href="https://www.forestapp.cc/">forestapp.cc</a> (how a session works, Deep Focus, Time Guard, platforms, free tier) and <a href="https://play.google.com/store/apps/details?id=cc.forestapp&amp;hl=en&amp;gl=US">Google Play</a> (allowlist, Plant Together, ads and in-app purchase labels).</li>
+<li>Flora, AppFinca Inc.: <a href="https://play.google.com/store/apps/details?id=com.appfinca.flora.android&amp;hl=en&amp;gl=US">Google Play</a>, and Focus Plant, Shikudo: <a href="https://play.google.com/store/apps/details?id=com.shikudo.focus.google&amp;hl=en&amp;gl=US">Google Play</a> (same plant-growing loop).</li>
+<li>Focus Friend by Hank Green, Honey B Games: <a href="https://play.google.com/store/apps/details?id=com.underthing.focus.friend&amp;hl=en&amp;gl=US">Google Play</a> (the Bean, Deep Focus Mode) and <a href="https://www.yourfocusfriend.com/">yourfocusfriend.com</a> (makers, iOS and Android).</li>
+<li>Focus Dog, Fancy Ventures UG: <a href="https://play.google.com/store/apps/details?id=com.donutdog&amp;hl=en&amp;gl=US">Google Play</a> (donut machine, leagues, Focus Dog Pro) and <a href="https://focusdog.app/">focusdog.app</a> (what closing the app costs, App Store and Google Play).</li>
+<li>Spirit City: Lofi Sessions, Mooncube Games: <a href="https://store.steampowered.com/app/2113850/Spirit_City_Lofi_Sessions/">Steam</a> (features, single-player, Windows and Mac, paid add-ons).</li>
+<li>Age of Pomodoro, Shikudo: <a href="https://play.google.com/store/apps/details?id=com.shikudo.focus.civilization.google&amp;hl=en&amp;gl=US">Google Play</a> (buildings, wonders, idle play, labels) and <a href="https://www.shikudo.com/ageofpomodoro/">shikudo.com</a> (platforms, free with in-app purchases).</li>
+<li>Island, SideKit: <a href="https://getisland.app/">getisland.app</a> (daily limit, storms, the threshold, platforms, Island Pro) and <a href="https://play.google.com/store/apps/details?id=com.appsidekit.island&amp;hl=en&amp;gl=US">Google Play</a> (blocking in timer mode, friends).</li>
+<li>Habitica, HabitRPG, Inc.: <a href="https://play.google.com/store/apps/details?id=com.habitrpg.android.habitica&amp;hl=en&amp;gl=US">Google Play</a> (tasks, rewards, parties, labels), the project&rsquo;s <a href="https://github.com/HabitRPG/habitica">README on GitHub</a> (losing HP, website and mobile apps) and its <a href="https://raw.githubusercontent.com/HabitRPG/habitica/develop/website/common/locales/en/faq.json">FAQ text</a> (missed Dailies).</li>
+<li>Focumon: <a href="https://www.focumon.com/">focumon.com</a> (tools, monsters, parties, browser and Chrome extension, price).</li>
+<li>Focustown, Second Round Inc: <a href="https://play.google.com/store/apps/details?id=wesh.apps.focustown&amp;hl=en&amp;gl=US">Google Play</a> (cafés and libraries, coins, labels) and <a href="https://www.focustown.app/">focustown.app</a> (where it runs, no camera, FocusTown Pro).</li>
+<li>On-Together: Virtual Co-Working, GigaPuff: <a href="https://store.steampowered.com/app/3707400/OnTogether_Virtual_CoWorking/">Steam</a> (co-working, timer, tickets, Windows and Mac).</li>
+<li>Lieder, Chen, Prentice, Amo and Tošić: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10998180/">Gamification of Behavior Change: Mathematical Principle and Proof-of-Concept Study</a>, JMIR Serious Games, 2024 (points and days of effort, habit strength, limits, funding).</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/forest-alternatives-android">Forest Alternatives for Android That Feel Like Games</a></li><li><a href="/blog/screen-time-apps-android">Screen Time Apps for Android, Compared</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

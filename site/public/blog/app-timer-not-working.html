@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Wellbeing App Timer Not Working? 8 Fixes to Try · Calamity</title>
+<meta name="description" content="Android app timer didn&#x27;t close the app, vanished or won&#x27;t reset? Two quick checks, a symptom table and 8 fixes for Pixel, Samsung Galaxy and Motorola.">
+<link rel="canonical" href="https://calamityapp.com/blog/app-timer-not-working">
+<meta name="theme-color" content="#faf2e4">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="preload" href="/fonts/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Calamity">
+<meta property="og:title" content="Digital Wellbeing App Timer Not Working? 8 Fixes to Try">
+<meta property="og:description" content="Android app timer didn&#x27;t close the app, vanished or won&#x27;t reset? Two quick checks, a symptom table and 8 fixes for Pixel, Samsung Galaxy and Motorola.">
+<meta property="og:url" content="https://calamityapp.com/blog/app-timer-not-working">
+<meta property="og:image" content="https://calamityapp.com/img/og/blog-app-timer-not-working.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Digital Wellbeing App Timer Not Working? 8 Fixes to Try">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Digital Wellbeing App Timer Not Working? 8 Fixes to Try","description":"Android app timer didn't close the app, vanished or won't reset? Two quick checks, a symptom table and 8 fixes for Pixel, Samsung Galaxy and Motorola.","datePublished":"2026-12-14","dateModified":"2026-12-14","inLanguage":"en","image":"https://calamityapp.com/img/og/blog-app-timer-not-working.jpg","mainEntityOfPage":"https://calamityapp.com/blog/app-timer-not-working","url":"https://calamityapp.com/blog/app-timer-not-working","author":{"@type":"Organization","name":"The Calamity team","url":"https://calamityapp.com/"},"publisher":{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"}}</script>
+<style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
+:root {
+  --creme: 250, 242, 228;     
+  --nuit: 10, 13, 32;         
+  --fond-nuit: #141a33;       
+  --encre: #2e2216;
+  --encre-2: #5e4e3b;
+  --or: #a8691e;              
+  --or-texte: #8a5414;        
+  --or-nuit: #eab97a;
+  --texte-nuit: #f4ede2;
+  --texte-nuit-2: #c9c2d3;
+  --carte: #f3e8d6;
+  --filet: rgba(46, 34, 22, .16);
+  --filet-nuit: rgba(234, 185, 122, .34);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 17px/1.55 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+.ic { width: 24px; height: 24px; flex: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 3px; border-radius: 6px; }
+.nuit :focus-visible, .pied :focus-visible, .donnees :focus-visible { outline-color: var(--or-nuit); }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 8px; background: var(--encre); color: var(--texte-nuit); text-decoration: none; }
+.saut:focus { top: 12px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.play { display: block; border-radius: 8px; } 
+.play img { height: 48px; width: auto; }
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 17px; letter-spacing: .01em; } 
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.note { margin: 0; font-size: 14px; color: var(--encre-2); }
+.barre { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 16px; }
+.marque { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; text-decoration: none; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--encre-2); }
+.marque .ic { width: 28px; height: 28px; color: var(--or); }
+.barre nav { display: flex; }
+.barre nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 10px; text-decoration: none; font-size: 15px; color: var(--encre-2); }
+.barre nav a[aria-current] { color: var(--encre); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 6px; }
+.pied { background: var(--fond-nuit); color: var(--texte-nuit-2); padding: 56px 24px 40px; text-align: center; font-size: 15px; }
+.pied .tour { width: 64px; height: 64px; margin: 0 auto; }
+.pied .nom { margin: 18px 0 0; font-size: 14px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--texte-nuit); }
+.pied .par { margin: 8px 0 0; }
+.pied nav { margin: 26px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--texte-nuit); }
+.pied .mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--or-nuit); }
+.pied .petit { margin: 18px 0 0; font-size: 13px; color: #b9b2c6; }
+@media (min-width: 900px) {
+  .barre { height: 84px; padding: 0 44px 0 52px; }
+  .barre nav a { padding: 0 14px; }
+  .play img { height: 52px; }
+  .statut { min-height: 52px; font-size: 18px; }
+}
+.texte { max-width: 720px; margin: 0 auto; padding: 24px 24px 88px; }
+.surtitre { margin: 24px 0 0; }
+.surtitre + h1 { margin-top: 12px; }
+.surtitre { font-size: 13px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--or-texte); }
+.surtitre a { text-decoration: none; }
+.texte h1 { margin: 24px 0 0; text-wrap: balance; font-weight: 300; font-size: 40px; line-height: 1.1; letter-spacing: -.005em; }
+.texte .date, .texte .meta { margin: 14px 0 0; font-size: 15px; color: var(--encre-2); }
+.texte h2 { margin: 48px 0 0; font-weight: 400; font-size: 25px; line-height: 1.25; }
+.texte h3 { margin: 32px 0 0; font-weight: 500; font-size: 19px; line-height: 1.3; }
+.texte p, .texte ul, .texte ol { margin: 14px 0 0; line-height: 1.65; }
+.texte ul, .texte ol { padding-left: 22px; }
+.texte li { margin: 6px 0 0; }
+.texte li > ul, .texte li > ol { margin-top: 6px; }
+.texte b, .texte strong { font-weight: 500; }
+.texte a { color: var(--or-texte); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.texte a:hover { color: var(--encre); }
+.court { margin: 32px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); }
+.court p { margin: 0; }
+.court p + p { margin-top: 10px; }
+.langue { margin: 28px 0 0; font-size: 15px; }
+.chapo { margin: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--encre-2); }
+.texte .articles { margin: 36px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--filet); }
+.texte .articles li { margin: 0; border-top: 1px solid var(--filet); }
+.articles a { display: block; padding: 22px 0; text-decoration: none; color: var(--encre); }
+.articles a:hover h2 { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+.articles h2 { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; }
+.articles p { margin: 8px 0 0; color: var(--encre-2); line-height: 1.55; }
+.articles .meta { margin: 10px 0 0; font-size: 14px; color: var(--or-texte); }
+.article blockquote { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--carte); border-left: 0; }
+.article blockquote p:first-child { margin-top: 0; }
+.tableau { margin: 20px 0 0; overflow-x: auto; }
+.tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.tableau th, .tableau td { padding: 10px 12px; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.tableau th { font-weight: 500; }
+.tableau tr > :first-child { padding-left: 0; }
+.sources ~ p, .sources ~ ul, .sources ~ ol { font-size: 15px; color: var(--encre-2); }
+.suite { margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--filet); }
+.suite h2 { margin: 0; font-size: 22px; }
+.suite ul { list-style: none; padding: 0; }
+.suite li { margin: 0; }
+.suite a { display: flex; align-items: center; min-height: 44px; }
+.perdu { text-align: center; padding-top: 64px; }
+.perdu .tour { width: 96px; height: 96px; margin: 0 auto; }
+.retour { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 48px; padding: 0 22px; border: 1px solid rgba(168, 105, 30, .5); border-radius: 999px; text-decoration: none; }
+.texte .retour { color: var(--encre); }
+.retour .ic { width: 20px; height: 20px; color: var(--or); }
+@media (min-width: 900px) {
+  .texte { padding-top: 40px; }
+  .texte h1 { font-size: 54px; }
+}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
+<a class="saut" href="#contenu">Skip to content</a>
+<div class="page">
+<header class="barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a><nav aria-label="Main"><a href="/faq">FAQ</a><a href="/blog" aria-current="page">Blog</a></nav></header>
+<main id="contenu" class="texte article">
+<p class="surtitre"><a href="/blog">Blog</a></p>
+<h1>Digital Wellbeing App Timer Not Working? 8 Fixes to Try</h1>
+<p class="meta">The Calamity team · <time datetime="2026-12-14">December 14, 2026</time> · 12 min read</p>
+<p>If your Digital Wellbeing app timer is not working, start with two checks. First, open <strong>Settings &gt; Digital Wellbeing &gt; App timers</strong> and make sure the timer is still there and applies today. A timer can be deleted in a few taps, and on a Samsung Galaxy it only runs on the days in its schedule. Second, restart the phone, then update Android and the Digital Wellbeing app. A restart is the first step on <a href="https://support.google.com/android/answer/2668665?hl=en">Google&rsquo;s app troubleshooting page</a>, it&rsquo;s on Samsung&rsquo;s too, and it&rsquo;s what a poster on Samsung&rsquo;s forum with stuck timers tries first. If the app still opens after that, the table below matches each symptom to a likely cause.</p>
+<p>We checked every path and label on December 14, 2026 against <a href="https://support.google.com/android/answer/9346420?hl=en">Google&rsquo;s Android Help</a>, <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Samsung&rsquo;s US support page</a> and Motorola&rsquo;s help for the <a href="https://help.motorola.com/hc/3704/16/na/en-us/CGT1811062324.html">moto g power (2026), Android 16</a> and the <a href="https://help.motorola.com/hc/3659/17/global/en-us/CGT1811062324.html">moto g57, Android 17</a>. Labels change between brands and versions, so search Settings if a name doesn&rsquo;t match. Fixes that come from forum users are marked as such. This guide is about your own phone, not a child&rsquo;s phone managed with Family Link.</p>
+<h2 id="app-timer-on-android-what-should-happen">App timer on Android: what should happen</h2>
+<p>Google&rsquo;s help says that when you run out of time, the app closes and its icon dims. Then the reset rule: &ldquo;App timers reset at midnight.&rdquo; Until then, Google&rsquo;s way back in is to delete the timer, and <a href="https://help.motorola.com/hc/3704/16/na/en-us/T1811062324sS2.html">Motorola&rsquo;s page</a> says you can also extend it.</p>
+<p>So a dimmed icon that won&rsquo;t open is a timer doing its job. If an app is paused and you never set a timer, see <a href="/blog/app-paused-android">App Paused on Android</a>.</p>
+<h2 id="digital-wellbeing-app-timer-not-working-find-your-symptom">Digital Wellbeing app timer not working: find your symptom</h2>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The app still opens after your time is up</td>
+<td>The timer was deleted, or today isn&rsquo;t in its schedule (Samsung)</td>
+<td>1 and 2</td>
+</tr>
+<tr>
+<td>The app closes and you carry on in the browser</td>
+<td>The website isn&rsquo;t the app. Chrome has its own site timers</td>
+<td>3</td>
+</tr>
+<tr>
+<td>One icon is dimmed, another one still opens</td>
+<td>A work profile, Dual Messenger or cloned copy</td>
+<td>4</td>
+</tr>
+<tr>
+<td>The timer never counts down and the chart is empty</td>
+<td>Digital Wellbeing isn&rsquo;t getting usage data</td>
+<td>5</td>
+</tr>
+<tr>
+<td>The count ran past the limit, or the app is still dimmed the next morning</td>
+<td>A stuck timer or a missed midnight reset (both user-reported)</td>
+<td>6, 7 and 8</td>
+</tr>
+<tr>
+<td>The timer is missing from the list</td>
+<td>Deleted, or dropped after an app update (user-reported)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>The app is paused at certain hours</td>
+<td>That&rsquo;s Focus mode or a Samsung mode, not a timer</td>
+<td>Focus mode section</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-set-an-app-timer-on-android-pixel-samsung-motorola">How to set an app timer on Android (Pixel, Samsung, Motorola)</h2>
+<div class="tableau" tabindex="0" role="region" aria-label="Comparison table"><table>
+<thead>
+<tr>
+<th>Phone</th>
+<th>Where it is</th>
+<th>How you set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pixel and stock Android</td>
+<td>Settings &gt; Digital Wellbeing &gt; App timers</td>
+<td>Next to the app, tap <strong>Set timer</strong>, choose the time, tap <strong>OK</strong></td>
+</tr>
+<tr>
+<td>Samsung Galaxy</td>
+<td>Settings &gt; Digital Wellbeing &gt; App timers</td>
+<td>Tap <strong>Apps and app categories</strong>, select apps, tap <strong>Add schedule</strong>, pick the days and the time allowed, tap <strong>Save</strong></td>
+</tr>
+<tr>
+<td>Motorola (moto g power 2026, Android 16)</td>
+<td>Settings &gt; Digital Wellbeing &amp; parental controls, or Settings &gt; Apps &gt; Screen time, then <strong>App timers</strong></td>
+<td>Tap the hourglass icon next to the app, tap the chart, set the total time per day</td>
+</tr>
+</tbody>
+</table></div>
+<p>Google&rsquo;s page uses two names: <strong>App timers</strong> for apps, <strong>App limits</strong> for Chrome and the PIN. Samsung&rsquo;s page mentions One UI 5 and says these features need Android 10 or later.</p>
+<h2 id="why-is-my-digital-wellbeing-not-working-8-fixes-in-order">Why is my Digital Wellbeing not working? 8 fixes in order</h2>
+<h3 id="1-see-whether-the-timer-is-still-there">1. See whether the timer is still there</h3>
+<p>Go back to the App timers screen and find the app. No limit next to it means no timer. That happens easily: deleting the timer is what Google itself tells you to do when you want an app back before midnight, and a timer removed at 11 PM stays removed the next day.</p>
+<p>On a Galaxy, a timer goes when you tap the red minus icon next to the app under <strong>Apps and app categories</strong>. One user report: in 2023 a Galaxy M33 owner wrote on <a href="https://community.samsung.com/in/conversations/tech-talk/Digital-Wellbeing/r2_13391820">Samsung&rsquo;s Members community</a> that after each app update, that app&rsquo;s timer reset and the app vanished from the timer list. Samsung doesn&rsquo;t document that. If the timer is gone, set it again.</p>
+<h3 id="2-on-a-galaxy-look-at-the-days-in-the-schedule">2. On a Galaxy, look at the days in the schedule</h3>
+<p>A Samsung timer is a schedule. Under <strong>Add schedule</strong> you pick which days it applies to as well as the amount of time, so a timer saved for weekdays has nothing to enforce on Saturday. To check, open Digital Wellbeing, find the App timers tracker and tap the app, then its schedule. Correct the days and tap <strong>Save</strong>.</p>
+<h3 id="3-set-a-site-timer-if-you-use-the-browser">3. Set a site timer if you use the browser</h3>
+<p>An app timer counts time in the app. The same service in a browser tab is a website, and Google&rsquo;s help has separate steps for it: open <strong>Settings &gt; Digital Wellbeing</strong>, tap <strong>App limits</strong>, then <strong>Chrome</strong> (or <strong>Show all apps</strong> if it isn&rsquo;t listed). Each website in the list has <strong>Set site timer</strong> beside it. Google documents this for Chrome only.</p>
+<h3 id="4-check-for-a-twin-of-the-app">4. Check for a twin of the app</h3>
+<p>Some phones hold two copies of one app, and your timer may belong to the one you never open.</p>
+<ul>
+<li><strong>Work profile.</strong> Work apps carry a briefcase icon, per <a href="https://support.google.com/work/android/answer/6191949?hl=en">Google&rsquo;s Android Enterprise help</a>. Google&rsquo;s timer steps also carry a warning: with some work and school accounts, app timers may not work.</li>
+<li><strong>Samsung Dual Messenger.</strong> <strong>Settings &gt; Advanced features &gt; Dual Messenger</strong> adds a second version of an app, with the <a href="https://www.samsung.com/us/support/answer/ANS10001650/">Dual Messenger symbol</a> on its icon.</li>
+<li><strong>Motorola Cloned Apps.</strong> On the moto g power (2026), see <a href="https://help.motorola.com/hc/3704/16/na/en-us/CG1860312928.html"><strong>Settings &gt; Apps &gt; Cloned Apps</strong></a>.</li>
+</ul>
+<p>No maker says whether one timer covers both copies. If the app appears twice in the App timers list, give each one a timer.</p>
+<h3 id="5-make-sure-digital-wellbeing-is-counting">5. Make sure Digital Wellbeing is counting</h3>
+<p>A timer can only run out if Digital Wellbeing sees your usage. Open it and look at the chart, which Google says shows your device use today. If it&rsquo;s empty after a normal day, there&rsquo;s nothing to count.</p>
+<p>Google&rsquo;s help says first-time setup happens under <strong>More &gt; Manage your data</strong>. <a href="https://www.androidpolice.com/how-to-set-up-digital-wellbeing-android-phone/">Android Police&rsquo;s walkthrough</a>, updated in September 2023, goes deeper: <strong>Manage your data &gt; Daily device usage &gt; Open Settings &gt; Digital Wellbeing</strong>, then turn on <strong>Permit usage access</strong>. On the moto g power (2026), the permission is under <a href="https://help.motorola.com/hc/3704/16/na/en-us/T1809172408sS3.html"><strong>Settings &gt; Apps &gt; Special app access &gt; Usage access</strong></a>. Samsung&rsquo;s page doesn&rsquo;t mention it, and says &ldquo;Digital Wellbeing cannot be removed or disabled.&rdquo;</p>
+<p>We left out one common tip, changing Digital Wellbeing&rsquo;s battery setting. We found no maker page or user report linking it to timers, and <a href="https://support.google.com/pixelphone/answer/7015477?hl=en">Google&rsquo;s Pixel help</a> says to keep battery optimization on.</p>
+<h3 id="6-turn-it-off-and-on-then-update-everything">6. Turn it off and on, then update everything</h3>
+<p>Restart first. On a Pixel 6 or later, hold the Power and Volume up buttons for a few seconds and tap <strong>Restart</strong> (<a href="https://support.google.com/pixelphone/answer/9454904?hl=en">Google&rsquo;s steps</a>). On a Galaxy, swipe down from the top right, tap the Power off icon, then <strong>Restart</strong> (<a href="https://www.samsung.com/us/support/troubleshoot/TSG10000736/">Samsung&rsquo;s steps</a>).</p>
+<p>Then update the system: <strong>Settings &gt; System &gt; Software update</strong> on a Pixel, <strong>Settings &gt; Software update</strong> on a Galaxy, <a href="https://help.motorola.com/hc/3704/16/na/en-us/CGjcb1208201715.html"><strong>Settings &gt; System updates &gt; Check for updates</strong></a> on the moto g power (2026).</p>
+<p>Google&rsquo;s Digital Wellbeing also updates as an app. Its <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing&amp;hl=en&amp;gl=US">Google Play listing</a> read &ldquo;Updated on Dec 11, 2026&rdquo; when we looked. In the Play Store, tap your profile icon, then <strong>Manage apps &amp; device</strong>, and run what&rsquo;s under <a href="https://support.google.com/googleplay/answer/113412?hl=en">Updates available</a>. Samsung tells Galaxy owners to check the Galaxy Store too, under <strong>Menu &gt; Updates</strong>.</p>
+<h3 id="7-save-the-timer-again-a-forum-fix">7. Save the timer again (a forum fix)</h3>
+<p>No phone maker documents this one. It comes from two forum posts. On the <a href="https://forum.fairphone.com/t/digital-wellbeing-app-timer-doesnt-work-anymore/105516">Fairphone forum</a> in February 2024, a Fairphone 4 owner on Android 13 wrote that a 30-minute Firefox timer had run out and &ldquo;nothing has happened, I can still open the app.&rdquo; Changing the timer to 25 minutes made it kick in. On <a href="https://community.samsung.com/uk/conversations/mobile-apps-services/digital-wellbeing-app-timer-not-resetting/eu_10703811">Samsung&rsquo;s UK community</a>, a poster whose timer hadn&rsquo;t reset opens the change-timer screen, changes nothing and taps done, and it resets.</p>
+<p>So edit the timer or just save it. If that does nothing, delete it and set it up again.</p>
+<h3 id="8-empty-the-digital-wellbeing-cache-a-forum-fix">8. Empty the Digital Wellbeing cache (a forum fix)</h3>
+<p>Also user-reported. The first poster in that Samsung thread, from September 2024, describes timers that don&rsquo;t reset overnight and a routine: restart, then clear the cache in Digital Wellbeing, then clear its data and add the timers back. A Galaxy S24 owner reported the same problem.</p>
+<ul>
+<li><strong>Pixel:</strong> Settings &gt; Apps &gt; See all apps, tap Digital Wellbeing, then Storage &amp; cache &gt; Clear cache.</li>
+<li><strong>Galaxy:</strong> Settings &gt; Apps, tap Digital Wellbeing, then Storage &gt; Clear cache (<a href="https://www.samsung.com/us/support/answer/ANS10001372/">Samsung&rsquo;s steps</a>).</li>
+<li><strong>Motorola:</strong> touch and hold the app icon, tap the info icon, then <a href="https://help.motorola.com/hc/3704/16/na/en-us/jcb1208210742sS4.html">Storage &amp; cache &gt; Clear cache</a>.</li>
+</ul>
+<p>These are each maker&rsquo;s steps for any app. Clearing storage or data comes last: Google&rsquo;s Pixel page warns that any data saved in the app will be erased, and the Samsung poster had to add every timer again.</p>
+<h2 id="app-timer-not-resetting-at-midnight-whats-going-on">App timer not resetting at midnight: what&rsquo;s going on</h2>
+<p>Timers follow the calendar day. Google and Motorola both write that they reset at midnight, and neither page offers another hour.</p>
+<p>If the app is still dimmed the next morning, or yesterday&rsquo;s remaining time is still on screen, you&rsquo;re seeing what posters describe in the Samsung thread above. We found no fix published by Samsung, so work through fixes 6, 7 and 8 in that order.</p>
+<h2 id="samsung-app-timer-not-working-three-galaxy-only-causes">Samsung app timer not working: three Galaxy-only causes</h2>
+<p>First, a timer runs only on the days in its schedule (fix 2). Second, a Screen time goal is not a timer: Samsung describes it as a tracker for daily usage, and its page doesn&rsquo;t say it closes anything. Third, Samsung&rsquo;s Digital Wellbeing page describes no blocking by the hour. Per its own note, some options went to the Modes and Routines menu, where <a href="https://www.samsung.com/us/support/answer/ANS10002538/">a custom mode</a> has <strong>Stay focused</strong>, then <strong>Restrict app usage</strong>.</p>
+<h2 id="app-timer-not-showing-in-digital-wellbeing-parental-controls">App timer not showing in Digital Wellbeing &amp; parental controls</h2>
+<p>Start with the entry itself. On the moto g power (2026) it&rsquo;s <strong>Digital Wellbeing &amp; parental controls</strong>. On the moto g57 with Android 17, Motorola lists <strong>Digital Wellbeing</strong> and a separate <strong>Parental controls</strong> entry. Both phones also reach timers through <strong>Settings &gt; Apps &gt; Screen time</strong>. Google&rsquo;s help describes Digital Wellbeing as something some phones have, so yours may not.</p>
+<p>The layout varies too. Android Police&rsquo;s 2023 walkthrough has you tap an hourglass icon next to an app on the Dashboard. If the page is there and only your timer is missing, go back to fix 1.</p>
+<h2 id="digital-wellbeing-focus-mode-not-working-its-a-different-tool">Digital Wellbeing Focus mode not working? It&rsquo;s a different tool</h2>
+<p>A timer counts minutes. Focus mode holds back a set of apps for as long as it&rsquo;s switched on. Open <strong>Settings &gt; Digital Wellbeing &gt; Focus mode</strong> and check three things: the app is selected, Focus mode is on (<strong>Turn on now</strong>) or scheduled for this hour (<strong>Set a schedule</strong>), and no break is running. <strong>Take a break</strong> lifts the pause for a length of time you choose.</p>
+<p>Motorola calls it <strong>Focus</strong> and documents the same buttons. On a Galaxy, look in Modes and Routines. For blocking at set hours, see <a href="/blog/block-apps-android">How to Block Apps on Android at Certain Times</a>.</p>
+<h2 id="when-the-timer-works-and-you-still-scroll">When the timer works and you still scroll</h2>
+<p>Sometimes nothing is broken. The timer closed the app, you removed it in Settings and went back in. That&rsquo;s the documented way to use the app before midnight, so the timer did what Google says it does. Google itself wrote that &ldquo;App timers can be easy to snooze&rdquo; when it announced <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Pause Point</a> in May 2026.</p>
+<p>Two built-in options add a step. The first is a 4-digit <strong>App limits PIN</strong>, documented on Google&rsquo;s help page under Settings &gt; Digital Wellbeing &gt; App limits. Google presents it as a way to set limits only you can change, so it stops other people more than you. Pause Point is Google&rsquo;s newer tool: a 10-second pause before a distracting app opens, and turning it off takes a restart. We cover which phones have it in <a href="/blog/pause-point-android">Pause Point on Android</a>.</p>
+<p>For why limits get ignored and what tends to hold up better, see <a href="/blog/why-app-limits-dont-work">Why App Limits Don&rsquo;t Work, and What Works Instead</a>.</p>
+<h2 id="where-calamity-fits">Where Calamity fits</h2>
+<p>We make Calamity, a city builder for Android, and it has no timer that closes an app. Your apps open as usual and count toward a daily limit you set. Go past it and a calamity heads for your city, and you repair by blocking your apps again. You start a blocking session yourself: 25 minutes, 1 hour or 2 hours with the apps you picked blocked, while a build in your city moves forward.</p>
+<p>So Calamity won&rsquo;t fix a broken timer, and it isn&rsquo;t a hard cap. If you want an app shut after 30 minutes no matter what, keep your app timers, or add a blocker app with a strict mode. We list a few in <a href="/blog/block-apps-android">our guide to blocking apps</a>.</p>
+<h2 id="quick-answers">Quick answers</h2>
+<p><strong>Why is my Digital Wellbeing app timer not working?</strong> Check that the timer still exists and, on a Samsung, that today is in its schedule. Then restart, update, and save the timer again.</p>
+<p><strong>Why didn&rsquo;t my app timer reset?</strong> The reset comes at midnight, not 24 hours after you ran out. If the app is still closed the next morning, users on Samsung&rsquo;s forum restart first, then clear the Digital Wellbeing cache.</p>
+<p><strong>What does &ldquo;this app timer will reset at midnight&rdquo; mean?</strong> The allowance is daily. Until midnight, the documented way back in is to delete the timer, or extend it on a Motorola.</p>
+<p><strong>Samsung app timer not working: what&rsquo;s different on a Galaxy?</strong> Look at the days first: a Galaxy timer only applies on the days chosen under Add schedule. And a Screen time goal is a tracker, not a timer.</p>
+<p><strong>Digital Wellbeing Focus mode not working: what should I check?</strong> Make sure the app is on the Focus mode list, that Focus mode is on or scheduled for this hour, and that you didn&rsquo;t tap Take a break.</p>
+<blockquote>
+<p><strong>About Calamity</strong>
+Calamity is a city builder for Android. Pick the apps that take too much of your time and a daily limit. Block those apps and your city grows. Scroll past your limit and a calamity comes your way, and you repair by blocking again. No account, no ads, and your screen time stays on your phone. <a href="/">See how it works</a>.</p>
+</blockquote>
+<p>Related reading: <a href="/blog/app-paused-android">App Paused on Android? What It Means and How to Unpause</a> and <a href="/blog/why-app-limits-dont-work">Why App Limits Don&rsquo;t Work, and What Works Instead</a>.</p>
+<h2 class="sources" id="sources">Sources</h2>
+<p>All links opened on December 14, 2026.</p>
+<ol>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/9346420?hl=en">Manage how you spend time on your Android phone with Digital Wellbeing</a> (app timers, midnight reset, deleting a timer, site timers in Chrome, App limits PIN, Focus mode, work and school accounts).</li>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/9454904?hl=en">Fix an installed app that isn&rsquo;t working on a Pixel phone</a> (restart, Software update, Clear cache, warning on clearing data).</li>
+<li>Google, Android Help: <a href="https://support.google.com/android/answer/2668665?hl=en">Fix an installed Android app that isn&rsquo;t working</a> (restart and update as step 1).</li>
+<li>Google Play Help: <a href="https://support.google.com/googleplay/answer/113412?hl=en">How to update apps on Android</a> (Manage apps &amp; device, Updates available).</li>
+<li>Google Play, US listing: <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.wellbeing&amp;hl=en&amp;gl=US">Digital Wellbeing</a> (update date shown on December 14, 2026).</li>
+<li>Google, Android Enterprise Help: <a href="https://support.google.com/work/android/answer/6191949?hl=en">What is an Android Work Profile?</a> (briefcase icon on work apps).</li>
+<li>Google, Pixel Phone Help: <a href="https://support.google.com/pixelphone/answer/7015477?hl=en">Keep Adaptive Battery &amp; battery optimization on</a>.</li>
+<li>Google, The Keyword: <a href="https://blog.google/products-and-platforms/platforms/android/pause-point/">Reclaim your time with Pause Point</a>, May 12, 2026 (10-second pause, restart to turn it off, the remark on app timers).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001357/">Use Digital Wellbeing features on your Galaxy phone or tablet</a> (App timers, Add schedule, Screen time goal, options moved to Modes and Routines).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10002538/">Use Modes and Routines on your Galaxy phone or tablet</a> (custom mode, Restrict app usage).</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001650/">Set up Dual Messenger on your Galaxy phone or tablet</a>.</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/answer/ANS10001372/">Clear the app cache and data on your Galaxy phone or tablet</a>.</li>
+<li>Samsung US support: <a href="https://www.samsung.com/us/support/troubleshoot/TSG10000736/">Troubleshoot an app crashing or not working on your Samsung Galaxy device</a>, last updated November 16, 2026 (restart, Software update, Galaxy Store updates).</li>
+<li>Motorola help, moto g power (2026), Android 16: <a href="https://help.motorola.com/hc/3704/16/na/en-us/CGT1811062324.html">Manage how you spend time on your phone</a>, <a href="https://help.motorola.com/hc/3704/16/na/en-us/T1811062324sS2.html">Limit daily screen time</a>, <a href="https://help.motorola.com/hc/3704/16/na/en-us/T1809172408sS3.html">Adjust special app access</a>, <a href="https://help.motorola.com/hc/3704/16/na/en-us/CG1860312928.html">Duplicate an app to use with other account</a>, <a href="https://help.motorola.com/hc/3704/16/na/en-us/jcb1208210742sS4.html">Clear app&rsquo;s cache or data</a>, <a href="https://help.motorola.com/hc/3704/16/na/en-us/CGjcb1208201715.html">Update Android software</a>.</li>
+<li>Motorola help, moto g57, Android 17: <a href="https://help.motorola.com/hc/3659/17/global/en-us/CGT1811062324.html">Manage how you spend time on your phone</a> (Digital Wellbeing and Parental controls as separate entries, Focus).</li>
+<li>Android Police: <a href="https://www.androidpolice.com/how-to-set-up-digital-wellbeing-android-phone/">How and why you should set up Digital Wellbeing on your phone</a>, updated September 23, 2023 (Daily device usage, Permit usage access, hourglass icon on the Dashboard).</li>
+<li>Samsung Community UK, user thread: <a href="https://community.samsung.com/uk/conversations/mobile-apps-services/digital-wellbeing-app-timer-not-resetting/eu_10703811">digital wellbeing - app timer not resetting</a>, September 16, 2024 (user reports, not Samsung documentation).</li>
+<li>Samsung Members Community India, user post: <a href="https://community.samsung.com/in/conversations/tech-talk/Digital-Wellbeing/r2_13391820">Digital Wellbeing</a>, February 16, 2023 (user report on a Galaxy M33).</li>
+<li>Fairphone Community Forum, user thread: <a href="https://forum.fairphone.com/t/digital-wellbeing-app-timer-doesnt-work-anymore/105516">Digital Wellbeing: App Timer doesn&rsquo;t work anymore</a>, February 7, 2024 (user report on a Fairphone 4).</li>
+</ol>
+<nav class="suite" aria-label="Related articles"><h2>Keep reading</h2><ul><li><a href="/blog/app-paused-android">App Paused on Android? What It Means and How to Unpause</a></li><li><a href="/blog/why-app-limits-dont-work">Why App Limits Don&#x27;t Work, and What Works Instead</a></li></ul></nav>
+</main>
+<footer class="pied"><picture><source type="image/avif" srcset="/img/tower-gold-128.avif 128w, /img/tower-gold-192.avif 192w" sizes="64px"><img src="/img/tower-gold-192.webp" srcset="/img/tower-gold-128.webp 128w, /img/tower-gold-192.webp 192w" sizes="64px" width="480" height="480" class="tour" decoding="async" alt=""></picture><p class="nom">Calamity</p><p class="par">Made by Unfried.</p><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a></nav><p><a class="mail" href="mailto:support@calamityapp.com">support@calamityapp.com</a></p><p class="petit">© 2026 Unfried</p></footer>
+</div>
+</body>
+</html>

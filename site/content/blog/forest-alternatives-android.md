@@ -3,13 +3,14 @@ title: "Forest Alternatives for Android That Feel Like Games"
 description: "Nine Android apps that turn time off your phone into a game, compared from their Google Play listings: what you grow, what gets blocked, who each suits."
 slug: forest-alternatives-android
 date: 2026-12-09
-last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+last_reviewed: 2026-12-14
+author: "The Calamity team"
 reading_time: "7 min read"
 primary_query: "forest app alternatives android"
 related:
   - screen-time-apps-android
   - why-app-limits-dont-work
+  - focus-games
 ---
 
 If you like the idea of Forest but want more game, here's the short answer. Flora and Focus Plant are the closest: you still grow plants while you focus. Focus Friend and My Little Pomodoro trade trees for a cozy room and a companion. Exocus grows a whole planet over many hours of focus. Focustown puts you in a virtual café next to other people studying. Island and Calamity go past focus sessions and set a daily limit on your apps, with something in the game at stake. And if your real problem is getting tasks done, Habitica turns your to-do list into an RPG.
@@ -32,7 +33,7 @@ What each listing says, checked December 9, 2026.
 | --- | --- | --- | --- | --- |
 | Forest (for reference) | Trees, a forest | Yes, with an allowlist | Scheduled blocks (Time Guard) | Yes |
 | Flora | Trees and a garden | Not mentioned | Not mentioned | No |
-| Focus Plant | Plants on a barren world | Not mentioned | Not mentioned | Yes |
+| Focus Plant | Plants on a barren world | Yes (distraction blocker, Strict Mode) | Not mentioned | Yes |
 | Focus Friend | A room for your Bean | Yes (Deep Focus Mode) | Not mentioned | No |
 | My Little Pomodoro | A cozy room | Not mentioned | Not mentioned | Yes |
 | Exocus | A planet that evolves | Not mentioned | Not mentioned | No |
@@ -53,7 +54,7 @@ The nearest relative. You plant a seed before you start working, and if you leav
 
 ### Focus Plant: Pomodoro Forest
 
-Focus time turns into raindrops, and raindrops grow plants on a barren landscape, with around 200 plants to collect and worlds to clean up. It can also count meditation time synced from Google Fit. 1M+ downloads, contains ads ([Google Play](https://play.google.com/store/apps/details?id=com.shikudo.focus.google&hl=en&gl=US)).
+Focus time turns into raindrops, and raindrops grow plants on a barren landscape, with around 200 plants to collect and worlds to clean up. It can also count meditation time synced from Google Fit. When we read the listing again on December 14, 2026, it also described a distraction blocker, an app timer and a Strict Mode that lets through only the apps you choose. 1M+ downloads, contains ads ([Google Play](https://play.google.com/store/apps/details?id=com.shikudo.focus.google&hl=en&gl=US)).
 
 **Good fit if** you like collecting, and want a plant game with more worlds to bring back to life.
 
@@ -75,7 +76,7 @@ A Pomodoro timer with a room that gets cozier the more you focus, two companions
 
 ### Exocus: Gamified Focus Timer
 
-A pixel-art planet evolves as you focus. After each session you see what happened on it, and a planet takes around ten hours of focus to complete, after which it joins a star system for that project. An optional Hardcore Mode means failing to focus can destroy your planet. 10K+ downloads, no ads ([Google Play](https://play.google.com/store/apps/details?id=work.byland.exocus&hl=en&gl=US)).
+A pixel-art planet evolves as you focus. After each session you see what happened on it, and a planet takes around ten hours of focus to complete, after which it joins a star system for that project. An optional Hardcore Mode means failing to focus can destroy your planet. 50K+ downloads on December 14, 2026, no ads ([Google Play](https://play.google.com/store/apps/details?id=work.byland.exocus&hl=en&gl=US)).
 
 **Good fit if** you're working on something long, like a language or an instrument, and want to see the hours pile up.
 

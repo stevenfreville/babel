@@ -4,12 +4,14 @@ description: "App timers ask you to choose again at the worst moment. Here's wha
 slug: why-app-limits-dont-work
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "7 min read"
 primary_query: "screen time app that actually works"
 related:
   - why-cant-i-stop-scrolling
   - screen-time-high-android
+  - app-timer-not-working
+  - pause-point-android
 ---
 
 App limits usually fail for one simple reason: they make you decide twice, and the second time is the worst possible moment. You set a 30-minute timer in the morning, calm and sure of yourself. At 11 pm, halfway through a video, the timer asks again, and "five more minutes" costs you a single tap.

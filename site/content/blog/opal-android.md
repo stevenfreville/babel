@@ -4,12 +4,13 @@ description: "Opal is on Google Play, but Android doesn't have every iPhone feat
 slug: opal-android
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "7 min read"
 primary_query: "opal for android"
 related:
   - screen-time-apps-android
   - block-apps-android
+  - pause-point-android
 ---
 
 Yes, Opal is on Android. It's on Google Play as "Opal Screen Time Limit & Timer" from Opal: The Focus Company. On Android it does the core of what Opal is known for: focus sessions that block apps, recurring schedules, daily app limits, a Pomodoro timer, weekly reports and streaks. But Opal's own help center says the Android app hasn't reached feature parity with iPhone yet. Emergency Pass isn't there, and neither are the social features. The free plan covers 3 rules, and more needs Opal Pro. If that's a dealbreaker, ScreenZen and one sec are two well-known alternatives on Android, and both are covered below.

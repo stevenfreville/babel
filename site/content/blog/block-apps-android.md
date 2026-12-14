@@ -3,13 +3,15 @@ title: "How to Block Apps on Android at Certain Times"
 description: "Block apps on a schedule with Android's Focus mode, set daily app timers, or use a blocker app. Exact steps for Pixel and Samsung, checked December 2026."
 slug: block-apps-android
 date: 2026-12-09
-last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+last_reviewed: 2026-12-14
+author: "The Calamity team"
 reading_time: "9 min read"
 primary_query: "how to block apps on android"
 related:
   - screen-time-apps-android
   - stop-scrolling-in-bed
+  - pause-point-android
+  - app-paused-android
 ---
 
 The quickest way to block apps at certain times on Android is Focus mode, and it's already on your phone. Open **Settings > Digital Wellbeing > Focus mode**, pick the apps you want out of the way, then tap **Set a schedule** and choose the days and hours. During that window the apps won't open and you won't get their notifications. If you'd rather give an app a daily allowance than fixed hours, use **App timers** in the same menu. And if you keep switching these off, a blocker app with a strict mode is the next step.
@@ -53,7 +55,7 @@ App timers don't care what time it is. They cap how long an app can be open each
 3. Next to the app, tap **Set timer**.
 4. Choose the time allowed, then tap **OK**.
 
-When the time runs out, the app closes and its icon dims. Timers reset at midnight. To use the app again before then, Google's instructions are simply to go back and delete the timer, which tells you how firm it is.
+When the time runs out, the app closes and its icon dims. Timers reset at midnight. To use the app again before then, Google's instructions are simply to go back and delete the timer, which tells you how firm it is. If a dimmed icon caught you off guard, see [App Paused on Android](/blog/app-paused-android). If a timer isn't doing its job, try [Digital Wellbeing App Timer Not Working](/blog/app-timer-not-working).
 
 One detail matters if your problem is late at night: because timers reset at midnight, 12:30 AM starts a fresh allowance. For nights, a Focus mode schedule is the better fit, because it follows the clock rather than a daily total.
 
@@ -71,7 +73,7 @@ Samsung keeps app timers in Digital Wellbeing but has moved the scheduling tools
 
 Google announced [Pause Point](https://blog.google/products-and-platforms/platforms/android/pause-point/) on May 12, 2026. When you open an app you've marked as distracting, it gives you a 10-second breather first. During the pause you can do a short breathing exercise, set a timer for the session, look at favorite photos, or switch to something else, like an audiobook. To stop anyone (including you at midnight) from turning it off on a whim, disabling it requires restarting the phone.
 
-It isn't a block at certain times, but it covers the moment a schedule can't: the reflex tap. It arrived first on the Pixel 11 series. In October 2026, [Android Authority reported](https://www.androidauthority.com/pause-point-expanding-3724620/) that the Android 17 QPR1 update was bringing it to other Pixel phones and that it had turned up on a OnePlus 13R running a ColorOS 17 beta. If your phone has it, you'll find it with the Digital Wellbeing tools.
+It isn't a block at certain times, but it covers the moment a schedule can't: the reflex tap. It arrived first on the Pixel 11 series. In October 2026, [Android Authority reported](https://www.androidauthority.com/pause-point-expanding-3724620/) that the Android 17 QPR1 update was bringing it to other Pixel phones and that it had turned up on a OnePlus 13R running a ColorOS 17 beta. If your phone has it, you'll find it with the Digital Wellbeing tools. Our [Pause Point guide](/blog/pause-point-android) covers which phones have it and what to do when the setting is missing.
 
 ## When the built-in tools aren't enough: blocker apps
 
@@ -113,7 +115,7 @@ If what you want is "no Instagram on weekdays from 9 to 5, automatically," Focus
 
 **Can I block apps on Android without installing anything?** Yes. Focus mode (set hours) and App timers (daily amounts) are both in Settings > Digital Wellbeing on Pixel and many other phones. On Samsung, look in Modes and Routines too.
 
-**Can I lock the settings with a password?** Google's Digital Wellbeing help doesn't describe a password for your own limits. Some blocker apps add one: StayFree can require a password to change settings, and Block can require a PIN that someone you trust picks for you.
+**Can I lock the settings with a password?** With a PIN, yes. Google's Digital Wellbeing help has a section called **Set up App limits PIN**: under **Settings > Digital Wellbeing > App limits**, you can choose a 4-digit PIN for app time limits. You'll know the code yourself, so it adds a step more than a lock. Some blocker apps go further: StayFree can require a password to change settings, and Block can require a PIN that someone you trust picks for you.
 
 **Is this for a child's phone?** This guide is about limiting your own phone. For a child's device, Google's tool is Family Link, which works differently.
 

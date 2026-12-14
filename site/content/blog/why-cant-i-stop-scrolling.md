@@ -4,7 +4,7 @@ description: "Feeds use the same tools games do: rewards you can't predict and n
 slug: why-cant-i-stop-scrolling
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "6 min read"
 primary_query: "why can't i stop scrolling"
 related:

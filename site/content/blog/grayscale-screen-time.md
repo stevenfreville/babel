@@ -3,13 +3,14 @@ title: "Does Grayscale Reduce Screen Time? What Studies Show"
 description: "Yes, modestly. Trials found 20 to 50 fewer minutes a day. What the studies measured, what didn't change, and how to turn on grayscale on Android."
 slug: grayscale-screen-time
 date: 2026-12-09
-last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+last_reviewed: 2026-12-14
+author: "The Calamity team"
 reading_time: "7 min read"
 primary_query: "does grayscale reduce screen time"
 related:
   - stop-scrolling-in-bed
   - why-app-limits-dont-work
+  - phone-black-and-white
 ---
 
 Yes, grayscale reduces screen time, but by less than its reputation suggests. In the most thorough recent trial, 84 Android users in the Netherlands spent about 20 fewer minutes a day on their phones during a week in grayscale, roughly 7% of their usual time. Earlier trials found drops between 22 and 50 minutes a day, and a small 2026 study of medical students found about 28. What grayscale didn't change in that main trial is just as telling: people unlocked their phones as often as before, and half said they'd never or rarely use it again. It's a useful nudge, not a fix on its own.
@@ -73,9 +74,11 @@ You can add an accessibility shortcut to switch color correction on and off quic
 
 **At night only, on a schedule.** This is the gentlest way to try it. In [Digital Wellbeing](https://support.google.com/android/answer/9346420?hl=en), go to **Bedtime mode > Bedtime routine**, choose a schedule (or "Turn on while charging"), and turn on **Grayscale** in the screen options. On newer Pixel software, Bedtime is under **Settings > Modes**.
 
-**On a Samsung Galaxy.** Samsung's documented route is Sleep mode: **Settings > Modes and Routines > Sleep**, where **Grayscale** is one of the options ([Samsung help](https://www.samsung.com/us/support/answer/ANS10001357/)). Samsung's [vision settings page](https://www.samsung.com/us/support/answer/ANS10002540/) points to **Settings > Accessibility > Vision enhancements** for color adjustments, but it doesn't name a grayscale option, so check what your model offers there.
+**On a Samsung Galaxy.** Samsung's documented route is Sleep mode: **Settings > Modes and Routines > Sleep**, where **Grayscale** is one of the options ([Samsung help](https://www.samsung.com/us/support/answer/ANS10001357/)). For a gray screen at any hour, Samsung's page on [black and white displays](https://www.samsung.com/us/support/troubleshoot/TSG10013630/) points to **Settings > Accessibility > Vision enhancements > Color correction**. The page doesn't say which One UI version it was written for, so check what your model shows there.
 
 One practical warning: some tasks need color. Maps, photos, charts and anything with color-coded labels get harder to read. The 2026 study's participants mentioned trouble with color-dependent apps. A shortcut or a night-only schedule keeps that from being a daily headache.
+
+Did your screen go gray without you asking? [Why Is My Phone Black and White?](/blog/phone-black-and-white) walks through the causes and how to get color back.
 
 ## Making it stick
 

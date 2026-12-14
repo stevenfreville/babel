@@ -4,12 +4,14 @@ description: "Android counts every minute an app is on screen, not just the minu
 slug: screen-time-high-android
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "6 min read"
 primary_query: "why is my screen time so high android"
 related:
   - how-much-screen-time-adults
   - why-app-limits-dont-work
+  - app-timer-not-working
+  - app-paused-android
 ---
 
 Your Android screen time is probably high because Android counts every minute an app is on your screen, whether or not you're touching it. A map left open during a drive, a video playing while you cook, a screen that takes ten minutes to go dark: it all counts. Add the dozens of quick checks most of us make in a day, and the total climbs fast.

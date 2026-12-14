@@ -150,7 +150,7 @@ Méthode, pour chaque article :
 2. Le plan (H2, H3) avant d'écrire ; la réponse directe dans les 100 premiers mots.
 3. L'écriture : 1 200 à 2 000 mots selon la requête, en anglais naturel, avec des exemples concrets. Les études sont réelles et citées avec leur lien. Aucun chiffre sans source, aucune promesse de santé, aucun conseil médical.
 4. Calamity apparaît là où c'est utile (une ou deux fois, plus un encadré à la fin), sans jamais dénigrer d'autres applis. Les comparatifs sont honnêtes : dire quand une autre appli convient mieux.
-5. La signature : « The Calamity team at Unfried » (pas de faux auteur), la date, le temps de lecture, les sources en bas.
+5. La signature : « The Calamity team » (pas de faux auteur, et pas le mot Unfried dans les articles, choix de Steven du 14 déc. 2026 ; le pied de page et les mentions légales gardent l'éditeur), la date, le temps de lecture, les sources en bas.
 6. Le SEO : titre de 60 caractères au plus, meta description de 155 au plus, URL courte, liens internes (l'accueil et deux autres articles), image de partage, données structurées Article, ajout au sitemap.
 7. La relecture : un passage sur le ton (socle), et la vérification de chaque source (le lien s'ouvre et dit bien ce qu'on lui fait dire).
 

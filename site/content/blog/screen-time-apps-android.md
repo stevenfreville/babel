@@ -4,12 +4,14 @@ description: "Digital Wellbeing, StayFree, ScreenZen, one sec, Opal, AppBlock, F
 slug: screen-time-apps-android
 date: 2026-12-09
 last_reviewed: 2026-12-09
-author: "The Calamity team at Unfried"
+author: "The Calamity team"
 reading_time: "9 min read"
 primary_query: "best screen time app for android"
 related:
   - opal-android
   - forest-alternatives-android
+  - focus-games
+  - app-timer-not-working
 ---
 
 There's no single right screen time app for Android, because people slip in different ways. Start with what's already on your phone: Digital Wellbeing gives you app timers and a Focus mode you can schedule. If you open apps on reflex, a pause app like one sec or ScreenZen fits. If you keep lifting your own limits, a strict blocker like AppBlock does. If you want detailed numbers first, try StayFree. And if a timer has never moved you, a focus app with a game attached, like Forest, Island or Calamity, gives you something to protect. One thing to know up front: we make Calamity.
