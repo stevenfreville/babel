@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity, ending 2, the blueprint</title>
+<meta name="claude:search" content="Ending proposal for the Calamity landing page, an Android city builder that blocks apps. On a night background, the tower is drawn as a gold line blueprint: the first three floors in solid lines, the floors above dotted and fading out towards the top, with floor marks 0, 3, 30 and 100. It teases how high the tower can go without showing any render of the later city.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Fin 2, le plan : la tour dessinée au trait d'or sur la nuit. Les trois premiers étages sont pleins, ceux du dessus
+   en pointillé, de plus en plus pâles. Aucun rendu : la suite reste à bâtir. */
+.dessin { display: grid; justify-items: center; gap: 26px; padding: 60px 18px 34px; border-top: 1px solid var(--or-nuit); background: rgb(var(--nuit)); color: var(--texte-nuit); text-align: center; }
+.dessin p { margin-top: 12px; font-size: 19px; color: var(--texte-nuit-2); }
+.dessin .statut { margin-top: 0; font-size: 18px; color: inherit; }
+.plan { width: min(74vw, 300px); height: auto; color: var(--or-nuit); overflow: visible; }
+.plan text { stroke: none; font: 500 12px Jost, sans-serif; letter-spacing: .14em; }
+.reve { stroke-dasharray: 2.5 5; stroke-opacity: var(--o); animation: vague 4.6s infinite; animation-delay: calc(var(--i) * .2s); }
+@keyframes vague { 0%, 26%, 100% { stroke-opacity: var(--o); } 10% { stroke-opacity: calc(var(--o) + .42); } }
+@media (min-width: 860px) {
+  .dessin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; justify-items: start; gap: 0 4vw; min-height: max(100vh, 600px); padding: 60px 6vw; text-align: left; }
+  .dessin > div { grid-row: 1 / span 2; }
+  .dessin p { margin-top: 20px; font-size: 23px; }
+  .dessin .statut { margin-top: 12px; font-size: 19px; }
+  .plan { grid-column: 2; grid-row: 1 / span 2; justify-self: center; width: auto; height: min(74vh, 620px); }
+}
+@media (prefers-reduced-motion: reduce) { .reve { animation: none; } }
+.promesse { padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
+@media (min-width: 860px) { .promesse { text-align: left; padding: 30px 6vw 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<main>
+  <section class="dessin sombre">
+    <div><h2>How high<br>will you get?</h2><p>The rest isn't built yet.</p><p class="statut">Coming soon to Google Play</p></div>
+    <svg class="plan" viewBox="0 0 260 392" role="img" aria-label="A blueprint of the tower: the first three floors drawn in solid lines, the floors above dotted and fading out."><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 372h208"/><path d="M125 372v-9a5 5 0 0 1 10 0v9"/><path d="M68.0 372L69.9 348H190.1L192.0 372"/><path d="M71.1 348L73.0 324H187.0L188.9 348"/><path d="M74.2 324L76.1 300H183.9L185.8 324"/><path class="reve" style="--o: 0.80; --i: 0" d="M77.3 300L79.2 276H180.8L182.7 300"/><path class="reve" style="--o: 0.73; --i: 1" d="M80.4 276L82.3 252H177.7L179.6 276"/><path class="reve" style="--o: 0.65; --i: 2" d="M83.5 252L85.4 228H174.6L176.5 252"/><path class="reve" style="--o: 0.58; --i: 3" d="M86.6 228L88.5 204H171.5L173.4 228"/><path class="reve" style="--o: 0.50; --i: 4" d="M89.7 204L91.6 180H168.4L170.3 204"/><path class="reve" style="--o: 0.43; --i: 5" d="M92.8 180L94.7 156H165.3L167.2 180"/><path class="reve" style="--o: 0.35; --i: 6" d="M95.9 156L97.8 132H162.2L164.1 156"/><path class="reve" style="--o: 0.28; --i: 7" d="M99.0 132L100.9 108H159.1L161.0 132"/><path class="reve" style="--o: 0.20; --i: 8" d="M102.1 108L104.0 84H156.0L157.9 108"/><path class="reve" style="--o: 0.13; --i: 9" d="M105.2 84L107.1 60H152.9L154.8 84"/><path class="reve" style="--o: 0.07; --i: 10" d="M108.3 60L110.2 36H149.8L151.7 60"/></g><g class="crans" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><g opacity="1"><path d="M211 372h16"/><text x="235" y="376.5">Floor 0</text></g><g opacity="1"><path d="M202 300h16"/><text x="226" y="304.5">3</text></g><g opacity="0.55"><path d="M186 180h16"/><text x="210" y="184.5">30</text></g><g opacity="0.28"><path d="M171 60h16"/><text x="195" y="64.5">100</text></g></g></svg>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
+</main>
+<footer><a href="https://calamityapp.com/faq">Questions</a><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+</body>
+</html>

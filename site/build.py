@@ -39,24 +39,16 @@ KIT = RACINE / 'art' / 'press' / 'kit'
 KIT_ZIP = RACINE / 'art' / 'press' / 'calamity-press-kit.zip'
 
 # Les emplacements d'images : src/img/<nom>.webp (ou .jpg, .png), et les largeurs produites en AVIF et WebP.
-# Pour changer une image, remplacer le fichier en gardant son nom (portrait 1080 x 2340 pour le téléphone,
-# 1920 x 1080 pour les « -wide », qui servent sur ordinateur).
-PORTRAIT = (540, 828, 1080)
-LARGE = (1280, 1920)
-ETAGES = (3, 5, 7, 9, 11, 13, 15, 17, 19, 22)  # la ville qui pousse en haut de l'accueil, étage par étage
+# Pour changer une image, remplacer le fichier en gardant son nom (rapport 1,4:1 pour les quatre images des écrans
+# coupés ; tailles et cadrages : README).
+MOITIE = (540, 828, 1080)
 SLOTS = {
-    **{f'floor-{f:02d}': (540, 828) for f in ETAGES},
-    **{f'floor-{f:02d}-wide': LARGE for f in ETAGES},
-    'floor-22': PORTRAIT,      # la dernière reste à l'écran (la large sert aussi de fond aux images de partage)
-    'focus': PORTRAIT,         # « Block your apps. Add a floor. »
-    'focus-wide': LARGE,
-    'scroll': PORTRAIT,        # « Scroll too much, lose a floor. »
-    'scroll-wide': LARGE,
-    'tier-003': (480, 880),    # « Higher tower, prettier city. » : les paliers 3, 30 et 100, carrés
-    'tier-030': (480, 880),
-    'tier-100': (480, 880),
-    'night': PORTRAIT,         # « Put your phone down. Build. »
-    'night-wide': LARGE,
+    'rise': MOITIE,            # « Phone down. Your city rises. »
+    'wake': MOITIE,            # « Scrolling. Something wakes up. »
+    'empire': MOITIE,          # « Phone down. It becomes an empire. » : le sommet de la tour, pas la grande cité
+    'strike': MOITIE,          # « Scrolling. The calamity strikes. »
+    'start': MOITIE,           # la fin, « How high will you get? » : le village sous un grand ciel (portrait)
+    'start-wide': (1280, 1920),  # la même vue pour l'ordinateur
     'tower-gold': (128, 192),  # la tour d'or du pied de page et de la 404
 }
 
@@ -64,7 +56,7 @@ SLOTS = {
 PAGES = [
     dict(src='home.html', out='index.html', path='/', css=['home'], og='home',
          title='Calamity: the city builder that blocks your apps',
-         description='Calamity is a city builder for Android. Focus blocks the apps you pick and builds your city. '
+         description='Calamity is a city builder for Android. Block your apps to build your city. '
                      'Scroll past your daily limit and a calamity strikes. No account, no ads.'),
     dict(src='faq.html', out='faq.html', path='/faq', css=['faq'], actuel='FAQ',
          title='Questions · Calamity',
@@ -457,7 +449,7 @@ def images_partage(ordre, forcer):
     cache = SRC / 'og'
     cache.mkdir(exist_ok=True)
     gabarit = (SRC / 'og.html').read_text(encoding='utf-8')
-    a_faire = [('home', 'Calamity', 'Scroll less. Build higher.'),
+    a_faire = [('home', 'Calamity', 'Block your apps to build your city.'),
                ('blog', 'Calamity', 'Notes on screen time, focus and phones.')]
     a_faire += [(f"blog-{a['slug']}", 'Calamity · Blog', a['title']) for a in ordre]
     for nom, surtitre, titre in a_faire:

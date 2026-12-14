@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity, trois structures pour l'accueil du site</title>
+<meta name="claude:search" content="Propositions de structure pour la page d'accueil du site de Calamity, un jeu de construction de ville sur Android qui bloque les applis. Deux gestes en grand avec un défi, un défi qui part de l'étage 0, une page qui réagit au défilement, une journée racontée heure par heure, et des écrans coupés en deux. Trois fins qui donnent envie sans montrer la cité finale : un pointillé qui monte dans la brume, un plan au trait d'or, des paliers verrouillés. Une page de comparaison en français, puis chaque accueil en entier, en taille ordinateur ou téléphone.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.onglets { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 8px max(10px, 1.5vw); background: rgb(var(--nuit)); color: var(--texte-nuit); }
+.onglets button { flex: none; min-height: 44px; padding: 0 17px; border: 1px solid rgba(234, 185, 122, .4); border-radius: 22px; background: none; font-size: 17px; }
+.onglets button[aria-pressed=true] { background: var(--or-nuit); border-color: var(--or-nuit); color: #2a1d10; }
+.onglets :focus-visible { outline-color: var(--or-nuit); }
+.onglets .taille { margin-left: auto; }
+#voir { flex: 1; min-height: 0; display: none; background: #d9cdb9; }
+#voir iframe { display: block; width: 100%; height: 100%; margin: 0 auto; border: 0; }
+#voir.tel iframe { width: 390px; max-width: 100%; }
+main { flex: 1; min-height: 0; overflow-y: auto; }
+.dedans { max-width: 1240px; margin: 0 auto; padding: 40px max(18px, 4vw) 70px; }
+h1 { font-size: clamp(34px, 5vw, 52px); }
+.sur { font-size: 14px; letter-spacing: .26em; text-transform: uppercase; color: var(--or-texte); margin-bottom: 12px; }
+.avis { margin-top: 14px; max-width: 38em; font-size: 20px; }
+.avis b { font-weight: 500; }
+article { display: grid; gap: 20px; padding-top: 52px; }
+.fins { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 26px 22px; padding-top: 34px; }
+.fins > div { display: grid; align-content: start; }
+.fins button.vue { padding: 0; border: 0; background: none; }
+.fins img { width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(46, 34, 22, .16); }
+.fins h2 { margin-top: 16px; font-size: clamp(25px, 2.5vw, 31px); }
+.fins p { margin-top: 8px; color: var(--encre-2); }
+.fins .limite { font-size: 16px; }
+.suite { margin-top: 84px; padding-top: 44px; border-top: 1px solid var(--or-nuit); font-size: clamp(30px, 3.6vw, 42px); }
+.vues { display: grid; grid-template-columns: minmax(0, 3.2fr) minmax(0, 1fr); gap: 8px; align-self: start; padding: 0; border: 0; background: none; }
+.vues img { width: 100%; height: auto; border-radius: 10px; }
+.texte h2 { font-size: clamp(30px, 3.4vw, 42px); }
+.texte p { margin-top: 12px; color: var(--encre-2); }
+.texte .limite { font-size: 16px; }
+.ouvrir { min-height: 48px; margin-top: 18px; padding: 0 24px; border: 0; border-radius: 24px; background: var(--or); color: #fff7ea; font-weight: 500; }
+@media (min-width: 960px) { article { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 44px; align-items: center; } }
+@media (max-width: 640px) { .onglets button { padding: 0 14px; } .onglets .taille { display: none; } }
+</style>
+</head>
+<body>
+<nav class="onglets" aria-label="Propositions">
+  <button data-vue="comparer">Comparer</button><button data-vue="f1">Fin 1</button><button data-vue="f2">Fin 2</button><button data-vue="f3">Fin 3</button><button data-vue="e">E</button><button data-vue="d">D</button><button data-vue="a">A</button><button data-vue="b">B</button><button data-vue="c">C</button>
+  <button class="taille" id="taille" aria-pressed="false">Taille téléphone</button>
+</nav>
+<div id="voir"><iframe id="cadre" title="Proposition"></iframe></div>
+<main id="comparer">
+  <div class="dedans">
+    <p class="sur">Accueil du site calamityapp.com, dernier écran</p>
+    <h1>La fin : donner envie sans montrer</h1>
+    <p class="avis">Trois façons de finir l'accueil E sans montrer la cité des étages 30 et 100. Toutes gardent la question « How high will you get? ». <b>Tu as choisi la 1, « Dans la brume »</b>, le 14 décembre : elle est dans E et dans le site.</p>
+    <div class="fins">
+      <div><button class="vue" data-vue="f1" aria-label="Ouvrir la fin 1"><img src="img/apercus/f1-tel.webp" width="416" height="800" alt="Fin 1 sur téléphone"></button><h2>1. Dans la brume</h2><p>Le village du début sous un grand ciel. Un pointillé d'or monte de la tour, et les étages 30 puis 100 s'effacent dans la brume.</p><p class="limite">La plus proche du reste de la page. Le village reste petit dans l'image.</p><button class="ouvrir" data-vue="f1">Ouvrir la fin 1</button></div>
+      <div><button class="vue" data-vue="f2" aria-label="Ouvrir la fin 2"><img src="img/apercus/f2-tel.webp" width="416" height="800" alt="Fin 2 sur téléphone"></button><h2>2. Le plan</h2><p>La tour dessinée au trait d'or sur la nuit. Trois étages pleins, le reste en pointillé qui s'efface vers le haut.</p><p class="limite">Aucune image du jeu, donc rien à refaire avec les nouveaux modèles. La plus abstraite.</p><button class="ouvrir" data-vue="f2">Ouvrir la fin 2</button></div>
+      <div><button class="vue" data-vue="f3" aria-label="Ouvrir la fin 3"><img src="img/apercus/f3-tel.webp" width="416" height="800" alt="Fin 3 sur téléphone"></button><h2>3. Paliers verrouillés</h2><p>Trois cartes. L'étage 3 se voit, c'est le début. Les étages 30 et 100 sont fermés par un cadenas, comme des niveaux à débloquer.</p><p class="limite">La plus claire et la plus « jeu ». Deux cartes sombres, donc moins d'image.</p><button class="ouvrir" data-vue="f3">Ouvrir la fin 3</button></div>
+    </div>
+    <h1 class="suite">Les accueils</h1>
+    <p class="avis"><b>E est la nouvelle version</b>, faite d'après ton retour : la présentation de C, avec les deux gestes en grand, et l'enjeu de D. Les autres restent en dessous pour comparer.</p>
+    <article>
+      <button class="vues" data-vue="e" aria-label="Ouvrir E"><img src="img/apercus/e-ordi.webp" width="1120" height="700" alt="E sur ordinateur"><img src="img/apercus/e-tel.webp" width="350" height="700" alt="E sur téléphone"></button>
+      <div class="texte"><h2>E. Deux gestes, un défi</h2><p>Chaque écran est coupé en deux, comme dans C, mais le geste passe devant : un grand médaillon animé par moitié. Téléphone posé, la tour pousse dessus (or). Scroll, le fil défile sous le doigt et le feu tombe (braise).</p><p>L'enjeu : « Can you scroll less? » dès le haut, « Everything you build is on the line. » entre les deux écrans, et la fin : « How high will you get? » devant le village du début, la suite se perd dans la brume. « It becomes an empire. » ne montre plus la grande cité : seulement le sommet de la tour, très haut.</p><p class="limite">Les images sont recadrées dans les rendus actuels : plans serrés, la cité au centre. Elles seront refaites avec les nouveaux modèles 3D.</p><button class="ouvrir" data-vue="e">Ouvrir E</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="d" aria-label="Ouvrir D"><img src="img/apercus/d-ordi.webp" width="1120" height="700" alt="D sur ordinateur"><img src="img/apercus/d-tel.webp" width="350" height="700" alt="D sur téléphone"></button>
+      <div class="texte"><h2>D. Le défi</h2><p>Du sable vide, étage 0. La cité monte tant qu'on ne touche à rien. On scrolle : « It was rising. Then you scrolled. », la nuit tombe, « Too late. ». Puis l'empire qu'elle pourrait devenir, et retour à l'étage 0 : « Your move. »</p><p class="limite">La question finale, trois versions : « Floor 0. Your move. » (dans la maquette, mon choix), « An empire. If you can scroll less. », « How high will you get before you scroll? »</p><p class="limite">À faire pour la vraie version : un rendu du désert vide (ici, c'est un recadrage).</p><button class="ouvrir" data-vue="d">Ouvrir D</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="a" aria-label="Ouvrir A"><img src="img/apercus/a-ordi.webp" width="1120" height="700" alt="A sur ordinateur"><img src="img/apercus/a-tel.webp" width="350" height="700" alt="A sur téléphone"></button>
+      <div class="texte"><h2>A. La page qui joue</h2><p>Faire défiler la page fait monter la Menace : le ciel s'assombrit, puis la calamité frappe. Si on s'arrête, les maçons reprennent et les étages montent. On comprend le jeu en dix secondes, en le faisant.</p><p class="limite">Sa limite : il faut un peu de script, et une version simple pour ceux qui coupent les animations.</p><button class="ouvrir" data-vue="a">Ouvrir A</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="b" aria-label="Ouvrir B"><img src="img/apercus/b-ordi.webp" width="1120" height="700" alt="B sur ordinateur"><img src="img/apercus/b-tel.webp" width="350" height="700" alt="B sur téléphone"></button>
+      <div class="texte"><h2>B. Une journée</h2><p>Le problème d'abord : une journée heure par heure, du blocage du matin à la vidéo de trop le soir. De grandes heures, une phrase, une image en carte. Le fond passe du jour à la nuit.</p><p class="limite">Sa limite : la plus longue des trois, et celle qui a le plus de texte.</p><button class="ouvrir" data-vue="b">Ouvrir B</button></div>
+    </article>
+    <article>
+      <button class="vues" data-vue="c" aria-label="Ouvrir C"><img src="img/apercus/c-ordi.webp" width="1120" height="700" alt="C sur ordinateur"><img src="img/apercus/c-tel.webp" width="350" height="700" alt="C sur téléphone"></button>
+      <div class="texte"><h2>C. Deux gestes</h2><p>Chaque écran est coupé en deux : téléphone posé, de jour, et scroll, de nuit. Les deux moitiés se répondent, la règle se lit d'un coup d'œil.</p><p class="limite">Sa limite : la plus sage, rien ne bouge.</p><button class="ouvrir" data-vue="c">Ouvrir C</button></div>
+    </article>
+  </div>
+</main>
+<script>
+{
+  const voir = document.getElementById('voir'), cadre = document.getElementById('cadre'), comparer = document.getElementById('comparer'), taille = document.getElementById('taille');
+  function montre(v) {
+    const site = ['a', 'b', 'c', 'd', 'e', 'f1', 'f2', 'f3'].includes(v);
+    voir.style.display = site ? 'block' : 'none'; comparer.style.display = site ? 'none' : '';
+    taille.style.visibility = site ? '' : 'hidden';
+    if (site && cadre.dataset.v !== v) { cadre.dataset.v = v; cadre.src = v + '/index.html'; cadre.title = v[0] === 'f' ? 'Fin ' + v[1] : 'Proposition ' + v.toUpperCase(); }
+    document.querySelectorAll('.onglets [data-vue]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vue === (site ? v : 'comparer')));
+  }
+  document.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.vue; montre(b.dataset.vue); }));
+  taille.addEventListener('click', () => taille.setAttribute('aria-pressed', voir.classList.toggle('tel')));
+  addEventListener('hashchange', () => montre(location.hash.slice(1)));
+  montre(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

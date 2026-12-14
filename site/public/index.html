@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calamity: the city builder that blocks your apps</title>
-<meta name="description" content="Calamity is a city builder for Android. Focus blocks the apps you pick and builds your city. Scroll past your daily limit and a calamity strikes. No account, no ads.">
+<meta name="description" content="Calamity is a city builder for Android. Block your apps to build your city. Scroll past your daily limit and a calamity strikes. No account, no ads.">
 <link rel="canonical" href="https://calamityapp.com/">
 <meta name="google-site-verification" content="8flPBYD8kAmepnN2l0sQbzy5N2y0a-TMFA8-AJ0G-f8">
 <meta name="theme-color" content="#faf2e4">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Calamity">
 <meta property="og:title" content="Calamity: the city builder that blocks your apps">
-<meta property="og:description" content="Calamity is a city builder for Android. Focus blocks the apps you pick and builds your city. Scroll past your daily limit and a calamity strikes. No account, no ads.">
+<meta property="og:description" content="Calamity is a city builder for Android. Block your apps to build your city. Scroll past your daily limit and a calamity strikes. No account, no ads.">
 <meta property="og:url" content="https://calamityapp.com/">
 <meta property="og:image" content="https://calamityapp.com/img/og/home.jpg">
 <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="Calamity: scroll less, build higher.">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"},{"@type":"WebSite","name":"Calamity","url":"https://calamityapp.com/","inLanguage":"en","publisher":{"@id":"https://calamityapp.com/#unfried"}},{"@type":"SoftwareApplication","name":"Calamity","operatingSystem":"Android","applicationCategory":"GameApplication","description":"Calamity is a city builder for Android. Focus blocks the apps you pick and builds your city. Scroll past your daily limit and a calamity strikes. No account, no ads.","url":"https://calamityapp.com/","image":"https://calamityapp.com/img/og/home.jpg","inLanguage":["en","fr"],"publisher":{"@id":"https://calamityapp.com/#unfried"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://calamityapp.com/#unfried","name":"Unfried","url":"https://calamityapp.com/","email":"support@calamityapp.com","logo":"https://calamityapp.com/icone.png"},{"@type":"WebSite","name":"Calamity","url":"https://calamityapp.com/","inLanguage":"en","publisher":{"@id":"https://calamityapp.com/#unfried"}},{"@type":"SoftwareApplication","name":"Calamity","operatingSystem":"Android","applicationCategory":"GameApplication","description":"Calamity is a city builder for Android. Block your apps to build your city. Scroll past your daily limit and a calamity strikes. No account, no ads.","url":"https://calamityapp.com/","image":"https://calamityapp.com/img/og/home.jpg","inLanguage":["en","fr"],"publisher":{"@id":"https://calamityapp.com/#unfried"}}]}</script>
 <style>@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(/fonts/jost-300.woff2) format("woff2"); }
 @font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(/fonts/jost-400.woff2) format("woff2"); }
 @font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(/fonts/jost-500.woff2) format("woff2"); }
@@ -78,59 +78,100 @@ img { display: block; max-width: 100%; height: auto; }
   .play img { height: 52px; }
   .statut { min-height: 52px; font-size: 18px; }
 }
+:root { --braise: #f08a5d; } 
 .accueil-barre { position: absolute; z-index: 5; top: 0; left: 0; right: 0; justify-content: center; height: 76px; padding: 0; }
 .accueil-barre .marque { text-indent: .38em; color: var(--encre); }
 h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line-height: 1.1; letter-spacing: -.01em; }
-.ecran { position: relative; min-height: max(100svh, 640px); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 92px 18px 40px; }
-.ecran picture { display: contents; }
-.ecran .fond { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 0; }
-.ecran::after { content: ""; position: absolute; inset: 0 0 auto; height: 52%; pointer-events: none; }
+.tete { padding: 78px 18px 30px; text-align: center; }
+.tete p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
+.tete .defi { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.tete h1 { margin-top: 12px; }
+.tete .cta { margin-top: 6px; }
+.cta .statut { margin: 0; font-size: 17px; color: var(--encre); }
+.cta .play { margin: 8px 0; }
+.dip { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: max(100svh, 700px, 160vw); }
+.dip::before { content: ""; position: absolute; z-index: 3; left: 0; right: 0; top: 50%; height: 1px; background: var(--or-nuit); }
+.dip::after { content: "or"; position: absolute; z-index: 4; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--or-nuit); background: rgb(var(--creme)); color: var(--or-texte); font-size: 16px; letter-spacing: .08em; }
+.moitie { --haut: 180px; --fond: #fffaf1; position: relative; overflow: hidden; padding: 20px 18px 0; text-align: center; background: rgb(var(--creme)); }
+.moitie picture { display: contents; }
+.moitie .fond { position: absolute; left: 0; top: var(--haut); width: 100%; max-width: none; height: calc(100% - var(--haut)); object-fit: cover; object-position: 50% 60%; }
+.moitie::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--haut) + 52px); background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgb(var(--creme)) calc(var(--haut) + 6px), rgba(var(--creme), 0)); pointer-events: none; }
+.moitie.nuit { --haut: 198px; --fond: #171b31; padding-top: 38px; background: rgb(var(--nuit)); color: var(--texte-nuit); }
+.moitie.nuit::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgb(var(--nuit)) calc(var(--haut) + 6px), rgba(var(--nuit), 0)); }
 .mots { position: relative; z-index: 2; }
-.mots p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
-.jour { background: rgb(var(--creme)); }
-.jour::after { background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .86) 42%, rgba(var(--creme), 0)); }
-.nuit { background: rgb(var(--nuit)); color: var(--texte-nuit); }
-.nuit::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgba(var(--nuit), .78) 42%, rgba(var(--nuit), 0)); }
-.ecran .cta { margin-top: 8px; }
-.ecran .statut { margin: 0; color: inherit; }
-.ecran .play { margin: 8px 0; }
-.nuit .statut::before { background: var(--or-nuit); }
-.pousse .fond { transition: opacity .7s; }
-.pousse picture + picture .fond { opacity: 0; }
-.mots .etage { margin: 0 0 8px; font-size: 14px; font-weight: 500; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #7d4a0f; font-variant-numeric: tabular-nums; }
-.paliers { padding: 76px 0 0; text-align: center; }
-.paliers h2 { padding: 0 18px; }
-.paliers ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 36px 0 0; padding: 0; list-style: none; }
-.paliers li { position: relative; height: 440px; }
-.paliers img { width: 100%; height: 100%; object-fit: cover; }
-.paliers b { position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 0 12px; font-weight: 300; font-size: 44px; line-height: 1; color: var(--texte-nuit); background: linear-gradient(to top, rgba(46, 26, 12, .78), rgba(46, 26, 12, 0)); }
+.moitie h2 { margin-top: 4px; font-size: clamp(26px, 7.5vw, 40px); white-space: nowrap; }
+.geste { display: grid; justify-items: center; gap: 9px; margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.rond { display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: 50%; border: 1px solid var(--or); background: var(--fond); }
+.rond svg { width: 72px; height: 72px; overflow: visible; stroke-width: 1.7px; }
+.rond svg * { vector-effect: non-scaling-stroke; }
+.nuit .geste { color: var(--braise); }
+.nuit .rond { border-color: var(--braise); }
+.e1, .e2, .e3, .e4 { animation: 5s infinite both; }
+.e1 { animation-name: e1; } .e2 { animation-name: e2; } .e3 { animation-name: e3; } .e4 { animation-name: e4; }
+@keyframes e1 { 0%, 6% { opacity: 0; transform: translateY(5px); } 16%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e2 { 0%, 24% { opacity: 0; transform: translateY(5px); } 34%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e3 { 0%, 42% { opacity: 0; transform: translateY(5px); } 52%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e4 { 0%, 60% { opacity: 0; transform: translateY(5px); } 70%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.fil { animation: fil 1.1s linear infinite; }
+.doigt { animation: doigt 1.1s ease-in-out infinite; }
+.feu { animation: feu 2.2s ease-in infinite; }
+.feu + .feu { animation-delay: .7s; }
+@keyframes fil { to { transform: translateY(-16px); } }
+@keyframes doigt { 0%, 100% { transform: translateY(4px); } 60% { transform: translateY(-5px); } }
+@keyframes feu { 0% { opacity: 0; transform: translate(5px, -7px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-4px, 5.5px); } }
+.enjeu { margin: 0; padding: 54px 18px 56px; border-top: 1px solid var(--or-nuit); text-align: center; font-weight: 300; font-size: clamp(30px, 8.4vw, 60px); line-height: 1.1; letter-spacing: -.01em; }
+.brume { position: relative; border-top: 1px solid var(--or-nuit); background: rgb(var(--creme)); }
+.haut { position: relative; z-index: 2; padding: 56px 18px 0; text-align: center; }
+.haut p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
+.haut .cta { margin-top: 4px; }
+.scene { --tx: 49.6%; --ty: 67.5%; position: relative; aspect-ratio: 1080 / 1500; margin-top: -54px; overflow: hidden; }
+.scene picture { display: contents; }
+.scene .fond { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; }
+.scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .82) 34%, rgba(var(--creme), 0)); }
+.monte { position: absolute; z-index: 2; left: var(--tx); top: 13%; bottom: calc(100% - var(--ty)); }
+.trait { position: absolute; inset: 0 auto 0 -1px; border-left: 2px dotted var(--or); -webkit-mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); }
+.cran { position: absolute; left: 0; bottom: calc(var(--h) * 100%); display: flex; align-items: center; gap: 10px; transform: translate(-4.5px, 50%); font-size: 14px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; color: var(--or-texte); }
+.cran::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--or); }
+.c3 { --h: .03; }
+.c30 { --h: .46; opacity: .62; filter: blur(.7px); }
+.c100 { --h: .86; opacity: .34; filter: blur(1.9px); }
+.promesse { margin: 0; padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
 .pied { padding: 18px 12px 24px; background: rgb(var(--nuit)); }
 .pied nav { margin-top: 0; }
 .pied .petit { margin-top: 6px; }
-@media (max-width: 899px) { .hero .fond { top: 48px; height: calc(100% - 48px); } } 
-@media (min-width: 560px) and (max-width: 899px) { .ecran .fond { object-position: 50% 30%; } }
 @media (min-width: 900px) {
-  .accueil-barre { justify-content: flex-start; height: 96px; padding-left: 6vw; }
-  .accueil-barre .marque { padding: 0; text-indent: 0; }
-  .ecran { min-height: max(100vh, 600px); align-items: flex-start; justify-content: center; text-align: left; padding: 96px 6vw; }
-  .ecran .fond { object-position: 50% 70%; }
-  .ecran::after { height: 100%; }
-  .jour::after { background: linear-gradient(to right, rgba(var(--creme), .94) 0, rgba(var(--creme), .7) 30%, rgba(var(--creme), 0) 60%); }
-  .nuit::after { background: linear-gradient(to right, rgba(var(--nuit), .9) 0, rgba(var(--nuit), .66) 30%, rgba(var(--nuit), 0) 60%); }
-  .mots p { margin-top: 20px; font-size: 23px; }
-  .mots .etage { margin-bottom: 16px; font-size: 15px; text-indent: 0; }
-  .ecran .cta { align-items: flex-start; margin-top: 14px; }
-  .ecran .statut { margin: 0; font-size: 19px; }
-  .ecran .play { margin: 10px 0; }
-  .paliers { padding-top: 110px; }
-  .paliers ul { margin-top: 64px; }
-  .paliers li { height: min(72vh, 680px); }
-  .paliers b { padding-bottom: 22px; font-size: 76px; }
+  .accueil-barre { height: 96px; }
+  .tete { padding: 96px 6vw 60px; }
+  .tete p { margin-top: 20px; font-size: 23px; }
+  .tete .defi { margin-top: 2vh; font-size: 16px; }
+  .tete h1 { margin-top: 18px; }
+  .tete .cta { margin-top: 12px; }
+  .cta .statut { font-size: 19px; }
+  .cta .play { margin: 10px 0; }
+  .dip { grid-template-rows: none; grid-template-columns: 1fr 1fr; height: max(100vh, 660px); }
+  .dip::before { left: 50%; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+  .dip::after { width: 58px; height: 58px; margin: -29px; font-size: 18px; }
+  .moitie, .moitie.nuit { --haut: 326px; padding: 54px 4vw 0; }
+  .moitie::after { height: calc(var(--haut) + 90px); }
+  .geste { gap: 14px; font-size: 17px; }
+  .rond { width: 148px; height: 148px; }
+  .rond svg { width: 110px; height: 110px; stroke-width: 2.2px; }
+  .moitie h2 { margin-top: 10px; font-size: clamp(30px, 3.5vw, 56px); }
+  .enjeu { padding: 12vh 6vw; }
+  .enjeu br { display: none; }
+  .scene { --tx: 62.7%; --ty: 64.5%; aspect-ratio: 16 / 9; margin-top: 0; }
+  .scene::before { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .72) 28%, rgba(var(--creme), 0) 56%), linear-gradient(to bottom, rgba(var(--creme), .9) 0, rgba(var(--creme), 0) 38%); }
+  .haut { position: absolute; left: 6vw; top: 50%; transform: translateY(-50%); padding: 0; text-align: left; }
+  .haut p { margin-top: 20px; font-size: 23px; }
+  .haut .cta { align-items: flex-start; margin-top: 12px; }
+  .monte { top: 9%; }
+  .cran { font-size: 16px; }
+  .promesse { text-align: left; padding: 30px 6vw 0; }
   .pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; padding: 22px calc(6vw - 10px); }
   .pied nav { margin: 0; justify-content: flex-start; }
   .pied .petit { margin: 0; padding: 0 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .pousse .fond { transition: none; } }</style>
+@media (prefers-reduced-motion: reduce) { .e1, .e2, .e3, .e4, .fil, .doigt, .feu { animation: none; } }</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-tour" viewBox="-1 -1 26 26"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="3.4" stroke-opacity=".16"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="2.3" stroke-opacity=".28"/><path d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20" stroke-width="1.3"/></g></symbol></svg>
@@ -138,82 +179,47 @@ h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line
 <div class="page">
 <header class="barre accueil-barre"><a class="marque" href="/" aria-label="Calamity, home"><svg class="ic" aria-hidden="true"><use href="#i-tour"/></svg><span>Calamity</span></a></header>
 <main id="contenu">
-  <section class="ecran jour hero">
-    <div class="pousse" id="pousse" role="img" aria-label="A desert village grows into a dense city around a tall spiral tower.">
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-03-wide-1280.avif 1280w, /img/floor-03-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-03-wide-1280.webp 1280w, /img/floor-03-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-03-540.avif 540w, /img/floor-03-828.avif 828w" sizes="100vw"><img src="/img/floor-03-828.webp" srcset="/img/floor-03-540.webp 540w, /img/floor-03-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" fetchpriority="high" decoding="async" alt=""></picture>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><clipPath id="vitre"><rect x="17.8" y="9.8" width="21.4" height="44.4" rx="3"/></clipPath></svg>
+  <section class="tete">
+    <p class="defi">Can you scroll less?</p>
+    <h1>Block your apps<br>to build your city.</h1>
+    <p>Scrolling summons the calamity.</p>
+    <div class="cta"><p class="statut">Coming soon to Google Play</p></div>
+  </section>
+
+  <section class="dip" aria-label="Two moves, how each one starts">
+    <div class="moitie">
+      <picture><source type="image/avif" srcset="/img/rise-540.avif 540w, /img/rise-828.avif 828w, /img/rise-1000.avif 1000w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/rise-828.webp" srcset="/img/rise-540.webp 540w, /img/rise-828.webp 828w, /img/rise-1000.webp 1000w" sizes="(min-width: 900px) 50vw, 100vw" width="1000" height="714" class="fond" fetchpriority="high" decoding="async" alt="A young desert city inside its round wall, around a tower of seven floors."></picture>
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>Your city rises.</h2></div>
     </div>
-    <noscript><style>.etage { display: none; }</style><picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-22-wide-1280.avif 1280w, /img/floor-22-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-22-wide-1280.webp 1280w, /img/floor-22-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-22-540.avif 540w, /img/floor-22-828.avif 828w, /img/floor-22-1080.avif 1080w" sizes="100vw"><img src="/img/floor-22-828.webp" srcset="/img/floor-22-540.webp 540w, /img/floor-22-828.webp 828w, /img/floor-22-1080.webp 1080w" sizes="100vw" width="1080" height="2340" class="fond" decoding="async" alt=""></picture></noscript>
-    <div class="mots">
-      <p class="etage" id="etage" aria-hidden="true">Floor <span>3</span></p>
-      <h1>Scroll less.<br>Build higher.</h1>
-      <p>The city builder that blocks your apps.</p>
-      <div class="cta"><p class="statut">Coming soon to Google Play</p></div>
-    </div>
-    <template id="etages">
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-05-wide-1280.avif 1280w, /img/floor-05-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-05-wide-1280.webp 1280w, /img/floor-05-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-05-540.avif 540w, /img/floor-05-828.avif 828w" sizes="100vw"><img src="/img/floor-05-828.webp" srcset="/img/floor-05-540.webp 540w, /img/floor-05-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="5" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-07-wide-1280.avif 1280w, /img/floor-07-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-07-wide-1280.webp 1280w, /img/floor-07-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-07-540.avif 540w, /img/floor-07-828.avif 828w" sizes="100vw"><img src="/img/floor-07-828.webp" srcset="/img/floor-07-540.webp 540w, /img/floor-07-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="7" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-09-wide-1280.avif 1280w, /img/floor-09-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-09-wide-1280.webp 1280w, /img/floor-09-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-09-540.avif 540w, /img/floor-09-828.avif 828w" sizes="100vw"><img src="/img/floor-09-828.webp" srcset="/img/floor-09-540.webp 540w, /img/floor-09-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="9" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-11-wide-1280.avif 1280w, /img/floor-11-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-11-wide-1280.webp 1280w, /img/floor-11-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-11-540.avif 540w, /img/floor-11-828.avif 828w" sizes="100vw"><img src="/img/floor-11-828.webp" srcset="/img/floor-11-540.webp 540w, /img/floor-11-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="11" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-13-wide-1280.avif 1280w, /img/floor-13-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-13-wide-1280.webp 1280w, /img/floor-13-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-13-540.avif 540w, /img/floor-13-828.avif 828w" sizes="100vw"><img src="/img/floor-13-828.webp" srcset="/img/floor-13-540.webp 540w, /img/floor-13-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="13" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-15-wide-1280.avif 1280w, /img/floor-15-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-15-wide-1280.webp 1280w, /img/floor-15-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-15-540.avif 540w, /img/floor-15-828.avif 828w" sizes="100vw"><img src="/img/floor-15-828.webp" srcset="/img/floor-15-540.webp 540w, /img/floor-15-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="15" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-17-wide-1280.avif 1280w, /img/floor-17-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-17-wide-1280.webp 1280w, /img/floor-17-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-17-540.avif 540w, /img/floor-17-828.avif 828w" sizes="100vw"><img src="/img/floor-17-828.webp" srcset="/img/floor-17-540.webp 540w, /img/floor-17-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="17" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-19-wide-1280.avif 1280w, /img/floor-19-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-19-wide-1280.webp 1280w, /img/floor-19-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-19-540.avif 540w, /img/floor-19-828.avif 828w" sizes="100vw"><img src="/img/floor-19-828.webp" srcset="/img/floor-19-540.webp 540w, /img/floor-19-828.webp 828w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="19" decoding="async" alt=""></picture>
-      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/floor-22-wide-1280.avif 1280w, /img/floor-22-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/floor-22-wide-1280.webp 1280w, /img/floor-22-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/floor-22-540.avif 540w, /img/floor-22-828.avif 828w, /img/floor-22-1080.avif 1080w" sizes="100vw"><img src="/img/floor-22-828.webp" srcset="/img/floor-22-540.webp 540w, /img/floor-22-828.webp 828w, /img/floor-22-1080.webp 1080w" sizes="100vw" width="1080" height="2340" class="fond" data-etage="22" decoding="async" alt=""></picture>
-    </template>
-  </section>
-
-  <section class="ecran jour">
-    <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/focus-wide-1280.avif 1280w, /img/focus-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/focus-wide-1280.webp 1280w, /img/focus-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/focus-540.avif 540w, /img/focus-828.avif 828w, /img/focus-1080.avif 1080w" sizes="100vw"><img src="/img/focus-828.webp" srcset="/img/focus-540.webp 540w, /img/focus-828.webp 828w, /img/focus-1080.webp 1080w" sizes="100vw" width="1080" height="2340" class="fond" loading="lazy" decoding="async" alt="Builders laying bricks at the top of the tower."></picture>
-    <div class="mots"><h2>Block your apps.<br>Add a floor.</h2></div>
-  </section>
-
-  <section class="ecran nuit">
-    <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/scroll-wide-1280.avif 1280w, /img/scroll-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/scroll-wide-1280.webp 1280w, /img/scroll-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/scroll-540.avif 540w, /img/scroll-828.avif 828w, /img/scroll-1080.avif 1080w" sizes="100vw"><img src="/img/scroll-828.webp" srcset="/img/scroll-540.webp 540w, /img/scroll-828.webp 828w, /img/scroll-1080.webp 1080w" sizes="100vw" width="1080" height="2340" class="fond" loading="lazy" decoding="async" alt="Rain of fire falling on the tower and the city at night."></picture>
-    <div class="mots"><h2>Scroll too much,<br>lose a floor.</h2></div>
-  </section>
-
-  <section class="paliers">
-    <h2>Higher tower,<br>prettier city.</h2>
-    <ul>
-      <li><picture><source type="image/avif" srcset="/img/tier-003-480.avif 480w, /img/tier-003-880.avif 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px"><img src="/img/tier-003-880.webp" srcset="/img/tier-003-480.webp 480w, /img/tier-003-880.webp 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px" width="1000" height="1000" loading="lazy" decoding="async" alt="The village at floor 3."></picture><b>3</b></li>
-      <li><picture><source type="image/avif" srcset="/img/tier-030-480.avif 480w, /img/tier-030-880.avif 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px"><img src="/img/tier-030-880.webp" srcset="/img/tier-030-480.webp 480w, /img/tier-030-880.webp 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px" width="1000" height="1000" loading="lazy" decoding="async" alt="The city at floor 30."></picture><b>30</b></li>
-      <li><picture><source type="image/avif" srcset="/img/tier-100-480.avif 480w, /img/tier-100-880.avif 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px"><img src="/img/tier-100-880.webp" srcset="/img/tier-100-480.webp 480w, /img/tier-100-880.webp 880w" sizes="(min-width: 900px) max(680px, 34vw), 440px" width="1000" height="1000" loading="lazy" decoding="async" alt="The city at floor 100."></picture><b>100</b></li>
-    </ul>
-  </section>
-
-  <section class="ecran nuit">
-    <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/night-wide-1280.avif 1280w, /img/night-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/night-wide-1280.webp 1280w, /img/night-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/night-540.avif 540w, /img/night-828.avif 828w, /img/night-1080.avif 1080w" sizes="100vw"><img src="/img/night-828.webp" srcset="/img/night-540.webp 540w, /img/night-828.webp 828w, /img/night-1080.webp 1080w" sizes="100vw" width="1080" height="2340" class="fond" loading="lazy" decoding="async" alt="The whole city at night, its windows lit."></picture>
-    <div class="mots">
-      <h2>Put your phone<br>down. Build.</h2>
-      <div class="cta"><p class="statut">Coming soon to Google Play</p></div>
+    <div class="moitie nuit">
+      <picture><source type="image/avif" srcset="/img/wake-540.avif 540w, /img/wake-828.avif 828w, /img/wake-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/wake-828.webp" srcset="/img/wake-540.webp 540w, /img/wake-828.webp 828w, /img/wake-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" loading="lazy" decoding="async" alt="The city at night, its windows lit, around the dark tower."></picture>
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>Something wakes up.</h2></div>
     </div>
   </section>
+
+  <p class="enjeu">Everything you build<br> is on the line.</p>
+
+  <section class="dip" aria-label="Two moves, where each one ends">
+    <div class="moitie">
+      <picture><source type="image/avif" srcset="/img/empire-540.avif 540w, /img/empire-720.avif 720w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/empire-720.webp" srcset="/img/empire-540.webp 540w, /img/empire-720.webp 720w" sizes="(min-width: 900px) 50vw, 100vw" width="720" height="514" class="fond" loading="lazy" decoding="async" alt="Builders laying bricks at the top of a very tall tower, high above the desert."></picture>
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>It becomes an empire.</h2></div>
+    </div>
+    <div class="moitie nuit">
+      <picture><source type="image/avif" srcset="/img/strike-540.avif 540w, /img/strike-828.avif 828w, /img/strike-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/strike-828.webp" srcset="/img/strike-540.webp 540w, /img/strike-828.webp 828w, /img/strike-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" loading="lazy" decoding="async" alt="Rain of fire falling on the tower and the city at night."></picture>
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>The calamity strikes.</h2></div>
+    </div>
+  </section>
+
+  <section class="brume">
+    <div class="haut"><h2>How high<br>will you get?</h2><p>The rest is up to you.</p><div class="cta"><p class="statut">Coming soon to Google Play</p></div></div>
+    <div class="scene">
+      <picture><source media="(min-width: 900px)" type="image/avif" srcset="/img/start-wide-1280.avif 1280w, /img/start-wide-1920.avif 1920w" sizes="100vw" width="1920" height="1080"><source media="(min-width: 900px)" type="image/webp" srcset="/img/start-wide-1280.webp 1280w, /img/start-wide-1920.webp 1920w" sizes="100vw" width="1920" height="1080"><source type="image/avif" srcset="/img/start-540.avif 540w, /img/start-828.avif 828w, /img/start-1080.avif 1080w" sizes="100vw"><img src="/img/start-828.webp" srcset="/img/start-540.webp 540w, /img/start-828.webp 828w, /img/start-1080.webp 1080w" sizes="100vw" width="1080" height="1500" class="fond" loading="lazy" decoding="async" alt="A small village around the first three floors of a tower, under a wide empty sky. A dotted line climbs from the tower into the haze."></picture>
+      <div class="monte" aria-hidden="true"><i class="trait"></i><span class="cran c3">Floor 3</span><span class="cran c30">Floor 30</span><span class="cran c100">Floor 100</span></div>
+    </div>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
 </main>
-<script>
-{
-  // La ville pousse une fois, du village à la grande cité, puis elle reste. Si la personne a demandé moins
-  // d'animations ou économise ses données, seule la dernière image est chargée.
-  const boite = document.getElementById('pousse'), etage = document.getElementById('etage').lastElementChild;
-  const vues = document.getElementById('etages').content;
-  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  const prete = (img) => img.decode().then(() => true, () => false);
-  (async () => {
-    await prete(boite.querySelector('img'));
-    const suite = calme ? [vues.lastElementChild] : [...vues.children];
-    boite.append(...suite);
-    if (!calme) await pause(1400);
-    for (const vue of suite) {
-      const img = vue.lastElementChild;
-      if (!await prete(img)) continue;
-      img.style.opacity = 1;
-      etage.textContent = img.dataset.etage;
-      await pause(900);
-      while (boite.firstElementChild !== vue) boite.firstElementChild.remove();
-    }
-  })();
-}
-</script>
 <footer class="pied"><nav aria-label="Footer"><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/press">Press</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/confidentialite" hreflang="fr" lang="fr">Confidentialité</a><a href="mailto:support@calamityapp.com">Contact</a></nav><p class="petit">© 2026 Unfried</p></footer>
 </div>
 </body>

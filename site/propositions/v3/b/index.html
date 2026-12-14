@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity B, a day with it</title>
+<meta name="claude:search" content="Landing page proposal for Calamity, an Android city builder that blocks apps. A day told as a timeline, from a morning of blocked apps and rising floors to a late evening of scrolling and a rain of fire, with big clock times, rounded picture cards and a background that goes from cream morning to night.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Une journée : la page descend du matin à minuit. De grandes heures, une phrase, une image en carte. Le fond passe
+   du crème à la nuit, moment après moment. */
+.tete { padding: 0 18px 44px; text-align: center; }
+.tete .sur { font-size: 14px; letter-spacing: .26em; text-transform: uppercase; color: var(--or-texte); margin: 18px 0 14px; }
+.tete p { margin-top: 12px; font-size: 19px; color: var(--encre-2); }
+.tete .statut { margin-top: 6px; color: inherit; }
+
+.fil { position: relative; }
+.moment { position: relative; padding: 56px 18px 18px 46px; }
+.moment::before { content: ""; position: absolute; left: 22px; top: 0; bottom: 0; width: 1px; background: var(--trait, rgba(168, 105, 30, .45)); }
+.moment::after { content: ""; position: absolute; left: 17px; top: 92px; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--point, var(--or)); background: var(--pastille, rgb(var(--creme))); }
+.moment time { display: block; font-weight: 300; font-size: clamp(74px, 21vw, 150px); line-height: .92; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--or); }
+.moment time small { margin-left: .12em; font-size: .24em; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
+.moment h2 { margin-top: 12px; font-size: clamp(29px, 8.2vw, 50px); line-height: 1.14; }
+.moment figure { position: relative; margin-top: 26px; aspect-ratio: 4 / 5; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px -34px rgba(46, 26, 12, .7); }
+.moment figure img, .moment picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.moment .pilule { position: absolute; z-index: 2; left: 14px; top: 14px; }
+.pilule circle { fill: none; stroke-width: 2.4; }
+.pilule .fond-arc { stroke: rgba(234, 185, 122, .28); }
+.pilule .arc { stroke: currentColor; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.pilule.rouge { border-color: var(--braise); }
+.pilule.rouge svg { color: var(--braise); }
+
+.m1 { background: linear-gradient(to bottom, rgb(var(--creme)), #f9ecd1); }
+.m2 { background: linear-gradient(to bottom, #f9ecd1, #f2d2a4); }
+.m3 { background: linear-gradient(to bottom, #f2d2a4 0, #b98a86 90px, #3a3158 200px, #1b1d3c 320px); padding-top: 250px; }
+.m3::after { top: 286px; }
+.m4 { background: linear-gradient(to bottom, #1b1d3c, rgb(var(--nuit))); }
+.m5 { background: rgb(var(--nuit)); padding-bottom: 70px; }
+.m3, .m4, .m5 { --trait: rgba(234, 185, 122, .4); --point: var(--or-nuit); --pastille: #1b1d3c; }
+.m3 time, .m4 time, .m5 time { color: var(--or-nuit); }
+.m5::before { bottom: auto; height: 98px; }
+.m5 p { margin-top: 14px; font-size: 19px; color: var(--texte-nuit-2); }
+.m5 .statut { margin-top: 10px; color: var(--texte-nuit); }
+.m2 figure img { object-position: 50% 62%; }
+.m1 figure img { object-position: 50% 100%; }
+.promesse { padding: 0 18px 26px 46px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); font-size: 16px; }
+
+@media (min-width: 860px) {
+  .tete { padding: 0 6vw 70px; text-align: left; }
+  .tete .marque { margin-bottom: 6vh; }
+  .tete .sur { font-size: 15px; margin-bottom: 20px; }
+  .tete p { margin-top: 20px; font-size: 23px; }
+  .tete .statut { margin-top: 12px; }
+  .moment { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 5vw; align-items: center; padding: 80px 6vw 40px calc(6vw + 44px); }
+  .moment::before { left: calc(6vw + 5px); }
+  .moment::after { left: 6vw; top: calc(50% - 62px); }
+  .moment figure { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; aspect-ratio: 16 / 10; }
+  .moment time { align-self: end; font-size: clamp(110px, 11.5vw, 176px); }
+  .moment h2 { align-self: start; font-size: clamp(38px, 3.9vw, 58px); }
+  .moment figure img { object-position: 50% 62%; }
+  .m1 figure img { object-position: 78% 70%; }
+  .m3 { padding-top: 300px; background: linear-gradient(to bottom, #f2d2a4 0, #b98a86 110px, #3a3158 230px, #1b1d3c 360px); }
+  .m3::after { top: calc(50% + 68px); }
+  .m5 { display: block; padding-bottom: 110px; }
+  .m5::before { height: 148px; }
+  .m5::after { top: 142px; }
+  .m5 p { font-size: 23px; }
+  .promesse { padding: 0 6vw 30px calc(6vw + 44px); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<main>
+  <header class="tete">
+    <div class="marque"><svg aria-hidden="true"><use href="#t"/></svg>Calamity</div>
+    <p class="sur">A day with Calamity</p>
+    <h1>Block your apps<br>to build your city.</h1>
+    <p>Scrolling summons the calamity.</p>
+    <p class="statut">Coming soon to Google Play</p>
+  </header>
+  <ol class="fil">
+    <li class="moment m1">
+      <time datetime="08:10">8:10<small>am</small></time>
+      <h2>You block your apps.<br>The builders start.</h2>
+      <figure><picture><source media="(min-width: 860px)" srcset="../img/film/sommet-l.webp"><img src="../img/film/sommet-m.webp" alt="Builders laying bricks at the top of the tower."></picture>
+        <p class="pilule"><svg aria-hidden="true"><use href="#t"/></svg><span>Building</span></p></figure>
+    </li>
+    <li class="moment m2">
+      <time datetime="09:00">9:00<small>am</small></time>
+      <h2>Phone down.<br>A floor goes up.</h2>
+      <figure><picture><source media="(min-width: 860px)" srcset="../img/film/l11.webp"><img src="../img/film/m11.webp" loading="lazy" alt="The tower at eleven floors, the town around it."></picture>
+        <p class="pilule"><svg aria-hidden="true"><use href="#t"/></svg><span>Floor <b>11</b></span></p></figure>
+    </li>
+    <li class="moment m3 sombre">
+      <time datetime="21:40">9:40<small>pm</small></time>
+      <h2>One more video.<br>The Threat climbs.</h2>
+      <figure><picture><source media="(min-width: 860px)" srcset="../img/film/nuit-l.webp"><img src="../img/film/nuit-m.webp" loading="lazy" alt="The city at night, its windows lit."></picture>
+        <p class="pilule"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="fond-arc" cx="10" cy="10" r="7.6"/><circle class="arc" cx="10" cy="10" r="7.6" stroke-dasharray="35.8 47.8"/></svg><span>Threat <b>75</b></span></p></figure>
+    </li>
+    <li class="moment m4 sombre">
+      <time datetime="22:50">10:50<small>pm</small></time>
+      <h2>Past your limit,<br>a calamity strikes.</h2>
+      <figure><picture><source media="(min-width: 860px)" srcset="../img/film/frappe-l.webp"><img src="../img/film/frappe-m.webp" loading="lazy" alt="Rain of fire falling on the tower and the city at night."></picture>
+        <p class="pilule rouge"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="fond-arc" cx="10" cy="10" r="7.6"/><circle class="arc" cx="10" cy="10" r="7.6" stroke-dasharray="47.8 47.8"/></svg><span>Threat <b>100</b></span></p></figure>
+    </li>
+    <li class="moment m5 sombre">
+      <time datetime="00:00">12:00<small>am</small></time>
+      <h2>Midnight. The Threat<br>goes back to zero.</h2>
+      <p>Tomorrow, you rebuild.</p>
+      <p class="statut">Coming soon to Google Play</p>
+    </li>
+  </ol>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
+</main>
+<footer><a href="https://calamityapp.com/faq">Questions</a><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+</body>
+</html>

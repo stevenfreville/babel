@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity, ending 3, locked tiers</title>
+<meta name="claude:search" content="Ending proposal for the Calamity landing page, an Android city builder that blocks apps. Three tall cards side by side: floor 3 shows the starting village, floors 30 and 100 are dark smoked glass cards with a gold padlock in a ring. It teases what comes later, like locked levels in a game, without showing it.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Fin 3, paliers verrouillés : trois cartes. L'étage 3 se voit, c'est le début ; les étages 30 et 100 sont des cartes
+   de verre fumé, fermées par un cadenas. Comme des niveaux à débloquer. */
+.paliers { padding: 60px 0 0; border-top: 1px solid var(--or-nuit); text-align: center; }
+.paliers h2 { padding: 0 18px; }
+.paliers > p { margin-top: 12px; padding: 0 18px; font-size: 19px; color: var(--encre-2); }
+.paliers ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 30px; }
+.paliers li { position: relative; height: 400px; display: grid; place-items: center; overflow: hidden; }
+.paliers img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.paliers b { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 7px; padding: 70px 0 14px; font-weight: 300; font-size: 44px; line-height: 1; color: var(--texte-nuit); background: linear-gradient(to top, rgba(40, 22, 10, .88), rgba(40, 22, 10, .6) 52%, rgba(40, 22, 10, 0)); }
+.paliers small { font-size: 13px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; }
+.ferme { background: linear-gradient(to bottom, #241a12, #17110c); }
+.ferme b { background: none; color: rgba(244, 237, 226, .62); }
+.verrou { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 60px; border-radius: 50%; border: 1px solid rgba(234, 185, 122, .55); color: var(--or-nuit); }
+.verrou svg { width: 44px; height: 44px; }
+.ferme + .ferme .verrou { border-style: dashed; opacity: .7; }
+.paliers .statut { margin: 14px 0 12px; }
+@media (min-width: 860px) {
+  .paliers { padding-top: 104px; }
+  .paliers > p { margin-top: 20px; font-size: 23px; }
+  .paliers ul { margin-top: 56px; }
+  .paliers li { height: min(68vh, 640px); }
+  .paliers b { padding-bottom: 22px; font-size: 76px; }
+  .paliers small { font-size: 15px; }
+  .verrou { width: 132px; height: 132px; margin-bottom: 90px; }
+  .verrou svg { width: 64px; height: 64px; }
+  .paliers .statut { margin: 26px 0 22px; }
+}
+.promesse { padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
+@media (min-width: 860px) { .promesse { text-align: left; padding: 30px 6vw 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<main>
+  <section class="paliers">
+    <h2>How high<br>will you get?</h2>
+    <p>Put your phone down to unlock the rest.</p>
+    <ul>
+      <li><img src="../img/e/tier-003.webp" alt="The village at floor 3."><b><small>Floor</small>3</b></li>
+      <li class="ferme"><span class="verrou"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="2.2"/><path d="M8.6 11V8.4a3.4 3.4 0 0 1 6.8 0V11M12 14.6v2"/></g></svg></span><b><small>Floor</small>30</b></li>
+      <li class="ferme"><span class="verrou"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="2.2"/><path d="M8.6 11V8.4a3.4 3.4 0 0 1 6.8 0V11M12 14.6v2"/></g></svg></span><b><small>Floor</small>100</b></li>
+    </ul>
+    <p class="statut">Coming soon to Google Play</p>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
+</main>
+<footer><a href="https://calamityapp.com/faq">Questions</a><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+</body>
+</html>

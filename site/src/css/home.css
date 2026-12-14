@@ -1,67 +1,118 @@
-/* L'accueil (proposition A, choisie par Steven le 10 décembre 2026) : un écran, une image de la ville, un voile
-   crème (jour) ou bleu nuit (nuit), une phrase en Jost léger. */
+/* L'accueil (proposition E de propositions/v3, choisie par Steven le 14 décembre 2026) : « Deux gestes, un défi ».
+   Chaque écran est coupé en deux : téléphone posé, de jour (or) ; scroll, de nuit (braise). Le geste passe devant,
+   dans un grand médaillon animé. Entre les deux écrans, l'enjeu ; à la fin, la question devant le village du début, et la suite qui se perd dans
+   la brume. On ne montre jamais la grande cité : teaser, pas spoiler (Steven, 14 décembre 2026). */
 
+:root { --braise: #f08a5d; } /* la couleur du scroll, sur la nuit seulement (7:1) */
 .accueil-barre { position: absolute; z-index: 5; top: 0; left: 0; right: 0; justify-content: center; height: 76px; padding: 0; }
 .accueil-barre .marque { text-indent: .38em; color: var(--encre); }
 h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line-height: 1.1; letter-spacing: -.01em; }
 
-/* --- un écran --- */
-.ecran { position: relative; min-height: max(100svh, 640px); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 92px 18px 40px; }
-.ecran picture { display: contents; }
-.ecran .fond { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 0; }
-.ecran::after { content: ""; position: absolute; inset: 0 0 auto; height: 52%; pointer-events: none; }
+/* --- le haut : le défi, puis les deux phrases de l'écran d'ouverture de l'appli --- */
+.tete { padding: 78px 18px 30px; text-align: center; }
+.tete p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
+.tete .defi { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.tete h1 { margin-top: 12px; }
+.tete .cta { margin-top: 6px; }
+.cta .statut { margin: 0; font-size: 17px; color: var(--encre); }
+.cta .play { margin: 8px 0; }
+
+/* --- un écran coupé en deux : sur téléphone les moitiés sont l'une sur l'autre, sur ordinateur côte à côte --- */
+.dip { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: max(100svh, 700px, 160vw); }
+.dip::before { content: ""; position: absolute; z-index: 3; left: 0; right: 0; top: 50%; height: 1px; background: var(--or-nuit); }
+.dip::after { content: "or"; position: absolute; z-index: 4; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--or-nuit); background: rgb(var(--creme)); color: var(--or-texte); font-size: 16px; letter-spacing: .08em; }
+/* --haut : où finit la phrase et où commence l'image. --fond : le fond du médaillon, qui cache ce qui passe derrière. */
+.moitie { --haut: 180px; --fond: #fffaf1; position: relative; overflow: hidden; padding: 20px 18px 0; text-align: center; background: rgb(var(--creme)); }
+.moitie picture { display: contents; }
+/* L'image tient le bas de la moitié, sous le geste et sa phrase : un plan serré, la cité au centre. */
+.moitie .fond { position: absolute; left: 0; top: var(--haut); width: 100%; max-width: none; height: calc(100% - var(--haut)); object-fit: cover; object-position: 50% 60%; }
+.moitie::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--haut) + 52px); background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgb(var(--creme)) calc(var(--haut) + 6px), rgba(var(--creme), 0)); pointer-events: none; }
+.moitie.nuit { --haut: 198px; --fond: #171b31; padding-top: 38px; background: rgb(var(--nuit)); color: var(--texte-nuit); }
+.moitie.nuit::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgb(var(--nuit)) calc(var(--haut) + 6px), rgba(var(--nuit), 0)); }
 .mots { position: relative; z-index: 2; }
-.mots p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
-.jour { background: rgb(var(--creme)); }
-.jour::after { background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .86) 42%, rgba(var(--creme), 0)); }
-.nuit { background: rgb(var(--nuit)); color: var(--texte-nuit); }
-.nuit::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgba(var(--nuit), .78) 42%, rgba(var(--nuit), 0)); }
-.ecran .cta { margin-top: 8px; }
-.ecran .statut { margin: 0; color: inherit; }
-.ecran .play { margin: 8px 0; }
-.nuit .statut::before { background: var(--or-nuit); }
+.moitie h2 { margin-top: 4px; font-size: clamp(26px, 7.5vw, 40px); white-space: nowrap; }
 
-/* --- la ville qui pousse : les étages suivants arrivent au-dessus, en fondu --- */
-.pousse .fond { transition: opacity .7s; }
-.pousse picture + picture .fond { opacity: 0; }
-.mots .etage { margin: 0 0 8px; font-size: 14px; font-weight: 500; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #7d4a0f; font-variant-numeric: tabular-nums; }
+/* --- le geste, en grand : un médaillon, son nom dessous --- */
+.geste { display: grid; justify-items: center; gap: 9px; margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.rond { display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: 50%; border: 1px solid var(--or); background: var(--fond); }
+.rond svg { width: 72px; height: 72px; overflow: visible; stroke-width: 1.7px; }
+.rond svg * { vector-effect: non-scaling-stroke; }
+.nuit .geste { color: var(--braise); }
+.nuit .rond { border-color: var(--braise); }
+/* Téléphone posé, écran contre la table, vu de trois-quarts : la tour monte dessus, un étage après l'autre. */
+.e1, .e2, .e3, .e4 { animation: 5s infinite both; }
+.e1 { animation-name: e1; } .e2 { animation-name: e2; } .e3 { animation-name: e3; } .e4 { animation-name: e4; }
+@keyframes e1 { 0%, 6% { opacity: 0; transform: translateY(5px); } 16%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e2 { 0%, 24% { opacity: 0; transform: translateY(5px); } 34%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e3 { 0%, 42% { opacity: 0; transform: translateY(5px); } 52%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e4 { 0%, 60% { opacity: 0; transform: translateY(5px); } 70%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Scroll : la main fait défiler le fil du bout de l'index, et quelque chose tombe du ciel. */
+.fil { animation: fil 1.1s linear infinite; }
+.doigt { animation: doigt 1.1s ease-in-out infinite; }
+.feu { animation: feu 2.2s ease-in infinite; }
+.feu + .feu { animation-delay: .7s; }
+@keyframes fil { to { transform: translateY(-16px); } }
+@keyframes doigt { 0%, 100% { transform: translateY(4px); } 60% { transform: translateY(-5px); } }
+@keyframes feu { 0% { opacity: 0; transform: translate(5px, -7px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-4px, 5.5px); } }
 
-/* --- les trois paliers --- */
-.paliers { padding: 76px 0 0; text-align: center; }
-.paliers h2 { padding: 0 18px; }
-.paliers ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 36px 0 0; padding: 0; list-style: none; }
-.paliers li { position: relative; height: 440px; }
-.paliers img { width: 100%; height: 100%; object-fit: cover; }
-.paliers b { position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 0 12px; font-weight: 300; font-size: 44px; line-height: 1; color: var(--texte-nuit); background: linear-gradient(to top, rgba(46, 26, 12, .78), rgba(46, 26, 12, 0)); }
+/* --- l'enjeu, entre les deux écrans coupés --- */
+.enjeu { margin: 0; padding: 54px 18px 56px; border-top: 1px solid var(--or-nuit); text-align: center; font-weight: 300; font-size: clamp(30px, 8.4vw, 60px); line-height: 1.1; letter-spacing: -.01em; }
+
+/* --- la fin, dans la brume : le village du début sous un grand ciel. Un pointillé d'or monte de la tour et les
+   étages s'effacent à mesure qu'ils montent. On ne montre rien de la suite : teaser, pas spoiler. --tx, --ty : le
+   sommet de la tour dans l'image. --- */
+.brume { position: relative; border-top: 1px solid var(--or-nuit); background: rgb(var(--creme)); }
+.haut { position: relative; z-index: 2; padding: 56px 18px 0; text-align: center; }
+.haut p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
+.haut .cta { margin-top: 4px; }
+.scene { --tx: 49.6%; --ty: 67.5%; position: relative; aspect-ratio: 1080 / 1500; margin-top: -54px; overflow: hidden; }
+.scene picture { display: contents; }
+.scene .fond { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; }
+.scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .82) 34%, rgba(var(--creme), 0)); }
+.monte { position: absolute; z-index: 2; left: var(--tx); top: 13%; bottom: calc(100% - var(--ty)); }
+.trait { position: absolute; inset: 0 auto 0 -1px; border-left: 2px dotted var(--or); -webkit-mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); }
+.cran { position: absolute; left: 0; bottom: calc(var(--h) * 100%); display: flex; align-items: center; gap: 10px; transform: translate(-4.5px, 50%); font-size: 14px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; color: var(--or-texte); }
+.cran::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--or); }
+.c3 { --h: .03; }
+.c30 { --h: .46; opacity: .62; filter: blur(.7px); }
+.c100 { --h: .86; opacity: .34; filter: blur(1.9px); }
+.promesse { margin: 0; padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
 
 /* --- le pied : une ligne --- */
 .pied { padding: 18px 12px 24px; background: rgb(var(--nuit)); }
 .pied nav { margin-top: 0; }
 .pied .petit { margin-top: 6px; }
 
-@media (max-width: 899px) { .hero .fond { top: 48px; height: calc(100% - 48px); } } /* le haut de la tour reste sous le badge */
-@media (min-width: 560px) and (max-width: 899px) { .ecran .fond { object-position: 50% 30%; } }
-
 @media (min-width: 900px) {
-  .accueil-barre { justify-content: flex-start; height: 96px; padding-left: 6vw; }
-  .accueil-barre .marque { padding: 0; text-indent: 0; }
-  /* La tour est à droite de l'image : la phrase à gauche, sur un voile latéral. */
-  .ecran { min-height: max(100vh, 600px); align-items: flex-start; justify-content: center; text-align: left; padding: 96px 6vw; }
-  .ecran .fond { object-position: 50% 70%; }
-  .ecran::after { height: 100%; }
-  .jour::after { background: linear-gradient(to right, rgba(var(--creme), .94) 0, rgba(var(--creme), .7) 30%, rgba(var(--creme), 0) 60%); }
-  .nuit::after { background: linear-gradient(to right, rgba(var(--nuit), .9) 0, rgba(var(--nuit), .66) 30%, rgba(var(--nuit), 0) 60%); }
-  .mots p { margin-top: 20px; font-size: 23px; }
-  .mots .etage { margin-bottom: 16px; font-size: 15px; text-indent: 0; }
-  .ecran .cta { align-items: flex-start; margin-top: 14px; }
-  .ecran .statut { margin: 0; font-size: 19px; }
-  .ecran .play { margin: 10px 0; }
-  .paliers { padding-top: 110px; }
-  .paliers ul { margin-top: 64px; }
-  .paliers li { height: min(72vh, 680px); }
-  .paliers b { padding-bottom: 22px; font-size: 76px; }
+  .accueil-barre { height: 96px; }
+  .tete { padding: 96px 6vw 60px; }
+  .tete p { margin-top: 20px; font-size: 23px; }
+  .tete .defi { margin-top: 2vh; font-size: 16px; }
+  .tete h1 { margin-top: 18px; }
+  .tete .cta { margin-top: 12px; }
+  .cta .statut { font-size: 19px; }
+  .cta .play { margin: 10px 0; }
+  .dip { grid-template-rows: none; grid-template-columns: 1fr 1fr; height: max(100vh, 660px); }
+  .dip::before { left: 50%; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+  .dip::after { width: 58px; height: 58px; margin: -29px; font-size: 18px; }
+  .moitie, .moitie.nuit { --haut: 326px; padding: 54px 4vw 0; }
+  .moitie::after { height: calc(var(--haut) + 90px); }
+  .geste { gap: 14px; font-size: 17px; }
+  .rond { width: 148px; height: 148px; }
+  .rond svg { width: 110px; height: 110px; stroke-width: 2.2px; }
+  .moitie h2 { margin-top: 10px; font-size: clamp(30px, 3.5vw, 56px); }
+  .enjeu { padding: 12vh 6vw; }
+  .enjeu br { display: none; }
+  .scene { --tx: 62.7%; --ty: 64.5%; aspect-ratio: 16 / 9; margin-top: 0; }
+  .scene::before { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .72) 28%, rgba(var(--creme), 0) 56%), linear-gradient(to bottom, rgba(var(--creme), .9) 0, rgba(var(--creme), 0) 38%); }
+  .haut { position: absolute; left: 6vw; top: 50%; transform: translateY(-50%); padding: 0; text-align: left; }
+  .haut p { margin-top: 20px; font-size: 23px; }
+  .haut .cta { align-items: flex-start; margin-top: 12px; }
+  .monte { top: 9%; }
+  .cran { font-size: 16px; }
+  .promesse { text-align: left; padding: 30px 6vw 0; }
   .pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; padding: 22px calc(6vw - 10px); }
   .pied nav { margin: 0; justify-content: flex-start; }
   .pied .petit { margin: 0; padding: 0 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .pousse .fond { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .e1, .e2, .e3, .e4, .fil, .doigt, .feu { animation: none; } }

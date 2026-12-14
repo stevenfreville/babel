@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity E, two moves, one dare</title>
+<meta name="claude:search" content="Landing page proposal for Calamity, an Android city builder that blocks apps. Screens split in two halves with large animated icons: phone down by day, where a tower grows on a phone lying flat, and scrolling by night, where a feed scrolls and fire falls. A stake line sits between the two split screens, and the page ends on a dare, how high will you get, above the starting village, with a dotted line climbing into the haze past floors 30 and 100. Desert city renders, Jost type, gold and ember accents.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Deux gestes, un défi : la présentation de C (chaque écran coupé en deux, téléphone posé de jour, scroll de nuit),
+   avec les deux gestes en grand (un médaillon animé par moitié) et l'enjeu de D : ce qu'on bâtit peut tomber, et la
+   page finit sur une question, devant le village du début : la suite se perd dans la brume, on ne la montre pas. Or = on bâtit, braise = on scrolle. */
+.tete { padding: 0 18px 30px; text-align: center; }
+.tete .defi { margin: 2px 0 0; font-size: 14px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.tete h1 { margin-top: 12px; }
+.tete p { margin-top: 12px; font-size: 19px; color: var(--encre-2); }
+.tete .statut { margin-top: 6px; color: inherit; }
+
+.dip { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: max(100svh, 700px); }
+.dip::before { content: ""; position: absolute; z-index: 3; left: 0; right: 0; top: 50%; height: 1px; background: var(--or-nuit); }
+.dip::after { content: "or"; position: absolute; z-index: 4; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--or-nuit); background: rgb(var(--creme)); color: var(--or-texte); font-size: 16px; letter-spacing: .08em; }
+.moitie { --haut: 180px; --fond: #fffaf1; position: relative; overflow: hidden; padding: 20px 18px 0; text-align: center; background: rgb(var(--creme)); }
+/* L'image tient le bas de la moitié, sous le geste et sa phrase : un plan serré, la cité au centre. */
+.moitie picture { position: absolute; inset: var(--haut) 0 0; }
+.moitie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.moitie::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--haut) + 52px); background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgb(var(--creme)) calc(var(--haut) + 6px), rgba(var(--creme), 0)); pointer-events: none; }
+.moitie.sombre { --haut: 198px; --fond: #171b31; background: rgb(var(--nuit)); padding-top: 38px; }
+.moitie.sombre::after { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgb(var(--nuit)) calc(var(--haut) + 6px), rgba(var(--nuit), 0)); }
+.moitie > div { position: relative; z-index: 2; }
+
+/* Le geste, en grand : un médaillon, son nom dessous. */
+.geste { display: grid; justify-items: center; gap: 9px; font-size: 15px; font-weight: 500; letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--or-texte); }
+.rond { display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: 50%; border: 1px solid var(--or); background: var(--fond); }
+.rond svg { width: 72px; height: 72px; overflow: visible; stroke-width: 1.7px; }
+.rond svg * { vector-effect: non-scaling-stroke; }
+.sombre .geste { color: var(--braise); }
+.sombre .rond { border-color: var(--braise); }
+.moitie h2 { margin-top: 4px; font-size: clamp(26px, 7.5vw, 40px); white-space: nowrap; }
+
+/* Téléphone posé, écran contre la table, vu de trois-quarts : la tour monte dessus, un étage après l'autre. */
+.e1, .e2, .e3, .e4 { animation: 5s infinite both; }
+.e1 { animation-name: e1; } .e2 { animation-name: e2; } .e3 { animation-name: e3; } .e4 { animation-name: e4; }
+@keyframes e1 { 0%, 6% { opacity: 0; transform: translateY(5px); } 16%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e2 { 0%, 24% { opacity: 0; transform: translateY(5px); } 34%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e3 { 0%, 42% { opacity: 0; transform: translateY(5px); } 52%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes e4 { 0%, 60% { opacity: 0; transform: translateY(5px); } 70%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Scroll : la main fait défiler le fil du bout de l'index, et quelque chose tombe du ciel. */
+.fil { animation: fil 1.1s linear infinite; }
+.doigt { animation: doigt 1.1s ease-in-out infinite; }
+.feu { animation: feu 2.2s ease-in infinite; }
+.feu + .feu { animation-delay: .7s; }
+@keyframes fil { to { transform: translateY(-16px); } }
+@keyframes doigt { 0%, 100% { transform: translateY(4px); } 60% { transform: translateY(-5px); } }
+@keyframes feu { 0% { opacity: 0; transform: translate(5px, -7px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-4px, 5.5px); } }
+
+/* L'enjeu, entre les deux écrans coupés. */
+.enjeu { padding: 54px 18px 56px; border-top: 1px solid var(--or-nuit); text-align: center; font-weight: 300; font-size: clamp(30px, 8.4vw, 60px); line-height: 1.1; letter-spacing: -.01em; }
+
+/* --- la fin, dans la brume : le village du début sous un grand ciel. Un pointillé d'or monte de la tour et les
+   étages s'effacent à mesure qu'ils montent. On ne montre rien de la suite : teaser, pas spoiler. --tx, --ty : le
+   sommet de la tour dans l'image. --- */
+.brume { position: relative; border-top: 1px solid var(--or-nuit); background: rgb(var(--creme)); }
+.haut { position: relative; z-index: 2; padding: 56px 18px 0; text-align: center; }
+.haut p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
+.haut .statut { margin-top: 4px; font-size: 18px; color: inherit; }
+.scene { --tx: 49.6%; --ty: 67.5%; position: relative; aspect-ratio: 1080 / 1500; margin-top: -54px; overflow: hidden; }
+.scene picture, .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .82) 34%, rgba(var(--creme), 0)); }
+.monte { position: absolute; z-index: 2; left: var(--tx); top: 13%; bottom: calc(100% - var(--ty)); }
+.trait { position: absolute; inset: 0 auto 0 -1px; border-left: 2px dotted var(--or); -webkit-mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); mask-image: linear-gradient(to top, #000 0, #000 22%, transparent 96%); }
+.cran { position: absolute; left: 0; bottom: calc(var(--h) * 100%); display: flex; align-items: center; gap: 10px; transform: translate(-4.5px, 50%); font-size: 14px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; color: var(--or-texte); }
+.cran::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--or); }
+.c3 { --h: .03; }
+.c30 { --h: .46; opacity: .62; filter: blur(.7px); }
+.c100 { --h: .86; opacity: .34; filter: blur(1.9px); }
+.promesse { padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
+
+@media (min-width: 860px) {
+  .tete { padding: 0 6vw 60px; }
+  .tete .marque { justify-content: center; }
+  .tete .defi { margin-top: 2vh; font-size: 16px; }
+  .tete h1 { margin-top: 18px; }
+  .tete p { margin-top: 20px; font-size: 23px; }
+  .tete .statut { margin-top: 12px; }
+  .dip { grid-template-rows: none; grid-template-columns: 1fr 1fr; height: max(100vh, 660px); }
+  .dip::before { left: 50%; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+  .dip::after { width: 58px; height: 58px; margin: -29px; font-size: 18px; }
+  .moitie, .moitie.sombre { --haut: 326px; padding: 54px 4vw 0; }
+  .moitie::after { height: calc(var(--haut) + 90px); }
+  .geste { gap: 14px; font-size: 17px; }
+  .rond { width: 148px; height: 148px; }
+  .rond svg { width: 110px; height: 110px; stroke-width: 2.2px; }
+  .moitie h2 { margin-top: 10px; font-size: clamp(38px, 3.6vw, 56px); }
+  .enjeu { padding: 12vh 6vw; }
+  .enjeu br { display: none; }
+  .scene { --tx: 62.7%; --ty: 64.5%; aspect-ratio: 16 / 9; margin-top: 0; }
+  .scene::before { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .72) 28%, rgba(var(--creme), 0) 56%), linear-gradient(to bottom, rgba(var(--creme), .9) 0, rgba(var(--creme), 0) 38%); }
+  .haut { position: absolute; left: 6vw; top: 50%; transform: translateY(-50%); padding: 0; text-align: left; }
+  .haut p { margin-top: 20px; font-size: 23px; }
+  .haut .statut { margin-top: 12px; font-size: 19px; }
+  .monte { top: 9%; }
+  .cran { font-size: 16px; }
+  .promesse { text-align: left; padding: 30px 6vw 0; }
+}
+@media (prefers-reduced-motion: reduce) { .e1, .e2, .e3, .e4, .fil, .doigt, .feu { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol>
+  <clipPath id="vitre"><rect x="17.8" y="9.8" width="21.4" height="44.4" rx="3"/></clipPath>
+</svg>
+<main>
+  <header class="tete">
+    <div class="marque"><svg aria-hidden="true"><use href="#t"/></svg>Calamity</div>
+    <p class="defi">Can you scroll less?</p>
+    <h1>Block your apps<br>to build your city.</h1>
+    <p>Scrolling summons the calamity.</p>
+    <p class="statut">Coming soon to Google Play</p>
+  </header>
+
+  <section class="dip" aria-label="Two moves, how each one starts">
+    <div class="moitie">
+      <picture><img src="../img/e/rise.webp" alt="A young desert city inside its round wall, around a tower of seven floors."></picture>
+      <div><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>Your city rises.</h2></div>
+    </div>
+    <div class="moitie sombre">
+      <picture><img src="../img/e/wake.webp" loading="lazy" alt="The city at night, its windows lit, around the dark tower."></picture>
+      <div><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>Something wakes up.</h2></div>
+    </div>
+  </section>
+
+  <p class="enjeu">Everything you build<br> is on the line.</p>
+
+  <section class="dip" aria-label="Two moves, where each one ends">
+    <div class="moitie">
+      <picture><img src="../img/e/empire.webp" loading="lazy" alt="Builders laying bricks at the top of a very tall tower, high above the desert."></picture>
+      <div><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>It becomes an empire.</h2></div>
+    </div>
+    <div class="moitie sombre">
+      <picture><img src="../img/e/strike.webp" loading="lazy" alt="Rain of fire falling on the tower and the city at night."></picture>
+      <div><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>The calamity strikes.</h2></div>
+    </div>
+  </section>
+
+  <section class="brume">
+    <div class="haut"><h2>How high<br>will you get?</h2><p>The rest is up to you.</p><p class="statut">Coming soon to Google Play</p></div>
+    <div class="scene">
+      <picture><source media="(min-width: 860px)" srcset="../img/e/start-l.webp"><img src="../img/e/start-m.webp" loading="lazy" alt="A small village around the first three floors of a tower, under a wide empty sky. A dotted line climbs from the tower into the haze."></picture>
+      <div class="monte" aria-hidden="true"><i class="trait"></i><span class="cran c3">Floor 3</span><span class="cran c30">Floor 30</span><span class="cran c100">Floor 100</span></div>
+    </div>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
+</main>
+<footer><a href="https://calamityapp.com/faq">Questions</a><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+</body>
+</html>

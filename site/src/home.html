@@ -1,80 +1,50 @@
-<!-- L'accueil (proposition A de propositions/v2, choisie par Steven le 10 décembre 2026) : une image de la ville par
-     écran et une seule phrase. Le reste est sur /faq. build.py remplace {{play}} par le badge ou « Coming soon to
-     Google Play », et chaque <img data-slot> par une <picture> AVIF et WebP (data-wide : l'image de l'ordinateur). -->
+<!-- L'accueil (proposition E de propositions/v3, choisie par Steven le 14 décembre 2026) : « Deux gestes, un défi ».
+     Le haut dit le défi puis les deux phrases de l'écran d'ouverture de l'appli. Ensuite chaque écran est coupé en
+     deux : téléphone posé, de jour ; scroll, de nuit. Le geste passe devant, dans un grand médaillon animé. Entre les
+     deux écrans, l'enjeu ; à la fin, la question devant le village du début, et un pointillé qui monte dans la brume.
+     On ne montre jamais la grande cité : teaser, pas spoiler. Le reste est sur /faq.
+     build.py remplace {{play}} par le badge ou « Coming soon to Google Play », et chaque <img data-slot> par une
+     <picture> AVIF et WebP. Pas de script : les médaillons bougent en CSS, et s'arrêtent si la personne a demandé
+     moins d'animations. -->
 <main id="contenu">
-  <section class="ecran jour hero">
-    <div class="pousse" id="pousse" role="img" aria-label="A desert village grows into a dense city around a tall spiral tower.">
-      <img data-slot="floor-03" data-wide="floor-03-wide" class="fond" sizes="100vw" fetchpriority="high" alt="">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><clipPath id="vitre"><rect x="17.8" y="9.8" width="21.4" height="44.4" rx="3"/></clipPath></svg>
+  <section class="tete">
+    <p class="defi">Can you scroll less?</p>
+    <h1>Block your apps<br>to build your city.</h1>
+    <p>Scrolling summons the calamity.</p>
+    <div class="cta">{{play}}</div>
+  </section>
+
+  <section class="dip" aria-label="Two moves, how each one starts">
+    <div class="moitie">
+      <img data-slot="rise" class="fond" sizes="(min-width: 900px) 50vw, 100vw" fetchpriority="high" alt="A young desert city inside its round wall, around a tower of seven floors.">
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>Your city rises.</h2></div>
     </div>
-    <noscript><style>.etage { display: none; }</style><img data-slot="floor-22" data-wide="floor-22-wide" class="fond" sizes="100vw" alt=""></noscript>
-    <div class="mots">
-      <p class="etage" id="etage" aria-hidden="true">Floor <span>3</span></p>
-      <h1>Scroll less.<br>Build higher.</h1>
-      <p>The city builder that blocks your apps.</p>
-      <div class="cta">{{play}}</div>
-    </div>
-    <template id="etages">
-      <img data-slot="floor-05" data-wide="floor-05-wide" class="fond" sizes="100vw" data-etage="5" alt="">
-      <img data-slot="floor-07" data-wide="floor-07-wide" class="fond" sizes="100vw" data-etage="7" alt="">
-      <img data-slot="floor-09" data-wide="floor-09-wide" class="fond" sizes="100vw" data-etage="9" alt="">
-      <img data-slot="floor-11" data-wide="floor-11-wide" class="fond" sizes="100vw" data-etage="11" alt="">
-      <img data-slot="floor-13" data-wide="floor-13-wide" class="fond" sizes="100vw" data-etage="13" alt="">
-      <img data-slot="floor-15" data-wide="floor-15-wide" class="fond" sizes="100vw" data-etage="15" alt="">
-      <img data-slot="floor-17" data-wide="floor-17-wide" class="fond" sizes="100vw" data-etage="17" alt="">
-      <img data-slot="floor-19" data-wide="floor-19-wide" class="fond" sizes="100vw" data-etage="19" alt="">
-      <img data-slot="floor-22" data-wide="floor-22-wide" class="fond" sizes="100vw" data-etage="22" alt="">
-    </template>
-  </section>
-
-  <section class="ecran jour">
-    <img data-slot="focus" data-wide="focus-wide" class="fond" sizes="100vw" loading="lazy" alt="Builders laying bricks at the top of the tower.">
-    <div class="mots"><h2>Block your apps.<br>Add a floor.</h2></div>
-  </section>
-
-  <section class="ecran nuit">
-    <img data-slot="scroll" data-wide="scroll-wide" class="fond" sizes="100vw" loading="lazy" alt="Rain of fire falling on the tower and the city at night.">
-    <div class="mots"><h2>Scroll too much,<br>lose a floor.</h2></div>
-  </section>
-
-  <section class="paliers">
-    <h2>Higher tower,<br>prettier city.</h2>
-    <ul>
-      <li><img data-slot="tier-003" sizes="(min-width: 900px) max(680px, 34vw), 440px" loading="lazy" alt="The village at floor 3."><b>3</b></li>
-      <li><img data-slot="tier-030" sizes="(min-width: 900px) max(680px, 34vw), 440px" loading="lazy" alt="The city at floor 30."><b>30</b></li>
-      <li><img data-slot="tier-100" sizes="(min-width: 900px) max(680px, 34vw), 440px" loading="lazy" alt="The city at floor 100."><b>100</b></li>
-    </ul>
-  </section>
-
-  <section class="ecran nuit">
-    <img data-slot="night" data-wide="night-wide" class="fond" sizes="100vw" loading="lazy" alt="The whole city at night, its windows lit.">
-    <div class="mots">
-      <h2>Put your phone<br>down. Build.</h2>
-      <div class="cta">{{play}}</div>
+    <div class="moitie nuit">
+      <img data-slot="wake" class="fond" sizes="(min-width: 900px) 50vw, 100vw" loading="lazy" alt="The city at night, its windows lit, around the dark tower.">
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>Something wakes up.</h2></div>
     </div>
   </section>
+
+  <p class="enjeu">Everything you build<br> is on the line.</p>
+
+  <section class="dip" aria-label="Two moves, where each one ends">
+    <div class="moitie">
+      <img data-slot="empire" class="fond" sizes="(min-width: 900px) 50vw, 100vw" loading="lazy" alt="Builders laying bricks at the top of a very tall tower, high above the desert.">
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>It becomes an empire.</h2></div>
+    </div>
+    <div class="moitie nuit">
+      <img data-slot="strike" class="fond" sizes="(min-width: 900px) 50vw, 100vw" loading="lazy" alt="Rain of fire falling on the tower and the city at night.">
+      <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>The calamity strikes.</h2></div>
+    </div>
+  </section>
+
+  <section class="brume">
+    <div class="haut"><h2>How high<br>will you get?</h2><p>The rest is up to you.</p><div class="cta">{{play}}</div></div>
+    <div class="scene">
+      <img data-slot="start" data-wide="start-wide" class="fond" sizes="100vw" loading="lazy" alt="A small village around the first three floors of a tower, under a wide empty sky. A dotted line climbs from the tower into the haze.">
+      <div class="monte" aria-hidden="true"><i class="trait"></i><span class="cran c3">Floor 3</span><span class="cran c30">Floor 30</span><span class="cran c100">Floor 100</span></div>
+    </div>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
 </main>
-<script>
-{
-  // La ville pousse une fois, du village à la grande cité, puis elle reste. Si la personne a demandé moins
-  // d'animations ou économise ses données, seule la dernière image est chargée.
-  const boite = document.getElementById('pousse'), etage = document.getElementById('etage').lastElementChild;
-  const vues = document.getElementById('etages').content;
-  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  const prete = (img) => img.decode().then(() => true, () => false);
-  (async () => {
-    await prete(boite.querySelector('img'));
-    const suite = calme ? [vues.lastElementChild] : [...vues.children];
-    boite.append(...suite);
-    if (!calme) await pause(1400);
-    for (const vue of suite) {
-      const img = vue.lastElementChild;
-      if (!await prete(img)) continue;
-      img.style.opacity = 1;
-      etage.textContent = img.dataset.etage;
-      await pause(900);
-      while (boite.firstElementChild !== vue) boite.firstElementChild.remove();
-    }
-  })();
-}
-</script>

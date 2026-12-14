@@ -1,0 +1,41 @@
+/* Propositions v3 (14 décembre 2026) : trois structures d'accueil, le même style que l'appli. Jost léger, voile crème
+   ou nuit, filet d'or, pilules de verre fumé. Ce fichier porte ce que les trois partagent. */
+@font-face { font-family: Jost; font-weight: 300; font-display: swap; src: url(fonts/jost-300.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(fonts/jost-400.woff2) format("woff2"); }
+@font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(fonts/jost-500.woff2) format("woff2"); }
+:root { color-scheme: light; --creme: 250, 242, 228; --nuit: 10, 13, 32; --encre: #2e2216; --encre-2: #5e4e3b; --or: #a8691e; --or-texte: #7d4a0f; --or-nuit: #eab97a; --braise: #f08a5d; --texte-nuit: #f4ede2; --texte-nuit-2: #c9c2d3; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { font: 400 18px/1.5 Jost, system-ui, sans-serif; color: var(--encre); background: rgb(var(--creme)); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { display: block; }
+h1, h2, p, ul, ol, figure { margin: 0; padding: 0; }
+h1, h2 { font-weight: 300; font-size: clamp(38px, 10.4vw, 76px); line-height: 1.1; letter-spacing: -.01em; }
+ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--or-texte); outline-offset: 4px; border-radius: 6px; }
+
+.marque { display: flex; align-items: center; justify-content: center; gap: 12px; height: 76px; font-size: 14px; letter-spacing: .38em; text-indent: .38em; text-transform: uppercase; }
+.marque svg { width: 26px; height: 26px; color: var(--or); }
+.sombre .marque svg { color: var(--or-nuit); }
+
+/* Le statut du store : une ligne, pas un bouton. */
+.statut { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; color: inherit; font-size: 18px; }
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.sombre .statut::before { background: var(--or-nuit); }
+
+/* La pilule de l'appli : verre fumé, filet d'or, une icône et un nombre. */
+.pilule { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px 0 12px; border: 1px solid rgba(234, 185, 122, .5); border-radius: 20px; background: rgba(30, 21, 14, .66); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--texte-nuit); font-size: 15px; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pilule svg { width: 20px; height: 20px; flex: none; color: var(--or-nuit); }
+.pilule b { font-weight: 500; }
+
+.sombre { color: var(--texte-nuit); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; padding: 18px 12px 24px; background: rgb(var(--nuit)); color: var(--texte-nuit); font-size: 16px; }
+footer a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; }
+footer a:hover { color: var(--or-nuit); }
+
+@media (min-width: 860px) {
+  .marque { justify-content: flex-start; height: 96px; text-indent: 0; }
+  .statut { font-size: 19px; }
+  footer { justify-content: flex-start; padding: 22px calc(6vw - 12px); }
+}

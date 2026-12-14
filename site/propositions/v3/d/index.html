@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calamity D, the dare</title>
+<meta name="claude:search" content="Landing page proposal for Calamity, an Android city builder that blocks apps. The page is a dare: it opens on empty sand at floor 0, a village rises while the visitor holds still, scrolling brings night and a rain of fire, then the empire it could become is shown before a last screen back at floor 0. Desert city renders, Jost type, cream and night veils.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Le défi, de 0 à 1 : du sable vide à l'étage 0, une cité qui monte tant qu'on ne touche à rien, le scroll qui la
+   fait tomber, puis l'empire qu'elle pourrait devenir, et retour à l'étage 0 : à toi de jouer. Même scène que A
+   (faire défiler fait monter la Menace), mais les phrases défient au lieu d'expliquer. */
+.scene { position: relative; height: 560svh; }
+.plan { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 18px; background: rgb(var(--creme)); --soir: 0; --frappe: 0; transition: color .5s; }
+.vues { position: absolute; inset: 96px 0 0; }
+.vues picture, .vues img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+#jour > img { opacity: 0; transition: opacity .8s; }
+#jour picture img, .zero-fin picture img { transform-origin: 50% 0; }
+#jour picture img { transition: transform 2.8s cubic-bezier(.3, .1, .2, 1); }
+.plan.zero #jour picture img, .zero-fin picture img { transform: scale(1.68); }
+.vues .soir { opacity: var(--soir); }
+.vues .feu { opacity: var(--frappe); }
+.voile { position: absolute; inset: 0 0 auto; height: 60%; pointer-events: none; }
+.voile.j { background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .9) 50%, rgba(var(--creme), 0)); opacity: calc(1 - var(--soir)); }
+.voile.n { background: linear-gradient(to bottom, rgb(var(--nuit)) 0, rgba(var(--nuit), .82) 50%, rgba(var(--nuit), 0)); opacity: var(--soir); }
+.plan > .marque, .mots { position: relative; z-index: 2; }
+.plan > .marque { flex: none; }
+.mots { width: 100%; }
+
+/* Les deux pilules de l'appli : le chantier et la Menace. */
+.hud { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.hud .etat { min-width: 62px; text-align: left; color: var(--or-nuit); }
+.hud .etat::before { content: "· "; color: var(--texte-nuit); }
+.hud circle { fill: none; stroke-width: 2.4; }
+.hud .fond-arc { stroke: rgba(234, 185, 122, .28); }
+.hud .arc { stroke: currentColor; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+/* La nuit, la tour de l'image n'est plus celle du compteur : la pilule du chantier s'efface, la Menace reste. */
+.chantier { max-width: 240px; overflow: hidden; transition: opacity .4s, max-width .4s, padding .4s, margin .4s, border-width .4s; }
+.plan.sombre .chantier { opacity: 0; max-width: 0; padding: 0; border-width: 0; margin-right: -8px; }
+.menace.rouge { border-color: var(--braise); }
+.menace.rouge svg { color: var(--braise); }
+
+/* Les temps de la scène : un seul visible, les autres attendent au même endroit. */
+.temps { display: grid; }
+.temps > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
+.temps > .vu { opacity: 1; visibility: visible; transition: opacity .45s; }
+.temps p { margin-top: 12px; font-size: 19px; color: var(--encre-2); transition: color .5s; }
+.plan.sombre .temps p { color: var(--texte-nuit-2); }
+.temps .statut { margin-top: 6px; color: inherit; }
+.defi { position: absolute; z-index: 2; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 0 18px; transition: opacity .4s; }
+.defi svg { animation: pousse 1.6s ease-in-out infinite; }
+.plan:not(.debut) .defi { opacity: 0; }
+@keyframes pousse { 50% { transform: translateY(4px); } }
+
+/* Après la frappe : on pose le téléphone, et on rebâtit. */
+.ecran { position: relative; min-height: max(100svh, 640px); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 108px 18px 40px; }
+.ecran picture, .ecran picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.ecran > picture { top: 200px; height: calc(100% - 200px); }
+.zero-fin > picture { top: 96px; height: calc(100% - 96px); }
+.ecran .pilule { margin: 0 0 16px; font-size: 15px; color: var(--texte-nuit); }
+.ecran::after { content: ""; position: absolute; inset: 0 0 auto; height: 56%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .88) 46%, rgba(var(--creme), 0)); pointer-events: none; }
+.ecran > div { position: relative; z-index: 2; }
+.ecran p { margin-top: 12px; font-size: 19px; color: var(--encre-2); }
+.ecran .statut { margin-top: 6px; color: inherit; }
+.promesse { padding: 26px 18px 6px; background: rgb(var(--nuit)); color: var(--texte-nuit-2); text-align: center; font-size: 16px; }
+
+@media (min-width: 860px) {
+  .plan { align-items: flex-start; justify-content: center; text-align: left; padding: 0 6vw; }
+  .plan > .marque { position: absolute; top: 0; left: 6vw; }
+  .vues { inset: 0; }
+  .vues picture, .vues img { object-position: 50% 70%; }
+  #jour picture img, .zero-fin picture img { transform-origin: 0 0; }
+  .plan.zero #jour picture img, .zero-fin picture img { transform: scale(1.78); }
+  .voile { height: 100%; }
+  .voile.j { background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .72) 30%, rgba(var(--creme), 0) 62%); }
+  .voile.n { background: linear-gradient(to right, rgba(var(--nuit), .92) 0, rgba(var(--nuit), .68) 30%, rgba(var(--nuit), 0) 62%); }
+  .hud { justify-content: flex-start; margin-bottom: 26px; }
+  .temps p { margin-top: 20px; font-size: 23px; }
+  .temps .statut { margin-top: 12px; }
+  .defi { left: 6vw; bottom: 34px; transform: none; }
+  .ecran { align-items: flex-start; justify-content: center; text-align: left; padding: 96px 6vw; min-height: max(100vh, 600px); }
+  .ecran > picture { top: 0; height: 100%; }
+  .ecran picture img { object-position: 50% 70%; }
+  .ecran::after { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .94) 0, rgba(var(--creme), .7) 30%, rgba(var(--creme), 0) 60%); }
+  .ecran p { margin-top: 20px; font-size: 23px; }
+  .ecran .statut { margin-top: 12px; }
+  .promesse { text-align: left; padding: 30px 6vw 0; }
+}
+@media (prefers-reduced-motion: reduce) { .defi svg { animation: none; } #jour > img, #jour picture img, .temps > div { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="t" viewBox="1 3 22 19"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3"/></symbol></svg>
+<main>
+  <section class="scene" id="scene" aria-label="Scroll to raise the Threat, stop to let the builders work">
+    <div class="plan debut zero" id="plan">
+      <div class="vues" role="img" aria-label="Empty sand, then a desert village around a spiral tower. It grows by day, then night falls and a rain of fire strikes.">
+        <div id="jour"><picture><source media="(min-width: 860px)" srcset="../img/film/l03.webp"><img src="../img/film/m03.webp" fetchpriority="high" alt=""></picture></div>
+        <picture class="soir"><source media="(min-width: 860px)" srcset="../img/film/nuit-l.webp"><img src="../img/film/nuit-m.webp" loading="lazy" alt=""></picture>
+        <picture class="feu"><source media="(min-width: 860px)" srcset="../img/film/frappe-l.webp"><img src="../img/film/frappe-m.webp" loading="lazy" alt=""></picture>
+      </div>
+      <div class="voile j"></div><div class="voile n"></div>
+      <div class="marque"><svg aria-hidden="true"><use href="#t"/></svg>Calamity</div>
+      <div class="mots">
+        <div class="hud">
+          <p class="pilule chantier"><svg aria-hidden="true"><use href="#t"/></svg><span>Floor <b id="etage">0</b></span><span class="etat" id="etat">Waiting</span></p>
+          <p class="pilule menace" id="menace"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="fond-arc" cx="10" cy="10" r="7.6"/><circle class="arc" id="arc" cx="10" cy="10" r="7.6" stroke-dasharray="0 48"/></svg><span>Threat <b id="pm">0</b></span></p>
+        </div>
+        <div class="temps" id="temps" aria-live="polite">
+          <div class="vu"><h1>Block your apps<br>to build your city.</h1><p>Scrolling summons the calamity.</p><p class="statut">Coming soon to Google Play</p></div>
+          <div><h2>It was rising.<br>Then you scrolled.</h2><p>Stop, and the builders come back.</p></div>
+          <div><h2>Keep scrolling.<br>Something wakes up.</h2></div>
+          <div><h2>It's coming<br>for your city.</h2></div>
+          <div><h2>Too late.</h2><p>That's what an evening of scrolling does.</p></div>
+        </div>
+      </div>
+      <p class="pilule defi" aria-hidden="true">Go on. Scroll.<svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    </div>
+  </section>
+  <section class="ecran">
+    <picture><source media="(min-width: 860px)" srcset="../img/film/ville-l.webp"><img src="../img/film/ville-m.webp" loading="lazy" alt="A dense city of palaces, gardens and avenues around a very tall spiral tower."></picture>
+    <div><h2>Phone down,<br>it becomes this.</h2><p>Village. Town. City. Empire.</p></div>
+  </section>
+  <section class="ecran zero-fin">
+    <picture><source media="(min-width: 860px)" srcset="../img/film/l03.webp"><img src="../img/film/m03.webp" loading="lazy" alt="Empty sand and a river, nothing built yet."></picture>
+    <div><p class="pilule"><svg aria-hidden="true"><use href="#t"/></svg><span>Floor <b>0</b></span></p><h2>Floor 0.<br>Your move.</h2><p>Can you put your phone down long enough to build an empire?</p><p class="statut">Coming soon to Google Play</p></div>
+  </section>
+  <p class="promesse">No account. No ads. Your screen time stays on your phone.</p>
+</main>
+<footer><a href="https://calamityapp.com/faq">Questions</a><a href="https://calamityapp.com/privacy">Privacy</a><a href="https://calamityapp.com/terms">Terms</a><a href="https://calamityapp.com/press">Press</a><a href="https://calamityapp.com/blog">Blog</a></footer>
+<script>
+{
+  // La Menace suit la position dans la page (0 en haut, 100 à neuf dixièmes de la scène). Les étages ne montent que
+  // quand la page ne bouge plus, comme dans le jeu : les maçons travaillent quand on ne scrolle pas.
+  const scene = document.getElementById('scene'), plan = document.getElementById('plan'), jour = document.getElementById('jour');
+  const etage = document.getElementById('etage'), etat = document.getElementById('etat'), pm = document.getElementById('pm');
+  const arc = document.getElementById('arc'), pilule = document.getElementById('menace'), temps = [...document.getElementById('temps').children];
+  const large = matchMedia('(min-width: 860px)');
+  const ETAGES = ['03', '05', '07', '09', '11', '13', '15', '17', '19', '22'], TOUR = 2 * Math.PI * 7.6;
+  let k = 0, bouge = -1e4, menace = 0, suivante = null, vu = 0;
+  // Le village n'apparaît qu'au premier moment de calme (ou au premier geste) : la caméra recule sur le désert vide.
+  function revele() { if (vu) return; vu = performance.now(); plan.classList.remove('zero'); etage.textContent = 3; }
+  const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  function prepare() {
+    if (k + 1 >= ETAGES.length || suivante) return;
+    const img = new Image();
+    img.alt = ''; img.src = `../img/film/${large.matches ? 'l' : 'm'}${ETAGES[k + 1]}.webp`;
+    suivante = img.decode().then(() => img, () => null);
+  }
+  async function monte() {
+    const calme = performance.now() - bouge > 900;
+    if (calme && performance.now() > 2000) revele();
+    etat.textContent = menace >= 97 ? 'Under fire' : calme ? 'Building' : 'Paused';
+    if (!calme || menace >= 97 || !suivante || performance.now() - vu < 3200) return;
+    const img = await suivante; suivante = null;
+    if (!img) return;
+    jour.append(img);
+    requestAnimationFrame(() => requestAnimationFrame(() => { img.style.opacity = 1; }));
+    etage.textContent = +ETAGES[++k];
+    setTimeout(() => { while (jour.children.length > 2) jour.firstElementChild.remove(); }, 1000);
+    prepare();
+  }
+  function lit() {
+    const r = scene.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    menace = Math.min(100, Math.round(p / .9 * 100));
+    pm.textContent = menace;
+    arc.setAttribute('stroke-dasharray', `${(menace / 100 * TOUR).toFixed(1)} ${TOUR.toFixed(1)}`);
+    pilule.classList.toggle('rouge', menace >= 97);
+    plan.style.setProperty('--soir', lisse(35, 70, menace).toFixed(3));
+    plan.style.setProperty('--frappe', lisse(90, 100, menace).toFixed(3));
+    plan.classList.toggle('sombre', menace >= 52);
+    plan.classList.toggle('debut', menace < 6);
+    const n = menace < 6 ? 0 : menace < 40 ? 1 : menace < 70 ? 2 : menace < 97 ? 3 : 4;
+    temps.forEach((t, i) => t.classList.toggle('vu', i === n));
+  }
+  addEventListener('scroll', () => { bouge = performance.now(); lit(); if (menace > 2) revele(); etat.textContent = menace >= 97 ? 'Under fire' : 'Paused'; }, { passive: true });
+  addEventListener('resize', lit);
+  lit(); prepare();
+  setTimeout(monte, 2200);
+  setInterval(monte, 1300);
+}
+</script>
+</body>
+</html>
