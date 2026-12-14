@@ -10,6 +10,10 @@ de « focus »), les chiffres de `app/src/rules/defs.ts`, et les champs lus dans
 
 **État : rien n'est encore saisi dans App Store Connect, rien n'est envoyé à Apple.**
 
+Mis à jour le 14 décembre au soir pour la version 1.1.0 : même numéro qu'Android (commit fcf0701), et le blocage
+dure maintenant le temps du chantier, il n'y a plus de durée à choisir (descriptions et notes pour Apple
+corrigées).
+
 ## En bref
 
 Ce que Steven doit trancher :
@@ -38,17 +42,17 @@ description à vérifier sur le vrai téléphone (section 11).
 | Classification par âge | | section 7 | à déclarer |
 | Contrat de licence | | le contrat type d'Apple (déjà en place) | rien à faire |
 | Texte promotionnel (version) | 170 | section 3 | à choisir |
-| Description (version) | 4 000 | section 4 (2 291) | prête, à vérifier sur l'iPhone |
+| Description (version) | 4 000 | section 4 (2 332) | prête, à vérifier sur l'iPhone |
 | Mots-clés (version) | 100 | section 2 | à choisir |
 | URL de l'assistance | | `https://calamityapp.com/faq` | il manque une adresse de contact sur cette page (section 12) |
 | URL marketing | | `https://calamityapp.com` | prête |
-| Version | | `1.0.0` | la fiche dit « 1.0 », la compilation « 1.0.0 » : à aligner |
+| Version | | `1.1.0` | la fiche dit « 1.0 », la prochaine compilation « 1.1.0 » (même numéro qu'Android) : à renommer |
 | Copyright | 200 | `2026 Steven Freville` | le vendeur affiché par Apple est « Steven Freville », comme pour Unfried |
 | Captures d'écran | 10 par taille | section 10 | en attente |
-| Build | | la 1.0.0 (1) est sur TestFlight | à choisir à l'envoi |
+| Build | | la 1.0.0 (1) est sur TestFlight, la 1.1.0 (2) est demandée au Mac | à choisir à l'envoi |
 | Connexion requise (vérification) | | décocher : pas de compte | à saisir |
 | Coordonnées (vérification) | | prénom, nom, téléphone, e-mail de Steven | à saisir par Steven |
-| Remarques (vérification) | 4 000 | section 9 (1 327) | brouillon |
+| Remarques (vérification) | 4 000 | section 9 (1 375) | brouillon |
 | Publication de la version | | « Publier cette version manuellement » | pour choisir le jour de la sortie |
 | Politique de confidentialité (Confidentialité de l'app) | | `https://calamityapp.com/privacy`, et `/confidentialite` pour le français | la page ne parle que d'Android (section 12) |
 | Étiquettes de confidentialité | | section 8 | à déclarer |
@@ -180,7 +184,7 @@ A city builder that runs on your screen time. Pick your apps, set a daily limit,
 **Mon choix : A.** C'est la première chose qu'on lit dans l'appli, sur le site et sur Google Play. B est à garder
 pour un essai plus tard, puisque ce champ se change sans validation.
 
-## 4. La description (anglais, 2 291 caractères)
+## 4. La description (anglais, 2 332 caractères)
 
 La version A de Google Play, avec les mots d'aujourd'hui (« Blocking builds », « Block my apps ») et ce qui change
 sur iPhone : un écran de blocage à la place du retour forcé dans l'appli, Temps d'écran à la place des
@@ -196,7 +200,7 @@ TIME PAYS
 Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect.
 
 BLOCKING BUILDS
-Block your apps for 25 min, 1 hr or 2 hr. Until the timer ends, the apps you picked stay behind a shield and your build moves forward: a house, a villa, the next floor of your tower. You can stop anytime; the minutes you put in still count.
+Pick what to build: a house, a villa, the next floor of your tower. Your apps are blocked for as long as the build takes, 25 min for a house, 1 hr 30 min for a villa. Until it ends, the apps you picked stay behind a shield. You can stop anytime; the minutes you put in still count.
 
 SCROLLING DESTROYS
 The rest of the time, your apps open normally and count toward your daily limit. The Threat, from 0 to 100, shows how much of that limit you've used. At 75 you get a quiet heads-up, and a calamity starts walking toward your city. Go 10 minutes past your limit and it strikes: rain of fire, sandstorm, earthquake or flood. Every 30 minutes after, it strikes again, harder, and from the third strike lightning takes the top floor of your tower. Tap "Block 1 hr" and it turns away.
@@ -289,7 +293,7 @@ bloquer,application,ecran,doomscrolling,concentration,screen,time,digital,detox,
 ça forme « temps d'écran ». Je n'ai pas pu vérifier comment Apple coupe « d'écran » : à contrôler une fois en
 ligne, en cherchant « temps d'écran » sur un iPhone.
 
-### Description (2 388 caractères)
+### Description (2 417 caractères)
 
 ```
 Calamity est un jeu de cité qui se joue en posant ton téléphone.
@@ -300,7 +304,7 @@ LE TEMPS DONNE
 Tes ateliers produisent du bois, de la brique et du marbre toute la journée, même appli fermée. Rien à récolter.
 
 LE BLOCAGE BÂTIT
-Bloque tes applis 25 min, 1 h ou 2 h. Jusqu'à la fin, les applis que tu as choisies restent derrière un écran de blocage et ton chantier avance : une maison, une villa, le prochain étage de ta tour. Tu peux arrêter quand tu veux, les minutes déjà faites comptent.
+Choisis quoi bâtir : une maison, une villa, le prochain étage de ta tour. Tes applis sont bloquées le temps du chantier, 25 min pour une maison, 1 h 30 pour une villa. Jusqu'à la fin, elles restent derrière un écran de blocage. Tu peux arrêter quand tu veux, les minutes déjà faites comptent.
 
 LE SCROLL DÉTRUIT
 Le reste du temps, tes applis s'ouvrent normalement et comptent dans ta limite du jour. La Menace, de 0 à 100, montre où tu en es. À 75, un signe discret : une calamité se met en marche vers ta cité. Dix minutes au-delà de ta limite, elle frappe : pluie de feu, tempête de sable, séisme ou crue. Elle recommence toutes les 30 minutes, plus fort, et dès la troisième frappe la foudre emporte le dernier étage de ta tour. Touche « Bloquer 1 h » et elle fait demi-tour.
@@ -394,7 +398,7 @@ découlent de Temps d'écran : pas retenu. Unfried est en ligne avec la même r�
 Aujourd'hui la version TestFlight n'envoie rien du tout (ni PostHog ni Firebase). Ces étiquettes décrivent la
 version qui sortira : à relire le jour de l'envoi.
 
-## 9. Les notes pour la vérification d'Apple (brouillon, 1 327 caractères)
+## 9. Les notes pour la vérification d'Apple (brouillon, 1 375 caractères)
 
 Apple regarde de près les applis qui utilisent Family Controls. Ces notes disent quoi tester et pourquoi on s'en
 sert. Le parcours et les mots de l'écran de blocage viennent de la session du Mac (14 décembre, test en cours sur
@@ -407,7 +411,7 @@ Calamity is a city-building game that runs on the user's own Screen Time. There 
 
 How to see the main flow (about 3 minutes):
 1. Open the app and tap "Get started". On "My apps", tap "Choose apps": iOS asks for Screen Time access, then shows Apple's app picker. Pick one or more apps, then a daily limit.
-2. The app walks you to your first house. Place it, tap "Block my apps" and choose 25 min.
+2. The app walks you to your first house. Place it and tap "Block my apps". The build sets the length of the block: 25 min for this house.
 3. Leave Calamity and open one of the apps you picked: the shield says "[app name] can wait", with "Back" and "Stop building". "Stop building" ends the block at any time.
 4. Outside a block, time spent on the picked apps counts toward the daily limit. Near the limit the app warns that a calamity is coming; past the limit, buildings in the city get damaged. Nothing else on the phone is affected.
 
@@ -432,11 +436,12 @@ Contact: support@calamityapp.com
 
 ## 11. À vérifier sur la version iPhone avant d'envoyer
 
-Chaque phrase ci-dessous est écrite d'après Android et le plan iPhone. La version TestFlight n'a pas encore le
-blocage.
+Chaque phrase ci-dessous est écrite d'après Android et le plan iPhone. La 1.0.0 (1) de TestFlight n'a pas le
+blocage, la 1.1.0 (2) doit l'avoir : c'est sur elle qu'on vérifie.
 
 | Phrase de la fiche | Ce qu'il faut voir sur l'iPhone |
 | --- | --- |
+| « Your apps are blocked for as long as the build takes » | Pas de durée à choisir : sous « Block my apps », l'appli écrit la durée du chantier (25 min pour une maison), et l'écran de blocage dit « It opens again at [heure], when the build ends. » |
 | « the apps you picked stay behind a shield » | L'écran de blocage s'affiche bien sur une appli choisie, pendant tout le blocage. |
 | « You can stop anytime » | « Stop building » lève le blocage tout de suite. |
 | « At 75 you get a quiet heads-up » | La notification arrive à 75 % de la limite. |
@@ -457,8 +462,9 @@ blocage.
   on Android only for now. » à la question de l'iPhone. Ajouter support@calamityapp.com et changer la réponse le
   jour de la sortie.
 - **Le site** : un bouton App Store à côté de celui de Google Play, le jour de la sortie.
-- **La version** : passer la fiche de « 1.0 » à « 1.0.0 » dans App Store Connect, pour qu'elle porte le même
-  numéro que la compilation.
+- **La version** : passer la fiche de « 1.0 » à « 1.1.0 » dans App Store Connect, pour qu'elle porte le même
+  numéro que la compilation (et qu'Android).
 - **Les mots de l'appli** : la description dit « blocking ». Les textes « blocage » de l'appli sont commités
   depuis le 14 décembre (4b02234) : la version envoyée à Apple doit être compilée après ce commit, sinon la fiche
-  et l'appli ne disent pas la même chose. La version 1.0.0 (1) de TestFlight dit encore « focus ».
+  et l'appli ne disent pas la même chose. La version 1.0.0 (1) de TestFlight dit encore « focus », la 1.1.0 (2)
+  est compilée après.
