@@ -50,6 +50,9 @@ var fixed_streaks := 0
 var rays_mat: ShaderMaterial
 var flag_mat: ShaderMaterial
 var tower_flags: MeshInstance3D
+var summit: MeshInstance3D    ## l'étendard du sommet, quand aucun étage n'est en chantier (set_summit)
+var _summit_at := -1.0        ## la hauteur où il est planté, -1 s'il est rangé
+var _summit_tw: Tween
 var rng := RandomNumberGenerator.new()
 
 
@@ -376,6 +379,11 @@ func _river(pts: PackedVector3Array, bank: float, lane: float, reach: float, cit
 
 # --- Fanions au sommet de la tour et sur le temple ---------------------------------
 
+const SUMMIT_MAST := 2.5    ## la hampe de l'étendard : un étage et demi
+const SUMMIT_WAIT := 1.2    ## le temps que l'échafaudage de la dernière brique tombe (Finish.FALL et ses retards)
+const SUMMIT_BLUE := "#4a66b0"   ## le lapis de la ceinture aux lions, tel qu'on le voit sur la tour
+const SUMMIT_GOLD := "#e6c98c"
+
 ## Fanions du sommet : à rappeler quand la tour grandit.
 func set_tower(tower: Tower) -> void:
 	if tower_flags:
@@ -394,6 +402,64 @@ func set_tower(tower: Tower) -> void:
 		tower_flags = _flag_node(st)
 	bird_lift = maxf(0.0, y * 0.8 - 19.0)
 	_perches(tower)
+
+
+## L'étendard du sommet : planté au milieu de la dalle quand aucun étage n'est en chantier. Dès qu'un étage
+## est en file, l'échafaudage prend sa place. `rise` : l'étage vient d'être posé (la dernière brique), il est
+## hissé une fois l'échafaudage tombé.
+func set_summit(tower: Tower, on: bool, rise := false) -> void:
+	var y := tower.top_y() if on else -1.0
+	if is_equal_approx(y, _summit_at):
+		return
+	_summit_at = y
+	if _summit_tw:
+		_summit_tw.kill()
+	if summit == null:
+		var st := _flag_tool()
+		_standard(st)
+		summit = _flag_node(st)
+	summit.visible = on and not rise
+	summit.scale = Vector3.ONE
+	if not on:
+		return
+	summit.position = Vector3(0, y, 0)
+	if rise:
+		summit.scale = Vector3(1, 0.02, 1)
+		_summit_tw = create_tween()
+		_summit_tw.tween_interval(SUMMIT_WAIT)
+		_summit_tw.tween_callback(func() -> void: summit.visible = true)
+		_summit_tw.tween_property(summit, "scale:y", 1.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Une hampe de bois à pointe dorée et une bannière lapis bordée d'or : les couleurs de la ceinture aux lions.
+func _standard(st: SurfaceTool) -> void:
+	st.set_uv(Vector2.ZERO)
+	Geo.cylinder(st, Vector3.ZERO, 0.05, 0.035, SUMMIT_MAST, 6, Geo.col(Buildings.WOOD))
+	Geo.cylinder(st, Vector3(0, SUMMIT_MAST, 0), 0.065, 0.0, 0.2, 6, Geo.col(SUMMIT_GOLD))
+	_cloth(st, Vector3(0, SUMMIT_MAST - 0.05, 0), 1.5, 0.85, 0.7,
+			[[0.0, 0.13, SUMMIT_GOLD], [0.13, 0.87, SUMMIT_BLUE], [0.87, 1.0, SUMMIT_GOLD]])
+
+
+## Une étoffe qui part du mât dans le vent, en bandes de couleur sur sa hauteur ([du haut, au bas, couleur],
+## de 0 à 1). `taper` : ce qu'il reste de sa hauteur au bout. Sa normale penche vers le ciel, comme Geo.tri_lit.
+func _cloth(st: SurfaceTool, top: Vector3, length: float, height: float, taper: float, bands: Array) -> void:
+	var seg := 8
+	st.set_normal((Vector3(-WIND.z, 0, WIND.x) * 0.5 + Vector3.UP * 0.9).normalized())
+	for band: Array in bands:
+		st.set_color(Geo.col(band[2]))
+		for k in seg:
+			var corners: Array[Vector3] = []
+			var us: Array[float] = []
+			for c: Array in [[k, 0], [k + 1, 0], [k + 1, 1], [k, 0], [k + 1, 1], [k, 1]]:
+				var u := float(c[0]) / seg
+				var h := height * lerpf(1.0, taper, u)
+				# Le bout s'affine par le bas et par le haut : l'étoffe reste dans l'axe du mât.
+				var y := (height - h) * 0.5 + h * float(band[c[1]])
+				corners.append(top + WIND * u * length - Vector3(0, y, 0))
+				us.append(u)
+			for n in corners.size():
+				st.set_uv(Vector2(us[n], 0))
+				st.add_vertex(corners[n])
 
 
 func _temple_flags(temple_pos: Vector3) -> void:

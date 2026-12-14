@@ -583,6 +583,8 @@ func _on_tower_changed() -> void:
 	if fx.site_dust:
 		fx.site_dust.emitting = view.floor_site >= 0.0
 	life.set_tower(view.tower)
+	# Pas d'étage en chantier : un étendard au sommet, hissé quand la dernière brique vient d'être posée.
+	life.set_summit(view.tower, view.floor_site < 0.0, finish != null and finish.on())
 	var grew := not is_equal_approx(_tower_top, view.tower.top_y())
 	_tower_top = view.tower.top_y()
 	if not grew or view.placing_size > 0:

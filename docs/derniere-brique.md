@@ -29,6 +29,11 @@ La palme reste sur le toit jusqu'au lendemain. « Passer » est toujours là : l
 Le retour à l'accueil prend 2,9 s de plus. L'ordre : les étages de bas en haut, puis les bâtiments les plus longs à
 bâtir, puis les petites fins.
 
+**L'étendard du sommet** (14 décembre) : quand aucun étage n'est en chantier, le sommet de la tour porte un étendard
+lapis bordé d'or, les couleurs de la ceinture aux lions, à la place de l'échafaudage (`Life.set_summit`). Après la
+dernière brique d'un étage, s'il n'y en a pas d'autre en file, il est hissé 1,2 s plus tard, une fois l'échafaudage
+tombé. Dès qu'un étage entre en file, l'échafaudage revient et l'étendard s'en va.
+
 ## Un seul moment à la fois
 
 La dernière brique, puis la fête du palier, puis la calamité. Tant que l'un d'eux attend, l'accueil ne montre ni
