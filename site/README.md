@@ -47,8 +47,8 @@ Il faut Pillow, fontTools, brotli et markdown (`pip install pillow fonttools bro
 ## Les images : des emplacements à remplacer
 
 Chaque image de l'accueil est un fichier `src/img/<emplacement>.webp` (ou `.jpg`, `.png`), que le script décline en
-AVIF et WebP. Ce sont de vrais rendus du jeu, sur des cités dessinées pour le site ; `propositions/v2/rendus/LISEZMOI.md`
-dit comment les refaire. Pour en changer une, remplacer le fichier en gardant son nom, puis reconstruire.
+AVIF et WebP. Ce sont de vrais rendus du jeu, sur des cités jouées par le robot avec les vraies règles ;
+`tools/rendus/LISEZMOI.md` dit comment les refaire (`python tools/rendus/site.py`). Pour en changer une, remplacer le fichier en gardant son nom, puis reconstruire.
 
 | Emplacement | Où |
 | --- | --- |
@@ -61,16 +61,16 @@ dit comment les refaire. Pour en changer une, remplacer le fichier en gardant so
 | `tower-gold` | la tour d'or du pied de page et de la 404 |
 
 Les quatre images des écrans coupés font 1080 x 771 (rapport 1,4:1, la même pour le téléphone et l'ordinateur) :
-un plan serré, le sujet au centre, et rien d'important dans le quart du haut, qui se fond sous la phrase. Celles
-du 14 décembre 2026 sont des recadrages des anciens rendus (`floor-07`, `night`, `scroll`, et `focus` pour
-`empire`, qui ne fait que 720 px de large) : Steven veut les refaire, bien centrées, quand les nouveaux modèles 3D
-seront dans le jeu. À ce moment-là, `strike` est à tourner sur une cité moyenne : aujourd'hui elle montre encore
-une grande cité, de nuit.
+un plan serré, le sujet au centre, et rien d'important dans le quart du haut, qui se fond sous la phrase. Elles
+ont été refaites le 14 décembre 2026 avec les nouveaux modèles (Babylone émaillée, plan en éventail) : `rise` sur une
+cité de 8 étages, `wake` et `strike` sur la cité de 30 jours, la nuit, `empire` sur le seul sommet d'une tour de
+49 étages (on ne montre pas la cité de fin de partie).
 
-La fin : `start` et `start-wide` viennent de `floor-03` et `floor-03-wide`. Le pointillé part du sommet de la tour,
-dont la place dans l'image est donnée par `--tx` et `--ty` sur `.scene` dans `css/home.css` (une paire pour le
-téléphone, une pour l'ordinateur) : à remesurer si l'image change. Les anciens rendus en pleine page (`floor-*`, `focus*`, `scroll*`, `night*`) restent dans `src/img/` comme
-base de ces recadrages mais ne sont plus publiés ; `floor-22-wide` sert toujours de fond aux images de partage.
+La fin : `start` et `start-wide` montrent le village de 3 étages. Le pointillé part du sommet de la tour, dont la
+place dans l'image est donnée par `--tx` et `--ty` sur `.scene` dans `css/home.css` (une paire pour le téléphone,
+une pour l'ordinateur) : `site.py` l'affiche (`proj`), à reporter si l'image change. `partage` est le fond des
+images de partage (`og.html`). Les anciens rendus en pleine page (`floor-*`, `focus*`, `scroll*`, `night*`) restent
+dans `src/img/` mais ne servent plus.
 
 ## Le badge Google Play : une ligne
 

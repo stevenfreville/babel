@@ -14,7 +14,10 @@ import { citySnapshot } from '../snapshot';
 
 setLang('fr');
 const HOUR = 3_600_000;
-const OUT = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WRITE_CITIES;
+const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const OUT = ENV.WRITE_CITIES;
+// CITES_DAYS=3,7,14 : d'autres jours que ceux d'office (les images du site et du store, tools/rendus).
+const DAYS = ENV.CITES_DAYS?.split(',').map(Number);
 const RIGHT = [Math.cos(HOME_YAW), -Math.sin(HOME_YAW)] as const;
 const TOWARD = [Math.sin(HOME_YAW), Math.cos(HOME_YAW)] as const;
 const FAMILY: Partial<Record<BuildingType, 'riche' | 'prod'>> = { villa: 'riche', palace: 'riche', sawmill: 'prod', brickworks: 'prod', quarry: 'prod' };
@@ -89,6 +92,8 @@ function play(seed: number, profile: keyof typeof SCROLL, focus: [number, number
       const s = citySnapshot(k);
       const file = `${name}-j${String(day + 1).padStart(3, '0')}`;
       fs.writeFileSync(`${OUT}/${file}.json`, JSON.stringify(s));
+      // CITES_SAVES=1 : la sauvegarde elle-même, à poser dans l'appli (files/kingdom.json) pour y voir la même cité.
+      if (ENV.CITES_SAVES) fs.writeFileSync(`${OUT}/${file}.save.json`, JSON.stringify(k));
       const count: Record<string, number> = {};
       for (const b of k.buildings) count[b.type] = (count[b.type] ?? 0) + 1;
       console.log(file, 'hab', population(k), 'palier', k.tier, 'étages', k.floors, 'anneaux', zoneRings(k), 'parcelles', occupied(k).size,
@@ -102,6 +107,6 @@ it.skipIf(!OUT)('écrit les cités de Thomas (moyen) et de Sophie (assidue)', as
   const fsName = 'node:fs';
   const fs = (await import(/* @vite-ignore */ fsName)) as { writeFileSync(p: string, d: string): void; mkdirSync(p: string, o: object): void };
   fs.mkdirSync(OUT!, { recursive: true });
-  play(11, 'typique', FOCUS_PER_DAY, [7, 30, 90, 365], 'thomas', fs);
-  play(23, 'sage', [[8, 60], [13, 45], [20, 60]], [90, 365], 'sophie', fs);
+  play(11, 'typique', FOCUS_PER_DAY, DAYS ?? [7, 30, 90, 365], 'thomas', fs);
+  play(23, 'sage', [[8, 60], [13, 45], [20, 60]], DAYS ?? [90, 365], 'sophie', fs);
 }, 120_000);

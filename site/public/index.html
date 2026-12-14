@@ -124,7 +124,7 @@ h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line
 .haut { position: relative; z-index: 2; padding: 56px 18px 0; text-align: center; }
 .haut p { margin: 12px 0 0; font-size: 19px; color: var(--encre-2); }
 .haut .cta { margin-top: 4px; }
-.scene { --tx: 49.6%; --ty: 67.5%; position: relative; aspect-ratio: 1080 / 1500; margin-top: -54px; overflow: hidden; }
+.scene { --tx: 50%; --ty: 65.7%; position: relative; aspect-ratio: 1080 / 1500; margin-top: -54px; overflow: hidden; }
 .scene picture { display: contents; }
 .scene .fond { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; }
 .scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46%; background: linear-gradient(to bottom, rgb(var(--creme)) 0, rgba(var(--creme), .82) 34%, rgba(var(--creme), 0)); }
@@ -159,7 +159,7 @@ h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line
   .moitie h2 { margin-top: 10px; font-size: clamp(30px, 3.5vw, 56px); }
   .enjeu { padding: 12vh 6vw; }
   .enjeu br { display: none; }
-  .scene { --tx: 62.7%; --ty: 64.5%; aspect-ratio: 16 / 9; margin-top: 0; }
+  .scene { --tx: 62.3%; --ty: 64.2%; aspect-ratio: 16 / 9; margin-top: 0; }
   .scene::before { height: 100%; background: linear-gradient(to right, rgba(var(--creme), .95) 0, rgba(var(--creme), .72) 28%, rgba(var(--creme), 0) 56%), linear-gradient(to bottom, rgba(var(--creme), .9) 0, rgba(var(--creme), 0) 38%); }
   .haut { position: absolute; left: 6vw; top: 50%; transform: translateY(-50%); padding: 0; text-align: left; }
   .haut p { margin-top: 20px; font-size: 23px; }
@@ -189,11 +189,11 @@ h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line
 
   <section class="dip" aria-label="Two moves, how each one starts">
     <div class="moitie">
-      <picture><source type="image/avif" srcset="/img/rise-540.avif 540w, /img/rise-828.avif 828w, /img/rise-1000.avif 1000w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/rise-828.webp" srcset="/img/rise-540.webp 540w, /img/rise-828.webp 828w, /img/rise-1000.webp 1000w" sizes="(min-width: 900px) 50vw, 100vw" width="1000" height="714" class="fond" fetchpriority="high" decoding="async" alt="A young desert city inside its round wall, around a tower of seven floors."></picture>
+      <picture><source type="image/avif" srcset="/img/rise-540.avif 540w, /img/rise-828.avif 828w, /img/rise-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/rise-828.webp" srcset="/img/rise-540.webp 540w, /img/rise-828.webp 828w, /img/rise-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" fetchpriority="high" decoding="async" alt="A young desert city inside its round wall, around a tower of eight floors."></picture>
       <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>Your city rises.</h2></div>
     </div>
     <div class="moitie nuit">
-      <picture><source type="image/avif" srcset="/img/wake-540.avif 540w, /img/wake-828.avif 828w, /img/wake-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/wake-828.webp" srcset="/img/wake-540.webp 540w, /img/wake-828.webp 828w, /img/wake-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" loading="lazy" decoding="async" alt="The city at night, its windows lit, around the dark tower."></picture>
+      <picture><source type="image/avif" srcset="/img/wake-540.avif 540w, /img/wake-828.avif 828w, /img/wake-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/wake-828.webp" srcset="/img/wake-540.webp 540w, /img/wake-828.webp 828w, /img/wake-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" loading="lazy" decoding="async" alt="The city at night, its windows lit, and a dark mass rising in the sky behind the tower."></picture>
       <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="7" width="27" height="50" rx="5.5"/><g clip-path="url(#vitre)"><path class="fil" d="M21.5 16h14M21.5 24h8.5M21.5 32h14M21.5 40h8.5M21.5 48h14M21.5 56h8.5M21.5 64h14"/></g><path class="feu" d="M57.5 5l-6.5 9"/><path class="feu" d="M61.5 16.5l-5 7"/><path class="doigt" fill="var(--fond)" d="M24.5 86L15.8 61.8a3.4 3.4 0 0 1 5.4-4.1l6.2 5.6V38.3a3.8 3.8 0 0 1 7.6 0V47a3.3 3.3 0 0 1 6.6.5 3.3 3.3 0 0 1 6.6 1.3 3.1 3.1 0 0 1 6.2 1.7V64c0 7-2 13-4.6 22"/></g></svg></span>Scrolling</p><h2>Something wakes up.</h2></div>
     </div>
   </section>
@@ -202,7 +202,7 @@ h1, h2 { margin: 0; font-weight: 300; font-size: clamp(39px, 10.6vw, 76px); line
 
   <section class="dip" aria-label="Two moves, where each one ends">
     <div class="moitie">
-      <picture><source type="image/avif" srcset="/img/empire-540.avif 540w, /img/empire-720.avif 720w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/empire-720.webp" srcset="/img/empire-540.webp 540w, /img/empire-720.webp 720w" sizes="(min-width: 900px) 50vw, 100vw" width="720" height="514" class="fond" loading="lazy" decoding="async" alt="Builders laying bricks at the top of a very tall tower, high above the desert."></picture>
+      <picture><source type="image/avif" srcset="/img/empire-540.avif 540w, /img/empire-828.avif 828w, /img/empire-1080.avif 1080w" sizes="(min-width: 900px) 50vw, 100vw"><img src="/img/empire-828.webp" srcset="/img/empire-540.webp 540w, /img/empire-828.webp 828w, /img/empire-1080.webp 1080w" sizes="(min-width: 900px) 50vw, 100vw" width="1080" height="771" class="fond" loading="lazy" decoding="async" alt="Builders laying bricks at the top of a very tall tower, high above the desert."></picture>
       <div class="mots"><p class="geste"><span class="rond"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="var(--fond)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 46.4)"/><rect x="-23" y="-11" width="46" height="22" rx="4.5" transform="matrix(.92 -.3 .5 .46 32 44)"/><rect x="-19.5" y="-7.5" width="4.6" height="15" rx="2.3" transform="matrix(.92 -.3 .5 .46 32 44)"/><path class="e1" d="M23.5 46l1.3-9.5h14.4l1.3 9.5z"/><path class="e2" d="M26.4 36.5l1-8h9.2l1 8z"/><path class="e3" d="M28.8 28.5l.8-7.2h4.8l.8 7.2z"/><path class="e4" fill="none" d="M32 21.3V11.5l5.6 2.3-5.6 2.3"/></g></svg></span>Phone down</p><h2>It becomes an empire.</h2></div>
     </div>
     <div class="moitie nuit">
