@@ -325,3 +325,101 @@ scrolling won. / Tonight, the rematch. · On your lock screen, / your city is wa
 À savoir : aucune cité jouée par le robot n'a d'atelier amélioré avant un an, donc les niveaux 2 et 3 des ateliers
 n'apparaissent sur aucun visuel. En montrer un (en forçant `lvl` dans la cité) est un choix de Steven. Rien ne
 montre la cité de fin de partie : la plus grande est celle de 30 jours.
+
+**Retour de Steven sur les légendes (14 décembre, dicté).** La 3 est validée. La 5 est à revoir : dire plutôt
+« débloque », sur la tournure « plus la tour est haute, plus… », en nommant les embellissements (« les
+cosmétiques ») ou plutôt en les cachant. La 7 et la 8 sont à revoir aussi, sans consigne. Il n'a rien dit de la 6.
+(Ma lecture d'un message dicté : « des blocs » = « débloque », et « 7 aussi, 8 aussi » = à revoir aussi.)
+
+Trois phrases par capture, posées sur l'image en haut de la page de relecture (`gen.py essais`, `ESSAIS`), la
+première est mon choix :
+
+- 5 : « Plus ta tour est haute, / plus tu débloques. » · « Plus haut, tu débloques / fontaines et remparts. » ·
+  « Étage 60 : ? ? ? / Monte pour débloquer. »
+- 7 : « Ta cité a brûlé. / À toi de la relever. » · « Bloque tes applis / pour relever ta cité. » ·
+  « Le scroll d'hier / se paie ce matin. »
+- 8 : « Avant de scroller, / ta cité te fait signe. » · « Ta cité reste en vue, / même écran verrouillé. » ·
+  « Ta cité monte la garde / sur ton écran verrouillé. »
+
+**Suite, le même jour.** Pour la 5, sa phrase : « Monte ta tour pour débloquer des nouvelles décorations. » Mot pour
+mot sur deux lignes, elle est trop large : toute la série passerait de 93 à 78 px. Trois ajustements sur l'image :
+« Monte ta tour, débloque / de nouvelles décorations. » (90 px, mon choix) · la phrase entière (78 px) ·
+« Monte ta tour pour / débloquer des décors. » (93 px).
+
+La 7 est choisie : « Bloque tes applis / pour relever ta cité. » (en anglais : « Block your apps / to rebuild your
+city. »), posée sur les deux séries.
+
+La 8 doit se vendre comme une fonction (la cité sur l'écran verrouillé). Son idée, « ta cité en temps réel sur ton
+fond d'écran », ne peut pas s'écrire telle quelle : l'image de l'écran verrouillé se met à jour à chaque visite dans
+l'appli (`settings.lockSub`), pas en continu. Proposées : « Affiche ta cité / sur ton écran verrouillé. » (mon choix) ·
+« Ta cité en fond d'écran / et en widget. » · « Fond d'écran, widget : / ta cité te suit partout. »
+
+La 6 est à refaire aussi, sans consigne. Proposées : « Une heure de blocage, / et la calamité recule. » (mon choix) ·
+« La calamité approche. / Il est encore temps. » · « Encore 10 min de scroll / et la calamité frappe. » Écartée avant
+d'être montrée : « La calamité prévient avant de frapper. » (une frappe sur trois peut arriver sans présage, voir
+l'audit de gamification).
+
+**La série choisie (14 décembre).** Pour la 5 il a finalement donné sa phrase, « Monte ta tour pour embellir ta
+cité. », et pris la 6.3 et la 8.2. Les huit légendes, posées sur les deux séries (97 px) :
+
+| | Français | Anglais (écrit à part) | D'où |
+| --- | --- | --- | --- |
+| 1 | Bloque tes applis / pour bâtir ta cité. | Block your apps / to build your city. | sa phrase |
+| 2 | Le scroll provoque / la calamité. | Scrolling summons / the calamity. | sa phrase |
+| 3 | Tes applis bloquées, / les briques s'empilent. | Your apps stay blocked. / The bricks stack up. | validée |
+| 4 | Élève ta tour / jusqu'au ciel. | Raise your tower / to the sky. | sa phrase |
+| 5 | Monte ta tour / pour embellir ta cité. | Grow your tower / to decorate your city. | sa phrase |
+| 6 | Encore 10 min de scroll / et la calamité frappe. | Scroll 10 more minutes / and the calamity strikes. | son choix |
+| 7 | Bloque tes applis / pour relever ta cité. | Block your apps / to rebuild your city. | son choix |
+| 8 | Ta cité en fond d'écran / et en widget. | Your city as wallpaper / and as a widget. | son choix |
+
+Ce qu'il a pris à chaque fois : la phrase simple, un geste et ce qu'il donne, ou la fonction dite telle quelle. Les
+fichiers 5 et 7 s'appellent maintenant `phone-05-embellir` et `phone-07-relever`. Rien n'est encore sur la fiche Play.
+
+**Kit presse (14 décembre).** `art/press/gen.py` lit maintenant `art/store/v2` : les huit captures anglaises, quatre
+écrans sans légende (blocage, calamité qui approche, carte du lendemain, fiche de la tour), l'écran verrouillé, le
+widget 2×2, la bannière et quatre rendus. Les fichiers ont changé de nom avec leur contenu (`site/src/press.html`
+suit). Kit régénéré et site reconstruit en local, pas mis en ligne. Reste à part : les posts réseaux (`art/social/`),
+dont les textes datent de l'ancien angle, et le mot « focus » dans les textes du site.
+
+## 13. Une dernière passe : un fil entre les légendes (14 décembre)
+
+Steven, une fois la série choisie : « une dernière passe dessus avec un angle différent, 3 propositions différentes
+avec un fil conducteur entre les textes. Comme une histoire ou comme quelque chose qui se lit de manière fluide et
+qui a un lien entre chacun, mais toujours de manière simple. » Trois séries, posées sur les images en haut de la
+page de relecture (`gen.py series`, `SERIES`, sorties dans `art/store/v2/series/`) :
+
+- **La chaîne** (mon choix) : chaque phrase repart du dernier mot de la précédente. Bloque tes applis / pour bâtir ta
+  cité. · Ta cité se bâtit / brique après brique. · Chaque brique / élève ta tour. · Ta tour embellit / ta cité. ·
+  Ta cité craint / le scroll. · Le scroll provoque / la calamité. · La calamité passée, / tu relèves ta cité. ·
+  Ta cité s'affiche / sur ton fond d'écran.
+- **Une semaine** : sa phrase, puis du lundi au dimanche. Bloque tes applis / pour bâtir ta cité. · Lundi, les
+  briques / s'empilent. · Mardi, ta tour / gagne un étage. · Mercredi, ta cité / s'embellit. · Jeudi, tu scrolles /
+  un peu trop. · Vendredi, la calamité / frappe ta cité. · Samedi, tu bloques / et tu rebâtis. · Dimanche, ta cité /
+  est ton fond d'écran.
+- **Questions, réponses** : chaque capture répond à la question que pose la précédente. Comment bâtir ta cité ? /
+  Bloque tes applis. · Et si tu scrolles ? / La calamité frappe. · Et si tu bloques ? / Les briques s'empilent. ·
+  Jusqu'où monte ta tour ? / Jusqu'au ciel. · Pourquoi monter ? / Pour embellir ta cité. · Une calamité approche ? /
+  Bloque, elle s'éloigne. · Ta cité a brûlé ? / Bloque et rebâtis. · Et le reste du temps ? / Ta cité en fond d'écran.
+
+Dans les deux premières, les captures suivent l'histoire (cité, blocage, sommet, fiche de la tour, présage, pluie de
+feu, lendemain, écran verrouillé) : la pluie de feu passe de la 2e à la 6e place. La troisième garde l'ordre
+d'aujourd'hui. En attente de son choix ; la série du § 12 reste posée sur `fr/` et `en/`.
+
+**Son retour (14 décembre).** « Pourquoi pas la une » (la chaîne), mais plus fluide : on arrive sur la première
+capture, on fait défiler de gauche à droite et on lit une par une, donc une phrase peut s'appuyer sur la précédente.
+Ma lecture : pas besoin de répéter « ta cité » à chaque légende, un pronom ou un mot de liaison suffit. Trois
+versions de la chaîne, toujours dans l'ordre de l'histoire, sur la page (`SERIES`) :
+
+- **La chaîne, déliée** (mon choix) : Bloque tes applis / pour bâtir ta cité. · Elle se bâtit / brique après brique. ·
+  Chaque brique / élève ta tour. · Plus ta tour monte, / plus ta cité s'embellit. · Mais elle craint / le scroll. ·
+  Le scroll provoque / la calamité. · Quand elle a frappé, / bloque et rebâtis. · Et garde ta cité / en fond d'écran.
+- **D'un trait** : Bloque tes applis / pour bâtir ta cité. · Pendant ce temps, / les briques s'empilent. · Étage après
+  étage, / ta tour monte au ciel. · Et plus elle monte, / plus ta cité s'embellit. · Mais si tu scrolles trop, / une
+  calamité approche. · Encore un peu, / et elle frappe. · Alors tu bloques, / et tu rebâtis. · Et ta cité reste /
+  sur ton fond d'écran.
+- **Une seule phrase** : Bloque tes applis / pour bâtir ta cité, · brique après brique, · étage après étage, ·
+  toujours plus belle. · Mais si tu scrolles / un peu trop… · …la calamité frappe. · Alors tu bloques, / tu rebâtis, ·
+  et ta cité ne quitte / plus ton écran.
+
+En attente de son choix.

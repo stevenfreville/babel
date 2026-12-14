@@ -85,7 +85,7 @@ Une seule calamité par soir : tirée au hasard, jamais la même que la veille. 
 
 Pour plus tard : nuée de sauterelles, trombe de sable, grêle. Une scène de plus chacune, rien d'autre.
 
-Pas de particules de Godot sur le Pixel : tout passe par les bouffées de `Fx` (animées par la carte graphique, comme les lanternes et les feux de la fête), le brouillard et deux maillages faits à la main. Les scènes sont dans `game/scripts/strike.gd` (étape 5).
+Pas de particules de Godot sur le Pixel : tout passe par les bouffées de `Fx` (animées par la carte graphique, comme les étincelles de la fête), le brouillard et deux maillages faits à la main. Les scènes sont dans `game/scripts/strike.gd` (étape 5).
 
 ## L'ordre de travail
 

@@ -256,6 +256,36 @@ jardin devenait une maison en ruine. Branchées par le même script, verdict de 
 - `ruine-brique.glb` et `ruine-marbre.glb` ne servent plus une fois la famille branchée ; `ruine.glb` sert encore à l'ancien
   jeu (`map_view.gd`).
 
+### Les niveaux d'atelier (14 décembre)
+
+Un atelier amélioré change de modèle, comme la maison devient maison de brique (Steven : « je préférais faire des
+évolutions de modèles 3D », puis « oui, branche-les dans le jeu »). Trois modèles par atelier, pas un de plus :
+
+- **Niveau 1** : le modèle de la famille, en argile.
+- **Niveau 2** : la brique monte du sol. La scierie prend deux ailes et un grand toit de planches, le four une cheminée
+  et un enclos de brique, la fosse une margelle de brique coiffée d'argile.
+- **Niveau 3 et tous les suivants** : la pierre ivoire. La scierie devient une halle à trois arches, le four monte sur
+  un pied de pierre dans un enclos crénelé, la margelle de la fosse est en pierre avec des piliers aux angles.
+
+Même emprise, même cour, même lame et même grue : seule la silhouette grandit. Toujours des ateliers : ni porte bleue,
+ni émail, ni toit en terrasse.
+
+- Modelés dans `tools/blender/evolutions.py` avec les pièces de `famille.py` et les arêtes nettes de `babylone.py`.
+  Sorties : `famille-scierie-2/3`, `famille-briqueterie-2/3`, `famille-carriere-2/3`. La carrière a deux nœuds : `fosse`
+  (tout d'un bloc, pour le chantier et la carrière abîmée) et `fosse_fixe` (sans la flèche, la corde ni le bloc, que le
+  jeu anime).
+- L'appli envoie `lvl` quand il dépasse 1 (`citySnapshot`), le jeu choisit le modèle dans `KingdomView._level_mesh`.
+  Un modèle qui manque : le jeu garde celui du niveau 1.
+- La fumée du four part du haut de sa cheminée, plus haute à chaque modèle (`kiln_tops`). Sa lueur reste au sol.
+- En chantier, l'atelier a déjà son nouveau modèle : fondations, murs coupés (`cut` dans `Models.FAMILY`), puis toit.
+  Une carrière qui prend un niveau garde sa fosse ouverte : sa grue est démontée, la margelle monte à mi-hauteur.
+- Abîmé, même suie et mêmes fissures. Le four très abîmé perd un morceau de dôme sur l'épaule, jamais sous la cheminée
+  (`bite`) : au sommet, elle restait en l'air.
+- Triangles : scierie 4 122 et 4 248, briqueterie 1 976 et 3 540, carrière 2 566 et 4 066.
+- Pas encore fait : la ruine d'un atelier amélioré est celle du niveau 1.
+- Le banc d'essai (`tools/niveaux-atelier`) : `etats.test.ts` écrit des cités avec chaque état, `brancher.py` puis
+  `banc.py` les rendent dans une copie du jeu.
+
 ## Le processus
 
 Une étape ne commence que quand la précédente est validée.

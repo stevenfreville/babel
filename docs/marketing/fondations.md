@@ -134,6 +134,18 @@ En une phrase (interne, pas un slogan) :
 
 ## 4. Le message
 
+> **Mise à jour du 13 décembre 2026.** Steven a changé d'angle : Calamity se présente comme une appli contre
+> le scroll, où l'on bâtit en bloquant ses applis, et le mot « focus » est retiré de l'appli (« blocage »,
+> *blocking*) et du marketing. Les phrases de cette section qui disent *focus* (la phrase de positionnement, la
+> signature A, les trois règles) sont à réécrire avec la fiche et le site. Pourquoi : section 7, « Focus ou
+> blocage », et `avis-expert-store.md`.
+>
+> **Mise à jour du 14 décembre 2026.** La signature, ce sont maintenant les deux phrases de Steven : **Block your
+> apps to build your city.** puis **Scrolling summons the calamity.** (« Bloque tes applis pour bâtir ta cité. »,
+> « Le scroll provoque la calamité. »). La première dit le concept, la seconde ne s'explique pas, exprès : elle
+> donne envie d'en savoir plus. Elles sont dans l'appli, en haut de l'accueil du site et en description courte de
+> la fiche (site et fiche prêts dans le dépôt, à mettre en ligne). Les slogans A, B et C ci-dessous sont l'histoire.
+
 ### Trois slogans
 
 | | Slogan | L'angle | Ce qu'il fait bien | Sa limite |
@@ -200,7 +212,7 @@ Règle : un seul mot anglais par terme, partout (appli, fiche, site, articles, v
 | étage | **floor** | « Story » (US) et « storey » (UK) s'écrivent différemment ; « level » est pris par les niveaux de calamité. |
 | chantier | **build** (nom) | Court, naturel en jeu (« 3 builds queued »). « Construction » est trop long pour les boutons. L'état « En chantier » se dit *Under construction*. |
 | file (de chantiers) | **queue** | « File pleine » : *Queue full*. Compris aux États-Unis comme ailleurs (Netflix queue). |
-| focus | **focus** | Garder le mot, déjà anglais. *Start focus*, *25 min of focus*. Pas de « session » seul ; *focus session* seulement si la phrase l'exige. Remarque : Android a un « Focus mode » dans Digital Wellbeing, proche en esprit, aucun conflit. |
+| blocage (ex « focus », retiré le 13 décembre 2026) | **blocking** | Le verbe d'abord : *Block my apps*, *while your apps are blocked*. Le nom quand il le faut : *25 min of blocking*, *Blocking done*. Jamais *a block* (ça se lit comme une brique), jamais *focus*. Pourquoi : section 7, « Focus ou blocage ». |
 | bâtir (bouton Bâtir) | **Build** | Le verbe et le nom « build » se répondent : le bouton *Build* ouvre la liste des *builds*. |
 | améliorer, amélioration | **upgrade** | Le mot des jeux. |
 | réparer | **repair** | |
@@ -312,7 +324,7 @@ Note pour T1 : « Ta cité devient une Ville » donnerait « Your city becomes a
 | Commencer | **Get started** |
 | Continuer | **Continue** |
 | C'est fait | **Done** |
-| Lancer le focus | **Start focus** |
+| Bloquer mes applis (dessous : Ton chantier avance) | **Block my apps** (*Your build moves forward*) |
 | Reprendre | **Resume** |
 | Arrêter le chantier | **Stop building** |
 | Retour | **Back** |
@@ -350,7 +362,7 @@ Pour les autorisations, reprendre les mots exacts des réglages d'Android en ang
 | Statistiques anonymes | **Anonymous stats** | Pas « usage stats », qui se confondrait avec l'accès à l'usage. |
 | Reste sur ton téléphone | **Stays on your phone** | |
 | Paliers (le panneau) | **Tiers** | |
-| Durée du focus | **Focus length** | |
+| Durée du blocage | **Block for** | |
 
 ### Notifications et widget (Kotlin)
 
@@ -358,9 +370,9 @@ Pour les autorisations, reprendre les mots exacts des réglages d'Android en ang
 | --- | --- |
 | Canal « Les calamités » | **Calamities** |
 | Canal « Les signes » | **Signs** |
-| Canal « Focus en cours » / « Focus fini » | **Focus in progress** / **Focus done** |
+| Canal « Blocage en cours » / « Blocage fini » | **Blocking in progress** / **Blocking done** |
 | Chantier en cours | **Build in progress** |
-| Ton focus est fini · Tes applis sont rouvertes. | **Your focus is done · Your apps are unblocked.** |
+| Ton blocage est fini · Tes applis sont rouvertes. | **Blocking is over · Your apps are unblocked.** |
 | Une calamité frappe ta cité | **A calamity strikes your city** |
 | La calamité frappe encore / frappe ta tour | **The calamity strikes again / strikes your tower** |
 | Lâche tes applis | **Step away from your apps** (« Drop your apps » sonne mal) |
@@ -368,8 +380,8 @@ Pour les autorisations, reprendre les mots exacts des réglages d'Android en ang
 
 ### Phrases fixes, à reprendre telles quelles partout
 
-- Écran d'ouverture : **Focus builds your city. Scrolling destroys it.**
-- Les trois règles : **Time pays. Focus builds. Scrolling destroys.**
+- Premier écran de l'appli, vu une fois à l'installation (14 décembre 2026, version courte choisie par Steven) : « Bloque tes applis pour bâtir. », **Block your apps to build.** puis « Le scroll provoque la calamité. », **Scrolling summons the calamity.** « Ta cité » est retiré ici seulement : elle est à l'écran, juste derrière. Sur le site et la fiche, la phrase reste entière : « Bloque tes applis pour bâtir ta cité. », **Block your apps to build your city.** Avant le 13 décembre : *Focus builds your city. Scrolling destroys it.*
+- Les trois règles : « Le temps donne. Le blocage bâtit. Le scroll détruit. », **Time pays. Blocking builds. Scrolling destroys.**
 - Écran de blocage (« Instagram attendra · Elle rouvre à 14 h 45 ») : **Instagram can wait. It opens again at 2:45 PM.**
 - Limite (premier lancement) : **Your daily limit** · *How much app time you give yourself each day.* · *Past it, a calamity comes your way.*
 
@@ -379,7 +391,7 @@ Pour les autorisations, reprendre les mots exacts des réglages d'Android en ang
 - Heures : selon le téléphone (*2:45 PM* aux États-Unis, *14:45* au Royaume-Uni), via `expo-localization`.
 - Nombres : point décimal (*+1.5/hr*), pas de virgule.
 - Pluriels : *1 floor / 2 floors*, *1 resident / 2 residents*, *1 strike / 3 strikes*.
-- Majuscules : en début de bouton seulement (*Start focus*, pas *Start Focus*), comme Android.
+- Majuscules : en début de bouton seulement (*Block my apps*, pas *Block My Apps*), comme Android.
 - Dates relatives (carte de calamité) : *Today*, *Yesterday*, *3 days ago*.
 - « Gratuit, rien ne se perd » (déplacer un bâtiment) : *Free. Nothing is lost.* Ce panneau ne doit pas apparaître dans les captures du store (pas de « free » dans les captures, socle).
 
@@ -492,6 +504,62 @@ Google Play lit le titre, la description courte et la description longue (pas de
 En réserve : social media blocker, screen time app for adults, focus timer game.
 
 Ce qui en découle pour T2 (le titre final est son choix, en trois versions) : **Calamity: Screen Time Game** (26 caractères) plutôt que *Calamity: Screen Time Blocker* (29), que proposait l'agent. « Blocker » vise un terme plus cherché, mais on n'y passera pas devant AppBlock ou ScreenZen avant d'avoir des milliers d'avis, et il nous range parmi les bloqueurs, exactement l'objection qu'on veut éviter. « Game » nous rend premier tout de suite sur une traîne vide, et dit le détour à côté de titres qui disent tous *Control*, *Limit* ou *Blocker*. Description courte possible, à 80 caractères pile (proposée par l'agent, à retravailler par T2) : *Block apps and reduce screen time. Focus to build your city, or a calamity hits.*
+
+### Focus ou blocage : ce que les gens cherchent (13 décembre)
+
+Question de Steven : cherche-t-on plutôt une appli pour bloquer ses applis, ou une appli de focus ? Mesuré le
+13 décembre 2026 sur la recherche Google (web), 12 derniers mois.
+
+**Comment c'est mesuré**
+- Keyword Planner (compte Google Ads sans campagne, donc des fourchettes) : 77 mots-clés, États-Unis puis
+  France. Données brutes : `docs/marketing/donnees/keyword-planner-2026-12-13.csv`.
+- Google Trends, expressions exactes entre guillemets, additionnées par famille avec « + ». C'est un indice
+  relatif : il se compare à l'intérieur d'une ligne du tableau, pas d'un pays à l'autre.
+- Ce n'est pas la recherche du Play Store : Google ne publie aucun volume pour elle.
+
+| Famille (expressions exactes) | États-Unis | France | Monde |
+| --- | --- | --- | --- |
+| Bloquer : "app blocker" + "block apps" + "social media blocker" ; « bloquer application » + « bloquer une application » + « bloqueur application » | 35 | 4,1 | 8,6 (avec "block instagram" et "block tiktok") |
+| Focus : "focus app" + "focus timer" + "concentration app" ; « application concentration » + « application focus » + « appli concentration » | 13 | 0,1 (1,0 pour les termes anglais) | 6,9 (avec "study timer") |
+| Pomodoro : "pomodoro timer" + "pomodoro app" ; + « minuteur pomodoro » | 55 | 47,6 | pas mesuré |
+| "doomscrolling" | 51 | 22,5 (autre comparaison) | 11,1 |
+
+- **États-Unis, terme à terme** : "app blocker" 50, "stop scrolling" 45, "screen time app" 41, "focus app" 35,
+  "focus timer" 19.
+- **États-Unis sur 5 ans** (moyenne par année, de 2022 à 2026) : "app blocker" 4, 4, 7, 18, 28 ; "focus app"
+  10, 10, 10, 16, 20 ; "screen time app" 4, 6, 6, 11, 23 ; "stop scrolling" 14, 19, 21, 18, 26 ; "focus timer"
+  1, 2, 4, 6, 11. Le blocage a été multiplié par 7, le focus par 2, et il est passé devant il y a deux ans.
+- **Fourchettes mensuelles, États-Unis** : "screen time" et "doomscrolling" 10 k à 100 k ; "app blocker",
+  "focus app", "focus timer", "screen time app", "stop scrolling" 1 k à 10 k chacun ; "pomodoro timer" 10 k à
+  100 k ; "brick phone" (le bloqueur physique) et "minimalist phone" 10 k à 100 k.
+- **Fourchettes mensuelles, France** : « temps d'écran » 10 k à 100 k ; « bloqueur d'application », « bloquer
+  une application », « arrêter de scroller », « application temps d'écran » 100 à 1 k chacun ; « application
+  focus », « application concentration », « application pour se concentrer » 10 à 100 chacun.
+
+**Ce que ça dit**
+- On cherche plus à bloquer qu'à se concentrer : environ 2,7 fois plus aux États-Unis, environ 4 fois plus en
+  France, et l'écart se creuse. En français, « focus » et « concentration » ne ramènent presque personne.
+- Le plus gros mot reste « temps d'écran » / "screen time", gonflé par les réglages de l'iPhone. Il garde sa
+  place dans le titre.
+- Le problème se dit avec le mot « scroll » : "doomscrolling" est dans la tranche du dessus, "stop scrolling"
+  au niveau de "app blocker".
+- Le gros volume du monde « focus », c'est le pomodoro : des étudiants qui veulent un minuteur de travail.
+  Autre besoin, pas notre cible.
+- Limites : « bloquer une application » compte aussi des parents et du pare-feu, "screen time" des réglages de
+  téléphone ; l'écart réel en faveur du blocage est donc un peu plus faible que le chiffre brut.
+
+**Le besoin, d'après deux sondages lus à la source**
+- [Pew Research](https://www.pewresearch.org/short-reads/2026/09/01/about-half-of-americans-say-they-spend-too-much-time-on-their-smartphone/),
+  9 750 adultes américains, 26 mai au 1er juin 2026 : 53 % disent passer trop de temps sur leur téléphone
+  (70 % des 18-29 ans, 64 % des 30-49 ans). 45 % ont essayé de réduire dans l'année (58 % des 18-49 ans).
+  Parmi eux, 25 % disent avoir très bien réussi, 52 % à peu près, 23 % pas vraiment.
+- [Ipsos bva et CESI](https://www.ipsos.com/fr-fr/node/1066371), 1 000 Français de 18 à 75 ans, 9 au 12 janvier
+  2026 : 64 % se disent prêts à une pause numérique, d'abord sur les réseaux sociaux (73 % d'entre eux). 29 %
+  le feraient sans outil, 16 % avec un limiteur strict de temps d'écran.
+
+**Conséquence** : l'angle « bloquer ses applis contre le scroll » colle à ce que les gens tapent. « Focus »
+sort du marketing ; en description courte, "Block apps" et "screen time" restent, "Focus to build" est à
+réécrire.
 
 ## 8. Les articles : 25 idées, 10 retenues
 

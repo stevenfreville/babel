@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les mécaniques de Calamity</title>
+<meta name="claude:search" content="Synthèse visuelle des règles de Calamity, une appli de temps d'écran où bloquer ses applis bâtit une cité et où le scroll attire une calamité. La page montre la boucle du jeu en schéma, les tableaux des bâtiments, des paliers et des dégâts, et deux petits simulateurs : la montée de la Menace selon le temps d'applis, et le prix des étages de la tour. Fiche de règles, game design, aide-mémoire, en français, aux couleurs or, jade et braise de l'appli.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Sommaire collant à gauche, sections empilées à droite. Or = le temps, jade = le blocage, braise = le scroll. */
+  color-scheme: light;
+  --bg: #FAF0DE;
+  --surface: #FFF9EE;
+  --line: rgba(176, 122, 52, 0.28);
+  --text: #2E2216;
+  --dim: #5E4E3B;
+  --gold: #A8691E;
+  --gain: #1B7455;
+  --loss: #B8471B;
+  --gold-bg: rgba(168, 105, 30, 0.10);
+  --gain-bg: rgba(27, 116, 85, 0.09);
+  --loss-bg: rgba(184, 71, 27, 0.09);
+  --font: "Jost", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0C0F24;
+    --surface: #161A30;
+    --line: rgba(240, 225, 200, 0.17);
+    --text: #F4EDE2;
+    --dim: #BDB6C9;
+    --gold: #EAB97A;
+    --gain: #7FE3BC;
+    --loss: #FF9A66;
+    --gold-bg: rgba(234, 185, 122, 0.13);
+    --gain-bg: rgba(127, 227, 188, 0.11);
+    --loss-bg: rgba(255, 154, 102, 0.12);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0C0F24;
+  --surface: #161A30;
+  --line: rgba(240, 225, 200, 0.17);
+  --text: #F4EDE2;
+  --dim: #BDB6C9;
+  --gold: #EAB97A;
+  --gain: #7FE3BC;
+  --loss: #FF9A66;
+  --gold-bg: rgba(234, 185, 122, 0.13);
+  --gain-bg: rgba(127, 227, 188, 0.11);
+  --loss-bg: rgba(255, 154, 102, 0.12);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.55 var(--font);
+}
+.page { max-width: 1220px; margin: 0 auto; padding: 40px 24px 64px; }
+a { color: var(--gold); }
+a:focus-visible, input:focus-visible, .seg input:focus-visible + label {
+  outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px;
+}
+code { font: 0.86em var(--mono); color: var(--dim); }
+
+.label {
+  margin: 0;
+  font: 500 11px/1.4 var(--font);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+h1 { margin: 10px 0 12px; font: 300 clamp(34px, 5vw, 50px)/1.1 var(--font); text-wrap: balance; }
+h2 { margin: 6px 0 14px; font: 400 27px/1.2 var(--font); text-wrap: balance; }
+h3 { margin: 0 0 8px; font: 500 16px/1.3 var(--font); text-wrap: balance; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.lede { font: 400 21px/1.4 var(--font); max-width: none; }
+.meta { color: var(--dim); font-size: 14px; }
+.small { font-size: 14px; color: var(--dim); }
+.nw { white-space: nowrap; }
+
+/* Les trois gestes */
+.gestures { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 26px; }
+.gesture { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.gesture svg { flex: none; width: 34px; height: 34px; fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.gesture p { margin: 0; color: var(--dim); font-size: 15px; }
+.is-time { --c: var(--gold); --cb: var(--gold-bg); }
+.is-block { --c: var(--gain); --cb: var(--gain-bg); }
+.is-scroll { --c: var(--loss); --cb: var(--loss-bg); }
+.gesture { border-top: 2px solid var(--c); }
+.gesture svg { stroke: var(--c); }
+
+/* Mise en page */
+.layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 44px; margin-top: 44px; }
+.toc { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; }
+.toc ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.toc a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 15px; }
+.toc a:hover { background: var(--gold-bg); }
+.toc a::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--line)); }
+main { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+section { scroll-margin-top: 20px; }
+section > .label { color: var(--c, var(--dim)); }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 32px; }
+  .toc { position: static; max-height: none; }
+  .toc ol { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .toc a { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+}
+
+/* Pièces */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.grid.tight { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); min-width: 0; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card.tone { border-color: var(--c); background: var(--cb); }
+.big { font: 300 34px/1.1 var(--font); font-variant-numeric: tabular-nums; }
+.big small { font: 400 14px var(--font); color: var(--dim); }
+ul.facts { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+ul.facts li { padding-left: 18px; position: relative; }
+ul.facts li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--gold)); }
+ul.facts b, p b, td b { font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 11px; border-radius: 999px; border: 1px solid var(--line); font-size: 13.5px; white-space: nowrap; }
+.chip.c { border-color: var(--c); background: var(--cb); color: var(--c); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+th { text-align: left; font: 500 11px/1.4 var(--font); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td .sub { display: block; color: var(--dim); font-size: 13.5px; }
+.pips { white-space: nowrap; }
+.pips i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 3px; }
+
+/* Étapes numérotées (un vrai ordre) */
+ol.steps { list-style: none; counter-reset: s; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+ol.steps li { counter-increment: s; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-size: 15px; }
+ol.steps li::before { content: counter(s); display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-bottom: 8px; border-radius: 50%; border: 1px solid var(--c, var(--gold)); color: var(--c, var(--gold)); font: 500 14px var(--font); }
+ol.steps b { display: block; font-weight: 500; }
+ol.steps span { color: var(--dim); }
+
+/* Schéma */
+figure { margin: 0; }
+figcaption { margin-top: 10px; color: var(--dim); font-size: 14.5px; max-width: 78ch; }
+.dg { display: block; width: 100%; min-width: 900px; height: auto; }
+.dg .bx { fill: var(--surface); stroke-width: 1.5; }
+.dg .time .bx { stroke: var(--gold); }
+.dg .block .bx { stroke: var(--gain); }
+.dg .scrl .bx { stroke: var(--loss); }
+.dg .t1 { font: 500 14px var(--font); fill: var(--text); }
+.dg .t2 { font: 400 11.5px var(--font); fill: var(--dim); }
+.dg .lb { font: 400 12px var(--font); fill: var(--dim); }
+.dg .ar { fill: none; stroke-width: 1.5; }
+.dg .ar.time { stroke: var(--gold); }
+.dg .ar.block { stroke: var(--gain); }
+.dg .ar.scrl { stroke: var(--loss); }
+.mk-time { fill: var(--gold); }
+.mk-block { fill: var(--gain); }
+.mk-scrl { fill: var(--loss); }
+
+/* Paliers */
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tier { padding: 16px 18px; border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: 18px; background: var(--surface); }
+.tier .big { margin: 4px 0 8px; }
+
+/* Simulateurs */
+.sim { padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 28px; margin-bottom: 18px; }
+.control label, .control legend { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-bottom: 6px; padding: 0; width: 100%; }
+.control output { font-weight: 500; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--gold); margin: 0; height: 28px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14.5px; margin: 0; width: auto; }
+.seg input:checked + label { border-color: var(--gold); background: var(--gold-bg); color: var(--gold); font-weight: 500; }
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 18px; }
+@media (min-width: 760px) {
+  /* Une rangée pour les signes (4), une pour les frappes (3). */
+  .phases { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .phases .ph { grid-column: span 3; }
+  .phases .ph:nth-child(n+5) { grid-column: span 4; }
+}
+.ph { padding: 12px 12px 14px; border: 1px solid var(--line); border-radius: 16px; font-size: 14px; opacity: 0.62; }
+.ph h3 { font-size: 15px; margin-bottom: 2px; }
+.ph .when { display: block; color: var(--c); font-weight: 500; font-size: 13.5px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.ph p { margin: 0; color: var(--dim); font-size: 13.5px; line-height: 1.45; }
+.ph.on { opacity: 1; border-color: var(--c); background: var(--cb); }
+.ph.past { opacity: 0.9; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; }
+.tile .v { font: 400 20px/1.25 var(--font); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.road { position: relative; height: 26px; margin: 10px 2px 4px; }
+.road::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--line); }
+.road .mass { position: absolute; top: 4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--loss); }
+.road-ends { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--dim); }
+.notif { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 16px; font-size: 15px; }
+.notif .label { margin-bottom: 4px; }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); margin: 10px 0 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--c, var(--gold)); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.embs .chip.got { border-color: var(--gold); background: var(--gold-bg); color: var(--gold); }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+footer p { max-width: none; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <p class="label">Calamity · aide-mémoire des règles</p>
+  <h1>Les mécaniques de Calamity</h1>
+  <p class="lede">Bloque tes applis pour bâtir ta cité.<br>Le scroll provoque la calamité.</p>
+  <p class="meta">État du code au 14 décembre 2026. Les chiffres viennent de <code>app/src/rules/defs.ts</code>, les textes de l’appli en français.</p>
+
+  <div class="gestures">
+    <div class="gesture is-time">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9"/></svg>
+      <div><h3>Le temps donne</h3><p>Ta cité produit, même appli fermée.</p></div>
+    </div>
+    <div class="gesture is-block">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <div><h3>Le blocage bâtit</h3><p>Un chantier avance pendant que tes applis sont bloquées.</p></div>
+    </div>
+    <div class="gesture is-scroll">
+      <svg viewBox="0 0 26 24" aria-hidden="true"><path d="M12 12a1 1 0 0 1 2 0a2 2 0 0 1-4 0a3 3 0 0 1 6 0a4 4 0 0 1-8 0a5 5 0 0 1 10 0a6 6 0 0 1-12 0"/></svg>
+      <div><h3>Le scroll détruit</h3><p>Au-delà de ta limite, une calamité approche.</p></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Sommaire">
+  <p class="label">Sommaire</p>
+  <ol>
+    <li><a href="#boucle">La boucle</a></li>
+    <li class="is-time"><a href="#temps">Le temps donne</a></li>
+    <li class="is-block"><a href="#blocage">Le blocage bâtit</a></li>
+    <li class="is-block"><a href="#batiments">Ce qu’on bâtit</a></li>
+    <li class="is-block"><a href="#tour">La tour</a></li>
+    <li class="is-block"><a href="#paliers">Habitants et paliers</a></li>
+    <li class="is-scroll"><a href="#scroll">Le scroll détruit</a></li>
+    <li class="is-scroll"><a href="#degats">Dégâts et réparations</a></li>
+    <li class="is-scroll"><a href="#calamites">Les calamités</a></li>
+    <li><a href="#reglages">Réglages et premier lancement</a></li>
+    <li><a href="#hors-appli">Appli fermée</a></li>
+    <li><a href="#rythme">Le rythme visé</a></li>
+    <li><a href="#points-ouverts">Points ouverts</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ───────────── La boucle ───────────── -->
+<section id="boucle">
+  <p class="label">Vue d’ensemble</p>
+  <h2>La boucle en une image</h2>
+  <figure>
+    <div class="scroll">
+      <svg class="dg" viewBox="0 0 1170 390" role="img" aria-label="Le temps fait produire les ateliers, qui donnent les matériaux. Les matériaux paient les chantiers, que seul le blocage fait avancer. Un chantier fini loge des habitants, qui font monter le palier, qui débloque de nouveaux bâtiments. Le scroll fait monter la Menace, puis la calamité abîme les bâtiments, qui reviennent en file pour être réparés sans payer.">
+        <defs>
+          <marker id="ah-time" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-time" d="M0 0L10 5L0 10z"/></marker>
+          <marker id="ah-block" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-block" d="M0 0L10 5L0 10z"/></marker>
+          <marker id="ah-scrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-scrl" d="M0 0L10 5L0 10z"/></marker>
+        </defs>
+
+        <!-- Le temps -->
+        <g class="time">
+          <rect class="bx" x="20" y="30" width="150" height="56" rx="12"/>
+          <text class="t1" x="95" y="54" text-anchor="middle">Le temps</text>
+          <text class="t2" x="95" y="72" text-anchor="middle">appli ouverte ou fermée</text>
+          <rect class="bx" x="265" y="30" width="150" height="56" rx="12"/>
+          <text class="t1" x="340" y="54" text-anchor="middle">Tes ateliers</text>
+          <text class="t2" x="340" y="72" text-anchor="middle">ils tournent tout seuls</text>
+          <rect class="bx" x="510" y="30" width="150" height="56" rx="12"/>
+          <text class="t1" x="585" y="54" text-anchor="middle">Matériaux</text>
+          <text class="t2" x="585" y="72" text-anchor="middle">bois, briques, marbre</text>
+        </g>
+        <line class="ar time" x1="170" y1="58" x2="265" y2="58" marker-end="url(#ah-time)"/>
+        <text class="lb" x="217" y="50" text-anchor="middle">chaque heure</text>
+        <line class="ar time" x1="415" y1="58" x2="510" y2="58" marker-end="url(#ah-time)"/>
+        <text class="lb" x="462" y="50" text-anchor="middle">produisent</text>
+        <line class="ar time" x1="560" y1="86" x2="560" y2="170" marker-end="url(#ah-time)"/>
+        <text class="lb" x="552" y="132" text-anchor="end">paient d’avance</text>
+
+        <!-- Le blocage -->
+        <g class="block">
+          <rect class="bx" x="20" y="170" width="150" height="56" rx="12"/>
+          <text class="t1" x="95" y="194" text-anchor="middle">Le blocage</text>
+          <text class="t2" x="95" y="212" text-anchor="middle">le temps du chantier</text>
+          <rect class="bx" x="510" y="170" width="150" height="56" rx="12"/>
+          <text class="t1" x="585" y="194" text-anchor="middle">File de chantiers</text>
+          <text class="t2" x="585" y="212" text-anchor="middle">3 au plus</text>
+          <rect class="bx" x="755" y="170" width="150" height="56" rx="12"/>
+          <text class="t1" x="830" y="194" text-anchor="middle">Bâtiment ou étage</text>
+          <text class="t2" x="830" y="212" text-anchor="middle">il loge ou il produit</text>
+          <rect class="bx" x="1000" y="170" width="150" height="56" rx="12"/>
+          <text class="t1" x="1075" y="194" text-anchor="middle">Habitants</text>
+          <text class="t2" x="1075" y="212" text-anchor="middle">le niveau de ta cité</text>
+          <rect class="bx" x="1000" y="30" width="150" height="56" rx="12"/>
+          <text class="t1" x="1075" y="54" text-anchor="middle">Palier</text>
+          <text class="t2" x="1075" y="72" text-anchor="middle">du Village à l’Empire</text>
+        </g>
+        <line class="ar block" x1="170" y1="198" x2="510" y2="198" marker-end="url(#ah-block)"/>
+        <text class="lb" x="340" y="190" text-anchor="middle">ses minutes font avancer les chantiers</text>
+        <line class="ar block" x1="660" y1="198" x2="755" y2="198" marker-end="url(#ah-block)"/>
+        <text class="lb" x="707" y="190" text-anchor="middle">fini</text>
+        <line class="ar block" x1="905" y1="198" x2="1000" y2="198" marker-end="url(#ah-block)"/>
+        <text class="lb" x="952" y="190" text-anchor="middle">loge</text>
+        <line class="ar block" x1="1075" y1="170" x2="1075" y2="86" marker-end="url(#ah-block)"/>
+        <text class="lb" x="1067" y="132" text-anchor="end">100, 250, 500</text>
+        <polyline class="ar block" points="1000,58 708,58 708,128 630,128 630,170" marker-end="url(#ah-block)"/>
+        <text class="lb" x="854" y="50" text-anchor="middle">débloque des bâtiments et de la place</text>
+        <polyline class="ar block" points="790,226 790,266 590,266 590,226" marker-end="url(#ah-block)"/>
+        <text class="lb" x="690" y="284" text-anchor="middle">les ruines reviennent en file, sans payer</text>
+
+        <!-- Le scroll -->
+        <g class="scrl">
+          <rect class="bx" x="20" y="310" width="150" height="56" rx="12"/>
+          <text class="t1" x="95" y="334" text-anchor="middle">Le scroll</text>
+          <text class="t2" x="95" y="352" text-anchor="middle">tes applis suivies</text>
+          <rect class="bx" x="265" y="310" width="150" height="56" rx="12"/>
+          <text class="t1" x="340" y="334" text-anchor="middle">Menace</text>
+          <text class="t2" x="340" y="352" text-anchor="middle">de 0 à 100</text>
+          <rect class="bx" x="510" y="310" width="150" height="56" rx="12"/>
+          <text class="t1" x="585" y="334" text-anchor="middle">Calamité</text>
+          <text class="t2" x="585" y="352" text-anchor="middle">niveau 1, 2, 3 et plus</text>
+        </g>
+        <line class="ar scrl" x1="170" y1="338" x2="265" y2="338" marker-end="url(#ah-scrl)"/>
+        <text class="lb" x="217" y="330" text-anchor="middle">temps d’applis</text>
+        <line class="ar scrl" x1="415" y1="338" x2="510" y2="338" marker-end="url(#ah-scrl)"/>
+        <text class="lb" x="462" y="330" text-anchor="middle">limite + 10 min</text>
+        <polyline class="ar scrl" points="660,338 865,338 865,226" marker-end="url(#ah-scrl)"/>
+        <text class="lb" x="762" y="330" text-anchor="middle">abîme ou met en ruines</text>
+      </svg>
+    </div>
+    <figcaption>Trois moteurs, un seul qui bâtit. Le temps remplit les stocks, le scroll abîme, et seul le blocage fait avancer un chantier ou une réparation. Un bâtiment abîmé loge et produit moitié moins, donc une calamité ralentit aussi les deux autres moteurs.</figcaption>
+  </figure>
+
+  <div class="grid" style="margin-top:18px">
+    <div class="card">
+      <h3>Ce que montre l’accueil</h3>
+      <ul class="facts">
+        <li>En haut, le cadran de la Menace (0 à 100), puis le bois, les briques et le marbre.</li>
+        <li>Dessous, le fil du palier avec les habitants. Il ouvre le chemin des paliers.</li>
+        <li>En bas, l’anneau Bâtir, avec le nombre de chantiers en file.</li>
+        <li>Toucher le cadran ouvre le récap : ce qui produit, ce qui loge.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ce que le joueur décide</h3>
+      <ul class="facts">
+        <li>Quoi bâtir et sur quelle case.</li>
+        <li>Quand bloquer ses applis, et pour combien de temps.</li>
+        <li>Ses applis suivies et sa limite du jour.</li>
+        <li>Rien d’autre : pas de ramassage, pas d’habitants à répartir.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Le temps ───────────── -->
+<section id="temps" class="is-time">
+  <p class="label">Le temps</p>
+  <h2>Le temps donne</h2>
+  <p>Les ateliers produisent en continu. Le stock est recalculé à chaque ouverture, donc rien n’oblige à revenir dans l’appli.</p>
+  <div class="grid tight" style="margin-bottom:16px">
+    <div class="card"><p class="label">Scierie</p><p class="big">+3 <small>bois par heure</small></p><p class="small">72 par jour</p></div>
+    <div class="card"><p class="label">Briqueterie</p><p class="big">+2 <small>briques par heure</small></p><p class="small">48 par jour</p></div>
+    <div class="card"><p class="label">Carrière de marbre</p><p class="big">+1 <small>marbre par heure</small></p><p class="small">24 par jour, dès l’Empire</p></div>
+  </div>
+  <ul class="facts">
+    <li><b>Le départ :</b> 50 bois, 20 briques, 2 maisons, 1 scierie, 1 briqueterie, 10 habitants.</li>
+    <li><b>Les ateliers stockent</b> (14 décembre) : chacun garde 200 bois, 100 briques ou 100 marbre, puis attend. Rien à ramasser. La tour demande une briqueterie de plus tous les 10 étages.</li>
+    <li><b>À quoi sert chaque matériau :</b> le bois paie la base, la brique paie la tour et les paliers suivants, le marbre paie les palais.</li>
+    <li>Un atelier abîmé produit moitié moins. En ruines ou en chantier, il ne produit rien.</li>
+    <li>De retour après 30 min ou plus, une bulle « Pendant ton absence » dit ce qui a poussé.</li>
+  </ul>
+</section>
+
+<!-- ───────────── Le blocage ───────────── -->
+<section id="blocage" class="is-block">
+  <p class="label">Le blocage</p>
+  <h2>Le blocage bâtit</h2>
+  <p>Un chantier se paie tout de suite, puis n’avance que pendant que les applis suivies sont bloquées.</p>
+  <ol class="steps">
+    <li><b>Choisir</b><span>Dans Bâtir : un bâtiment, une amélioration ou un étage de la tour.</span></li>
+    <li><b>Poser</b><span>Sur n’importe quelle case libre de la zone. Pas sur la tour, le fleuve ou une case prise.</span></li>
+    <li><b>Payer</b><span>Les matériaux partent tout de suite. Le chantier entre en file, 3 au plus.</span></li>
+    <li><b>Bloquer</b><span>Le temps du chantier : 25 min pour une maison, 2 h pour un palais. Celui qu’on lance passe devant.</span></li>
+    <li><b>Poser la dernière brique</b><span>Au retour, on maintient l’anneau un peu plus d’une seconde.</span></li>
+  </ol>
+  <div class="split">
+    <div class="card">
+      <h3>Pendant le blocage</h3>
+      <ul class="facts">
+        <li>Ouvrir une appli bloquée ramène Calamity devant, avec « Retour » (le chantier continue) et « Arrêter le chantier ».</li>
+        <li><b>Arrêter ne perd rien.</b> Les minutes faites restent, le chantier reprend au prochain blocage.</li>
+        <li>Un chantier se fait donc en plusieurs fois. On le voit passer par les fondations, les murs, puis le toit.</li>
+        <li>Les bâtisseurs travaillent sur le chantier, et la notification du téléphone affiche le compte à rebours.</li>
+        <li>File vide (ni chantier, ni ruine, ni bâtiment abîmé) : le blocage ne bâtit rien.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>À la fin</h3>
+      <ul class="facts">
+        <li>Les habitants et les revenus comptent dès la fin du blocage.</li>
+        <li>Dans la cité, le bâtiment garde son échafaudage jusqu’à la dernière brique. Appli fermée, la notification dit « Il manque une brique à ta maison ».</li>
+        <li>Brique posée : l’échafaudage tombe, une palme est plantée sur le toit jusqu’au lendemain. « Passer » est toujours là.</li>
+        <li>Un seul moment à la fois au retour : la dernière brique, puis la fête du palier, puis la calamité.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Les bâtiments ───────────── -->
+<section id="batiments" class="is-block">
+  <p class="label">Le blocage</p>
+  <h2>Ce qu’on bâtit</h2>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Bâtiment</th><th>Coût</th><th>Blocage</th><th>Rapporte</th><th>Solidité</th><th>Cases</th><th>Palier</th></tr></thead>
+      <tbody>
+        <tr><td><b>Maison</b></td><td>40 bois</td><td class="nw">25 min</td><td>5 habitants</td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>1 × 1</td><td>Village</td></tr>
+        <tr><td><b>Scierie</b></td><td>40 bois</td><td class="nw">25 min</td><td>3 bois par heure</td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>2 × 1</td><td>Village</td></tr>
+        <tr><td><b>Briqueterie</b></td><td>60 bois</td><td class="nw">45 min</td><td>2 briques par heure</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>2 × 1</td><td>Village</td></tr>
+        <tr><td><b>Jardin</b></td><td>20 bois</td><td class="nw">15 min</td><td>Du décor<span class="sub">les calamités ne le touchent jamais</span></td><td>épargné</td><td>1 × 1</td><td>Village</td></tr>
+        <tr><td><b>Maison de brique</b><span class="sub">en améliorant une maison</span></td><td>+30 briques</td><td class="nw">+20 min</td><td>12 habitants<span class="sub">7 de plus</span></td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>1 × 1</td><td>Bourg</td></tr>
+        <tr><td><b>Villa</b></td><td>100 bois, 80 briques</td><td class="nw">1 h 30</td><td>30 habitants</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>2 × 2</td><td>Ville</td></tr>
+        <tr><td><b>Carrière de marbre</b></td><td>80 bois, 60 briques</td><td class="nw">1 h</td><td>1 marbre par heure</td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>3 × 2</td><td>Empire</td></tr>
+        <tr><td><b>Palais de marbre</b><span class="sub">en améliorant une villa</span></td><td>+20 briques, +60 marbre</td><td class="nw">+30 min</td><td>60 habitants<span class="sub">30 de plus</span></td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>2 × 2</td><td>Empire</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="split" style="margin-top:14px">
+    <div class="card">
+      <h3>Améliorer sur place</h3>
+      <ul class="facts">
+        <li>La maison de brique et le palais ne se construisent pas : on améliore une maison ou une villa, sur sa case.</li>
+        <li>On ne paie que la différence de prix et de temps.</li>
+        <li>Pendant les travaux, le bâtiment ne loge personne, mais aucune calamité ne le touche.</li>
+        <li>Améliorer un bâtiment abîmé le remet à neuf.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Placer et déplacer</h3>
+      <ul class="facts">
+        <li>La zone est un disque autour de la tour. Elle grandit à chaque palier.</li>
+        <li>Elle grandit aussi toute seule, pour que les bâtiments n’en couvrent jamais plus de 60 %.</li>
+        <li>Pas de rotation. Une amélioration garde les cases de ce qu’elle améliore.</li>
+        <li><b>Déplacer est gratuit</b> et immédiat. Le bâtiment garde son état et son chantier.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── La tour ───────────── -->
+<section id="tour" class="is-block">
+  <p class="label">Le blocage</p>
+  <h2>La tour</h2>
+  <p>Elle n’a pas de limite et sa hauteur sert de score. Chaque étage coûte un peu plus que le précédent et loge 5 habitants.</p>
+  <div class="sim">
+    <div class="controls">
+      <div class="control">
+        <label for="floor-n">Étage <output id="floor-out" for="floor-n">6</output></label>
+        <input type="range" id="floor-n" min="1" max="100" step="1" value="6">
+      </div>
+    </div>
+    <div class="readout">
+      <div class="tile"><p class="label">Cet étage</p><p class="v" id="floor-cost">80 briques</p><p class="small" id="floor-days">1,7 jour d’une briqueterie</p></div>
+      <div class="tile"><p class="label">Son blocage</p><p class="v" id="floor-time">1 h</p><p class="small">30 min + 5 min par étage</p></div>
+      <div class="tile"><p class="label">Depuis l’étage 1</p><p class="v" id="floor-cum">330 briques</p><p class="small" id="floor-cumtime">4 h 45 de blocage</p></div>
+      <div class="tile"><p class="label">Habitants de la tour</p><p class="v" id="floor-pop">30</p><p class="small">5 par étage</p></div>
+    </div>
+    <p class="label" style="margin-bottom:8px">La cité s’embellit avec la tour</p>
+    <div class="chips embs" id="embs">
+      <span class="chip" data-f="3">3 · Bordures de pierre</span>
+      <span class="chip" data-f="6">6 · Fanions sur le rempart</span>
+      <span class="chip" data-f="10">10 · Rues pavées</span>
+      <span class="chip" data-f="15">15 · Fontaine sur la place</span>
+      <span class="chip" data-f="20">20 · Braseros dans les rues</span>
+      <span class="chip" data-f="30">30 · Rempart de pierre</span>
+      <span class="chip" data-f="45">45 · Avenues et cyprès</span>
+      <span class="chip" data-f="60">60 · Bannières sur la tour</span>
+      <span class="chip" data-f="80">80 · Place de marbre</span>
+      <span class="chip" data-f="100">100 · Coupoles dorées</span>
+    </div>
+    <p class="small" style="margin:10px 0 0">Formule : étage n = 20 + 10 × n briques et 30 + 5 × n minutes. Les embellissements sont du décor pour toute la ville. Ils suivent le record de la tour : un étage perdu ne les reprend pas.</p>
+  </div>
+</section>
+
+<!-- ───────────── Paliers ───────────── -->
+<section id="paliers" class="is-block">
+  <p class="label">La cité</p>
+  <h2>Habitants et paliers</h2>
+  <p>Les habitants sont le niveau de la cité. Ils débloquent les bâtiments, agrandissent la zone, et fixent ce qu’une calamité peut toucher.</p>
+  <div class="tiers">
+    <div class="tier"><p class="label">Village</p><p class="big">0 <small>habitant</small></p><p class="small">Rayon de 5 cases</p><div class="chips"><span class="chip">Maison</span><span class="chip">Scierie</span><span class="chip">Briqueterie</span><span class="chip">Jardin</span></div></div>
+    <div class="tier"><p class="label">Bourg</p><p class="big">100 <small>habitants</small></p><p class="small">Rayon de 7 cases</p><div class="chips"><span class="chip">Maison de brique</span></div></div>
+    <div class="tier"><p class="label">Ville</p><p class="big">250 <small>habitants</small></p><p class="small">Rayon de 9 cases</p><div class="chips"><span class="chip">Villa</span></div></div>
+    <div class="tier"><p class="label">Empire</p><p class="big">500 <small>habitants</small></p><p class="small">Rayon de 11 cases</p><div class="chips"><span class="chip">Carrière de marbre</span><span class="chip">Palais de marbre</span></div></div>
+  </div>
+  <ul class="facts" style="margin-top:16px">
+    <li><b>Un palier atteint reste acquis</b>, même si des maisons tombent ensuite.</li>
+    <li>Qui loge : maison 5, maison de brique 12, villa 30, palais 60, chaque étage de la tour 5. Un bâtiment abîmé loge moitié moins.</li>
+    <li>Au passage d’un palier, la cité fait la fête (lanternes, feux), puis une carte montre ce qui se débloque.</li>
+    <li>Après le palais, il n’y a plus de nouveau bâtiment. Il reste la tour et ses embellissements.</li>
+  </ul>
+</section>
+
+<!-- ───────────── Le scroll ───────────── -->
+<section id="scroll" class="is-scroll">
+  <p class="label">Le scroll</p>
+  <h2>Le scroll détruit</h2>
+  <p>On compte le temps cumulé de la journée sur les applis suivies. Ce sont des minutes d’applis, pas des minutes d’horloge : poser son téléphone met tout en pause.</p>
+
+  <div class="sim">
+    <div class="controls">
+      <fieldset class="control">
+        <legend>Limite du jour</legend>
+        <div class="seg">
+          <input type="radio" name="lim" id="lim-30" value="30"><label for="lim-30">30 min</label>
+          <input type="radio" name="lim" id="lim-60" value="60" checked><label for="lim-60">1 h</label>
+          <input type="radio" name="lim" id="lim-90" value="90"><label for="lim-90">1 h 30</label>
+          <input type="radio" name="lim" id="lim-120" value="120"><label for="lim-120">2 h</label>
+        </div>
+      </fieldset>
+      <div class="control">
+        <label for="sim-min">Temps d’applis aujourd’hui <output id="sim-min-out" for="sim-min">1 h 12</output></label>
+        <input type="range" id="sim-min" min="0" max="190" step="1" value="72">
+      </div>
+      <div class="control">
+        <label for="sim-pop">Habitants de la cité <output id="sim-pop-out" for="sim-pop">180</output></label>
+        <input type="range" id="sim-pop" min="10" max="1500" step="5" value="180">
+      </div>
+    </div>
+
+    <div class="phases" id="phases">
+      <div class="ph is-time" data-i="0"><h3>Calme</h3><span class="when" data-th="0">avant 30 min</span><p>Ciel normal, horizon vide.</p></div>
+      <div class="ph is-time" data-i="1"><h3>Une ombre au loin</h3><span class="when" data-th="1">dès 30 min</span><p>Menace 50. Une tache sombre à l’horizon, le ciel se voile.</p></div>
+      <div class="ph is-time" data-i="2"><h3>Elle approche</h3><span class="when" data-th="2">dès 45 min</span><p>Menace 75. La masse traverse la plaine. Pilule « Une calamité approche », notification sans bruit.</p></div>
+      <div class="ph is-scroll" data-i="3"><h3>Le présage</h3><span class="when" data-th="3">à 1 h</span><p>Menace 100. Elle touche la cité. Il reste 10 min d’applis. Notification avec « Bloquer 1 h ».</p></div>
+      <div class="ph is-scroll" data-i="4"><h3>Elle frappe</h3><span class="when" data-th="4">à 1 h 10</span><p>Niveau 1. Chaque coup retire 1 point : elle abîme, sans abattre un bâtiment intact.</p></div>
+      <div class="ph is-scroll" data-i="5"><h3>Elle redouble</h3><span class="when" data-th="5">à 1 h 40</span><p>Niveau 2. Deux fois plus de bâtiments, 1 à 2 points par coup.</p></div>
+      <div class="ph is-scroll" data-i="6"><h3>Elle vise la tour</h3><span class="when" data-th="6">à 2 h 10, puis toutes les 30 min</span><p>Niveau 3 et plus. 1 à 3 points par coup, et la foudre retire le dernier étage.</p></div>
+    </div>
+
+    <div class="readout">
+      <div class="tile"><p class="label">Menace</p><p class="v"><span id="out-menace">100</span> sur 100</p></div>
+      <div class="tile"><p class="label">Prochaine frappe</p><p class="v" id="out-next">Niveau 2 dans 28 min d’applis</p></div>
+      <div class="tile"><p class="label">Ciel assombri</p><p class="v" id="out-sky">72 %</p></div>
+      <div class="tile">
+        <p class="label">La masse sombre</p>
+        <div class="road" aria-hidden="true"><span class="mass" id="out-mass" style="left:100%"></span></div>
+        <div class="road-ends"><span>horizon</span><span id="out-mass-txt">sur la cité</span></div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Frappe</th><th>Tombe à</th><th>Bâtiments touchés</th><th>Par coup</th><th>La tour</th></tr></thead>
+        <tbody id="out-strikes"><tr><td>Niveau 1</td><td>1 h 10 d’applis</td><td>2</td><td>1 point</td><td>épargnée</td></tr></tbody>
+      </table>
+    </div>
+    <p class="small" id="out-total" style="margin:10px 0 14px">Ce soir : 2 bâtiments touchés, aucun étage perdu.</p>
+
+    <div class="notif">
+      <p class="label">La notification du moment</p>
+      <p id="out-notif" style="margin:0">Une calamité frappe ta cité. 2 bâtiments touchés. Elle reviendra plus forte si tu continues. Bouton « Bloquer 1 h ».</p>
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:14px">
+    <div class="card">
+      <h3>Comment l’éloigner</h3>
+      <ul class="facts">
+        <li><b>Lâcher ses applis.</b> 10 min sans applis après le présage, et « La calamité s’éloigne ». Elle revient si on y retourne.</li>
+        <li><b>« Bloquer 1 h ».</b> Un blocage comme un autre, proposé au présage et après chaque frappe. Aucune frappe ne tombe pendant un blocage.</li>
+        <li>Après une frappe, cette heure relève aussi les ruines.</li>
+        <li><b>Minuit</b> remet la Menace à zéro.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ce que voit le joueur</h3>
+      <ul class="facts">
+        <li>Le cadran de la Menace monte de 0 à 100, puis reste à 100 et passe à la braise.</li>
+        <li>Une masse sombre naît à l’horizon et marche vers la cité. La distance, c’est la Menace.</li>
+        <li>Dès les trois quarts, une petite pilule ouvre le panneau du présage, avec le compte à rebours.</li>
+        <li>Le widget et l’écran verrouillé montrent la Menace, jamais le temps d’applis.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Dégâts ───────────── -->
+<section id="degats" class="is-scroll">
+  <p class="label">Le scroll</p>
+  <h2>Dégâts et réparations</h2>
+  <p>La taille de la cité fixe l’enjeu, le temps de scroll fixe la force.</p>
+  <div class="grid" style="margin-bottom:16px">
+    <div class="card"><p class="label">Combien de bâtiments</p><p class="big">1 <small>par tranche de 75 habitants</small></p><p class="small">Au moins 1, au plus 10, multiplié par le niveau. Tirés au hasard, abîmés ou pas.</p></div>
+    <div class="card"><p class="label">Force d’un coup</p><p class="big">1 à 3 <small>points de solidité</small></p><p class="small">Niveau 1 : 1 point. Niveau 2 : 1 à 2. Niveau 3 et plus : 1 à 3.</p></div>
+    <div class="card"><p class="label">La tour</p><p class="big">−1 <small>étage par frappe</small></p><p class="small">Dès le niveau 3 seulement. Elle ne s’effondre jamais.</p></div>
+  </div>
+
+  <div class="states">
+    <div class="card is-block"><h3>Intact</h3><div class="bar"><i style="width:100%"></i></div><p class="small">Loge et produit à plein.</p></div>
+    <div class="card is-time"><h3>Abîmé</h3><div class="bar"><i style="width:50%"></i></div><p class="small">Encore debout, mais loge et produit moitié moins. Suie, fissures, gravats.</p></div>
+    <div class="card is-scroll"><h3>En ruines</h3><div class="bar"><i style="width:0"></i></div><p class="small">Plus aucun point. Ne loge plus, ne produit plus. La ruine garde la trace de la calamité.</p></div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h3>Jamais touchés</h3>
+      <ul class="facts">
+        <li><b>Le socle :</b> les 2 maisons, la scierie et la briqueterie du départ. Il reste toujours un toit et un revenu.</li>
+        <li>Les jardins.</li>
+        <li>Les chantiers, y compris un bâtiment en cours d’amélioration.</li>
+        <li>Les paliers atteints et les embellissements obtenus.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Réparer ne coûte que du blocage</h3>
+      <ul class="facts">
+        <li>Aucun matériau. Relever une ruine demande la moitié de son temps de construction, un point perdu en demande sa part.</li>
+        <li>Les ruines, puis les bâtiments abîmés (les plus touchés d’abord), entrent seuls en file dès qu’il y a de la place.</li>
+        <li>« Réparer » ou « Relever » dans la fiche d’un bâtiment le fait passer en tête.</li>
+        <li>Un bâtiment en réparation peut reprendre un coup. La réparation s’allonge d’autant.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card scroll" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Bâtiment</th><th>Solidité</th><th>Réparer 1 point</th><th>Relever la ruine</th></tr></thead>
+      <tbody>
+        <tr><td>Maison, scierie</td><td>2 points</td><td class="nw">6 min 15</td><td class="nw">12 min 30</td></tr>
+        <tr><td>Briqueterie, maison de brique</td><td>3 points</td><td class="nw">7 min 30</td><td class="nw">22 min 30</td></tr>
+        <tr><td>Villa</td><td>3 points</td><td class="nw">15 min</td><td class="nw">45 min</td></tr>
+        <tr><td>Carrière de marbre</td><td>4 points</td><td class="nw">7 min 30</td><td class="nw">30 min</td></tr>
+        <tr><td>Palais de marbre</td><td>4 points</td><td class="nw">15 min</td><td class="nw">1 h</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Calamités ───────────── -->
+<section id="calamites" class="is-scroll">
+  <p class="label">Le scroll</p>
+  <h2>Les calamités</h2>
+  <p>Le type ne change que ce qu’on voit. Le calcul des dégâts est le même pour toutes.</p>
+  <div class="grid" style="margin-bottom:16px">
+    <div class="card"><h3>La pluie de feu</h3><p class="small">Des boules de feu tombent, les toits s’embrasent. Les ruines restent noircies, avec des braises.</p></div>
+    <div class="card"><h3>La tempête de sable</h3><p class="small">Un mur doré avale la cité, puis elle réapparaît. Le sable s’amasse contre les ruines.</p></div>
+    <div class="card"><h3>Le séisme</h3><p class="small">Le sol tremble, des fissures partent du pied de la tour. Le sol reste fendu autour des ruines.</p></div>
+    <div class="card"><h3>La crue</h3><p class="small">La pluie, puis une nappe de boue sort du fleuve et traverse la cité. Boue et flaques sur les ruines.</p></div>
+    <div class="card tone is-scroll"><h3>La foudre</h3><p class="small">Elle s’ajoute dès le niveau 3, quelle que soit la calamité du soir, et fait tomber le dernier étage de la tour.</p></div>
+  </div>
+  <ul class="facts">
+    <li><b>Une seule par soir</b>, tirée au hasard, la même pour tout le monde, jamais celle de la veille.</li>
+    <li><b>La règle des mots :</b> avant la frappe, c’est toujours « une calamité ». Son nom ne se dévoile que dans l’appli, une fois qu’elle a frappé. Jamais dans une notification.</li>
+    <li><b>Au retour dans l’appli :</b> la scène est rejouée sur la cité (on peut la passer), puis une carte fait le bilan : ruines, bâtiments abîmés, habitants perdus, étages perdus, minutes au-delà de la limite.</li>
+    <li>Sur la carte, le bouton est « Bloquer 1 h » tant qu’elle rôde le soir même, puis « Reconstruire » le lendemain. Les deux mettent les bâtiments touchés en tête de file.</li>
+  </ul>
+</section>
+
+<!-- ───────────── Réglages ───────────── -->
+<section id="reglages">
+  <p class="label">L’appli</p>
+  <h2>Réglages et premier lancement</h2>
+  <div class="split">
+    <div class="card">
+      <h3>Ce qui se règle</h3>
+      <ul class="facts">
+        <li><b>Mes applis.</b> Une seule liste : les mêmes applis comptent pour le scroll et sont bloquées pendant un blocage.</li>
+        <li><b>Limite du jour.</b> 30 min, 1 h (par défaut), 1 h 30 ou 2 h.</li>
+        <li><b>Notifications</b>, coupables une à une : les calamités, les signes (sans bruit), les chantiers finis. La calamité frappe quand même.</li>
+        <li><b>Écran verrouillé.</b> Une photo de la cité en fond, coupée par défaut. Plus un widget d’accueil.</li>
+        <li><b>Confidentialité.</b> La cité, les applis suivies et le temps d’écran restent sur le téléphone.</li>
+      </ul>
+    </div>
+    <div class="card tone is-time">
+      <h3>Dès demain seulement</h3>
+      <ul class="facts">
+        <li>Changer la limite ou les applis ne compte qu’à partir de minuit. Sinon on monterait sa limite au moment où on a envie de scroller.</li>
+        <li>Revenir à la valeur du jour annule le changement.</li>
+        <li>Seule exception : la mise en place. Pendant le premier lancement, ou tant qu’aucune appli n’est suivie, tout compte tout de suite.</li>
+        <li>Le téléphone bascule seul à minuit, même appli fermée.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Le premier lancement</h3>
+  <ol class="steps">
+    <li><b>La promesse</b><span>Deux phrases en plein écran sur la cité.</span></li>
+    <li><b>Mes applis</b><span>Les plus utilisées en tête.</span></li>
+    <li><b>La limite</b><span>Le temps d’applis qu’on s’accorde chaque jour.</span></li>
+    <li><b>Les autorisations</b><span>Accès à l’usage, affichage par-dessus les applis, notifications.</span></li>
+    <li><b>La première maison</b><span>On la pose, puis un blocage de 25 min est proposé. « Plus tard » reste possible.</span></li>
+  </ol>
+  <p class="small">Ensuite, quatre bulles expliquent une seule fois : le premier chantier, la première amélioration, le premier présage, le premier palier. « Comment ça marche » reste dans Réglages.</p>
+</section>
+
+<!-- ───────────── Appli fermée ───────────── -->
+<section id="hors-appli">
+  <p class="label">L’appli</p>
+  <h2>Appli fermée</h2>
+  <ul class="facts">
+    <li><b>Le téléphone note des faits, l’appli calcule.</b> Blocage fini ou arrêté, calamité de niveau N. À l’ouverture, les règles rejouent ces faits dans l’ordre, avec le revenu entre chacun.</li>
+    <li>Le temps d’applis est vérifié toutes les 15 min environ. Un retard change l’heure de la notification, pas les dégâts.</li>
+    <li>Pendant un blocage, un service regarde chaque seconde quelle appli s’ouvre.</li>
+    <li>Les dégâts d’une calamité sont tirés à partir du fait lui-même : rejouer donne toujours le même résultat.</li>
+  </ul>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Moment</th><th>Notification</th><th>Bouton</th></tr></thead>
+      <tbody>
+        <tr><td>Trois quarts de la limite</td><td>Quelque chose se lève à l’horizon de ta cité. Encore 15 min d’applis avant ta limite.<span class="sub">sans bruit</span></td><td></td></tr>
+        <tr><td>Limite atteinte</td><td>Une calamité approche de ta cité. Lâche tes applis dans les 10 min pour l’éloigner.</td><td class="nw">Bloquer 1 h</td></tr>
+        <tr><td>Frappe de niveau 1</td><td>Une calamité frappe ta cité. 2 bâtiments touchés. Elle reviendra plus forte si tu continues.</td><td class="nw">Bloquer 1 h</td></tr>
+        <tr><td>Frappe de niveau 2</td><td>La calamité frappe encore. 4 bâtiments touchés. Dans 30 min d’applis, elle visera ta tour.</td><td class="nw">Bloquer 1 h</td></tr>
+        <tr><td>Niveau 3 et plus</td><td>La calamité frappe ta tour. Elle perd son dernier étage, et 6 bâtiments touchés. Elle ne faiblit pas, lâche tes applis.</td><td class="nw">Bloquer 1 h</td></tr>
+        <tr><td>10 min sans applis après le présage</td><td>La calamité s’éloigne de ta cité. Elle reviendra si tu retournes sur tes applis.</td><td></td></tr>
+        <tr><td>Blocage fini</td><td>Il manque une brique à ta maison. Viens la poser.<span class="sub">ou « Ton blocage est fini. Tes applis sont rouvertes. » s’il n’a rien terminé</span></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Rythme ───────────── -->
+<section id="rythme">
+  <p class="label">L’équilibre</p>
+  <h2>Le rythme visé</h2>
+  <p>Hypothèse de réglage : 1 h 30 de blocage par jour, en deux fois, et une limite d’1 h. Ces chiffres sortent de simulations, pas de vrais joueurs.</p>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Profil</th><th>Bourg</th><th>Ville</th><th>Empire</th><th>Au bout d’un an</th></tr></thead>
+      <tbody>
+        <tr><td><b>Visé</b></td><td>jour 7</td><td>jour 21</td><td>jour 42</td><td>une cité plus grande que l’écran</td></tr>
+        <tr><td><b>Dépasse 2 soirs par semaine</b><span class="sub">de 20 min</span></td><td>jour 7</td><td>jour 20</td><td>jour 39</td><td>2 560 habitants, tour à 91 étages</td></tr>
+        <tr><td><b>Dépasse 4 soirs par semaine</b><span class="sub">de 50 min</span></td><td>jour 7</td><td>jour 22</td><td>jour 45</td><td>760 habitants, tour à 54 étages, 8 ruines, 13 bâtiments abîmés</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="facts" style="margin-top:14px">
+    <li>Première session de 25 min : la première maison. Fin de semaine 1 : le Bourg et une tour à 5 étages.</li>
+    <li>C’est le blocage qui freine, pas les matériaux : le bois s’accumule, la brique freine un peu la tour.</li>
+    <li>Les simulations supposent que « Bloquer 1 h » est accepté une fois sur trois au présage, sinon 4 fois sur 10 à la première frappe. À remplacer par les vrais chiffres.</li>
+    <li>Détail et historique des réglages : <code>docs/temps-ecran.md</code>, section « Rythme ».</li>
+  </ul>
+</section>
+
+<!-- ───────────── Points ouverts ───────────── -->
+<section id="points-ouverts">
+  <p class="label">À garder en tête</p>
+  <h2>Points ouverts</h2>
+  <div class="split">
+    <div class="card">
+      <h3>Relevés à l’audit du 11 décembre, pas tranchés</h3>
+      <ul class="facts">
+        <li>Rester sous sa limite ne rapporte rien. Sans blocage, la cité ne change pas, même avec une limite toujours tenue.</li>
+        <li>Une frappe peut arriver sans présage : le téléphone vérifie toutes les 15 min environ, et la fenêtre du présage fait 10 min d’applis.</li>
+        <li>« Bloquer 1 h » n’arrête l’escalade de la soirée que depuis la notification d’une frappe. Lancé depuis l’appli, c’est un simple blocage.</li>
+        <li>La masse ne recule pas à l’écran quand on bloque. Elle suit seulement le temps d’applis.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Pas dans cette version</h3>
+      <ul class="facts">
+        <li>Calamity+ et les joyaux : écrits, mais en sommeil. Rien du jeu n’est payant.</li>
+        <li>Les monuments après le palais, les autres tours, la visite des cités des amis.</li>
+        <li>L’iPhone et les sons.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <p>Sources : <code>app/src/rules/</code> (defs, kingdom, actions, time, phases), <code>app/src/kingdom/</code>, <code>calamity-guard/Storm.kt</code>, <code>docs/temps-ecran.md</code>, <code>docs/calamites.md</code>, <code>docs/derniere-brique.md</code>.</p>
+</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  // « 25 min », « 1 h », « 1 h 05 », « 22,5 min »
+  function dur(m) {
+    if (!Number.isInteger(m)) return String(m).replace('.', ',') + ' min';
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    return r ? h + ' h ' + (r < 10 ? '0' : '') + r : h + ' h';
+  }
+  function nb(n) { return Math.round(n).toLocaleString('fr-FR'); }
+  function plural(n, one, many) { return n > 1 ? many : one; }
+
+  // ── La Menace (rules/phases.ts, rules/kingdom.ts, kingdom/menace.ts) ──
+  var FIRST = 10, EVERY = 30;
+  function limit() {
+    var r = document.querySelector('input[name="lim"]:checked');
+    return r ? +r.value : 60;
+  }
+  function menace() {
+    var L = limit();
+    var range = $('sim-min');
+    range.max = L + 130;
+    var m = +range.value;
+    var pop = +$('sim-pop').value;
+    var first = L + FIRST;
+    var level = 0, ph;
+    if (m < L * 0.5) ph = 0;
+    else if (m < L * 0.75) ph = 1;
+    else if (m < L) ph = 2;
+    else if (m < first) ph = 3;
+    else { level = 1 + Math.floor((m - first) / EVERY); ph = level >= 3 ? 6 : level === 2 ? 5 : 4; }
+
+    // Les seuils, selon la limite
+    var th = ['avant ' + dur(L / 2), 'dès ' + dur(L / 2), 'dès ' + dur(L * 0.75), 'à ' + dur(L), 'à ' + dur(first),
+      'à ' + dur(first + EVERY), 'à ' + dur(first + 2 * EVERY) + ', puis toutes les 30 min'];
+    document.querySelectorAll('#phases .ph').forEach(function (el) {
+      var i = +el.getAttribute('data-i');
+      el.classList.toggle('on', i === ph);
+      el.classList.toggle('past', i < ph);
+      el.querySelector('.when').textContent = th[i];
+    });
+
+    $('sim-min-out').textContent = dur(m);
+    $('sim-pop-out').textContent = nb(pop);
+    $('out-menace').textContent = Math.max(0, Math.min(100, Math.floor(100 * m / L)));
+
+    var next;
+    if (ph === 0) next = 'Rien en vue';
+    else if (level === 0) next = 'Niveau 1 dans ' + dur(first - m) + ' d’applis';
+    else next = 'Niveau ' + (level + 1) + ' dans ' + dur(first + level * EVERY - m) + ' d’applis';
+    $('out-next').textContent = next;
+
+    // Le ciel : rien avant la moitié, 60 % à la limite, plein 40 min après
+    var sky = 0;
+    if (m > L / 2 && m <= L) sky = 0.6 * (m - L / 2) / (L / 2);
+    else if (m > L) sky = Math.min(1, 0.6 + 0.4 * (m - L) / (FIRST + EVERY));
+    $('out-sky').textContent = Math.round(sky * 100) + ' %';
+
+    // La masse : 0,05 à la moitié, 0,4 aux trois quarts, 0,8 à la limite, 1 à la frappe
+    var a = 0;
+    if (ph === 1) a = 0.05 + 0.35 * (m - L * 0.5) / (L * 0.25);
+    else if (ph === 2) a = 0.4 + 0.4 * (m - L * 0.75) / (L * 0.25);
+    else if (ph === 3) a = 0.8 + 0.2 * (m - L) / FIRST;
+    else if (ph >= 4) a = 1;
+    $('out-mass').style.left = (a * 100) + '%';
+    $('out-mass').style.opacity = ph === 0 ? 0.25 : 1;
+    $('out-mass-txt').textContent = ['absente', 'à l’horizon', 'dans la plaine', 'à la lisière', 'sur la cité', 'sur la cité', 'sur la cité'][ph];
+
+    // Les frappes déjà tombées
+    var per = Math.min(10, Math.max(1, Math.floor(pop / 75)));
+    var rows = '', total = 0;
+    for (var l = 1; l <= level; l++) {
+      var hits = per * l;
+      total += hits;
+      var most = Math.min(l, 3);
+      rows += '<tr><td>Niveau ' + l + '</td><td>' + dur(first + (l - 1) * EVERY) + ' d’applis</td><td>' + hits + '</td><td>'
+        + (most === 1 ? '1 point' : '1 à ' + most + ' points') + '</td><td>' + (l >= 3 ? 'perd 1 étage' : 'épargnée') + '</td></tr>';
+    }
+    $('out-strikes').innerHTML = rows || '<tr><td colspan="5">Aucune frappe pour l’instant.</td></tr>';
+    var floors = Math.max(0, level - 2);
+    $('out-total').textContent = level === 0
+      ? 'Ce soir : aucun dégât. Les bâtiments touchés sont pris parmi ceux qui sont debout, hors socle et jardins.'
+      : 'Ce soir : ' + total + ' ' + plural(total, 'coup porté', 'coups portés') + ' sur les bâtiments debout (hors socle et jardins), '
+        + (floors ? floors + ' ' + plural(floors, 'étage perdu', 'étages perdus') : 'aucun étage perdu') + '.';
+
+    // La notification
+    var hitsNow = per * level, note;
+    var touched = hitsNow + ' ' + plural(hitsNow, 'bâtiment touché', 'bâtiments touchés');
+    if (ph < 2) note = 'Aucune.';
+    else if (ph === 2) note = 'Sans bruit : « Quelque chose se lève à l’horizon de ta cité. Encore ' + Math.max(1, Math.ceil(L - m)) + ' min d’applis avant ta limite. »';
+    else if (ph === 3) note = '« Une calamité approche de ta cité. Lâche tes applis dans les 10 min pour l’éloigner. » Bouton « Bloquer 1 h ».';
+    else if (level === 1) note = '« Une calamité frappe ta cité. ' + touched + '. Elle reviendra plus forte si tu continues. » Bouton « Bloquer 1 h ».';
+    else if (level === 2) note = '« La calamité frappe encore. ' + touched + '. Dans 30 min d’applis, elle visera ta tour. » Bouton « Bloquer 1 h ».';
+    else note = '« La calamité frappe ta tour. Elle perd son dernier étage, et ' + touched + '. Elle ne faiblit pas, lâche tes applis. » Bouton « Bloquer 1 h ».';
+    $('out-notif').textContent = note;
+  }
+
+  // ── La tour (rules/defs.ts : floorSpec, EMBELLISH) ──
+  function tower() {
+    var n = +$('floor-n').value;
+    var cost = 20 + 10 * n, min = 30 + 5 * n;
+    var cumCost = 20 * n + 5 * n * (n + 1);
+    var cumMin = 30 * n + 2.5 * n * (n + 1);
+    var days = cost / 48;
+    $('floor-out').textContent = n;
+    $('floor-cost').textContent = nb(cost) + ' briques';
+    $('floor-days').textContent = days.toFixed(1).replace('.', ',') + ' ' + plural(Math.floor(days), 'jour', 'jours') + ' d’une briqueterie';
+    $('floor-time').textContent = dur(min);
+    $('floor-cum').textContent = nb(cumCost) + ' briques';
+    $('floor-cumtime').textContent = dur(Math.round(cumMin)) + ' de blocage';
+    $('floor-pop').textContent = nb(5 * n);
+    document.querySelectorAll('#embs .chip').forEach(function (el) {
+      el.classList.toggle('got', +el.getAttribute('data-f') <= n);
+    });
+  }
+
+  ['sim-min', 'sim-pop'].forEach(function (id) { $(id).addEventListener('input', menace); });
+  document.querySelectorAll('input[name="lim"]').forEach(function (el) { el.addEventListener('change', menace); });
+  $('floor-n').addEventListener('input', tower);
+  menace();
+  tower();
+})();
+</script>
+</body>
+</html>

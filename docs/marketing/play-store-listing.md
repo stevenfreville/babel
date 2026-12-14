@@ -9,6 +9,26 @@
 - **À décider avant de publier** (section 11) : le texte (1 sur 3) ; couper la localisation tirée de l'adresse IP dans PostHog, ou la déclarer ; garder ou retirer RevenueCat de la 1.0 (la permission d'achat est dans la version de sortie).
 - **Ne pas publier avant** : l'appli en anglais (T1, les mots de la fiche sont ceux de l'appli) et la politique de confidentialité anglaise sur `/privacy` (T4).
 
+## Mise à jour du 14 décembre 2026 : à publier (pas encore dans la Play Console)
+
+Steven a fixé les deux phrases de l'écran d'ouverture de l'appli et demandé la même chose sur la fiche. Elles
+deviennent la description courte, le texte le plus vu de la fiche.
+
+Description courte (67 caractères)
+```
+Block your apps to build your city. Scrolling summons the calamity.
+```
+
+Description longue (version A, 2488 caractères) : retirer la deuxième ligne, « Focus builds your city. Scrolling
+destroys it. ». La première ligne reste (« The city builder you play by putting your phone down. »), le reste ne
+bouge pas. Google demande de ne pas répéter la courte dans la longue (« Don't repeat your short description in
+your full description », bonnes pratiques relues le 14 décembre), donc les deux phrases ne sont pas reprises en
+tête de la longue.
+
+Ce qui attend la mise à jour de l'appli : le mot *focus* dans le reste de la longue (intertitres, autorisations,
+notes de version). La version 1.0.0 en ligne dit encore « Focus », et la fiche garde les mots de l'appli. Le jour
+où la version avec « blocking » sort, toute la longue se réécrit avec le glossaire des fondations (section 5).
+
 ## 1. Le nom sur Google Play
 
 Recherche faite le 9 décembre (Play américain, `hl=en&gl=US`, déconnecté) sur « calamity », « calamity game », « calamity city » et « calamity screen time », plus une recherche web.

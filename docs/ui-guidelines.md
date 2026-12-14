@@ -52,16 +52,33 @@ de l'un à l'autre, on touche un voisin pour l'amener au centre, on touche le ce
 Dessous : son nom, son prix et son gain, puis le bouton principal (« Reprendre » les chantiers en file,
 sinon « Bâtir » ou « Améliorer » le choix du centre).
 
+Toucher un bâtiment ouvre sa fiche (`BuildingSheet`). Toucher la tour ouvre la sienne (`TowerSheet`, 14 décembre) :
+ses étages et celui du prochain embellissement (« 12/15 »), puis les dix embellissements du premier au dernier :
+acquis (coché, une simple ligne), le prochain (carte au bord doré), celui d'après (son nom seulement), les suivants
+(« ? ? ? » et leur étage : on ne dévoile pas tout, pour la curiosité). Seule la carte du prochain se touche :
+la fiche s'efface et la cité se montre 6 s telle qu'elle sera à cette marche (`TowerPreview`, une scène avec son
+fil de temps et « Retour », comme la fête), puis la fiche revient. Sous la fiche, la caméra ne bouge pas.
+La fiche est haute (`Sheet tall`) : flèche de retour dans le coin, « Bâtir » seul en bas, la liste défile entre
+les deux et se fond dans le voile là où elle continue.
+
 ## Les panneaux
 
 Tous les panneaux sont faits comme Bâtir (Steven, 8 décembre : « harmoniser toutes les UI ») : le `Sheet` du kit,
 un voile qui monte du bas, sans verre, sans bord ni filet doré, et une tête centrée (`SheetHead`) :
 
-- le nom du panneau en capitales espacées (« RÉGLAGES », « PALIERS »), l'anneau fermer dans le coin à droite ;
+- le nom du panneau en capitales espacées (« RÉGLAGES », « PALIERS ») ;
   une ligne de pièces (les chantiers en file, les habitants) se range juste dessous ;
 - ou bien ce dont il parle : son icône dans un anneau de 56 (`ring` : `primary` le chantier qu'on lance,
   `dashed` une amélioration, `loss` une calamité ou un bâtiment abîmé, `plain` sinon), son nom en `title`,
   puis une ligne dessous (son prix et son gain, son état, une phrase).
+
+**On sort par le coin gauche du panneau, partout** (Steven, 14 décembre, maquettes dans `art/ui/retour-panneaux`) :
+l'anneau à la flèche (`SheetHead onBack`), jamais un bouton « Retour » en bas, ni une croix à droite, ni un disque en
+haut de l'écran. Dans le coin droit, en face, un anneau pour ce qu'on fait rarement (`action` : « Déplacer » sur la
+fiche d'un bâtiment). Les deux sont sur la ligne du nom du panneau ; sans nom, de part et d'autre de l'anneau de tête.
+Le bas du panneau ne garde que ce qu'on lance : le bouton doré seul, sur toute la largeur, ou rien du tout (une
+scierie en bon état). Restent en bas les sorties qui disent quelque chose : « Plus tard » quand le chantier attend
+dans la file, « Voir ma cité » après une calamité ou un palier.
 
 Le reste du panneau est centré aussi : intitulés (`SectionLabel`), phrases d'aide, rangées de badges
 (`BadgeRow center`). Les listes (rangées, choix de durée, boutons) prennent toute la largeur.
@@ -79,10 +96,10 @@ kit (`motion.tsx`, `Travel.tsx`, `ms.ts`), un écran n'anime rien lui-même.
 
 **L'anneau qui voyage.** Bâtir devient le choix au centre du panneau, puis la tête de la pose, puis le tour du chrono,
 et il redevient Bâtir quand le focus finit. Quand on touche un bâtiment ou la pilule de la calamité, l'anneau de la
-fiche part de là, et y retourne en fermant. Le disque des réglages devient la croix de son panneau. Le fil de temps
+fiche part de là, et y retourne en fermant. Le disque des réglages devient la flèche de son panneau. Le fil de temps
 d'une scène se referme en anneau autour de l'icône de la carte. Le trajet dure 0,54 s (0,78 s vers et depuis le chrono).
 Dans un écran, on dit seulement quel anneau c'est : `travel="or"` (Bâtir, ce qu'on lance), `"fiche"` (la tête d'un
-panneau qui parle d'un bâtiment ou d'une calamité), `"clair"` (réglages et croix). `SheetHead`, `IconButton`,
+panneau qui parle d'un bâtiment ou d'une calamité), `"clair"` (réglages et flèche). `SheetHead`, `IconButton`,
 `PrimaryButton` et `CalamityPill` le font déjà. Deux anneaux du même nom ne sont jamais à l'écran en même temps. Pour
 qu'il naisse d'autre chose, juste avant d'ouvrir : `useRings().from(...)`.
 
@@ -158,7 +175,7 @@ pour les noms et les intitulés en capitales espacées. Neuf tailles, avec `<T v
 | `value` | 18, normal | un chiffre sur la cité ou dans un badge |
 | `body` | 15, normal | le texte courant, les consignes |
 | `caption` | 13, normal | les précisions en dessous, les prix et les gains écrits |
-| `label` | 11, moyen, capitales espacées | un intitulé (« BOURG », « BÂTIR », « DURÉE DU FOCUS ») |
+| `label` | 11, moyen, capitales espacées | un intitulé (« BOURG », « BÂTIR », « DURÉE DU BLOCAGE ») |
 
 Les capitales espacées poussent le mot vers la gauche : on rend la même marge à gauche (`paddingLeft`) pour
 qu'il reste centré.
@@ -172,6 +189,11 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
 - `Stat` : une icône et un chiffre, sans fond. Dans la ligne du haut (avec `onCity`). `tone` teinte les deux : `loss` quand il en manque, `gain` pour ce qu'on a gagné. `accent` met seulement le chiffre en or, comme son icône : une matière dont les ateliers sont pleins (accueil et récap, où le stock s'écrit « 200 / 200 »).
 - Toute quantité s'écrit en icône et en nombre, jamais en mot (Steven, 8 décembre) : « [bois] 40 », pas
   « 40 bois ». Le mot ne reste que pour la lecture vocale (`accessibilityLabel`).
+- Une quantité de bois, de briques ou de marbre s'écrit en court dès 1 000 (Steven, 14 décembre) : « 950 »,
+  « 1,2K », « 12K », « 1,2M » (`amount` dans words.ts, `short` sur `Stat`). Une décimale sous 10, aucune
+  ensuite : quatre caractères au plus. Un stock est coupé vers le bas, un prix arrondi vers le haut (`price`,
+  dans `CostLine`). Partout où une matière se chiffre : ligne du haut, récap (« 1,2K / 1,4K »), prix, bulle
+  d'absence. La lecture vocale garde le nombre entier.
 - `Amount` : une icône et un nombre en petit, sans fond. La pièce de base des lignes qui suivent.
 - `CostLine` : un prix, chaque matière en icône et nombre (en braise s'il en manque), puis la durée de focus au
   sablier (`focusMin`). Dans les tuiles de Bâtir et sous le nom d'un chantier.
@@ -206,14 +228,17 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
   et jamais le même aspect qu'un bouton secondaire.
 - `SecondaryButton` : tout le reste (« Plus tard », « Arrêter », « Passer »). 52 de haut. `tone="loss"` pour arrêter
   ou perdre. `tall` : 56 de haut, à côté du bouton principal. Sur la cité, comme un anneau (aplat léger, filet fin) ;
-  dans un panneau, la teinte des cartes.
-- `ActionRow` : le bas d'un panneau qui lance un focus, « Plus tard » (ou « Retour ») à gauche et le bouton
-  principal à côté, à la même hauteur. Placer, Améliorer et Reprendre l'utilisent.
+  dans un panneau, la teinte des cartes. `disabled` : pâle, pas encore possible. Jamais pour « Retour » : c'est la
+  flèche du coin (voir « Les panneaux »).
+- `ActionRow` : le bas d'un panneau qu'on lance de deux façons, « Plus tard » à gauche (le chantier attend dans la
+  file ; pâle tant qu'aucune case n'est choisie) et le bouton principal à côté, à la même hauteur. Placer et
+  Améliorer l'utilisent. Une seule action : `PrimaryButton` seul.
 - `CalamityPill` : la petite pilule de la calamité, sous la pilule du palier : le même verre au bord de braise
   (`Pill tone="loss"`), la spirale, une ligne, puis dès le présage « · [sablier] 10 » en braise. Jamais le nom de
   la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead ring="loss"`).
-- `TopBar` : en haut d'un écran où l'on choisit dans la cité, le disque retour à gauche et une petite pilule
-  centrée avec une icône et une consigne courte (« Touche une case libre »). Pas de phrase longue.
+- `TopBar` : en haut d'un écran où l'on choisit dans la cité, une petite pilule centrée avec une icône et une
+  consigne courte (« Touche une case libre »). Pas de phrase longue, et plus de disque retour : on sort par la
+  flèche du panneau.
 - Une pilule qui ouvre un encart juste dessous porte le chevron (retourné quand l'encart est ouvert) ;
   une pilule qui ouvre un panneau porte la flèche.
 - `IconButton` : un anneau de 48, jamais une icône seule à toucher. Sur la cité, un filet fin et un aplat
@@ -233,7 +258,8 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
   usage : la dernière brique d'un chantier fini (`docs/derniere-brique.md`). Jamais pour une action qu'un appui suffit à faire.
 - `StepDisc` : un jalon du chemin des paliers, à plat. `done` l'anneau doré coché, `here` le palier atteint
   (plus grand, en or plein comme le bouton principal), `next` en pointillés avec un cadenas.
-  Entre deux jalons, `Progress vertical`.
+  Entre deux jalons, `Progress vertical`. La fiche de la tour s'en sert aussi pour ses embellissements, qui se
+  lisent en descendant : `done` acquis, `next` à venir, et le trait se remplit du haut vers le bas (`down`).
 - `Check` : la coche d'une rangée qu'on choisit, en or plein ; vide, un anneau au filet doré.
 - Toute zone qu'on touche fait au moins 48 de haut.
 

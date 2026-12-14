@@ -22,7 +22,7 @@ La palme reste sur le toit jusqu'au lendemain. « Passer » est toujours là : l
 | Ce qui est fini | Ce qui change | Durée avant le retour à l'accueil |
 | --- | --- | --- |
 | Bâtiment, amélioration, reconstruction | la scène entière | 4,2 s |
-| Étage de la tour | en haut de la tour, des lanternes s'envolent, pas de palme | 4,6 s |
+| Étage de la tour | en haut de la tour, une couronne de fontaines d'étincelles et une petite gerbe, pas de palme | 4,6 s |
 | Jardin, réparation | un peu de poussière, ni palme ni habitants | 2,1 s |
 | Plusieurs chantiers d'un coup | la brique pour le premier, les deux suivants s'ouvrent seuls ; le reste avec le dernier | 2 s chacun |
 

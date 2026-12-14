@@ -5,6 +5,23 @@ Limites de Google : titre 30 caractères, description courte 80, description lon
 
 Titre : **Calamity : ta cité, ton temps** (29 caractères).
 
+## Mise à jour du 14 décembre 2026 : à publier (pas encore dans la Play Console)
+
+Les deux phrases de l'écran d'ouverture de l'appli, celles de Steven, deviennent la description courte.
+
+Description courte (69 caractères)
+```
+Bloque tes applis pour bâtir ta cité. Le scroll provoque la calamité.
+```
+
+Description longue (2 778 caractères) : retirer la deuxième ligne, « Le focus bâtit ta cité. Le scroll la
+détruit. ». La première ligne reste, le reste ne bouge pas. Google demande de ne pas répéter la courte dans la
+longue, donc les deux phrases n'y sont pas reprises.
+
+Le mot « focus » dans le reste de la longue attend la mise à jour de l'appli : la 1.0.0 en ligne dit encore
+« focus ». Même chose côté anglais, voir `docs/marketing/play-store-listing.md`. Les images (bannière, légendes)
+se refont avec les captures v2 (`docs/marketing/captures-v2.md`).
+
 ## La fiche française en ligne (10 décembre 2026)
 
 Titre et description courte de la version A ci-dessous ; description longue traduite de la fiche anglaise retenue
