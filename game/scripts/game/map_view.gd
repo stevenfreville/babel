@@ -28,15 +28,15 @@ var ruin_models: MultiMeshInstance3D
 ## Modèle 3D de chaque forme : [fichier dans game/models, nœud], du préféré au plus simple.
 const MODELS := {
 	# La maison du désert, avec sa cour (Meshy, art/ia-3d/maison-desert.png, d'après la maquette de l'accueil).
-	"house": [["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
-	"house_white": [["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
-	"house_tall": [["maison-brique", "maison_brique"], ["maison-etage", "maison_etage"]],
-	"kiln": [["four", "four"]],
-	"farm": [["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
+	"house": [["famille-maison", "famille_maison"], ["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
+	"house_white": [["famille-maison", "famille_maison"], ["maison-desert", "maison_desert"], ["maison", "maison"], ["house", "maison"]],
+	"house_tall": [["famille-maison-brique", "famille_maison_brique"], ["maison-brique", "maison_brique"], ["maison-etage", "maison_etage"]],
+	"kiln": [["famille-briqueterie", "famille_briqueterie"], ["four", "four"]],
+	"farm": [["famille-scierie", "famille_scierie"], ["scierie", "scierie"]],  # la ferme de l'ancien jeu devient la scierie de la v1
 	"palm": [["palmier", "palmier"]],
-	"warehouse": [["villa", "villa"]],  # l'entrepôt de l'ancien jeu prête sa place à la villa de la v1
+	"warehouse": [["famille-villa", "famille_villa"], ["villa", "villa"]],  # l'entrepôt de l'ancien jeu prête sa place à la villa de la v1
 	"mine": [["carriere", "carriere"]],  # la mine de cuivre de l'ancien jeu devient la carrière de marbre
-	"temple": [["palais", "palais"]],  # le temple de l'ancien jeu devient le palais de marbre
+	"temple": [["famille-palais", "famille_palais"], ["palais", "palais"]],  # le temple de l'ancien jeu devient le palais de marbre
 }
 
 var shown_version := -1

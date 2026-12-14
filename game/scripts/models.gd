@@ -10,6 +10,21 @@ const ON := true
 ## dans models.py ; l'échafaudage Meshy et sa cabane restent dans game/models/echafaudage.glb.
 const SWAP := {}
 
+## Les bâtiments de la famille (tools/blender/famille.py), dans le repère de leur modèle. bite : le morceau de toit
+## arraché quand il est très abîmé (hurt), son centre et son rayon ; sans lui, le coin du faîte, qui tomberait ici
+## dans le vide de la cour. cut : la hauteur des murs d'un chantier à mi-parcours, juste sous les poutres d'une
+## maison, au bandeau de l'étage d'une grande. roof : le haut du toit, où s'arrête l'échafaudage (pas au dôme).
+const FAMILY := {
+	"famille-maison": {"bite": Vector4(0.74, 1.5, 0.04, 0.58), "cut": 0.82},
+	"famille-maison-brique": {"bite": Vector4(-0.62, 2.05, -0.2, 0.5), "cut": 1.04},
+	"famille-villa": {"bite": Vector4(1.1, 2.55, 0.2, 0.85), "cut": 1.24},
+	"famille-palais": {"bite": Vector4(1.1, 2.55, 0.2, 0.85), "cut": 1.24, "roof": 2.6},
+	"famille-scierie": {"bite": Vector4(0.85, 1.65, -1.0, 0.55), "cut": 0.86},
+	"famille-briqueterie": {"bite": Vector4(0.3, 1.05, 0.15, 0.4), "cut": 0.5},
+	"famille-jardin": {"bite": Vector4(1.0, 0.4, -0.2, 0.45), "cut": 0.25},
+	"famille-carriere": {"bite": Vector4(0, -9, 0, 0.01), "cut": 0.36},   # rien d'arraché : la grue resterait en l'air
+}
+
 static var _cache := {}
 static var _shader: Shader
 static var _site_shader: Shader
@@ -38,6 +53,8 @@ static func mesh(file: String, node: String) -> ArrayMesh:
 			for s in out.get_surface_count():
 				out.surface_set_material(s, _clay(mi.get_active_material(s)))
 			out.set_meta("model", true)
+			if FAMILY.has(file):
+				out.set_meta("family", FAMILY[file])
 		root.free()
 	_cache[key] = out
 	return out
@@ -270,7 +287,7 @@ static func cut(m: Mesh, ratio: float) -> ArrayMesh:
 		mat.shader = _site_shader
 		if src:
 			mat.set_shader_parameter("albedo_tex", src.get_shader_parameter("albedo_tex"))
-		mat.set_shader_parameter("clip_y", aabb.position.y + aabb.size.y * ratio)
+		mat.set_shader_parameter("clip_y", m.get_meta("family")["cut"] if m.has_meta("family") else aabb.position.y + aabb.size.y * ratio)
 		out.surface_set_material(s, mat)
 	out.set_meta("model", true)
 	_cache[key] = out
@@ -343,6 +360,10 @@ static func hurt(m: Mesh, level: int) -> ArrayMesh:
 			mat.set_shader_parameter("bite_at", Vector3(
 				lerpf(aabb.position.x, top.x, 0.8), top.y - aabb.size.y * 0.05, lerpf(aabb.position.z, top.z, 0.75)))
 			mat.set_shader_parameter("bite_r", minf(aabb.size.x, aabb.size.z) * 0.42)
+			if m.has_meta("family"):
+				var bite: Vector4 = m.get_meta("family")["bite"]
+				mat.set_shader_parameter("bite_at", Vector3(bite.x, bite.y, bite.z))
+				mat.set_shader_parameter("bite_r", bite.w)
 		out.surface_set_material(s, mat)
 	out.set_meta("model", true)
 	_cache[key] = out

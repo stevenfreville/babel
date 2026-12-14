@@ -3,8 +3,8 @@
 // étages, ruisseau, taille de l'île) et renvoie les touchers.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Done, Kingdom, creekOf, embellishLevel, floorRecord, hpLeft,
-  isDamaged, zoneRadius,
+  BUILDINGS, BuildingState, BuildingType, CalamityKind, Creek, Done, Kingdom, PlanData, creekOf, doorSide, embellishLevel,
+  floorRecord, hpLeft, isDamaged, occupied, planData, zoneRadius,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -17,6 +17,8 @@ export interface CityBuilding {
   w: number;
   d: number;
   state: BuildingState;
+  /** le côté de sa porte, vers la rue ou la place qui le borde (absent : aucune ne le borde, Godot choisit) */
+  door?: [number, number];
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
   progress?: number;
   /** l'étiquette au-dessus du chantier en tête de file : « 30 min sur 1 h » */
@@ -35,6 +37,8 @@ export interface CitySnapshot {
   /** rayon de la zone constructible, en cases : l'île le suit */
   radius: number;
   creek: Creek;
+  /** le plan de rues : les cases réservées et les rues à tracer aujourd'hui (rules/plan.ts) */
+  plan: PlanData;
   floors: number;
   /** avancée de l'étage en chantier, de 0 à 1, ou null s'il n'y en a pas en file */
   floorSite: number | null;
@@ -74,10 +78,13 @@ export function citySnapshot(
   const headTag = head && tags ? focusNum(head.minutesLeft) : null;
   const floorTag = head?.kind === 'floor' ? headTag : null;
   const tagId = head?.kind === 'building' ? head.id : null;
+  const radius = zoneRadius(k);
   return {
     seed: k.seed,
-    radius: zoneRadius(k),
+    radius,
     creek: creekOf(k.seed),
+    // Le bâtiment qu'on déplace garde sa rue : le plan ne change pas sous le doigt.
+    plan: planData(occupied(k), radius),
     floors,
     floorSite,
     floorTag,
@@ -86,6 +93,8 @@ export function citySnapshot(
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state };
+      const door = doorSide(b.i, b.j, w, d);
+      if (door) out.door = door;
       if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;
       // Une réparation en tête de file a aussi son étiquette : le bâtiment reste debout pendant les travaux.
       if (b.id === tagId && headTag) out.tag = headTag;

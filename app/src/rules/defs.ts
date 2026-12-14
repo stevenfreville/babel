@@ -64,8 +64,12 @@ export const TIERS = [
   { name: 'Empire', pop: 500, radius: 11 },
 ] as const;
 
-/** La zone grandit aussi d'elle-même pour que les bâtiments n'en couvrent jamais plus que cette part. */
-export const ZONE_MAX_FILL = 0.6;
+/**
+ * La zone grandit aussi d'elle-même pour que les bâtiments ne couvrent jamais plus que cette part des cases où l'on
+ * peut bâtir (hors place, rues et fleuve). 0,6 de toute la zone avant le plan de rues ; 0,85 depuis (14 déc.) : les
+ * rues donnent déjà de l'air, et les maisons se touchent en îlots.
+ */
+export const ZONE_MAX_FILL = 0.85;
 /** La tour occupe les cases de -TOWER_HALF à +TOWER_HALF autour du centre. */
 export const TOWER_HALF = 2;
 
@@ -123,11 +127,15 @@ export const FLOOR_LOSS_LEVEL = 3;
 export const START = {
   res: { wood: 50, brick: 20, marble: 0 } as Record<Material, number>,
   base: [
-    // À gauche et devant la tour, vus depuis l'accueil, et toujours hors du fleuve (test dans rules.test.ts).
-    { type: 'house', i: -3, j: -1 },
-    { type: 'house', i: -3, j: 1 },
-    { type: 'sawmill', i: -2, j: 3 },
-    { type: 'brickworks', i: 1, j: -3 },
+    // Au bord de la place, qui reste libre. Vus depuis l'accueil : une maison au bord de chacune des deux avenues
+    // de devant, la porte sur l'avenue ; la scierie à gauche, la briqueterie à droite, tournées vers la place.
+    // Entre les deux avenues, face au joueur, le sable reste libre : c'est là qu'il bâtit d'abord, et trois cases
+    // sur deux (i de 1 à 3, j de 4 à 5) y attendent une carrière. Toujours sur une case du plan et hors du fleuve
+    // (tests dans rules.test.ts).
+    { type: 'house', i: -1, j: 4 },
+    { type: 'house', i: 4, j: -1 },
+    { type: 'sawmill', i: -4, j: 3 },
+    { type: 'brickworks', i: 3, j: -3 },
   ] as { type: BuildingType; i: number; j: number }[],
 };
 

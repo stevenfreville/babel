@@ -32,7 +32,7 @@ const MUD_TOP := "#e4cdaa"
 const SOIL := "#b0906e"
 const LEAF := ["#9ea67c", "#aaae87", "#949f78"]
 const FLOWER := ["#e2b6a2", "#e6d09c", "#d7a7a2", "#efe2c8"]
-const POT := "#b6876a"
+const POT := "#dab595"
 const STONE := "#e9ddca"
 const WATER := "#9db2b6"
 const CYPRESS := "#7f8b66"
@@ -65,6 +65,7 @@ var _rects: Array[Rect2] = []            ## l'emprise des bâtiments
 var _claimed: Array[Rect2] = []
 var _path_px := {}                       ## Vector2i -> true : les petits carrés que couvre un chemin
 var _palm_xf: Array[Transform3D] = []
+static var plan_wall_r := 0.0             ## avec un plan de rues : le rayon du rempart, jusqu'où les pistes vont droit
 
 
 func setup(mat: Material, palm: Mesh) -> void:
@@ -85,6 +86,9 @@ func setup(mat: Material, palm: Mesh) -> void:
 ## (+x et +z, HOME_YAW), celle qui regarde le plus la place. Ne dépend que de sa case : une maison ne se
 ## retourne pas quand on bâtit à côté. Les modèles ont leur porte sur +z (tools/blender, Meshy).
 static func door_dir(b: Dictionary) -> Vector2i:
+	# Avec un plan de rues, l'appli dit vers quelle rue il regarde (doorSide, rules/plan.ts).
+	if b.has("door"):
+		return Vector2i(int(b["door"][0]), int(b["door"][1]))
 	var dm := KingdomMap.dims(b)
 	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
 	var to := -Vector2(c.x, c.z)
@@ -152,10 +156,15 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	var st := Geo.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed_value + 23
-	exits = _exit_angles(built_r)
-	var net := _paths(list, map, occ)
+	var net: Dictionary
+	if map.plan.is_empty():
+		plan_wall_r = 0.0
+		exits = _exit_angles(built_r)
+		net = _paths(list, map, occ)
+		_exit_avenues(map, built_r)
+	else:
+		net = _plan_paths(map)
 	var used: Dictionary = net["used"]
-	_exit_avenues(map, built_r)
 	if embellish >= KingdomView.EMB_FOUNTAIN:
 		_plaza_fountain(st, map, built_r)
 	# Les plus beaux d'abord : le jardin d'un palais passe avant le pot d'une maison.
@@ -173,7 +182,15 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 				doors.append(_door_point(b, d) + Vector3(d.x, 0, d.y) * 0.35)
 		elif b["type"] == "garden" and b["state"] == "built":
 			var at := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), 1, 1)
-			_add_palm(at + Basis(Vector3.UP, door_rot(b)) * Vector3(-0.55, 0, -0.55), 0.5, rng)
+			var turn_g := Basis(Vector3.UP, door_rot(b))
+			match int(KingdomView.variant(b)["model"]):
+				0:
+					_add_palm(at + turn_g * Vector3(-0.74, 0.1, -0.74), 0.5, rng)
+				1:
+					for q: Vector3 in [Vector3(-0.6, -0.55, 0.56), Vector3(0.66, -0.6, 0.5), Vector3(-0.62, 0.42, 0.46)]:
+						_add_palm(at + turn_g * Vector3(q.x, 0.06, q.y), q.z, rng)
+	if not map.plan.is_empty():
+		_block_walls(st, list, occ)
 	_holes(st, map, occ, used, rng)
 	_junction_palms(net["degree"], rng)
 	_street_lanterns(st)
@@ -280,6 +297,35 @@ func _paths(list: Array, map: KingdomMap, occ: Dictionary) -> Dictionary:
 	return {"used": used, "degree": degree}
 
 
+## Les rues du plan (KingdomMap.plan). Les cases réservées ne reçoivent ni champ ni jardin ; les bouts de rue à
+## tracer arrivent tout faits, droits, avec leur demi-largeur.
+func _plan_paths(map: KingdomMap) -> Dictionary:
+	var used := {}
+	var degree := {}
+	exits.clear()
+	for e in map.plan.get("exits", []):
+		exits.append(float(e))
+	plan_wall_r = (map.radius + Rampart.MARGIN) * CELL + 0.6
+	for c: Array in map.plan.get("cells", []):
+		used[Vector2i(int(c[0]), int(c[1]))] = 1
+	for e: Array in map.plan.get("edges", []):
+		var a := Vector2(e[0], e[1])
+		var b := Vector2(e[2], e[3])
+		var w := float(e[4])
+		segs.append([a, b, w, 0.9])
+		_mark_path(a, b, street_w(w) + 0.12)
+		var ca := Vector2i(roundi(a.x / CELL), roundi(a.y / CELL))
+		var cb := Vector2i(roundi(b.x / CELL), roundi(b.y / CELL))
+		if ca != cb:
+			if not degree.has(ca):
+				degree[ca] = {}
+			if not degree.has(cb):
+				degree[cb] = {}
+			degree[ca][cb] = true
+			degree[cb][ca] = true
+	return {"used": used, "degree": degree}
+
+
 ## Une case libre de la place, du côté de `from` (vu de la tour) ; sinon celle droit devant, même prise.
 func _plaza_cell(grid: AStarGrid2D, from: Vector2) -> Vector2i:
 	var dir := from.normalized() if from.length() > 0.01 else Vector2(0, 1)
@@ -372,7 +418,9 @@ func _exit_angles(built_r: float) -> Array[float]:
 static func trail_point(best: float, r: float, built_r: float) -> Vector2:
 	var dir := Vector2(cos(best), sin(best))
 	var side := Vector2(-dir.y, dir.x)
-	return dir * r + side * sin(r * 0.17 + best * 3.0) * 1.4 * smoothstep(built_r, built_r + 6.0, r)
+	var b0 := maxf(built_r, plan_wall_r)
+	var planned := plan_wall_r > 0.0
+	return dir * r + side * sin(r * 0.17 + best * 3.0) * (3.6 if planned else 1.4) * smoothstep(b0, b0 + (14.0 if planned else 6.0), r)
 
 
 # --- Réservations -------------------------------------------------------------------------------
@@ -482,34 +530,68 @@ func _front(st: SurfaceTool, b: Dictionary, occ: Dictionary, rng: RandomNumberGe
 ## auvent ; dans le patio de la villa, un bassin. Les toiles prennent la peinture de la maison.
 func _details(st: SurfaceTool, b: Dictionary, xf: Transform3D, rng: RandomNumberGenerator) -> void:
 	var id := int(b["id"])
-	var cloth := Geo.col(PAINTS[paint_of(b)])
+	# La toile écrue du kit, à peine teintée de la peinture de la maison.
+	var cloth := Geo.col("#dcc9a3").lerp(Geo.col(PAINTS[paint_of(b)]), 0.4)
 	var turn := atan2(xf.basis.z.x, xf.basis.z.z)
 	var at := func(x: float, y: float, z: float) -> Vector3:
 		return xf * Vector3(x, y, z)
 	var roof := posmod(id * 7 + 3, 4)
+	if int(KingdomView.variant(b)["model"]) > 0:
+		roof = -1   # une variante a déjà son toit
 	match String(b["type"]):
 		"house":
-			_jar(st, at.call(-0.42, 0.06, 0.78))
-			_pot(st, at.call(0.44, 0.06, 0.42), 0.9, rng)
-			var r0: Vector3 = at.call(0.0, 0.66, -0.58)
+			_jar(st, at.call(-0.54, 0.0, 0.72))
+			_pot(st, at.call(0.54, 0.0, 0.44), 0.9, rng)
+			var r0: Vector3 = at.call(0.1, 1.39, -0.45)
 			match roof:
 				1:
-					_canopy(st, r0, Vector2(0.72, 0.5), turn, cloth)
+					_canopy(st, r0, Vector2(1.0, 0.66), turn, cloth)
 				2:
-					_jar(st, at.call(-0.22, 0.66, -0.75))
-					_jar(st, at.call(0.2, 0.66, -0.4))
+					_jar(st, at.call(-0.46, 1.39, -0.68))
+					_jar(st, at.call(-0.08, 1.39, -0.72))
 				3:
-					Geo.box(st, r0 + Vector3(0, 0.02, 0), Vector3(0.6, 0.02, 0.42), cloth, 0.0, turn)
+					Geo.box(st, r0 + Vector3(0, 0.015, 0), Vector3(0.8, 0.03, 0.5), cloth, 0.0, turn)
 		"brickHouse":
-			for x in [-0.52, 0.52]:
-				_pot(st, at.call(x, 1.16, 0.62), 0.85, rng)
+			# La chambre du toit et son auvent sont dans le modèle.
+			_jar(st, at.call(0.54, 0.0, 0.72))
+			_pot(st, at.call(-0.54, 0.0, 0.44), 0.9, rng)
 			if roof % 2 == 1:
-				_canopy(st, at.call(0.0, 1.16, 0.22), Vector2(0.8, 0.42), turn, cloth)
+				_pot(st, at.call(0.34, 1.39, -0.08), 0.8, rng)
 		"villa":
-			_pool(st, at.call(0.95, 0.0, 0.85), Vector2(1.1, 0.75), turn)
-			_pot(st, at.call(-0.45, 0.0, 1.55), 1.0, rng)
-			if roof % 2 == 1:
-				_canopy(st, at.call(-0.6, 2.2, -1.05), Vector2(1.0, 0.7), turn, cloth)
+			# Le bassin est dans le modèle ; le palmier de la cour est celui de la ville.
+			_add_palm(at.call(-1.08, 0.0, 1.2), 0.56, rng)
+			_pot(st, at.call(-0.52, 0.0, 0.5), 1.1, rng)
+			match roof:
+				0:
+					Geo.box(st, at.call(0.6, 2.475, -0.7), Vector3(1.3, 0.03, 0.8), cloth, 0.0, turn)
+				2:
+					for x in [-1.2, -0.85]:
+						_jar(st, at.call(x, 2.46, -1.5 - x * 0.1))
+				_:
+					_canopy(st, at.call(-0.75, 2.46, -1.0), Vector2(1.5, 1.1), turn, cloth)
+		"palace":
+			# Une grande cité compte des dizaines de palais : la cour et le toit changent de l'un à l'autre.
+			match posmod(id * 5 + id / 4, 4):
+				0:
+					_fountain(st, at.call(0.98, 0.0, 1.1))
+					_pot(st, at.call(-1.3, 0.0, 0.6), 1.1, rng)
+				1:
+					_add_palm(at.call(-1.05, 0.0, 1.15), 0.56, rng)
+					_bed(st, at.call(1.2, 0.0, 1.05), Vector2(0.6, 1.2), turn, rng, 3)
+				2:
+					for x in [-1.3, 1.3]:
+						_cypress(st, at.call(x, 0.0, 1.45), 1.5)
+				3:
+					for x in [-1.2, 1.2]:
+						_bed(st, at.call(x, 0.0, 1.05), Vector2(0.6, 1.2), turn, rng, 3)
+			match roof:
+				0:
+					Geo.box(st, at.call(0.8, 2.475, -0.75), Vector3(1.2, 0.03, 0.8), cloth, 0.0, turn)
+				2:
+					for x in [0.35, 0.8, 1.25]:
+						_pot(st, at.call(x, 2.46, -0.12), 1.0, rng)
+				_:
+					_canopy(st, at.call(0.75, 2.46, -1.1), Vector2(1.4, 1.1), turn, cloth)
 
 
 ## Une toile tendue sur quatre perches, un peu inclinée vers l'avant.
@@ -520,6 +602,34 @@ static func _canopy(st: SurfaceTool, base: Vector3, size: Vector2, turn: float, 
 		var p := base + b * Vector3(c.x * size.x * 0.46, 0, c.y * size.y * 0.46)
 		Geo.box(st, p + Vector3(0, (h - 0.06 * c.y) * 0.5, 0), Vector3(0.04, h - 0.06 * c.y, 0.04), Geo.col(WOOD))
 	Geo.box(st, base + Vector3(0, h - 0.02, 0), Vector3(size.x, 0.04, size.y), cloth, 0.0, turn)
+
+
+# --- Îlots ---------------------------------------------------------------------------------------
+
+const CLAY := "#dcbf9d"
+
+## Deux maisons voisines qui regardent la même rue se tiennent. Un mur d'argile ferme le passage entre
+## elles, au ras de leurs façades, et leurs cours se rejoignent par un muret : la rangée se lit comme un îlot.
+func _block_walls(st: SurfaceTool, list: Array, occ: Dictionary) -> void:
+	for b: Dictionary in list:
+		if b["state"] != "built" or not (b["type"] in ["house", "brickHouse"]) or KingdomView.hurt_level(b) > 0:
+			continue
+		var d := door_dir(b)
+		var s := Vector2i(-d.y, d.x)
+		var o := Vector2i(int(b["i"]), int(b["j"])) + s
+		if not occ.has(o):
+			continue
+		var n: Dictionary = occ[o]
+		if n["state"] != "built" or not (n["type"] in ["house", "brickHouse"]) or door_dir(n) != d or KingdomView.hurt_level(n) > 0:
+			continue
+		var c := (KingdomMap.cell_center(int(b["i"]), int(b["j"])) + KingdomMap.cell_center(o.x, o.y)) * 0.5
+		var f := Vector3(d.x, 0, d.y)
+		var turn := atan2(f.x, f.z)
+		var clay := Geo.col(CLAY)
+		# Entre les deux cubes, au ras des façades : un mur plus bas que les toits, son chaperon plus clair.
+		Geo.box(st, c + f * 0.14 + Vector3(0, 0.5, 0), Vector3(0.78, 1.0, 0.15), clay, 0.03, turn, clay.lightened(0.08))
+		# Les deux cours se rejoignent.
+		Geo.box(st, c + f * 1.0 + Vector3(0, 0.19, 0), Vector3(0.78, 0.46, 0.15), clay, 0.03, turn, clay.lightened(0.08))
 
 
 # --- Trous et carrefours ----------------------------------------------------------------------

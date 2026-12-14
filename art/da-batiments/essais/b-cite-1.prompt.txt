@@ -1,0 +1,15 @@
+The first image is a screenshot of a mobile city-builder. Repaint it so that every building of the city, without a single exception, is rebuilt in the architecture of the second image. The second image is only a catalogue of models: never paste it, never show its plain background, do not add a row of buildings.
+Keep from the first image: the exact camera and framing, the tower and its stone rings unchanged, the sand, paths, fields, rampart, palms, lanterns, light and shadows.
+Common rule of all the new buildings: thick rounded clay walls with a raised roof rim, a row of round wooden beam ends under the roof line, a walled courtyard with a gap, a dusty blue wooden door.
+Replace one for one, same place, same footprint, same size as the old one:
+- the ten or so small brown mud houses with a yard: a clay cube with its courtyard;
+- the five small pink brick houses with a white band: the same with its lower half in soft brown terracotta bricks, a small upper room and a cream awning on the roof;
+- the two large brown houses with a courtyard, left of centre: twice as wide, two storeys, lower half in soft brown terracotta bricks, beams, courtyard with a palm;
+- the white marble temple with a yellow dome, right of centre: the same two-storey house and courtyard entirely in warm sandy ivory stone, three rounded arches on the ground floor, gilded beam ends, one small muted gold dome;
+- the two round kilns, far left and behind the tower on the right: a clay dome kiln on a low terracotta brick base inside a low clay wall;
+- the small plank shed behind the large house: a clay back wall with beams and a plank lean-to roof;
+- the small walled garden in the centre: the walled garden of the catalogue;
+- the pit with its crane at the bottom: the stepped quarry of the catalogue, dug in the sand at the same place, with its wooden crane.
+No old pink brick house, no white temple, no old brown house may remain. The result looks like a real screenshot of the same game with one coherent family of buildings.
+
+Rendering: soft stylised low-poly 3D for a mobile game, matte clay-like materials, chunky simple shapes with rounded soft edges, very few details, warm golden late-afternoon light from the back left, soft shadows, muted powdery colours, nothing saturated, no pure white. No text, no labels, no letters, no UI, no watermark.

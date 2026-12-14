@@ -1,0 +1,15 @@
+The first image is a screenshot of a mobile city-builder. Repaint it so that every building of the city, without a single exception, is rebuilt in the architecture of the second image. The second image is only a catalogue of models: never paste it, never show its plain background, do not add a row of buildings.
+Keep from the first image: the exact camera and framing, the tower and its stone rings unchanged, the sand, paths, fields, rampart, palms, lanterns, light and shadows.
+Common rule of all the new buildings: ochre clay walls sloping slightly inwards like the tower, pale beige stone coping on top of every wall, door framed in pale stone.
+Replace one for one, same place, same footprint, same size as the old one:
+- the ten or so small brown mud houses with a yard: one low tier with a small walled yard;
+- the five small pink brick houses with a white band: the same plus a second narrower tier and a thin muted lapis band;
+- the two large brown houses with a courtyard, left of centre: a wide low tier, a second narrower tier, a large walled courtyard with a palm;
+- the white marble temple with a yellow dome, right of centre: a three-tier stepped ziggurat with a central clay stair, muted lapis bands, a small muted gold dome, and a walled courtyard in front;
+- the two round kilns, far left and behind the tower on the right: two stacked round ochre drums with stone coping and an arched mouth;
+- the small plank shed behind the large house: four ochre piers with stone caps carrying a plank roof;
+- the small walled garden in the centre: the walled garden of the catalogue;
+- the pit with its crane at the bottom: the stepped quarry of the catalogue, dug in the sand at the same place, with its wooden crane.
+No old pink brick house, no white temple, no old brown house may remain. The result looks like a real screenshot of the same game with one coherent family of buildings.
+
+Rendering: soft stylised low-poly 3D for a mobile game, matte clay-like materials, chunky simple shapes with rounded soft edges, very few details, warm golden late-afternoon light from the back left, soft shadows, muted powdery colours, nothing saturated, no pure white. No text, no labels, no letters, no UI, no watermark.

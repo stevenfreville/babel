@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
 global uniform float night;
+global uniform float night_blue;   // désert : la nuit passe au bleu de lune (voir clay.gdshaderinc)
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float clip_y = 1.0;
 
@@ -26,7 +27,9 @@ void fragment() {
 	}
 	// Godot retourne déjà la normale des faces arrière (cull_disabled).
 	ALBEDO = texture(albedo_tex, UV).rgb * (FRONT_FACING ? clay_grain_k(v_cg_pos, normalize(v_cg_nrm)) : vec3(0.45));
-	EMISSION = ALBEDO * vec3(1.0, 0.6, 0.35) * 0.12 * night;
+	float blue = night * night_blue;
+	EMISSION = ALBEDO * vec3(1.0, 0.6, 0.35) * 0.12 * night * (1.0 - blue);
+	ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.3, 0.55, 0.15)) * vec3(0.8, 0.88, 1.0), blue);
 }
 
 void light() {

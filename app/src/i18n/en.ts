@@ -141,6 +141,7 @@ export const en: Strings = {
   'place.tower': 'This spot belongs to the tower.',
   'place.outside': 'Outside the build area.',
   'place.water': 'That’s the river: pick a tile on the sand.',
+  'place.street': 'That’s a street: build next to it.',
   'place.tapTile': 'Tap an empty tile',
   'place.topFloor': 'At the top of the tower',
   'place.noMaterials': 'Not enough materials.',

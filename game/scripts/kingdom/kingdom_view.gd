@@ -28,16 +28,14 @@ const EMB_GOLD := 10         ## 100 : des coupoles et des vantaux dorés aux por
 const SITE_STAGES := 3
 ## À l'étape des murs, le modèle est coupé à cette part de sa hauteur : le toit n'est pas encore là.
 const WALLS_CUT := 0.55
-## La lame de la scierie de la maquette, dans le repère du modèle : mesurée à la cuisson (meshy_import.py
-## --blade 1 écrit le centre au ras du sol, l'axe et le rayon). Comme sur la maquette, un peu plus d'une
-## demi-lame sort du sable ; tournée de 18° vers la caméra d'accueil (axe cuit à 10°, la caméra à 54°),
-## pour qu'on la lise comme un disque et pas comme une crête.
-const SAW_CENTER := Vector3(-0.199, 0.06, -0.491)
-const SAW_AXIS := Vector3(0.883, 0.0, 0.469)
+## La lame de la scierie, dans le repère du modèle (SCIE_Y dans tools/blender/famille.py) : devant l'auvent,
+## dans le plan du mur ; un peu plus d'une demi-lame sort de sa fente.
+const SAW_CENTER := Vector3(0.0, 0.06, 0.6)
+const SAW_AXIS := Vector3(0.0, 0.0, 1.0)
 const SAW_RADIUS := 0.5
 const SAW_TEETH := 32
 const SAW_SPEED := 2.4          ## radians par seconde en plein travail
-## La grue de la carrière creusée (tools/blender/carriere.py, nœuds fosse_fixe, grue_fleche, grue_corde,
+## La grue de la carrière creusée (tools/blender/famille.py, carriere(), nœuds fosse_fixe, grue_fleche, grue_corde,
 ## grue_bloc) : la flèche tourne autour du mât, la corde s'allonge, le bloc descend au fond de la fosse,
 ## remonte au ras du sol, la flèche le porte à son autre place, et ainsi de suite. Repère du modèle, mesuré
 ## dans carriere.py (Blender x, y, z donne ici x, z, -y) ; hauteurs : le dessous du bloc.
@@ -47,7 +45,7 @@ const CRANE_HOOK := -0.45       ## le haut du crochet, au repos
 const CRANE_BLOCK := -1.12      ## le dessous du bloc, au repos
 const CRANE_FLOOR := -1.78      ## posé au fond (DEPTH 1,8)
 const CRANE_CARRY := 0.12       ## porté juste au-dessus du sol quand la flèche tourne
-const CRANE_SWING := -0.5       ## la seconde place, vers -z (le côté sans le gros bloc du fond)
+const CRANE_SWING := -0.42       ## la seconde place, vers -z (le côté sans le gros bloc du fond)
 ## Les temps d'un tour : [durée, place (0 ou 1) au début, à la fin, hauteur au début, à la fin].
 const CRANE_STEPS := [[1.0, 0, 0, 1, 1], [3.2, 0, 0, 1, 0], [1.4, 0, 0, 0, 0], [3.2, 0, 0, 0, 1],
 		[3.4, 0, 1, 1, 1], [3.2, 1, 1, 1, 0], [1.4, 1, 1, 0, 0], [3.2, 1, 1, 0, 1], [3.4, 1, 0, 1, 1]]
@@ -115,10 +113,7 @@ var _plaza_list: Array = []     ## les bâtiments avec lesquels elle a été fai
 var _banners: MeshInstance3D    ## les bannières le long de la tour (EMB_BANNERS)
 var _shown_banners := ""
 var _cages: Array[Transform3D] = []  ## les échafaudages Meshy des chantiers, dessinés en un MultiMesh
-var _ruins: MeshInstance3D
-var _ruin_models: MultiMeshInstance3D
-var _ruin_marble: MultiMeshInstance3D  ## les ruines du palais (ruine de marbre de Meshy)
-var _ruin_brick: MultiMeshInstance3D   ## les ruines des maisons de brique (ruine de brique de Meshy)
+var _ruins: Array[MultiMeshInstance3D] = []   ## les ruines, un groupe par modèle
 var _shadows: Node3D
 var _overlay: MeshInstance3D
 var _overlay_mat: ShaderMaterial
@@ -156,18 +151,18 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 				break
 	# Au désert, la carrière est creusée dans le sable (tools/blender/carriere.py) : elle remplace le bloc
 	# de marbre posé de l'ancien jeu.
-	var pit := Models.mesh("carriere-fosse", "fosse") if DESERT else null
+	var pit := Models.mesh("famille-carriere", "fosse") if DESERT else null
 	if pit:
 		meshes["mine"] = pit
 		_pit = true
-		_pit_dug = Models.mesh("carriere-fosse", "fosse_creusee")
+		_pit_dug = Models.mesh("famille-carriere", "fosse_creusee")
 		for n in ["fosse_fixe", "grue_fleche", "grue_corde", "grue_bloc"]:
-			_crane[n] = Models.mesh("carriere-fosse", n)
+			_crane[n] = Models.mesh("famille-carriere", n)
 		if _crane.values().has(null):
 			_crane = {}
 	# Au désert, la scierie de la maquette : sa lame ronde, retirée du modèle à la cuisson, est un disque à
 	# part qui tourne (_add_blade).
-	var saw := Models.mesh("scierie-scie", "scierie_scie") if DESERT else null
+	var saw := Models.mesh("famille-scierie", "famille_scierie") if DESERT else null
 	if saw:
 		meshes["farm"] = saw
 		_saw = true
@@ -182,7 +177,8 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 		Geo.cylinder(st, Vector3(0, -0.06, 0), half + 0.3, half + 0.3, 0.09, 64, Geo.col("#e6d8bd"), true)
 		_add(st.commit(), false)
 	if DESERT:
-		meshes["garden"] = TownGround.garden_mesh()
+		var garden := Models.mesh("famille-jardin", "famille_jardin")
+		meshes["garden"] = garden if garden else TownGround.garden_mesh()
 		town = TownGround.new()
 		town.setup(mat, meshes["palm"])
 		add_child(town)
@@ -191,7 +187,6 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 	_site_wall = _add(null, false)
 	_scaffold = _add(null, false)
 	_pads = _add(null, false)
-	_ruins = _add(null, false)
 	_shadows = Node3D.new()
 	add_child(_shadows)
 	_make_overlay()
@@ -302,7 +297,10 @@ func _town(list: Array, k: String) -> void:
 	var xforms := {}
 	for b: Dictionary in list:
 		if b["state"] == "built":
-			xforms[int(b["id"])] = _xform(b)
+			var x0 := _xform(b)
+			if VARIETY and variant(b)["mirror"]:
+				x0.basis = x0.basis * Basis.from_scale(Vector3(-1, 1, 1))
+			xforms[int(b["id"])] = x0
 	town.embellish = embellish
 	town.rebuild(list, map, island, built_r, xforms)
 	_decor_free = _footprints(list, 0.45)
@@ -657,6 +655,94 @@ static func mesh_key(type: String, id: int) -> String:
 	return "house"
 
 
+## Ce qui distingue une maison de sa voisine : le jeu choisit, selon son id (Steven, 14 décembre). Retournée en
+## miroir (la cour, la chambre du toit passent de l'autre côté), un peu plus haute, une nuance d'argile, et l'un
+## des modèles de son type (ALTS). Rien pour les ateliers. Les captures de comparaison l'éteignent (VARIETY).
+static var VARIETY := true
+var _mirrors := {}
+
+## Les variantes cuites dans Blender (tools/blender/famille_variantes.py), par type : le modèle 0 est celui de la famille.
+const ALTS := {
+	"house": ["famille-maison-b", "famille-maison-c"],
+	"brickHouse": ["famille-maison-brique-b"],
+	"villa": ["famille-villa-b"],
+	"palace": ["famille-palais-b", "famille-palais-c"],
+	"garden": ["famille-jardin-palmeraie", "famille-jardin-bassin", "famille-jardin-verger"],
+}
+var _alts := {}
+
+static func variant(b: Dictionary) -> Dictionary:
+	var id := int(b["id"])
+	var type := String(b["type"])
+	var none := {"mirror": false, "tall": 1.0, "tone": 0.0, "model": 0}
+	if not VARIETY or not ALTS.has(type):
+		return none
+	var h := posmod(id * 2654435761, 1000)
+	var n: int = (ALTS[type] as Array).size() + 1
+	var model := int(b["v"]) if b.has("v") else (h / 3) % n
+	if type == "garden":
+		none["model"] = model
+		return none
+	var talls := [1.0, 1.0, 1.05]
+	var tone := (((h / 31) % 5) + 0.5) / 5.0 if (h / 31) % 5 > 0 else 0.0
+	return {"mirror": (int(b["m"]) == 1) if b.has("m") else h % 2 == 1, "tall": talls[(h / 7) % talls.size()], "tone": tone, "model": model}
+
+
+func _alt_mesh(b: Dictionary, base: Mesh) -> Mesh:
+	var type := String(b["type"])
+	if not _alts.has(type):
+		_alts[type] = []
+		for f: String in ALTS.get(type, []):
+			var m := Models.mesh(f, f.replace("-", "_"))
+			(_alts[type] as Array).append(m)
+	var k := int(variant(b)["model"])
+	if k > 0 and k <= (_alts[type] as Array).size() and _alts[type][k - 1] != null:
+		return _alts[type][k - 1]
+	return base
+
+
+func _mirrored(m: Mesh) -> Mesh:
+	var id := m.get_instance_id()
+	if _mirrors.has(id):
+		return _mirrors[id]
+	var out := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for k in v.size():
+			v[k].x = -v[k].x
+		a[Mesh.ARRAY_VERTEX] = v
+		if a[Mesh.ARRAY_NORMAL] != null:
+			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			for k in n.size():
+				n[k].x = -n[k].x
+			a[Mesh.ARRAY_NORMAL] = n
+		if a[Mesh.ARRAY_TANGENT] != null:
+			var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+			for k in range(0, t.size(), 4):
+				t[k] = -t[k]
+				t[k + 3] = -t[k + 3]
+			a[Mesh.ARRAY_TANGENT] = t
+		var idx := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null:
+			idx = a[Mesh.ARRAY_INDEX]
+		else:
+			idx.resize(v.size())
+			for k in v.size():
+				idx[k] = k
+		for k in range(0, idx.size() - 2, 3):
+			var w := idx[k + 1]
+			idx[k + 1] = idx[k + 2]
+			idx[k + 2] = w
+		a[Mesh.ARRAY_INDEX] = idx
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, m.surface_get_material(s))
+	for key in m.get_meta_list():
+		out.set_meta(key, m.get_meta(key))
+	_mirrors[id] = out
+	return out
+
+
 func _xform(b: Dictionary) -> Transform3D:
 	var id := int(b["id"])
 	var pos := _core(b)
@@ -671,11 +757,9 @@ func _xform(b: Dictionary) -> Transform3D:
 			# La maison du désert de Meshy est trapue (1 m de haut pour 2,2 m de long, cour comprise) :
 			# rehaussée, elle a le volume des maisons de la maquette à côté de la tour.
 			if key != "house_tall" and meshes[key].has_meta("model"):
-				tall = 1.45
+				tall = 1.0 if ResourceLoader.exists("res://models/famille-maison.glb") else 1.45
 		"kiln", "farm":
-			# La scierie de la maquette garde sa lame face à la caméra d'accueil.
-			if not (key == "farm" and _saw):
-				rot = ((id * 3) % 4) * PI * 0.5
+			rot = _work_rot(b)
 		"warehouse", "temple", "garden":
 			rot = TownGround.door_rot(b)
 		"mine":
@@ -683,7 +767,60 @@ func _xform(b: Dictionary) -> Transform3D:
 				rot = _pit_turn(b)
 			else:
 				s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
+	tall *= float(variant(b)["tall"])
 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
+
+
+## Un atelier se montre toujours de face à la caméra d'accueil (vers +z ou +x) : la scierie en travers de son lot,
+## sa cour à côté d'elle ; la briqueterie ouverte sur sa cour quand celle-ci est devant.
+static func _work_rot(b: Dictionary) -> float:
+	var dm := KingdomMap.dims(b)
+	if b["type"] == "brickworks" and dm.x != dm.y:
+		var core := _core(b)
+		var d := _yard(b).get_center() - Vector2(core.x, core.z)
+		if d.x > 0.1:
+			return PI * 0.5
+		if d.y > 0.1:
+			return 0.0
+	return 0.0 if dm.x >= dm.y else PI * 0.5
+
+
+## Ce qui entoure un atelier de la famille (tools/blender/famille.py, cours() et carriere()), [modèle, transformée] :
+## le tas de grumes de la scierie, du côté de la caméra (le scieur est de l'autre), la cour de chacun, et le mur
+## en équerre de la carrière, au fond et à gauche de tout son lot vu de l'accueil : jamais devant la fosse.
+func _around(b: Dictionary) -> Array:
+	var out := []
+	var r := _yard(b)
+	var c := Vector3(r.get_center().x, 0, r.get_center().y)
+	var xf := _xform(b)
+	var built: bool = b["state"] == "built"
+	var put := func(node: String, at: Transform3D) -> void:
+		var m := Models.mesh("famille-cours", node)
+		if m:
+			out.append([m, at])
+	match String(b["type"]):
+		"sawmill":
+			if built:
+				var side := 1.0 if xf.basis.z.z > 0.5 else -1.0
+				put.call("tas_grumes", xf * Transform3D(Basis(), Vector3(0.93 * side, 0, 0.3)))
+				if r.size != Vector2.ZERO:
+					put.call("cour_scierie", Transform3D(xf.basis, c))
+		"brickworks":
+			if built and r.size != Vector2.ZERO:
+				put.call("cour_briqueterie", Transform3D(Basis(), c))
+		"quarry":
+			if built and r.size != Vector2.ZERO:
+				put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
+			var dm := KingdomMap.dims(b)
+			if _is_pit(b) and mini(dm.x, dm.y) == 2 and maxi(dm.x, dm.y) == 3:
+				var wall := Models.mesh("famille-carriere", "mur_x" if dm.x > dm.y else "mur_z")
+				# Aux murs du chantier, il n'est encore qu'à mi-hauteur.
+				var up := WALLS_CUT if not built and site_stage(float(b.get("progress", 0.0))) == 1 else 1.0
+				if wall and hurt_level(b) > 0:
+					wall = Models.hurt(wall, 1)
+				if wall:
+					out.append([wall, Transform3D(Basis.from_scale(Vector3(1, up, 1)), KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))])
+	return out
 
 
 ## Le cœur d'un bâtiment, où va son modèle : le carré de côté min(w, d) de son emprise. Quand elle est
@@ -722,9 +859,9 @@ static func _yard(b: Dictionary) -> Rect2:
 ## PIT_HALF autour du centre de son cœur (OPEN), PIT_STEPS gradins de PIT_STEP_H de haut et PIT_LEDGE de large.
 ## Le sable y est troué (Desert.inner_mesh). Chantier : creusée dès la deuxième étape (les murs).
 const PIT_HALF := 2.2
-const PIT_STEP_H := 0.9
-const PIT_LEDGE := 0.6
-const PIT_STEPS := 2
+const PIT_STEP_H := 0.6
+const PIT_LEDGE := 0.45
+const PIT_STEPS := 3
 
 func _is_pit(b: Dictionary) -> bool:
 	if not _pit or b["type"] != "quarry":
@@ -988,7 +1125,7 @@ var _palm_branch: Mesh
 
 
 ## paints : la peinture de chaque instance (INSTANCE_CUSTOM.y, TownGround.paint_value), 0 par défaut.
-func _multi(mesh: Mesh, xforms: Array[Transform3D], paints: Array = []) -> MultiMeshInstance3D:
+func _multi(mesh: Mesh, xforms: Array[Transform3D], paints: Array = [], tones: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -998,7 +1135,7 @@ func _multi(mesh: Mesh, xforms: Array[Transform3D], paints: Array = []) -> Multi
 	for n in xforms.size():
 		mm.set_instance_transform(n, xforms[n])
 		mm.set_instance_color(n, Color.WHITE)
-		mm.set_instance_custom_data(n, Color(fposmod(n * 0.618, 1.0), float(paints[n]) if n < paints.size() else 0.0, 0, 0))
+		mm.set_instance_custom_data(n, Color(fposmod(n * 0.618, 1.0), float(paints[n]) if n < paints.size() else 0.0, float(tones[n]) if n < tones.size() else 0.0, 0))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = null if Models.is_model(mesh) else mat
@@ -1042,6 +1179,8 @@ func _buildings(list: Array) -> void:
 				# les fondations, les murs (le modèle coupé sous le toit), puis le toit.
 				var stage := site_stage(float(b.get("progress", 0.0)))
 				var full_h := model.get_aabb().end.y * xf.basis.get_scale().y
+				if model.has_meta("family") and model.get_meta("family").has("roof"):
+					full_h = float(model.get_meta("family")["roof"])
 				# La terre battue couvre toute l'emprise ; fondations et échafaudage, le cœur où ira le modèle.
 				var w := mini(dm.x, dm.y) * CELL
 				# La fosse est creusée dès les murs : la terre battue n'est plus que dans la cour.
@@ -1086,7 +1225,7 @@ func _buildings(list: Array) -> void:
 					(_late_kiln if int(b["id"]) == asleep else kilns).append(xf.origin)
 				if b.get("palm", false):
 					_add_palm(b)
-				if _yard_props(pads, b):
+				if not Models.mesh("famille-cours", "cour_scierie") and _yard_props(pads, b):
 					any_pad = true
 				if b.has("hp"):
 					_rubble_at(pads, b)
@@ -1096,6 +1235,11 @@ func _buildings(list: Array) -> void:
 		# (Models.hurt), plus un filet de fumée (Fx.set_hurt). Le détail vient quand on le touche.
 		var level := hurt_level(b)
 		var overlay := false
+		if VARIETY and b["state"] == "built" and level == 0:
+			model = _alt_mesh(b, model)
+			tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
+			if variant(b)["mirror"]:
+				model = _mirrored(model)
 		if level > 0:
 			var hurt_mesh := Models.hurt(model, level)
 			if hurt_mesh:
@@ -1110,15 +1254,24 @@ func _buildings(list: Array) -> void:
 		if alone:
 			key += "|seul"
 		if not lists.has(key):
-			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": [], "at": xf.origin if alone else null}
+			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": [], "tone": [], "at": xf.origin if alone else null}
 		lists[key]["xf"].append(Transform3D(xf.basis, Vector3.ZERO) if alone else xf)
-		lists[key]["paint"].append(TownGround.paint_value(b) if DESERT else 0.0)
+		# La porte bleue est la marque de la famille (docs/da-batiments.md) : pas de peinture sur les logements.
+		var own_door: bool = b["type"] in ["house", "brickHouse", "villa", "palace", "garden"]
+		lists[key]["paint"].append(TownGround.paint_value(b) if DESERT and not own_door else 0.0)
+		lists[key]["tone"].append(variant(b)["tone"])
+		for a: Array in _around(b):
+			var k := str((a[0] as Mesh).get_instance_id())
+			if not lists.has(k):
+				lists[k] = {"mesh": a[0], "xf": [], "hurt": false, "paint": [], "tone": [], "at": null}
+			lists[k]["xf"].append(a[1])
+			lists[k]["paint"].append(0.0)
 		if _saw and b["type"] == "sawmill" and b["state"] != "site":
 			_add_blade(xf, level == 0 and int(b["id"]) != asleep, int(b["id"]))
 	for key: String in lists:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[key]["xf"])
-		var group := _multi(lists[key]["mesh"], xf, lists[key]["paint"])
+		var group := _multi(lists[key]["mesh"], xf, lists[key]["paint"], lists[key]["tone"])
 		if lists[key]["hurt"]:
 			group.material_overlay = _hurt_material()
 		if lists[key]["at"] != null:
@@ -1212,70 +1365,36 @@ func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
 		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark)
 
 
-## Les ruines : la ruine modélisée pour une case (de brique pour une maison de brique), la ruine de marbre
-## pour le palais (posée comme lui, sans rotation), des blocs épars et un pan de mur pour les autres grands.
+## Les ruines (tools/blender/famille.py) : le même bâtiment, tombé, à la même place et tourné pareil. Un atelier
+## a aussi ce qui traîne dans sa cour ; la carrière, d'un seul tenant, couvre tout son lot, sa fosse comblée.
+const RUINS := {
+	"house": ["famille-ruine-maison", "famille_ruine_maison"], "brickHouse": ["famille-ruine-maison-brique", "famille_ruine_maison_brique"],
+	"villa": ["famille-ruine-villa", "famille_ruine_villa"], "palace": ["famille-ruine-palais", "famille_ruine_palais"],
+	"garden": ["famille-ruine-jardin", "famille_ruine_jardin"], "sawmill": ["famille-ruine-ateliers", "ruine_scierie"],
+	"brickworks": ["famille-ruine-ateliers", "ruine_briqueterie"], "quarry": ["famille-ruine-ateliers", "ruine_carriere"],
+}
+
 func _draw_ruins(ruins: Array) -> void:
-	if _ruin_models:
-		_ruin_models.queue_free()
-		_ruin_models = null
-	if _ruin_marble:
-		_ruin_marble.queue_free()
-		_ruin_marble = null
-	if _ruin_brick:
-		_ruin_brick.queue_free()
-		_ruin_brick = null
-	if ruins.is_empty():
-		_ruins.mesh = null
-		return
-	var model := Models.mesh("ruine", "ruine")
-	var marble := Models.mesh("ruine-marbre", "ruine_marbre")
-	var brick := Models.mesh("ruine-brique", "ruine_brique")
-	var xforms: Array[Transform3D] = []
-	var marble_xforms: Array[Transform3D] = []
-	var brick_xforms: Array[Transform3D] = []
-	var drawn := 0
-	var st := Geo.begin()
-	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
-	var marbles := [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#f2ece0")]
+	for g in _ruins:
+		g.queue_free()
+	_ruins.clear()
+	var at := {}   # modèle -> ses transformées
 	for r: Dictionary in ruins:
+		var kind: String = r["type"]
 		var dm := KingdomMap.dims(r)
-		var c := KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y)
-		var w := dm.x * CELL
-		var wd := dm.y * CELL
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(r["i"]) * 92821 + int(r["j"]) * 31 + dm.x * 7 + dm.y
-		if model and dm == Vector2i.ONE:
-			if brick and r["type"] == "brickHouse":
-				brick_xforms.append(Transform3D(Basis.IDENTITY, c))  # l'intérieur tourné vers la caméra
-			else:
-				xforms.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5), c))
-			continue
-		if marble and r["type"] == "palace":
-			marble_xforms.append(Transform3D(Basis.IDENTITY, c))
-			continue
-		drawn += 1
-		# La carrière en ruine : sa fosse éboulée, comblée de sable, des blocs de marbre épars et la grue
-		# tombée en travers. Les autres : de la brique et un pan de mur.
-		var quarry: bool = r["type"] == "quarry"
-		var chunks := marbles if quarry else bricks
-		Geo.box(st, c + Vector3(0, 0.02, 0), Vector3(w * 0.82, 0.05, wd * 0.82), Geo.col("#d3bb93" if quarry else "#bfa27f"), 0.3, rng.randf() * 0.1)
-		for k in 5 + (dm.x + dm.y) * 3 / 2:
-			var o := Vector3(rng.randf_range(-0.36, 0.36) * w, 0, rng.randf_range(-0.36, 0.36) * wd)
-			var sz := Vector3(rng.randf_range(0.25, 0.55), rng.randf_range(0.12, 0.3), rng.randf_range(0.2, 0.45))
-			Geo.box(st, c + o + Vector3(0, sz.y * 0.5, 0), sz, chunks[rng.randi() % chunks.size()], 0.06, rng.randf() * TAU)
-		var so := Vector3(rng.randf_range(-0.2, 0.2) * w, 0, rng.randf_range(-0.2, 0.2) * wd)
-		if quarry:
-			Geo.box(st, c + so + Vector3(0, 0.09, 0), Vector3(w * 0.45, 0.17, 0.17), Geo.col("#8a5f3c"), 0.03, rng.randf() * TAU)
-		else:
-			var stub := Vector3(rng.randf_range(0.6, 1.0) * w * 0.5, rng.randf_range(0.45, 0.8), 0.18)
-			Geo.box(st, c + so + Vector3(0, stub.y * 0.5, 0), stub, bricks[0], 0.05, rng.randf() * TAU)
-	_ruins.mesh = st.commit() if drawn > 0 else null
-	if not xforms.is_empty():
-		_ruin_models = _multi(model, xforms)
-	if not marble_xforms.is_empty():
-		_ruin_marble = _multi(marble, marble_xforms)
-	if not brick_xforms.is_empty():
-		_ruin_brick = _multi(brick, brick_xforms)
+		var xf := _xform(r)
+		if kind == "quarry":
+			# Le mur en équerre au fond et à gauche, comme celui de la carrière debout.
+			xf = Transform3D(Basis() if dm.x >= dm.y else Basis(Vector3.UP, PI * 0.5), KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y))
+		at.get_or_add(RUINS[kind], []).append(xf)
+		var yard := _yard(r)
+		if kind != "quarry" and yard.size != Vector2.ZERO:
+			var node := "ruine_cour_scierie" if kind == "sawmill" else "ruine_cour_briqueterie"
+			at.get_or_add(["famille-ruine-ateliers", node], []).append(Transform3D(xf.basis, Vector3(yard.get_center().x, 0, yard.get_center().y)))
+	for m: Array in at:
+		var xforms: Array[Transform3D] = []
+		xforms.assign(at[m])
+		_ruins.append(_multi(Models.mesh(m[0], m[1]), xforms))
 
 
 # --- La tour -------------------------------------------------------------------------------
@@ -1348,13 +1467,16 @@ func _shadows_all(list: Array) -> void:
 		var h: float = 1.0 if b["state"] == "built" else [0.2, WALLS_CUT, 1.0][site_stage(float(b.get("progress", 0.0)))]
 		match mesh_key(b["type"], int(b["id"])):
 			"house", "house_white":
-				squares.append(Shadows.entry(p, Vector2(1.95, 1.75), rot, 1.35 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(1.95, 2.3), rot, 1.35 * h, 0.9, 0.8))
 			"house_tall":
-				squares.append(Shadows.entry(p, Vector2(2.1, 1.95), rot, 2.0 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(1.95, 2.3), rot, 2.0 * h, 0.9, 0.8))
 			"farm":
-				squares.append(Shadows.entry(p, Vector2(2.1, 2.1), rot, 1.4 * h, 0.9, 0.6))
+				squares.append(Shadows.entry(xf * Vector3(0, 0, -1.0), Vector2(2.4, 0.42), rot, 1.4 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(xf * Vector3(0, 0, -0.3), Vector2(2.0, 1.5), rot, 0.8 * h, 0.5, 0.5))
 			"kiln":
-				rounds.append(Shadows.entry(p, Vector2(2.3, 2.3), 0.0, 1.7 * h, 0.35, 0.75))
+				squares.append(Shadows.entry(p, Vector2(2.35, 2.35), rot, 1.2 * h, 0.9, 0.8))
+			"garden":
+				squares.append(Shadows.entry(p, Vector2(2.35, 2.35), rot, 0.6 * h, 0.9, 0.8))
 			"mine":
 				if _pit:
 					# Rien de flou au-dessus du trou : une petite ombre au pied du mât de la grue, sur le rebord.
@@ -1363,7 +1485,7 @@ func _shadows_all(list: Array) -> void:
 				else:
 					rounds.append(Shadows.entry(p, Vector2(4.3, 4.3), 0.0, 1.8 * h, 0.5, 0.7))
 			"warehouse":
-				squares.append(Shadows.entry(p + Vector3(0, 0, -0.5), Vector2(4.5, 2.9), 0.0, 1.7 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(3.8, 4.25), rot, 2.5 * h, 0.9, 0.8))
 			"temple":
 				squares.append(Shadows.entry(p, Vector2(5.6, 5.6), 0.0, 3.0 * h, 0.5, 0.8))
 	rounds.append(Shadows.entry(Vector3.ZERO, Vector2.ONE * (Tower.R0 + 0.5) * 2.0, 0.0, tower.top_y() + 1.0, 0.6, 0.85))
@@ -1430,9 +1552,13 @@ func _trail_map(list: Array, half: float) -> ImageTexture:
 		var r := PLAZA_R
 		while r < half - 1.0:
 			r += 1.5
-			var wig := sin(r * 0.17 + best * 3.0) * 1.4 * smoothstep(built_r, built_r + 6.0, r)
+			var b0 := maxf(built_r, TownGround.plan_wall_r)
+			var planned := TownGround.plan_wall_r > 0.0
+			var wig := sin(r * 0.17 + best * 3.0) * (3.6 if planned else 1.4) * smoothstep(b0, b0 + (14.0 if planned else 6.0), r)
 			var q := dir * r + side * wig
-			segs.append([prev, q, 0.55, 1.0 - smoothstep(half - 10.0, half - 1.0, r)])
+			# Hors des murs d'une ville tracée, la piste s'efface vite : sinon quatre routes droites filent à l'horizon.
+			var fade := 1.0 - 0.7 * smoothstep(b0 + 3.0, b0 + 26.0, r) if planned else 1.0
+			segs.append([prev, q, 0.55, (1.0 - smoothstep(half - 10.0, half - 1.0, r)) * fade])
 			prev = q
 	# L'anneau autour de la place, sur sa boîte seulement.
 	var ring := clampi(int((PLAZA_R + 2.0) / px) + 1, 0, TRAIL_N / 2)
@@ -1923,7 +2049,7 @@ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(b["id"]) * 7919 + lost
 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
-	if b["type"] == "quarry":   # des éclats de marbre, pas de la brique
+	if b["type"] in ["quarry", "palace"]:   # des éclats de pierre ivoire, pas de la brique
 		bricks = [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#c9bda6")]
 	var hx := dm.x * CELL * 0.5
 	var hz := dm.y * CELL * 0.5

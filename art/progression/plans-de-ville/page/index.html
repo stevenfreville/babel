@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans de ville Calamity</title>
+<meta name="claude:search" content="Analyse visuelle de la cité d'un jeu de construction autour d'une tour, avec des captures du moteur. On compare trois dispositions de rues (carré, rond, médina) depuis l'accueil, vu de haut et sur l'écran de pose, avec le nombre de cases perdues, puis on lit le choix à trancher. Plus bas, le dossier d'origine : variantes de maisons et quatre jardins. Fond de nuit, images de désert doré, filet doré, comme une planche contact d'urbaniste.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : en haut ce qui est dans le jeu (le carré), pourquoi on a quitté le rond, trois dispositions, la décision,
+   puis le dossier d'origine : constat, une planche par plan de ville, variantes, jardins, ce qui a été tranché.
+   Un seul monde visuel (la nuit de l'appli), donc pas de thème clair. */
+:root{color-scheme:dark;--bg:#141a2b;--panel:#1b2236;--ink:#efe6d6;--mute:#b3ab9c;--gold:#d6b36a;--sand:#e8c48a;--line:#2c3550;
+  --display:Jost,system-ui,sans-serif;--body:Jost,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.6vw,50px)/1.05 var(--display);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:24ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute)}
+.rule{border:0;border-top:1px solid var(--gold);opacity:.55;margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px}
+nav a:hover,nav a:focus-visible{border-color:var(--gold);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+img{max-width:100%}
+figure{margin:0}
+figure img,.wide{width:100%;display:block;border-radius:6px;cursor:zoom-in;background:#222a40}
+figcaption{font-size:15px;color:var(--mute);margin-top:6px}
+figcaption strong{color:var(--ink);font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.keys div{border-top:1px solid var(--gold);padding-top:10px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;max-width:860px}
+.rows{display:grid;gap:12px;margin:18px 0}
+@media(max-width:760px){.keys{grid-template-columns:1fr}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:1fr}}
+.plan{padding:34px 0;border-top:1px solid var(--line)}
+.plan:first-of-type{border-top:0;padding-top:10px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin-bottom:6px}
+.letter{color:var(--gold);font-weight:600;font-size:22px}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.tag.g{border-color:var(--gold);color:var(--gold)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px;margin-top:8px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+ul.plain{padding-left:18px;margin:0 0 12px;max-width:70ch}
+ul.plain li{margin-bottom:6px}
+.opts{margin:8px 0 18px;padding:0;list-style:none;max-width:76ch}
+.opts li{padding:6px 0 6px 14px;border-left:2px solid var(--line);margin-bottom:6px;color:var(--mute)}
+.opts li strong{color:var(--ink)}
+.opts li.pick{border-left-color:var(--gold)}
+.opts li.pick::after{content:" · mon choix";color:var(--gold);font-size:14px}
+.opts li.took{border-left-color:var(--sand)}
+.opts li.took::after{content:" · ton choix";color:var(--sand);font-size:14px}
+.note{font-size:14px;color:var(--mute)}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+code{font-size:14px;overflow-wrap:anywhere;color:var(--sand)}
+#zoom{position:fixed;inset:0;background:rgba(8,10,18,.92);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;border-radius:6px}
+#zoom button{position:absolute;top:12px;right:12px;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--gold);background:var(--bg);color:var(--ink);font:inherit;font-size:22px;cursor:pointer}
+#zoom button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="band wrap" style="padding-bottom:20px">
+  <h1>Rues droites, place ronde : c'est dans le jeu</h1>
+  <p class="lead">Le 14 décembre tu as d'abord choisi le plan rond. En le voyant tourner, tu as remarqué qu'on pose tout sur des cases carrées et que des rues courbes passent mal dessus. Tu es passé au carré le jour même, en gardant la place ronde. Cette page montre le résultat, puis la comparaison qui a servi à trancher. Toutes les captures sortent du moteur.</p>
+  <div class="keys">
+    <div><h3>Ce qui a changé</h3><p>Des enceintes de rues droites et quatre avenues dans les axes. Les maisons s'alignent, les îlots se remplissent.</p></div>
+    <div><h3>Ce qui reste du rond</h3><p>La place ronde autour de la tour et le rempart rond.</p></div>
+    <div><h3>Ce qu'on y gagne</h3><p>Une case sur deux où bâtir au lieu de quatre sur dix, deux fois plus de place pour les carrières et les villas, une ville moins étalée.</p></div>
+  </div>
+</header>
+<hr class="rule">
+<nav class="scroll" aria-label="Sections">
+  <a href="#en-jeu">Le carré en jeu</a><a href="#contraintes">Pourquoi pas le rond</a><a href="#dispositions">Trois dispositions</a><a href="#trancher">Ce qui est décidé</a><a href="#dossier">Le dossier du 13 décembre</a><a href="#variantes">Les variantes</a><a href="#limites">Limites</a>
+</nav>
+
+<section class="band wrap" id="en-jeu">
+  <h2>Le carré, tel qu'il tourne dans le jeu</h2>
+  <p class="lead">Les vraies règles et la nouvelle famille de bâtiments, sur la cité de Thomas, un joueur moyen. C'est ce que tu as sur ton Pixel.</p>
+  <div class="four">
+    <figure><img src="img/jeu-carre-depart.jpg" alt="Le plan carré dans le jeu, la cité de départ : une maison au bord de chaque avenue de devant, la scierie à gauche, la briqueterie à droite" loading="lazy"><figcaption><strong>Le départ</strong> · une maison sur chaque avenue de devant</figcaption></figure>
+    <figure><img src="img/jeu-carre-j090.jpg" alt="Le plan carré dans le jeu, la cité de Thomas à trois mois" loading="lazy"><figcaption><strong>Trois mois</strong> · 36 bâtiments</figcaption></figure>
+    <figure><img src="img/jeu-carre-an.jpg" alt="Le plan carré dans le jeu, la cité de Thomas à un an" loading="lazy"><figcaption><strong>Un an</strong> · 65 bâtiments</figcaption></figure>
+    <figure><img src="img/jeu-carre-plan.jpg" alt="Le plan carré dans le jeu, la cité de Thomas à un an, vue de haut" loading="lazy"><figcaption><strong>Un an, vu de haut</strong> · enceintes et avenues</figcaption></figure>
+  </div>
+  <p>Sur les vraies règles, la même cité est moins étalée qu'avec le rond : 14 cases de rayon au lieu de 16 pour Thomas à un an, 17 au lieu de 19 pour Sophie.</p>
+  <p>Honnêtement : vu de haut, c'est plus sage que le rond. Aucune avenue ne vient droit vers toi sur l'accueil, et hors des murs les pistes filent encore trop droit.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="contraintes">
+  <h2>Ce que des cases carrées faisaient au plan rond</h2>
+  <p class="lead">Le rond tel qu'il a tourné dans le jeu, le matin du 14 décembre.</p>
+  <div class="four">
+    <figure><img src="img/jeu-rond-depart.jpg" alt="Le plan rond dans le jeu, la cité de départ : quatre bâtiments au bord de la place ronde" loading="lazy"><figcaption><strong>Le départ</strong> · quatre bâtiments au bord de la place</figcaption></figure>
+    <figure><img src="img/jeu-rond-j090.jpg" alt="Le plan rond dans le jeu, la cité de Thomas à trois mois" loading="lazy"><figcaption><strong>Trois mois</strong> · une avenue vient vers toi</figcaption></figure>
+    <figure><img src="img/jeu-rond-an.jpg" alt="Le plan rond dans le jeu, la cité de Thomas à un an" loading="lazy"><figcaption><strong>Un an</strong> · 65 bâtiments</figcaption></figure>
+    <figure><img src="img/jeu-rond-plan.jpg" alt="Le plan rond dans le jeu, la cité de Thomas à un an, vue de haut" loading="lazy"><figcaption><strong>Un an, vu de haut</strong> · anneaux et rayons</figcaption></figure>
+  </div>
+  <p>Vu de haut, c'était le plus beau des trois. Mais dans les îlots entre deux rayons, les maisons étaient posées droites dans un quartier en biais, avec du sable autour.</p>
+  <h3 style="margin-top:22px">Au moment de poser</h3>
+  <p>L'écran de pose d'une maison, même cité à trois mois. Les cases en pointillé sont celles où l'on peut bâtir.</p>
+  <div class="three">
+    <figure><img src="img/cmp-carre-pose.jpg" alt="Écran de pose avec des rues droites : les cases libres forment une rangée le long de la rue" loading="lazy"><figcaption><strong>Rues droites</strong> · les cases libres font une rangée le long de la rue</figcaption></figure>
+    <figure><img src="img/cmp-rond-pose.jpg" alt="Écran de pose sur le plan rond : quelques cases éparses dans un îlot en biais" loading="lazy"><figcaption><strong>Le rond</strong> · des cases éparses dans un îlot en biais</figcaption></figure>
+    <figure><img src="img/cmp-medina-pose.jpg" alt="Écran de pose sur la médina : des rangées dans des îlots inégaux" loading="lazy"><figcaption><strong>La médina</strong> · des rangées aussi, dans des îlots inégaux</figcaption></figure>
+  </div>
+  <ul class="plain">
+    <li><strong>Du sable perdu.</strong> Une rue courbe réserve toutes les cases qu'elle frôle. Jusqu'au rayon 11, il reste 39 % de cases où bâtir dans le rond, 50 % avec des rues droites.</li>
+    <li><strong>Les maisons ne suivent pas la rue.</strong> Elles restent dans le sens de la grille pendant que la rue tourne. Il reste un coin de sable entre la façade et les pavés.</li>
+    <li><strong>Les gros bâtiments rentrent mal.</strong> Une carrière (3 cases sur 2) trouve 4 emplacements dans le rond jusqu'au rayon 11, 8 avec des rues droites. Quand il n'y en a plus, la zone doit s'agrandir pour en offrir un.</li>
+    <li><strong>On voit moins où poser.</strong> Les cases proposées forment des paquets en biais au lieu de rangées.</li>
+  </ul>
+  <div class="scrollx">
+  <table>
+    <thead><tr><th>Disposition</th><th>Cases où bâtir, rayon 11</th><th>Carrières, rayon 11</th><th>Carrières, rayon 18</th><th>Villas, rayon 11</th><th>Villas, rayon 18</th></tr></thead>
+    <tbody>
+      <tr><td>A · Le carré</td><td>50 %</td><td>8</td><td>36</td><td>32</td><td>116</td></tr>
+      <tr><td>B · Le rond</td><td>39 %</td><td>4</td><td>12</td><td>17</td><td>65</td></tr>
+      <tr><td>C · La médina</td><td>46 %</td><td>10</td><td>29</td><td>28</td><td>99</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Emplacements comptés sur le plan vide, sans chevauchement. Rayon 11 : la zone du dernier palier. Rayon 18 : une très grande cité.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="dispositions">
+  <h2>Les trois dispositions, à densité égale</h2>
+  <p class="lead">Même cité (Sophie, joueuse assidue), mêmes bâtiments, même remplissage à 85 %, même place ronde. Seul le tracé des rues change.</p>
+  <article class="plan">
+    <div class="head"><span class="letter">A</span><h3 style="margin:0;font-size:24px">Le carré</h3><span class="tag g">choisi, dans le jeu</span></div>
+    <p>Des enceintes de rues droites autour de la tour, quatre avenues dans les axes. La place reste ronde, comme aujourd'hui.</p>
+    <div class="three">
+      <figure><img src="img/cmp-carre-m3.jpg" alt="Le carré, Sophie à trois mois, vue d'accueil" loading="lazy"><figcaption><strong>Trois mois</strong> · 47 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-carre-an.jpg" alt="Le carré, Sophie à un an, vue d'accueil" loading="lazy"><figcaption><strong>Un an</strong> · 83 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-carre-plan.jpg" alt="Le carré, Sophie à un an, vue de haut" loading="lazy"><figcaption><strong>Un an</strong> · vu de haut</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>Pour</h3><ul class="plain"><li>Les rues vont dans le sens des cases : les maisons s'alignent, les îlots se remplissent.</li><li>Deux fois plus de place pour les carrières et les villas.</li><li>Le plus simple à lire quand on pose.</li></ul></div><div><h3>Contre</h3><ul class="plain"><li>Plus sage vu de haut, moins de caractère que le rond.</li><li>Sur l'accueil, aucune avenue ne vient droit vers toi : tout est en biais.</li><li>Le rempart reste rond, les bords se remplissent de champs.</li></ul></div></div>
+  </article>
+  <article class="plan">
+    <div class="head"><span class="letter">B</span><h3 style="margin:0;font-size:24px">Le rond</h3><span class="tag">essayé, puis quitté</span></div>
+    <p>Des rues en anneaux, des rayons, trois avenues vers les portes.</p>
+    <div class="three">
+      <figure><img src="img/cmp-rond-m3.jpg" alt="Le rond, Sophie à trois mois, vue d'accueil" loading="lazy"><figcaption><strong>Trois mois</strong> · 47 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-rond-an.jpg" alt="Le rond, Sophie à un an, vue d'accueil" loading="lazy"><figcaption><strong>Un an</strong> · 83 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-rond-plan.jpg" alt="Le rond, Sophie à un an, vue de haut" loading="lazy"><figcaption><strong>Un an</strong> · vu de haut</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>Pour</h3><ul class="plain"><li>Le plus beau vu de haut : il suit la tour et le rempart.</li><li>Une avenue vient droit vers toi sur l'accueil.</li></ul></div><div><h3>Contre</h3><ul class="plain"><li>Du sable perdu entre les maisons et les rues.</li><li>Peu de place pour les gros bâtiments, la zone doit s'agrandir pour eux.</li><li>Une pose moins lisible.</li></ul></div></div>
+  </article>
+  <article class="plan">
+    <div class="head"><span class="letter">C</span><h3 style="margin:0;font-size:24px">La médina</h3></div>
+    <p>Des rues droites aussi, mais des îlots de tailles inégales et des rues qui butent les unes sur les autres.</p>
+    <div class="three">
+      <figure><img src="img/cmp-medina-m3.jpg" alt="La médina, Sophie à trois mois, vue d'accueil" loading="lazy"><figcaption><strong>Trois mois</strong> · 47 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-medina-an.jpg" alt="La médina, Sophie à un an, vue d'accueil" loading="lazy"><figcaption><strong>Un an</strong> · 83 bâtiments</figcaption></figure>
+      <figure><img src="img/cmp-medina-plan.jpg" alt="La médina, Sophie à un an, vue de haut" loading="lazy"><figcaption><strong>Un an</strong> · vu de haut</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>Pour</h3><ul class="plain"><li>Mêmes rangées de maisons que le carré.</li><li>Moins quadrillé, chaque quartier a sa forme.</li></ul></div><div><h3>Contre</h3><ul class="plain"><li>Le joueur ne devine pas où passent les rues.</li><li>Vu de haut, pas de dessin d'ensemble : un carré avec des accidents.</li><li>Peu de place près de la tour au début.</li></ul></div></div>
+  </article>
+  <p class="note" style="margin-top:8px">Depuis l'accueil, les trois se ressemblent beaucoup. La différence se voit de haut et au moment de poser.</p>
+  <h3 style="margin-top:22px">Ce que j'écarte</h3>
+  <p>Garder le rond et tourner chaque bâtiment pour qu'il suive sa rue. Ce serait le plus beau, mais on ne poserait plus sur une grille : chaque emplacement aurait sa forme, et la pose comme le déplacement seraient à refaire. Trop lourd pour ce que ça apporte.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="trancher">
+  <h2>Ce qui est décidé</h2>
+  <ul class="opts">
+    <li class="took"><strong>A · Le carré, avec la place ronde.</strong> Les rues vont dans le sens des cases. On garde ce que le rond avait de mieux près de la tour, la place ronde et le rempart rond.</li>
+    <li><strong>B · Le rond.</strong> Le plus beau de haut, mais du sable perdu et peu de place pour les gros bâtiments.</li>
+    <li><strong>C · La médina.</strong> Des rues droites sans le quadrillage, mais une ville moins lisible.</li>
+  </ul>
+  <h3>Ce que ça a changé</h3>
+  <ul class="plain">
+    <li>Le tracé des rues, dans un seul fichier (<code>app/src/rules/plan.ts</code>). La règle des rues, les portes, les pavés, les variantes et le rangement des anciennes cités n'ont pas bougé.</li>
+    <li>Le départ : une maison au bord de chacune des deux avenues de devant, la scierie à gauche, la briqueterie à droite. Le sable entre les deux avenues reste libre, c'est là qu'on bâtit d'abord.</li>
+    <li>Les cités rangées sur le rond l'ont été une deuxième fois à l'ouverture. Sur ton Pixel, deux bâtiments ont glissé d'une case.</li>
+    <li>Quatre portes dans le rempart au lieu de trois.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="dossier">
+  <h2>Le dossier d'origine : tracer les rues avant les maisons</h2>
+  <p class="lead">Écrit le 13 décembre, avant ton choix. Le jeu dessinait alors les chemins après coup, de chaque porte jusqu'à la place. J'avais essayé l'inverse dans une copie du jeu : un plan de rues qui existe dès le départ, des maisons qui s'alignent dessus, six modèles de maisons en plus et trois nouveaux jardins.</p>
+  <div class="hero">
+    <figure><img src="img/avant-an1.jpg" alt="Avant le plan : la cité de Sophie à un an, palais identiques serrés autour de la tour"><figcaption><strong>Avant</strong> · Sophie, un an, 70 bâtiments</figcaption></figure>
+    <figure><img src="img/apres-an1.jpg" alt="Essai : la même cité sur un plan carré, rues pavées droites et îlots de maisons"><figcaption><strong>Essai</strong> · la même année sur un plan carré</figcaption></figure>
+  </div>
+  <div class="keys">
+    <div><h3>Les rues suivaient les maisons</h3><p>Le sol se devinait après la pose. Résultat : des chemins en lacets, des maisons posées dessus, un tas plutôt qu'un plan.</p></div>
+    <div><h3>Un seul modèle par bâtiment</h3><p>Quarante palais, quarante fois le même. Un seul jardin. C'est ce qui donnait l'air généré.</p></div>
+    <div><h3>L'essai : le plan d'abord</h3><p>Une seule règle en plus, facile à dire : on ne bâtit pas sur une rue. Le reste (portes, pavés, îlots) en découle.</p></div>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="constat">
+  <h2>Ce qui clochait avant le plan</h2>
+  <p class="lead">Le jeu du 13 décembre, avec la famille de bâtiments déjà validée. Les couleurs vont bien ensemble. C'est le plan qui ne tient pas.</p>
+  <div class="four">
+    <figure><img src="img/auj-j090.jpg" alt="Cité actuelle à trois mois, posée au plus près de la tour"><figcaption><strong>Trois mois</strong> · la ville colle à la tour, les chemins font des boucles</figcaption></figure>
+    <figure><img src="img/auj-hasard.jpg" alt="Cité actuelle à trois mois, posée au hasard"><figcaption><strong>Posée au hasard</strong> · un campement, aucune rue lisible</figcaption></figure>
+    <figure><img src="img/auj-j365.jpg" alt="Cité actuelle à un an"><figcaption><strong>Un an</strong> · les champs prennent plus de place que la ville</figcaption></figure>
+    <figure><img src="img/auj-sophie-plan.jpg" alt="Cité actuelle de Sophie à un an, vue de haut"><figcaption><strong>Vue de haut</strong> · un bloc compact, sans rue ni place</figcaption></figure>
+  </div>
+  <ul class="plain">
+    <li><strong>Pas de trame.</strong> Chaque chemin est calculé de la porte à la place. Deux maisons voisines ont deux chemins qui se croisent n'importe comment.</li>
+    <li><strong>On bâtit partout.</strong> Une maison peut tomber au milieu d'un passage. Le chemin fait alors un détour, et la ville perd sa logique.</li>
+    <li><strong>Des clones.</strong> Un modèle par type. Dès dix maisons, l'œil voit la répétition.</li>
+    <li><strong>La place est ronde et petite</strong>, les maisons la touchent. Sur la maquette, la tour respire sur une grande place carrée.</li>
+  </ul>
+  <h3 style="margin-top:22px">Face à la maquette</h3>
+  <div class="three">
+    <figure><img src="img/ref-crop.jpg" alt="La maquette de référence : îlots de maisons en argile et rues droites autour d'une place carrée"><figcaption><strong>La maquette</strong> · îlots serrés, rues droites, place carrée</figcaption></figure>
+    <figure><img src="img/avant-crop.jpg" alt="Le jeu aujourd'hui, même cadrage"><figcaption><strong>Aujourd'hui</strong> · des boîtes côte à côte, pas de rue</figcaption></figure>
+    <figure><img src="img/apres-crop.jpg" alt="L'essai sur plan carré, même cadrage"><figcaption><strong>L'essai</strong> · rues et îlots, encore plus aéré que la maquette</figcaption></figure>
+  </div>
+  <p>Honnêtement : l'essai a les rues, la place et les îlots de la maquette. Il lui manque encore sa densité (des maisons basses collées en grappes, de hauteurs très variées) et ses rues de terre battue larges. On s'en approche, on n'y est pas.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="plans">
+  <h2>Les trois plans, premier essai</h2>
+  <p class="lead">Les captures du 13 décembre, à 60 % de remplissage et avec la place carrée pour le plan A. Les chiffres à jour sont plus haut. Même joueur, mêmes bâtiments, mêmes jours. Seul le tracé des rues change. Une rue ne se dessine que lorsqu'une maison la borde, donc la ville ne paraît jamais vide.</p>
+  <div id="plansbox"></div>
+  <div class="scrollx">
+  <table>
+    <thead><tr><th>Plan</th><th>Cases où l'on peut bâtir</th><th>Rayon de la cité de Sophie à un an</th><th>Les gros bâtiments rentrent</th><th>Proche de la maquette</th></tr></thead>
+    <tbody>
+      <tr><td>A · Le carré</td><td>52 %</td><td>16 cases</td><td>oui, partout</td><td>le plus</td></tr>
+      <tr><td>B · Le rond</td><td>45 %</td><td>18 cases</td><td>mal, îlots en biais</td><td>non</td></tr>
+      <tr><td>C · La médina</td><td>49 %</td><td>17 cases</td><td>selon l'îlot</td><td>en partie</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Avant le plan, sans rues ni jardins, la même cité tient dans 12 cases de rayon. Un plan agrandit donc la ville.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="dense">
+  <h2>Serrer les maisons</h2>
+  <p>Le jeu interdit de remplir une zone à plus de 60 %, pour laisser de l'air. Avec des rues, l'air est déjà là : cette limite ne fait plus que semer du vide entre les maisons. En la montant à 85 % des cases constructibles, les maisons se touchent et forment de vrais îlots, comme sur la maquette. La ville rétrécit à peine (15 cases de rayon au lieu de 16) : le gain est dans l'allure, pas dans la taille.</p>
+  <div class="four">
+    <figure><img src="img/carre-plan.jpg" alt="Plan carré à 60 %, vu de haut : une maison, un vide, une maison"><figcaption><strong>60 %</strong> · une maison, un vide, une maison</figcaption></figure>
+    <figure><img src="img/dense-plan.jpg" alt="Plan carré à 85 %, vu de haut : des rangées de maisons collées"><figcaption><strong>85 %</strong> · des rangées, des îlots</figcaption></figure>
+    <figure><img src="img/dense-j090.jpg" alt="Plan carré serré, trois mois, vue d'accueil"><figcaption><strong>85 %</strong> · Thomas, trois mois</figcaption></figure>
+    <figure><img src="img/dense-haut.jpg" alt="Plan carré serré, un an, vu de haut"><figcaption><strong>85 %</strong> · Thomas, un an</figcaption></figure>
+  </div>
+  <p class="note">La première image du haut de la page est cette version serrée. Entre deux maisons voisines qui regardent la même rue, un muret d'argile ferme la cour.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="regle">
+  <h2>La règle : on ne bâtit pas sur une rue</h2>
+  <p>C'est le seul changement visible pour le joueur. Sur l'écran de pose, les cases de rue et la place ne sont plus proposées.</p>
+  <div class="pair" style="max-width:860px">
+    <figure><img src="img/pose-auj.jpg" alt="Écran de pose aujourd'hui : des cases proposées partout, y compris sur les chemins"><figcaption><strong>Aujourd'hui</strong> · tout est proposé, chemins compris</figcaption></figure>
+    <figure><img src="img/pose-plan.jpg" alt="Écran de pose avec le plan : seules les cases des îlots sont proposées"><figcaption><strong>Avec le plan</strong> · seulement les îlots, le long des rues</figcaption></figure>
+  </div>
+  <h3>Ce que ça entraîne</h3>
+  <ul class="plain">
+    <li><strong>Les portes regardent la rue.</strong> Plus de porte face à un mur ou au désert.</li>
+    <li><strong>La place reste libre.</strong> Les quatre bâtiments de départ se posent au bord, plus contre la tour.</li>
+    <li><strong>La zone grandit un peu.</strong> Les rues prennent la moitié des cases. Pour garder autant de bâtiments par palier, la taille de la zone se compte sur les cases constructibles.</li>
+    <li><strong>Les cités existantes.</strong> Un bâtiment qui tombe sur une rue ou sur la place est déplacé une fois vers l'îlot le plus proche. Rien n'est perdu.</li>
+    <li><strong>Les quatre portes du rempart</strong> tombent au bout des avenues.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="variantes">
+  <h2>Des maisons qui ne se ressemblent plus</h2>
+  <p class="lead">Six modèles de plus, tous faits avec le kit de la famille (mêmes murs, mêmes fenêtres, même argile). Le jeu choisit selon le bâtiment : rien à gérer pour le joueur.</p>
+  <div class="rows">
+    <figure><img src="img/maisons-clones.jpg" alt="Deux rangées de cinq maisons identiques"><figcaption><strong>Aujourd'hui</strong> · cinq maisons de brique, cinq maisons d'argile, un modèle chacune</figcaption></figure>
+    <figure><img src="img/maisons-variantes.jpg" alt="Les mêmes rangées avec variantes, miroirs et teintes"><figcaption><strong>Avec variantes</strong> · maison haute, maison à escalier, chambre haute sur le toit, plus le miroir et quatre teintes d'argile</figcaption></figure>
+    <figure><img src="img/maisons-pres.jpg" alt="Rangée de maisons d'argile vue de près, toutes différentes"><figcaption><strong>De près</strong> · même famille, cinq silhouettes</figcaption></figure>
+    <figure><img src="img/grandes-clones.jpg" alt="Trois palais et trois villas identiques"><figcaption><strong>Aujourd'hui</strong> · palais et villas</figcaption></figure>
+    <figure><img src="img/grandes-variantes.jpg" alt="Palais à kiosque, palais à deux dômes, villa à tourelle"><figcaption><strong>Avec variantes</strong> · palais à kiosque, palais à deux dômes, villa à tourelle</figcaption></figure>
+  </div>
+  <ul class="plain">
+    <li><strong>Gratuit :</strong> le miroir, quatre teintes d'argile très proches, une petite différence de hauteur. Aucun modèle en plus.</li>
+    <li><strong>Ce qui marche le mieux :</strong> la maison haute et la villa à tourelle. Elles changent la silhouette, ça se voit de loin.</li>
+    <li><strong>Ce qui se voit peu :</strong> les deux palais. De l'accueil, la différence est trop fine. Il leur faudrait un vrai écart de hauteur ou de forme.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="jardins">
+  <h2>Quatre jardins</h2>
+  <figure><img src="img/jardins.jpg" alt="Quatre jardins clos côte à côte : jardin actuel, palmeraie, bassin, verger"><figcaption>De gauche à droite : <strong>le jardin actuel</strong>, <strong>la palmeraie</strong> (un puits et trois palmiers), <strong>le bassin</strong> (bassin long, toile tendue, banc), <strong>le verger</strong> (cinq petits arbres et une rigole)</figcaption></figure>
+  <p style="margin-top:14px">Même mur d'argile, même taille, même prix : ce sont quatre visages du même bâtiment. Dans les essais, le joueur en pose un tous les cinq bâtiments, et ils cassent bien les rangées.</p>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="choix">
+  <h2>Ce qui a été tranché le 14 décembre</h2>
+  <p class="lead">Tes quatre réponses. Les trois dernières n'ont pas bougé. Pour le plan, tu as d'abord pris le rond, puis le carré le jour même (voir plus haut).</p>
+  <h3>1. Le plan</h3>
+  <ul class="opts">
+    <li class="took"><strong>A · Le carré.</strong> Le plus proche de la maquette, le plus simple à lire quand on pose, tous les bâtiments rentrent.</li>
+    <li><strong>B · Le rond.</strong> Le plus joli vu de haut, mais il gaspille des cases et la ville devient plus grande. Ton premier choix, quitté le jour même.</li>
+    <li><strong>C · La médina.</strong> Plus vivante, mais moins monumentale et moins prévisible pour le joueur.</li>
+  </ul>
+  <h3>2. La densité</h3>
+  <ul class="opts">
+    <li class="took"><strong>Monter à 85 %.</strong> Des îlots serrés, plus près de la maquette.</li>
+    <li><strong>Garder 60 %.</strong> Rien à rééquilibrer, mais des vides entre les maisons.</li>
+  </ul>
+  <h3>3. Les variantes et les jardins</h3>
+  <ul class="opts">
+    <li class="took"><strong>Le jeu choisit.</strong> Zéro menu en plus, chaque cité est différente dès aujourd'hui.</li>
+    <li><strong>Le joueur choisit dans Bâtir.</strong> Plus de contrôle, mais un écran plus chargé. À garder peut-être pour la personnalisation de Calamity+.</li>
+  </ul>
+  <h3>4. Les cités déjà commencées</h3>
+  <ul class="opts">
+    <li class="took"><strong>Déplacer une fois</strong> les bâtiments mal placés, à l'ouverture. La ville de chacun devient propre.</li>
+    <li><strong>Laisser les anciens où ils sont.</strong> Aucun déplacement, mais des rues coupées par de vieilles maisons.</li>
+  </ul>
+  <h3>Où on en est</h3>
+  <ul class="plain">
+    <li><strong>Fait :</strong> le plan carré à place ronde et la règle des rues (règles et moteur, avec les tests), les rues pavées, les portes vers la rue, les variantes, les jardins, le rangement des anciennes cités.</li>
+    <li><strong>Reste :</strong> la mesure des images par seconde sur le Pixel, et le commit.</li>
+  </ul>
+</section>
+<hr class="rule">
+
+<section class="band wrap" id="limites">
+  <h2>Méthode et limites</h2>
+  <ul class="plain">
+    <li><strong>Le carré est dans le jeu</strong>, pas encore commité : règles dans <code>app/src/rules/plan.ts</code>, dessin dans <code>game/</code>. Le rond et la médina n'existent plus que dans le prototype (<code>tools/cite-sim/plans.py</code>, <code>cite_plans.py</code>) et la copie de rendu (<code>C:\dev\cite-game</code>).</li>
+    <li><strong>La comparaison des trois dispositions sort du prototype</strong>, pas des vraies règles : mêmes joueurs simulés pour les trois plans. Le carré du prototype est bien celui du jeu (192 cases où bâtir jusqu'au rayon 11 des deux côtés), et le rond l'était aussi (149).</li>
+    <li><strong>Des joueurs simulés.</strong> Thomas (moyen) et Sophie (assidue) posent au plus près, avec un goût pour les voisins. Un vrai joueur posera autrement, mais il ne pourra plus casser les rues.</li>
+    <li><strong>Vu tourner sur le Pixel, pas mesuré.</strong> La version de dev affiche le carré et les variantes. Les images par seconde restent à mesurer : les neuf modèles pèsent environ 8 Mo et ajoutent des lots à dessiner.</li>
+    <li><strong>Encore à régler :</strong> les pistes filent trop droit hors des murs, la porte de la tour ne regarde pas une avenue, les murets d'îlot sont de simples plaques.</li>
+  </ul>
+</section>
+
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Image agrandie"><button type="button" aria-label="Fermer">×</button><img alt=""></div>
+<script>
+{
+const plans=[
+ {k:'carre',l:'A',t:'Le carré',reco:true,i:'Une grande place carrée, quatre avenues vers les portes, une rue droite toutes les trois cases.',
+  pour:['C\u2019est le plan de la maquette : place carrée, rues droites.','Le plus lisible au moment de poser.','Maisons, villas et carrières rentrent dans tous les îlots.'],
+  contre:['Peut paraître rigide à très grande taille.','Le rempart reste rond : les coins se remplissent de champs.']},
+ {k:'rond',l:'B',t:'Le rond',i:'La place suit la tour, les rues tournent en anneaux, des rayons partent vers les portes.',
+  pour:['Très joli vu de haut, il suit la tour et le rempart.','Une rue courbe bordée de maisons a du charme.'],
+  contre:['Des rues courbes sur des cases carrées : beaucoup de cases perdues.','Les gros bâtiments rentrent mal, la ville s\u2019étale.','Plus dur de voir où l\u2019on peut poser.']},
+ {k:'medina',l:'C',t:'La médina',i:'Des îlots de tailles inégales, des rues qui butent les unes sur les autres, quatre rues principales décalées.',
+  pour:['Le moins « quadrillé », chaque quartier a sa forme.','Les rues butent en T : on ne voit jamais toute la ville d\u2019un coup.'],
+  contre:['Moins monumental : aucune avenue ne file vers la tour.','Le joueur ne devine pas où passeront les rues.','Vu de haut, il ressemble à un carré avec des accidents.']}];
+const jours=[['007','Une semaine'],['030','Un mois'],['090','Trois mois'],['365','Un an']];
+const fig=(src,alt,cap)=>`<figure><img src="img/${src}.jpg" alt="${alt}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+document.getElementById('plansbox').innerHTML=plans.map(p=>`<article class="plan">
+  <div class="head"><span class="letter">${p.l}</span><h3 style="margin:0;font-size:24px">${p.t}</h3>${p.reco?'<span class="tag g">mon choix</span>':''}</div>
+  <p>${p.i}</p>
+  <div class="four">${jours.map(([d,l])=>fig(`${p.k}-j${d}`,`${p.t}, ${l}, vue d'accueil`,`<strong>${l}</strong> · Thomas`)).join('')}</div>
+  <div class="four">${fig(`${p.k}-haut`,`${p.t}, un an, vu de haut`,'<strong>Un an</strong> · vu de haut')}${fig(`${p.k}-nuit`,`${p.t}, trois mois, la nuit`,'<strong>Trois mois</strong> · la nuit')}${fig(`${p.k}-sophie`,`${p.t}, Sophie à un an`,'<strong>Sophie, un an</strong> · 83 bâtiments')}${fig(`${p.k}-plan`,`${p.t}, Sophie à un an, le plan`,'<strong>Sophie, un an</strong> · le plan')}</div>
+  <div class="cols"><div><h3>Pour</h3><ul class="plain">${p.pour.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>Contre</h3><ul class="plain">${p.contre.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+</article>`).join('');
+
+const zoom=document.getElementById('zoom'),zi=zoom.querySelector('img'),zb=zoom.querySelector('button');
+let last=null;
+const close=()=>{zoom.classList.remove('on');if(last)last.focus();};
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.tagName==='IMG'&&!zoom.contains(t)){last=t;zi.src=t.src;zi.alt=t.alt;zoom.classList.add('on');zb.focus();}
+  else if(zoom.classList.contains('on'))close();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zoom.classList.contains('on'))close();});
+}
+</script>
+</body>
+</html>

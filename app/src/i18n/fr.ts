@@ -158,6 +158,7 @@ export const fr = {
   'place.tower': 'Cette place revient à la tour.',
   'place.outside': 'Hors de la zone où l’on bâtit.',
   'place.water': 'Dans le fleuve : choisis une case sur le sable.',
+  'place.street': 'C’est une rue : bâtis à côté.',
   'place.tapTile': 'Touche une case libre',
   'place.topFloor': 'Au sommet de la tour',
   'place.noMaterials': 'Il manque des matériaux.',

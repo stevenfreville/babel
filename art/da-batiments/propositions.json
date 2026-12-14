@@ -1,0 +1,130 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "size": "2K",
+  "style": "Rendering: soft stylised low-poly 3D for a mobile game, matte clay-like materials, chunky simple shapes with rounded soft edges, very few details, warm golden late-afternoon light from the back left, soft shadows, muted powdery colours, nothing saturated, no pure white. No text, no labels, no letters, no UI, no watermark.",
+  "jobs": [
+    {
+      "id": "a-planche-1",
+      "aspect": "16:9",
+      "refs": [
+        "avant/tour.jpg",
+        "avant/famille.jpg"
+      ],
+      "prompt": "Art direction sheet for the buildings of a small city built around the Tower of Babel. First image: the base of the tower as it is in the game, the reference for material, colour and construction details. Second image: the current eight buildings, in order: house, brick house, villa, palace (top row), sawmill, brickworks, garden, quarry (bottom row). They do not look like one family. Redesign all eight as daughters of the tower.\nThe single rule: every building is made exactly like the tower. Smooth ochre clay walls of the same colour as the tower (about #b87e4c), slightly sloping inwards, a continuous coping of pale greyish-beige stone blocks along the top of every wall like the rings of the tower, one or two small clusters of exposed bricks on the walls, doors framed in the same pale stone with a brown wooden leaf. Flat roofs. One accent only: a thin band of muted dusty lapis blue, reserved for upgraded buildings. An upgrade adds one more tier, like a floor added to the tower.\nShow on a plain pale sand ground, same three-quarter view from above and same scale for all, well separated. Back row, left to right: the house (one low square tier with a small walled yard in front); the brick house (the very same house and yard with a second, narrower tier on top, reached by a small outside stair, and a thin lapis band); the villa (a wide low tier with a walled courtyard in front and a second narrower tier behind, one palm); the palace (the very same villa and courtyard grown to three stepped tiers like a small ziggurat, with a straight central stair, lapis bands, and one small muted gold cap on top). Front row, left to right: the sawmill (an open shed whose four corner piers are ochre clay with stone caps and whose roof is brown planks, a round saw blade half out of the ground, two piles of logs); the brickworks (a round stepped kiln made of two ochre drums with a stone coping, a dark arched mouth, a stack of bricks); the garden (a small square walled by low ochre walls with stone coping, beds, a round basin, one palm); the quarry (a square stepped pit cut in the sand with pale beige stone walls, a simple wooden crane, two cut blocks). The same brown wood everywhere."
+    },
+    {
+      "id": "b-planche-1",
+      "aspect": "16:9",
+      "refs": [
+        "avant/tour.jpg",
+        "avant/famille.jpg"
+      ],
+      "prompt": "Art direction sheet for the buildings of a small city built around the Tower of Babel. First image: the base of the tower as it is in the game, for the colours of clay and stone. Second image: the current eight buildings, in order: house, brick house, villa, palace (top row), sawmill, brickworks, garden, quarry (bottom row). They do not look like one family. Redesign all eight so that the first building, the house with its walled courtyard, is the mother of all the others.\nThe single rule: one silhouette that grows, one material that gets nobler. The silhouette is always the same: a cube with thick rounded clay walls and a raised roof rim, a row of round wooden beam ends under the roof line, a walled courtyard in front with a gap as entrance, a dusty blue wooden door. The material tells the level, always from the ground up: level one is bare ochre clay (about #b87e4c); level two has its lower half in flat, softly marked terracotta bricks and the rest in the same ochre clay; level three has its lower half and its door frames in warm ivory stone and the rest in the same ochre clay.\nShow on a plain pale sand ground, same three-quarter view from above and same scale for all, well separated. Back row, left to right: the house (cube and courtyard, bare clay); the brick house (exactly the same house and courtyard, same door at the same place, lower half in terracotta bricks, plus one small upper room and a cloth awning on the roof terrace); the villa (the same house twice as wide, two storeys, beams, courtyard with a palm and a small pool, lower half in terracotta bricks); the palace (exactly the same villa and courtyard, lower half and frames in warm ivory stone, an arcade of three rounded arches along the courtyard, gilded beam ends, one small muted gold dome on the roof). Front row, left to right: the sawmill (a clay back wall with the same rim and beams, a plank roof leaning on it, a round saw blade half out of the ground, two piles of logs); the brickworks (a rounded clay dome kiln on a terracotta brick base inside the same low courtyard wall, a stack of bricks); the garden (the same courtyard wall alone, with beds, a small basin, one palm); the quarry (a square stepped pit cut in the sand with ivory stone walls, the same low clay wall on one side, a simple wooden crane, two cut blocks). The same brown wood everywhere."
+    },
+    {
+      "id": "c-planche-1",
+      "aspect": "16:9",
+      "refs": [
+        "avant/tour.jpg",
+        "avant/famille.jpg"
+      ],
+      "prompt": "Art direction sheet for the buildings of a small city built around the Tower of Babel. First image: the base of the tower as it is in the game, only for the light and the ochre colour of the ground and tower. Second image: the current eight buildings, in order: house, brick house, villa, palace (top row), sawmill, brickworks, garden, quarry (bottom row). They do not look like one family. Redesign all eight as a city of domes, inspired by the beehive mud houses of Harran in Mesopotamia, so that the round pale city contrasts with the ochre tower.\nThe single rule: everything is round and limewashed. Soft rounded walls covered with warm cream limewash (about #dcc7a6, never white), pointed beehive domes instead of flat roofs, rounded arched doors in faded blue-green wood, a thin terracotta line at the foot of every dome. An upgrade adds domes and makes them bigger. No flat roof, no sharp corner, no visible bricks on the houses.\nShow on a plain pale sand ground, same three-quarter view from above and same scale for all, well separated. Back row, left to right: the house (one small round room under one beehive dome, with a low curved yard wall); the brick house (the same room and yard with two more domes of different heights joined to it, the tallest one tiled in soft terracotta); the villa (a cluster of four joined domed rooms around a round courtyard with a palm); the palace (the same cluster and courtyard with a large central dome in muted gold surrounded by smaller cream domes, and an arched porch). Front row, left to right: the sawmill (a barrel-vaulted open shelter of curved brown planks on cream piers, a round saw blade half out of the ground, two piles of logs); the brickworks (a big beehive kiln in terracotta, the same dome shape as the houses, dark arched mouth, a stack of bricks); the garden (a round walled garden with beds and a round basin, one palm); the quarry (a round stepped pit cut in the sand with cream stone walls, a simple wooden crane, two cut blocks). The same brown wood everywhere."
+    },
+    {
+      "id": "a-planche",
+      "aspect": "16:9",
+      "refs": [
+        "essais/a-planche-1.jpg"
+      ],
+      "prompt": "Edit this image with small corrections only. The open plank shed at the front left is too big: make it about a third smaller, so its roof is lower than the house behind it. The long staircase of the stepped palace becomes clay and pale stone instead of wood. The gold cap on the palace becomes a small soft muted gold dome instead of a pyramid. Keep the same camera, layout, light, background, and every other building, shape and colour exactly as they are. All palm leaves and plants become a soft greyish sage green (about #a0a178), not bright green. No text anywhere."
+    },
+    {
+      "id": "b-planche",
+      "aspect": "16:9",
+      "refs": [
+        "essais/b-planche-1.jpg"
+      ],
+      "prompt": "Edit this image with small corrections only. All the red bricks become a soft brown terracotta, close to the clay of the walls (about #b37f60), with joints barely visible. The ivory stone of the last house in the back row becomes a warm sandy ivory (about #d8c3a0), and its front courtyard wall becomes a plain low wall with one gap as entrance, like the courtyard of the house on its left, with no arches in it. The small walled garden in the front row gets low bushes in its beds and water in its basin. Keep the same camera, layout, light, background, and every other building, shape and colour exactly as they are. All palm leaves and plants become a soft greyish sage green (about #a0a178), not bright green. No text anywhere."
+    },
+    {
+      "id": "c-planche",
+      "aspect": "16:9",
+      "refs": [
+        "essais/c-planche-1.jpg"
+      ],
+      "prompt": "Edit this image with small corrections only. Remove all the text labels. The second building of the back row, the group of three domes, gets the same low curved yard wall with a gap in front of it as the first building on its left. The onion shaped gold dome becomes a pointed beehive dome of exactly the same shape as the other domes, in muted gold. Keep the same camera, layout, light, background, and every other building, shape and colour exactly as they are. All palm leaves and plants become a soft greyish sage green (about #a0a178), not bright green. No text anywhere."
+    },
+    {
+      "id": "a-cite",
+      "aspect": "4:3",
+      "refs": [
+        "avant/cite.jpg",
+        "a-planche.jpg"
+      ],
+      "prompt": "The first image is a screenshot of a mobile city-builder. Repaint it so that every building of the city, without a single exception, is rebuilt in the architecture of the second image. The second image is only a catalogue of models: never paste it, never show its plain background, do not add a row of buildings.\nKeep from the first image: the exact camera and framing, the tower and its stone rings unchanged, the sand, paths, fields, rampart, palms, lanterns, light and shadows.\nCommon rule of all the new buildings: ochre clay walls sloping slightly inwards like the tower, pale beige stone coping on top of every wall, door framed in pale stone.\nReplace one for one, same place, same footprint, same size as the old one:\n- the ten or so small brown mud houses with a yard: one low tier with a small walled yard;\n- the five small pink brick houses with a white band: the same plus a second narrower tier and a thin muted lapis band;\n- the two large brown houses with a courtyard, left of centre: a wide low tier, a second narrower tier, a large walled courtyard with a palm;\n- the white marble temple with a yellow dome, right of centre: a three-tier stepped ziggurat with a central clay stair, muted lapis bands, a small muted gold dome, and a walled courtyard in front;\n- the two round kilns, far left and behind the tower on the right: two stacked round ochre drums with stone coping and an arched mouth;\n- the small plank shed behind the large house: four ochre piers with stone caps carrying a plank roof;\n- the small walled garden in the centre: the walled garden of the catalogue;\n- the pit with its crane at the bottom: the stepped quarry of the catalogue, dug in the sand at the same place, with its wooden crane.\nNo old pink brick house, no white temple, no old brown house may remain. The result looks like a real screenshot of the same game with one coherent family of buildings."
+    },
+    {
+      "id": "b-cite-1",
+      "aspect": "4:3",
+      "refs": [
+        "avant/cite.jpg",
+        "b-planche.jpg"
+      ],
+      "prompt": "The first image is a screenshot of a mobile city-builder. Repaint it so that every building of the city, without a single exception, is rebuilt in the architecture of the second image. The second image is only a catalogue of models: never paste it, never show its plain background, do not add a row of buildings.\nKeep from the first image: the exact camera and framing, the tower and its stone rings unchanged, the sand, paths, fields, rampart, palms, lanterns, light and shadows.\nCommon rule of all the new buildings: thick rounded clay walls with a raised roof rim, a row of round wooden beam ends under the roof line, a walled courtyard with a gap, a dusty blue wooden door.\nReplace one for one, same place, same footprint, same size as the old one:\n- the ten or so small brown mud houses with a yard: a clay cube with its courtyard;\n- the five small pink brick houses with a white band: the same with its lower half in soft brown terracotta bricks, a small upper room and a cream awning on the roof;\n- the two large brown houses with a courtyard, left of centre: twice as wide, two storeys, lower half in soft brown terracotta bricks, beams, courtyard with a palm;\n- the white marble temple with a yellow dome, right of centre: the same two-storey house and courtyard entirely in warm sandy ivory stone, three rounded arches on the ground floor, gilded beam ends, one small muted gold dome;\n- the two round kilns, far left and behind the tower on the right: a clay dome kiln on a low terracotta brick base inside a low clay wall;\n- the small plank shed behind the large house: a clay back wall with beams and a plank lean-to roof;\n- the small walled garden in the centre: the walled garden of the catalogue;\n- the pit with its crane at the bottom: the stepped quarry of the catalogue, dug in the sand at the same place, with its wooden crane.\nNo old pink brick house, no white temple, no old brown house may remain. The result looks like a real screenshot of the same game with one coherent family of buildings."
+    },
+    {
+      "id": "c-cite-1",
+      "aspect": "4:3",
+      "refs": [
+        "avant/cite.jpg",
+        "c-planche.jpg"
+      ],
+      "prompt": "The first image is a screenshot of a mobile city-builder. Repaint it so that every building of the city, without a single exception, is rebuilt in the architecture of the second image. The second image is only a catalogue of models: never paste it, never show its plain background, do not add a row of buildings.\nKeep from the first image: the exact camera and framing, the tower and its stone rings unchanged, the sand, paths, fields, rampart, palms, lanterns, light and shadows.\nCommon rule of all the new buildings: round walls in warm cream limewash, pointed beehive domes, a thin terracotta line at the foot of every dome, arched faded blue-green doors.\nReplace one for one, same place, same footprint, same size as the old one:\n- the ten or so small brown mud houses with a yard: one small domed room with a low curved yard wall;\n- the five small pink brick houses with a white band: three joined domes of different heights, the tallest in soft terracotta, with the same curved yard wall;\n- the two large brown houses with a courtyard, left of centre: four joined domed rooms around a round courtyard with a palm;\n- the white marble temple with a yellow dome, right of centre: a large muted gold beehive dome surrounded by smaller cream domes, with an arched porch;\n- the two round kilns, far left and behind the tower on the right: a big terracotta beehive kiln with an arched mouth;\n- the small plank shed behind the large house: a barrel vault of brown planks on cream piers;\n- the small walled garden in the centre: the walled garden of the catalogue;\n- the pit with its crane at the bottom: the stepped quarry of the catalogue, dug in the sand at the same place, with its wooden crane.\nNo old pink brick house, no white temple, no old brown house may remain. The result looks like a real screenshot of the same game with one coherent family of buildings."
+    },
+    {
+      "id": "b-cite",
+      "aspect": "4:3",
+      "refs": [
+        "essais/b-cite-1.jpg",
+        "b-planche.jpg"
+      ],
+      "prompt": "Edit the first image, a game screenshot. The five small two-storey pink brick houses with a white band (three on the left, two on the right) are leftovers of an old style. Rebuild each of them, same place and same size, as the second building of the back row of the second image: a cube of ochre clay with a raised rounded roof rim, a row of round wooden beam ends, the lower half only in soft brown terracotta bricks, a small upper room and a cream cloth awning on the roof, a dusty blue door, a small clay courtyard wall. No pink brick and no white band may remain. The small brown houses take the same warmer ochre clay colour as the two large houses, and dusty blue doors. The palace loses its white stepped base and gets the same low courtyard wall with a gap as the two large houses, in warm ivory stone. Keep the camera, the tower, the sand, the paths, the fields, the quarry, the light and every other building exactly as they are. Same real game screenshot look, no text."
+    },
+    {
+      "id": "c-cite",
+      "aspect": "4:3",
+      "refs": [
+        "essais/c-cite-1.jpg",
+        "c-planche.jpg"
+      ],
+      "prompt": "Edit the first image, a game screenshot. Right of the tower, one small two-storey pink brick house with a blue awning is a leftover of an old style: rebuild it at the same place and size as a cream limewashed domed house like its neighbours, with one soft terracotta dome. The old kiln behind the tower on the right and the one on the far left become small terracotta beehive kilns. The oval wall around the white stone blocks, at the bottom next to the quarry, disappears: only the blocks on bare ground remain. Keep the camera, the tower, the sand, the paths, the fields, the quarry, the light and every other building exactly as they are. Same real game screenshot look, no text."
+    },
+    {
+      "id": "famille-1",
+      "aspect": "4:3",
+      "refs": [
+        "b-planche.jpg",
+        "avant/tour.jpg",
+        "avant/ruines.jpg"
+      ],
+      "prompt": "Final model sheet of a family of city-builder buildings. The first image is the chosen design: keep its eight buildings exactly (shapes, proportions, doors, beams, courtyards, details), same three-quarter view from above, same light, same plain pale sand ground. The second image is the tower of the same game: its clay is the clay of every wall. The third image only shows which three ruins exist in the game today.\nThree rows, everything well separated, nothing cropped.\nBack row, left to right, the four homes of the first image: the clay house, the brick house, the villa, the ivory palace.\nMiddle row, left to right, the four others of the first image: the sawmill, the brickworks, the garden, the quarry.\nFront row, left to right, three ruins of these very buildings, each recognisable as the same building after a collapse, with the same footprint, the same courtyard wall still half standing, broken rounded walls about half height, and a few fallen blocks: the ruined clay house (bare clay, broken beam ends on the ground, the blue door fallen); the ruined brick house (lower half in brick still standing, clay upper part broken, torn cream awning); the ruined palace (ivory stone walls broken, one of the three arches still standing, the small muted gold dome fallen and cracked in the courtyard). At the right end of the front row, a piece of the base of the tower of the second image, about as tall as the palace, as a colour reference: smooth ochre clay drum with its pale stone ring.\nColours, strictly: clay #b87e4c on every clay wall; bricks a soft brown terracotta #a96a48, only slightly darker and redder than the clay, joints barely visible, never bright red or orange; stone a warm sandy ivory #d8c3a0, the same on the palace, the quarry and the ring of the tower; one single brown wood #7f5a3c for every beam, plank, post, log and crane; doors a dusty grey blue #6f86a3; cloth cream #dcc9a3; leaves sage green #a0a178; gold muted #bfa15c."
+    },
+    {
+      "id": "famille-2",
+      "aspect": "4:3",
+      "refs": [
+        "essais/famille-1.jpg"
+      ],
+      "prompt": "Edit this model sheet: change only one building, the second one of the front row (the ruined brick house, with a cream awning). Keep every other building, the camera, the light, the ground and the layout exactly as they are.\nRebuild that ruin as the collapsed version of the building right above it in the back row, the second one (the brick house): same small footprint as that house, same plain ochre clay courtyard wall without any brick, with one corner crumbled. The lower half of its walls, in brick, still stands at uneven heights with broken stepped edges; the clay upper part, the roof, the rim and the small upper room have fallen: we look inside the open house from above. The blue door hangs open, a few round wooden beams, some bricks and clay lumps lie on the floor, and the torn cream cloth lies over the broken wall. About as tall as the ruined clay house on its left. No text."
+    },
+    {
+      "id": "palais-variantes",
+      "aspect": "16:9",
+      "refs": [
+        "essais/famille-1.jpg"
+      ],
+      "prompt": "Using exactly the style, camera angle, light, colours and plain pale sand ground of this model sheet, show three buildings only, side by side, same scale, well separated. Left: the villa of the back row (third building), exactly as it is. Middle: the ivory palace of the back row (fourth building), exactly as it is, entirely in warm ivory stone. Right: a variant of that same palace, same shape, same three arches, same gilded beam ends, same small muted gold dome, where only the lower half, the courtyard wall, the window frames and the roof rim are in ivory stone, and the whole upper storey is in the same smooth ochre clay as the villa. No text."
+    }
+  ]
+}

@@ -10,6 +10,10 @@ const CREEK_HALF := 4.5    ## demi-largeur de l'eau, en mètres (CREEK_HALF dans
 
 var seed_value := 0
 var radius := 5            ## rayon de la zone constructible, en cases
+## Le plan de rues, calculé par l'appli (rules/plan.ts) : "cells", les cases réservées par la place et les rues ;
+## "edges", les bouts de rue à tracer (ax, az, bx, bz, demi-largeur, classe) ; "exits", les angles des avenues.
+## Vide dans un état d'avant le plan : la ville trace alors ses chemins de porte en porte (TownGround._paths).
+var plan := {}
 ## Le ruisseau (mêmes formules que creekOffset dans creek.ts).
 var r_p0 := Vector2(7.3, -5.3)
 var r_dir := Vector2(0.24, 0.97)
@@ -23,6 +27,7 @@ var r_b := 0.0      ## courbe : les deux bouts s'éloignent vers l'horizon (b da
 func load_from(d: Dictionary) -> void:
 	seed_value = int(d.get("seed", 0))
 	radius = int(d.get("radius", 5))
+	plan = d.get("plan", {})
 	var c: Dictionary = d.get("creek", {})
 	if not c.is_empty():
 		r_p0 = Vector2(c["px"], c["pz"])

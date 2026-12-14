@@ -48,7 +48,7 @@ func init_materials() -> void:
 ## Fumée et braises au-dessus de chaque four, `top` étant la hauteur de la cheminée.
 ## Peut être rappelé quand les fours changent : les fours déjà là gardent leur fumée,
 ## sinon elle sauterait à chaque bâtiment posé.
-func set_kilns(kilns: Array[Vector3], top := 1.75) -> void:
+func set_kilns(kilns: Array[Vector3], top := 1.15) -> void:
 	for k: Vector3 in kiln_fx.keys():
 		if not kilns.has(k):
 			for p: Emitter in kiln_fx[k]:

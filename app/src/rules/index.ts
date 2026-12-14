@@ -2,6 +2,7 @@
 export * from './defs';
 export * from './kingdom';
 export * from './creek';
+export * from './plan';
 export * from './actions';
 export * from './time';
 export * from './phases';

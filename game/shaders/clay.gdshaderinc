@@ -58,6 +58,7 @@ varying vec3 v_cg_nrm;
 // La peinture de la maison (TownGround.PAINTS, INSTANCE_CUSTOM.y ; 0 : celle du modèle) : elle remplace
 // le bleu des portes de villa et du bandeau des palais, à la même clarté.
 varying flat float v_paint;
+varying flat float v_tone;   // la nuance d'argile de la maison (INSTANCE_CUSTOM.z, KingdomView.variant ; 0 : aucune)
 
 vec3 paint_color(float k) {
 	int i = int(k * 6.0);
@@ -70,6 +71,7 @@ vec3 paint_color(float k) {
 
 void vertex() {
 	v_paint = INSTANCE_CUSTOM.y;
+	v_tone = INSTANCE_CUSTOM.z;
 	v_cg_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_cg_nrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
@@ -103,6 +105,11 @@ void fragment() {
 		vec3 paint = paint_color(v_paint);
 		float lum = dot(c, vec3(0.3, 0.55, 0.15));
 		ALBEDO = mix(c, paint * (lum / max(dot(paint, vec3(0.3, 0.55, 0.15)), 0.001)), m);
+	}
+	if (v_tone > 0.0) {
+		int t = int(v_tone * 5.0);
+		vec3 k = t == 1 ? vec3(1.07, 1.04, 0.98) : t == 2 ? vec3(0.93, 0.91, 0.90) : t == 3 ? vec3(1.04, 0.97, 0.92) : vec3(0.98, 1.0, 0.95);
+		ALBEDO *= k;
 	}
 	ALBEDO *= clay_grain_k(v_cg_pos, normalize(v_cg_nrm));
 	v_sun = sun_lit(v_cg_pos, normalize(v_cg_nrm));

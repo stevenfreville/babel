@@ -3,10 +3,11 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, Material, START, TIERS,
-  TOWER_HALF, ZONE_MAX_FILL,
+  BUILDINGS, BUILD_MENU, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, Material,
+  START, TIERS, TOWER_HALF, ZONE_MAX_FILL,
 } from './defs';
 import { Creek, creekOf, isCreek } from './creek';
+import { PLAN_RADIUS, buildable, isPlaza } from './plan';
 
 export type BuildingState = 'built' | 'site' | 'ruin';
 
@@ -190,23 +191,55 @@ export function isTower(i: number, j: number): boolean {
   return Math.abs(i) <= TOWER_HALF && Math.abs(j) <= TOWER_HALF;
 }
 
-/**
- * Rayon de la zone constructible, en cases. Il grandit à chaque palier, puis de lui-même
- * pour que les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL de la zone :
- * il reste toujours de la place, et l'île s'étend avec le royaume.
- */
-export function zoneRadius(k: Kingdom): number {
-  const tower = (2 * TOWER_HALF + 1) ** 2;
-  const used = occupied(k).size;
-  const needed = Math.sqrt((used / ZONE_MAX_FILL + tower) / Math.PI);
-  return Math.max(TIERS[k.tier]!.radius, Math.ceil(needed));
-}
-
 export function inZone(i: number, j: number, radius: number): boolean {
   return i * i + j * j <= radius * radius;
 }
 
-export type PlaceError = 'outside' | 'tower' | 'water' | 'taken';
+const freeByZone = new Map<string, number>();
+
+/** Les cases de la zone où l'on peut bâtir : ni la place, ni une rue du plan (plan.ts), ni le fleuve. */
+function freeCells(seed: number, radius: number): number {
+  const id = `${seed}|${radius}`;
+  let n = freeByZone.get(id);
+  if (n === undefined) {
+    const creek = creekOf(seed);
+    n = cellsNearFirst(radius).filter(([i, j]) => buildable(i, j) && !isCreek(creek, i, j)).length;
+    freeByZone.set(id, n);
+  }
+  return n;
+}
+
+let lastZone: { sig: string; radius: number } | undefined;
+
+/**
+ * Rayon de la zone constructible, en cases. Il grandit à chaque palier, puis de lui-même, et l'île s'étend avec
+ * le royaume :
+ * - les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL des cases où l'on peut bâtir ;
+ * - chaque bâtiment de Bâtir déjà débloqué garde au moins une place (une carrière ne tient pas dans tous les îlots) ;
+ * - aucun bâtiment ne reste dehors.
+ */
+export function zoneRadius(k: Kingdom): number {
+  const sig = `${k.seed}|${k.tier}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
+  if (lastZone?.sig === sig) return lastZone.radius;
+  const occ = occupied(k);
+  let radius: number = TIERS[k.tier]!.radius;
+  for (const b of k.buildings) {
+    for (const [ci, cj] of footprint(b.type, b.i, b.j)) radius = Math.max(radius, Math.ceil(Math.hypot(ci, cj)));
+  }
+  radius = Math.min(radius, PLAN_RADIUS);
+  while (radius < PLAN_RADIUS && occ.size > ZONE_MAX_FILL * freeCells(k.seed, radius)) radius++;
+  const creek = creekOf(k.seed);
+  const menu = BUILD_MENU.filter((t) => BUILDINGS[t].tier <= k.tier);
+  const fits = (type: BuildingType, r: number) => cellsNearFirst(r).some(([i, j]) => footprint(type, i, j).every(
+    ([ci, cj]) => inZone(ci, cj, r) && buildable(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)),
+  ));
+  while (radius < PLAN_RADIUS && !menu.every((t) => fits(t, radius))) radius++;
+  lastZone = { sig, radius };
+  return radius;
+}
+
+/** tower : la tour et sa place, qui reste libre ; street : une rue du plan (plan.ts). */
+export type PlaceError = 'outside' | 'tower' | 'street' | 'water' | 'taken';
 
 /**
  * Ce qu'il faut savoir pour tester une case : à calculer une fois quand on en teste beaucoup.
@@ -222,8 +255,9 @@ export function placeContext(k: Kingdom, ignore?: number): { occ: Set<string>; r
 /** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */
 export function placeError(k: Kingdom, type: BuildingType, i: number, j: number, ctx = placeContext(k)): PlaceError | null {
   for (const [ci, cj] of footprint(type, i, j)) {
-    if (isTower(ci, cj)) return 'tower';
+    if (isPlaza(ci, cj)) return 'tower';
     if (!inZone(ci, cj, ctx.radius)) return 'outside';
+    if (!buildable(ci, cj)) return 'street';
     if (isCreek(ctx.creek, ci, cj)) return 'water';
     if (ctx.occ.has(key(ci, cj))) return 'taken';
   }
@@ -248,28 +282,39 @@ export function cellsNearFirst(radius: number): [number, number][] {
 }
 
 /**
- * Range les bâtiments qui se chevauchent : une sauvegarde d'avant les emprises en largeur × profondeur
- * (8 décembre), où une scierie d'une case en prend maintenant deux. Du plus ancien au plus récent, chacun
- * garde sa place s'il tient, sinon va sur la place libre la plus proche de la sienne. Vrai si l'un a bougé.
+ * Range les bâtiments mal placés, à l'ouverture d'une sauvegarde. Deux cas : une cité d'avant le plan de rues
+ * (14 décembre), dont des bâtiments sont sur la place ou sur une rue ; une sauvegarde d'avant les emprises en
+ * largeur × profondeur (8 décembre), où une scierie d'une case en prend maintenant deux et chevauche sa voisine.
+ * Ceux qui tiennent gardent leur place, du plus ancien au plus récent. Les autres vont sur la place libre la plus
+ * proche de la leur, les plus grands d'abord (leurs îlots sont rares). Une fois rangée, la cité ne bouge plus.
+ * Vrai si l'un a bougé.
  */
 export function settle(k: Kingdom): boolean {
   const occ = new Set<string>();
   const creek = creekOf(k.seed);
-  const radius = zoneRadius(k) + 2;
   const fits = (type: BuildingType, i: number, j: number) =>
-    footprint(type, i, j).every(([ci, cj]) => !isTower(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)));
-  let moved = false;
-  for (const b of [...k.buildings].sort((x, y) => x.id - y.id)) {
-    if (!fits(b.type, b.i, b.j)) {
-      const spots = cellsNearFirst(radius)
-        .filter(([i, j]) => fits(b.type, i, j))
-        .sort((p, q) => (p[0] - b.i) ** 2 + (p[1] - b.j) ** 2 - ((q[0] - b.i) ** 2 + (q[1] - b.j) ** 2));
-      if (spots[0]) {
-        [b.i, b.j] = spots[0];
-        moved = true;
-      }
-    }
+    footprint(type, i, j).every(([ci, cj]) => buildable(ci, cj) && !isCreek(creek, ci, cj) && !occ.has(key(ci, cj)));
+  const take = (b: Building) => {
     for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(key(ci, cj));
+  };
+  const lost: Building[] = [];
+  for (const b of [...k.buildings].sort((x, y) => x.id - y.id)) {
+    if (fits(b.type, b.i, b.j)) take(b);
+    else lost.push(b);
+  }
+  const size = (b: Building) => BUILDINGS[b.type].w * BUILDINGS[b.type].d;
+  let moved = false;
+  for (const b of lost.sort((x, y) => size(y) - size(x) || x.id - y.id)) {
+    const far = (p: [number, number]) => (p[0] - b.i) ** 2 + (p[1] - b.j) ** 2;
+    // Dans la zone d'abord ; faute de place, de plus en plus loin.
+    for (let radius = zoneRadius(k) + 2; radius <= PLAN_RADIUS; radius += 4) {
+      const spot = cellsNearFirst(radius).filter(([i, j]) => fits(b.type, i, j)).sort((p, q) => far(p) - far(q))[0];
+      if (!spot) continue;
+      [b.i, b.j] = spot;
+      moved = true;
+      break;
+    }
+    take(b);
   }
   return moved;
 }
