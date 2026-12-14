@@ -152,7 +152,7 @@ Où on en est (9 décembre), côté Android :
 2. Icône, écran de démarrage, captures et texte du store.
 3. Politique de confidentialité, et les déclarations du Play Store pour l'accès à l'usage et l'accessibilité (Google les vérifie de près).
 4. Test sur un téléphone faible, puis envoi sur le Play Store. Le compte est un compte pro (Steven, 9 décembre) : pas de test fermé obligatoire de 12 testeurs pendant 14 jours, on peut publier directement en production.
-5. iPhone (étape 5 de `plan-appli.md`) : vérifier que l'autorisation Family Controls a bien été demandée, elle peut prendre des semaines.
+5. iPhone (étape 5 de `plan-appli.md`) : Family Controls est déjà accordé à l'équipe, les identifiants et la fiche App Store Connect sont créés (14 décembre). Reste le code iPhone, compilé sur le Mac.
 6. Le paiement : en attente (section suivante). La sortie est gratuite, sans achat.
 
 **Où on en est (9 décembre)** (choix de Steven : garder `app.calamity`, une clé d'envoi neuve, un site Calamity, test sur son téléphone d'entrée de gamme)

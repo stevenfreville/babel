@@ -110,6 +110,14 @@ Chaque étape finit par une version installée sur le Pixel, que Steven peut tes
 - Le plan rond, essayé le matin du 14 décembre, a été quitté le jour même : des rues courbes sur des cases carrées laissaient 39 % de cases où bâtir (50 % avec des rues droites), du sable entre les façades et les pavés, et moitié moins d'emplacements pour les carrières et les villas. La comparaison est sur la page de `art/progression/plans-de-ville/page/`.
 - Pour voir des cités d'une semaine à un an sur les vraies règles : `WRITE_CITIES=<dossier> npx vitest run src/city/__tests__/cites.test.ts`, puis une copie du jeu avec `--sample=<dossier>/thomas-j090.json`.
 
+**Étape 5, iPhone (14 décembre, lancée côté Apple)**
+- Choix de Steven : compilation sur le Mac, comme Unfried (`prebuild`, puis `xcodebuild`, signature automatique, sans EAS). Contenu à égalité avec Android, sauf ce que l'iPhone ne permet pas ; pas de « Enregistrer en fond d'écran ».
+- Identifiants créés dans le compte développeur (équipe `8ZQMS8B2G4`) : `app.calamity`, `app.calamity.ActivityMonitorExtension`, `app.calamity.ShieldAction`, `app.calamity.ShieldConfiguration`, tous avec App Groups et Family Controls (Distribution). Groupe d'applis : `group.app.calamity`.
+- Family Controls (Distribution) est déjà accordé à l'équipe : c'est une simple case à cocher sur un nouvel identifiant, aucune demande à envoyer.
+- Fiche créée dans App Store Connect : « Calamity: Screen Time Game », identifiant Apple `6847067062`, langue principale anglais (États-Unis), version 1.0 en attente d'une compilation.
+- Les dossiers de `app/targets/` doivent garder les noms `ActivityMonitorExtension`, `ShieldAction` et `ShieldConfiguration` pour tomber sur ces identifiants.
+- Reste : tout le code iPhone (rien dans `calamity-guard`, pas de `targets/`, pas de config iOS dans `app.json`).
+
 **Commandes (depuis `app/`)**
 - `npm test` : les règles et le rythme.
 - `npm run typecheck`
