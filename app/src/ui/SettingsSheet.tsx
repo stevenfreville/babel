@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { guardAvailable, photoAvailable, setLockCity } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
-import { LIMITS, setLimit, setLockCityOn, showDevTools, useSettings } from '@/kingdom/settings';
+import { LIMITS, setLimit, setLockCityOn, setSoundsOn, showDevTools, useSettings } from '@/kingdom/settings';
 import { PLUS_FOR_SALE, openPlusManage, usePlus } from '@/plus';
 import { appVersion } from '@/stats';
 import { dayMonth, t } from '@/i18n';
@@ -92,6 +92,15 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
           />
         )}
         <ListRow icon="cloche" title={t('notifs.title')} sub={notifsSub} subTone={notifsOn === 0 ? 'loss' : 'dim'} onPress={onNotifs} />
+        <ListRow
+          icon="son"
+          title={t('settings.sounds')}
+          sub={t('settings.soundsSub')}
+          right={<Check on={!settings.mute} />}
+          selected={!settings.mute}
+          onPress={() => setSoundsOn(!!settings.mute)}
+          accessibilityLabel={t('settings.soundsSaid', !settings.mute)}
+        />
         {photoAvailable && (
           <ListRow
             icon="zone"

@@ -33,7 +33,7 @@ import { useCityPhoto } from '@/city/photo';
 import { citySnapshot } from '@/city/snapshot';
 import { useStorm } from '@/guard/storm';
 import {
-  Band, cityFlyHome, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
+  Band, cityFlyHome, cityHome, cityMenace, cityPaused, playCalamity, cityRecenter, citySite, citySounds, cityState, listenCamera, listenTaps, pauseCity, playFete, resumeCity, showBuilding, showCursor, showKingdom,
   showMarks, showPlacement, startCity,
 } from '@/city/godot';
 import { AppsSheet } from '@/ui/AppsSheet';
@@ -473,6 +473,12 @@ export default function Home() {
   useEffect(() => {
     if (ready) void cityMenace(storm, approach, phase);
   }, [ready, storm, approach, phase]);
+
+  // Les sons de la cité : elle se tait tant qu'on ne lui a rien dit, puis suit « Sons » dans Réglages.
+  const soundsOn = !settings.mute;
+  useEffect(() => {
+    if (ready) citySounds(soundsOn).catch((e) => console.warn('Sons de la cité non réglés', e));
+  }, [ready, soundsOn]);
 
   // La photo de la cité pour le widget et l'écran verrouillé : à l'accueil nu, caméra au repos (city/photo.ts).
   const look = useMemo(() => `${JSON.stringify(citySnapshot(shown, false, undefined, held, palmIds))}|${storm.toFixed(2)}|${approach.toFixed(2)}|${phase}`,

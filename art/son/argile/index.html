@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les sons de Calamity</title>
+<meta name="claude:search" content="Page d'écoute des sons d'un jeu de cité du désert, dans la direction « argile et bois » : les gestes (chantier posé, blocage lancé, anneau d'or), le chantier (dernière brique, étage de la tour, palier passé), le fond de la cité (le vent et les artisans, tirés au hasard) au calme puis quand la calamité approche, le présage, et les cinq frappes (pluie de feu, séisme, tempête de sable, crue, foudre). Un bouton par son. Page sombre, bleu nuit et or, pensée pour le téléphone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* La table d'écoute de la direction choisie : une ligne par son, un bouton par ligne. L'appli la nuit. */
+  color-scheme: dark;
+  --nuit: #0e1422;
+  --verre: #182036;
+  --filet: #2b3552;
+  --sable: #efe3cc;
+  --sable-doux: #a9a595;
+  --or: #e2b659;
+  --argile: #d6936a;
+  --corps: "Jost", "Avenir Next", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--nuit);
+  color: var(--sable);
+  font-family: var(--corps);
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 28px 16px 56px;
+}
+main { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+h1 { font-size: 27px; font-weight: 500; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 500; margin: 0; }
+p { margin: 0; }
+.doux { color: var(--sable-doux); }
+.intro { max-width: 60ch; }
+header { display: flex; flex-direction: column; gap: 18px; }
+
+section { display: flex; flex-direction: column; gap: 14px; }
+.tete { display: flex; flex-direction: column; gap: 2px; }
+.lignes { display: flex; flex-direction: column; border-top: 1px solid var(--filet); }
+.ligne { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 8px 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--filet); }
+.quoi { display: flex; flex-direction: column; }
+.quoi b { font-weight: 500; }
+.quoi span { color: var(--sable-doux); font-size: 15px; }
+
+button {
+  font: inherit; font-weight: 500; color: var(--sable); cursor: pointer;
+  background: var(--verre); border: 1px solid var(--filet); border-radius: 12px;
+  min-height: 54px; padding: 8px 10px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+button:hover { border-color: var(--argile); }
+button:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.son::before { content: ""; width: 0; height: 0; border-left: 11px solid var(--argile); border-top: 7px solid transparent; border-bottom: 7px solid transparent; flex: none; }
+.son.joue { background: var(--argile); border-color: var(--argile); color: #14110a; }
+.son.joue::before { border: 0; width: 12px; height: 12px; background: #14110a; border-radius: 2px; }
+.son.charge { opacity: 0.6; }
+
+.silence { align-self: flex-start; padding: 8px 22px; border-radius: 999px; }
+.silence::before { content: ""; width: 12px; height: 12px; background: var(--sable); border-radius: 2px; flex: none; }
+.alerte { color: #f0a48f; }
+.alerte:empty { display: none; }
+footer { color: var(--sable-doux); font-size: 15px; max-width: 60ch; display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 480px) {
+  .ligne { grid-template-columns: minmax(0, 1fr) 112px; gap: 8px 12px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Les sons de Calamity</h1>
+      <p class="intro doux">Argile et bois, la direction que tu as choisie. Tout est déjà branché dans l'appli : ici, tu écoutes chaque son un par un pour me dire ceux qui ne vont pas. Sur le téléphone, volume des médias monté.</p>
+    </div>
+    <button class="silence" id="silence" type="button">Tout arrêter</button>
+    <p class="alerte" id="alerte" role="status"></p>
+  </header>
+
+  <section aria-labelledby="t-gestes">
+    <div class="tete">
+      <h2 id="t-gestes">Tes gestes</h2>
+      <p class="doux">Des sons très courts, sous le doigt.</p>
+    </div>
+    <div class="lignes" id="gestes"></div>
+  </section>
+
+  <section aria-labelledby="t-chantier">
+    <div class="tete">
+      <h2 id="t-chantier">Le chantier</h2>
+      <p class="doux">Chaque scène est jouée au rythme de l'image du jeu.</p>
+    </div>
+    <div class="lignes" id="chantier"></div>
+  </section>
+
+  <section aria-labelledby="t-fond">
+    <div class="tete">
+      <h2 id="t-fond">La cité, en fond</h2>
+      <p class="doux">Plus de boucle. Du vent, et par-dessus des bruits tirés au hasard : un tailleur de pierre, un charpentier, une scie, des briques qu'on empile, un souffle. Dans l'appli, ça ne revient jamais pareil. Ici, deux extraits.</p>
+    </div>
+    <div class="lignes" id="fond"></div>
+  </section>
+
+  <section aria-labelledby="t-frappes">
+    <div class="tete">
+      <h2 id="t-frappes">Les frappes</h2>
+      <p class="doux">Les plus forts de tous. Une frappe dure de 5 à 8 secondes.</p>
+    </div>
+    <div class="lignes" id="frappes"></div>
+  </section>
+
+  <footer>
+    <p>Dans l'appli, tout se coupe d'un geste : Réglages, puis Sons.</p>
+    <p>Tous ces sons sont calculés par un script, rien n'est enregistré : ils nous appartiennent, sans crédit à afficher.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // [fichier, titre, détail]
+  var GROUPES = {
+    gestes: [
+      ["pose", "Chantier posé", "Tu poses un bâtiment sur un lot."],
+      ["blocage", "Blocage lancé", "Tu bloques tes applis, le chantier démarre."],
+      ["anneau", "Anneau d'or", "Il se pose quand tu changes d'écran."]
+    ],
+    chantier: [
+      ["scene-chantier", "Dernière brique", "La brique claque, l'échafaudage tombe."],
+      ["scene-etage", "Un étage de la tour", "La même brique, puis les étincelles sur la tour."],
+      ["scene-palier", "Palier passé", "Tambour, corne et gerbes d'étincelles."]
+    ],
+    fond: [
+      ["fond-calme", "La cité au calme", "Une minute : le vent et les artisans."],
+      ["fond-menace", "La calamité approche", "45 secondes : les artisans se taisent, le tonnerre gronde au loin."],
+      ["presage", "Le présage", "Un tonnerre plus net, à chaque pas qu'elle fait vers ta cité."]
+    ],
+    frappes: [
+      ["scene-feu", "Pluie de feu", "Les météores sifflent, le gros tombe, les toits brûlent."],
+      ["scene-seisme", "Séisme", "Un coup sec, puis le sol gronde et se fend."],
+      ["scene-sable", "Tempête de sable", "Le mur de sable passe sur la cité."],
+      ["scene-crue", "Crue", "Le fleuve monte, l'eau et la boue arrivent."],
+      ["scene-foudre", "Foudre sur la tour", "Ça grésille, l'éclair tombe, un étage part."]
+    ]
+  };
+  var ctx = null, sortie = null, tampons = {};
+  var coup = null;
+  var alerte = document.getElementById("alerte");
+
+  function ligne(parent, cle, titre, detail, action) {
+    var row = document.createElement("div");
+    row.className = "ligne";
+    var quoi = document.createElement("div");
+    quoi.className = "quoi";
+    var b = document.createElement("b");
+    b.textContent = titre;
+    var s = document.createElement("span");
+    s.textContent = detail;
+    quoi.appendChild(b);
+    quoi.appendChild(s);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "son";
+    btn.dataset.cle = cle;
+    btn.textContent = "Écouter";
+    btn.setAttribute("aria-label", "Écouter : " + titre);
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", function () { action(cle, btn); });
+    row.appendChild(quoi);
+    row.appendChild(btn);
+    parent.appendChild(row);
+  }
+
+  Object.keys(GROUPES).forEach(function (id) {
+    GROUPES[id].forEach(function (g) { ligne(document.getElementById(id), g[0], g[1], g[2], jouerCoup); });
+  });
+
+  function marquer(btn, oui) { if (btn) { btn.classList.toggle("joue", oui); btn.setAttribute("aria-pressed", oui ? "true" : "false"); } }
+
+  // ---- le moteur
+
+  function reveiller() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { alerte.textContent = "Ce navigateur ne sait pas jouer ces sons. Essaie avec Chrome."; return false; }
+      ctx = new AC();
+      sortie = ctx.createGain();
+      sortie.connect(ctx.destination);
+      // On charge tout en fond dès le premier geste, pour que la suite réponde tout de suite.
+      Object.keys(GROUPES).forEach(function (id) { GROUPES[id].forEach(function (g) { charger(g[0]).catch(function () {}); }); });
+    }
+    if (ctx.state !== "running") { ctx.resume().catch(function () {}); }
+    return true;
+  }
+
+  function charger(nom) {
+    if (!tampons[nom]) {
+      tampons[nom] = fetch("audio/" + nom + ".mp3")
+        .then(function (r) { if (!r.ok) { throw new Error(nom); } return r.arrayBuffer(); })
+        .then(function (a) { return ctx.decodeAudioData(a); })
+        .catch(function (e) {
+          delete tampons[nom];
+          alerte.textContent = "Un son n'a pas pu se charger. Recharge la page et réessaie.";
+          throw e;
+        });
+    }
+    return tampons[nom];
+  }
+
+  function fondre(g, vers, duree) {
+    var t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(vers, t + duree);
+  }
+
+  function eteindre(piste, duree) {
+    if (!piste) { return; }
+    fondre(piste.gain, 0, duree);
+    piste.sources.forEach(function (s) { s.onended = null; try { s.stop(ctx.currentTime + duree + 0.05); } catch (e) {} });
+    marquer(piste.btn, false);
+  }
+
+  // ---- les sons qu'on déclenche : un seul à la fois
+
+  function jouerCoup(cle, btn) {
+    if (!reveiller()) { return; }
+    var deja = coup && coup.btn === btn;
+    eteindre(coup, 0.04);
+    coup = null;
+    if (deja) { return; }
+    btn.classList.add("charge");
+    charger(cle).then(function (tampon) {
+      btn.classList.remove("charge");
+      eteindre(coup, 0.04);
+      var g = ctx.createGain();
+      g.connect(sortie);
+      var s = ctx.createBufferSource();
+      s.buffer = tampon;
+      s.connect(g);
+      var piste = { gain: g, sources: [s], btn: btn, cle: cle };
+      s.onended = function () { marquer(btn, false); if (coup === piste) { coup = null; } };
+      s.start();
+      marquer(btn, true);
+      coup = piste;
+    }, function () { btn.classList.remove("charge"); });
+  }
+
+  document.getElementById("silence").addEventListener("click", function () {
+    if (!ctx) { return; }
+    eteindre(coup, 0.05);
+    coup = null;
+  });
+
+  // Pour un essai automatique de la page (hors de la page publiée, personne ne l'appelle).
+  window.__sons = { etat: function () { return { ctx: ctx && ctx.state, charges: Object.keys(tampons).length, coup: coup && coup.cle }; } };
+})();
+</script>
+</body>
+</html>

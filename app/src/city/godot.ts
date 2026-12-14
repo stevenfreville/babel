@@ -305,12 +305,36 @@ export function cityPhoto(path: string): Promise<boolean> {
   return call('rn_photo', [path]);
 }
 
+/** Les gestes qui s'entendent : un chantier posé, un blocage lancé, l'anneau d'or qui se pose. */
+export type CitySound = 'pose' | 'blocage' | 'anneau';
+
+/**
+ * Joue un son dans la cité (game/scripts/sound.gd, les fichiers de game/audio). Les scènes (frappe, fête, dernière
+ * brique) posent leurs sons elles-mêmes : ici, seulement les gestes de l'appli. `db` : plus fort ou plus doux.
+ */
+export function citySound(name: CitySound, db = 0): Promise<boolean> {
+  return call('rn_sound', [name, db]);
+}
+
+/**
+ * Les sons de la cité, allumés ou coupés (Réglages). À dire à chaque démarrage : la cité se tait tant qu'on ne lui
+ * a rien dit. Allumés, le vent de fond tourne aussi.
+ */
+export function citySounds(on: boolean): Promise<boolean> {
+  return call('rn_sound_set', [!on]);
+}
+
+const hushed = () => {};
+
 export function pauseCity(): void {
+  // RTNGodot.pause arrête les images, pas le son : on fait taire la cité d'abord, pour que rien ne joue derrière.
+  call('rn_sound_live', [false]).catch(hushed);
   RTNGodot.pause();
 }
 
 export function resumeCity(): void {
   RTNGodot.resume();
+  call('rn_sound_live', [true]).catch(hushed);
 }
 
 export function cityPaused(): boolean {

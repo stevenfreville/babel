@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directions sonores de Calamity</title>
+<meta name="claude:search" content="Page d'écoute pour choisir le son d'un jeu de cité du désert : trois directions sonores (argile et bois, lyre et bronze, néon) jouent les mêmes moments côte à côte. On touche un bouton pour entendre un geste, l'ambiance de la cité avec un curseur de menace, un thème musical, ou une soirée entière enchaînée. Page sombre, bleu nuit et or, pensée pour le téléphone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une table d'écoute : une ligne par moment, trois boutons par ligne, toujours dans le même ordre. L'appli la nuit. */
+  color-scheme: dark;
+  --nuit: #0e1422;
+  --verre: #182036;
+  --filet: #2b3552;
+  --sable: #efe3cc;
+  --sable-doux: #a9a595;
+  --or: #e2b659;
+  --argile: #d6936a;
+  --lapis: #8fb0e8;
+  --neon: #c596f2;
+  --corps: "Jost", "Avenir Next", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--nuit);
+  color: var(--sable);
+  font-family: var(--corps);
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 28px 16px 56px;
+}
+main { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+h1 { font-size: 27px; font-weight: 500; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 500; margin: 0; }
+p { margin: 0; }
+.doux { color: var(--sable-doux); }
+.intro { max-width: 62ch; }
+header { display: flex; flex-direction: column; gap: 18px; }
+
+.langues { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.langues li { border: 1px solid var(--filet); border-top: 3px solid var(--teinte); border-radius: 12px; padding: 12px 14px 14px; background: var(--verre); display: flex; flex-direction: column; gap: 4px; }
+.langues strong { font-weight: 600; color: var(--teinte); }
+.langues span { color: var(--sable-doux); font-size: 15px; }
+[data-dir="matiere"] { --teinte: var(--argile); }
+[data-dir="lyre"] { --teinte: var(--lapis); }
+[data-dir="neon"] { --teinte: var(--neon); }
+
+section { display: flex; flex-direction: column; gap: 14px; }
+.tete { display: flex; flex-direction: column; gap: 2px; }
+.lignes { display: flex; flex-direction: column; border-top: 1px solid var(--filet); }
+.ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 8px 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--filet); }
+.quoi { display: flex; flex-direction: column; }
+.quoi b { font-weight: 500; }
+.quoi span { color: var(--sable-doux); font-size: 15px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+button {
+  font: inherit; font-weight: 500; color: var(--sable); cursor: pointer;
+  background: var(--verre); border: 1px solid var(--filet); border-radius: 12px;
+  min-height: 54px; padding: 8px 10px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+button:hover { border-color: var(--teinte, var(--or)); }
+button:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.son::before { content: ""; width: 0; height: 0; border-left: 11px solid var(--teinte); border-top: 7px solid transparent; border-bottom: 7px solid transparent; flex: none; }
+.son.joue { background: var(--teinte); border-color: var(--teinte); color: #14110a; }
+.son.joue::before { border: 0; width: 12px; height: 12px; background: #14110a; border-radius: 2px; }
+.son.charge { opacity: 0.6; }
+
+.curseur { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border: 1px solid var(--filet); border-radius: 12px; background: var(--verre); }
+.curseur label { display: flex; justify-content: space-between; gap: 12px; font-weight: 500; }
+.curseur output { color: var(--or); font-variant-numeric: tabular-nums; }
+.curseur .bouts { display: flex; justify-content: space-between; color: var(--sable-doux); font-size: 15px; }
+input[type="range"] { width: 100%; height: 34px; accent-color: var(--or); margin: 0; }
+
+.etape { min-height: 1.5em; color: var(--or); font-weight: 500; }
+.silence { align-self: flex-start; padding: 8px 22px; border-radius: 999px; }
+.silence::before { content: ""; width: 12px; height: 12px; background: var(--sable); border-radius: 2px; flex: none; }
+.alerte { color: #f0a48f; }
+.alerte:empty { display: none; }
+footer { color: var(--sable-doux); font-size: 15px; max-width: 62ch; display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 640px) {
+  .langues { grid-template-columns: 1fr; }
+  .ligne { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Trois directions pour le son</h1>
+      <p class="intro doux">Les mêmes moments du jeu, joués dans trois langues sonores. Touche un bouton pour écouter, touche-le encore pour l'arrêter. À écouter sur le téléphone, volume des médias monté : c'est là que ça se jouera.</p>
+    </div>
+    <ul class="langues">
+      <li data-dir="matiere"><strong>Argile et bois</strong><span>On entend le chantier : la brique, le maillet, le vent du désert.</span></li>
+      <li data-dir="lyre"><strong>Lyre et bronze</strong><span>Chaque geste est une note. La cité devient un instrument.</span></li>
+      <li data-dir="neon"><strong>Néon</strong><span>Le son de l'appli plus que celui de la cité : synthétique et net.</span></li>
+    </ul>
+    <button class="silence" id="silence" type="button">Tout arrêter</button>
+    <p class="alerte" id="alerte" role="status"></p>
+  </header>
+
+  <section aria-labelledby="t-gestes">
+    <div class="tete">
+      <h2 id="t-gestes">Les gestes</h2>
+      <p class="doux">Des sons courts, sur ce que tu fais et ce qui arrive.</p>
+    </div>
+    <div class="lignes" id="gestes"></div>
+  </section>
+
+  <section aria-labelledby="t-ambiance">
+    <div class="tete">
+      <h2 id="t-ambiance">L'ambiance de la cité</h2>
+      <p class="doux">Elle tourne en fond tant que l'appli est ouverte. Lance-la, puis fais monter la Menace : on entend la calamité approcher.</p>
+    </div>
+    <div class="lignes" id="ambiance"></div>
+    <div class="curseur">
+      <label for="menace"><span>Menace</span><output id="menace-val" for="menace">0</output></label>
+      <input type="range" id="menace" min="0" max="100" value="0" step="1">
+      <div class="bouts"><span>La cité au calme</span><span>La calamité est là</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-musique">
+    <div class="tete">
+      <h2 id="t-musique">La musique</h2>
+      <p class="doux">Un extrait de 24 secondes du thème. Elle peut jouer par-dessus l'ambiance.</p>
+    </div>
+    <div class="lignes" id="musique"></div>
+  </section>
+
+  <section aria-labelledby="t-soiree">
+    <div class="tete">
+      <h2 id="t-soiree">Une soirée entière</h2>
+      <p class="doux">Tout ensemble, en 26 secondes : la cité au calme avec sa musique, la calamité qui approche, la frappe, le calme qui revient.</p>
+    </div>
+    <div class="lignes" id="soiree"></div>
+    <p class="etape" id="etape" role="status"></p>
+  </section>
+
+  <footer>
+    <p>Tous ces sons sont calculés par un script, rien n'est enregistré : ils nous appartiennent, sans crédit à afficher.</p>
+    <p>C'est un premier jet. La question est la langue qui va à Calamity, pas la finition de chaque son.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var DIRS = [["matiere", "Argile"], ["lyre", "Lyre"], ["neon", "Néon"]];
+  var GESTES = [
+    ["pose", "Chantier posé", "Tu poses un bâtiment sur un lot."],
+    ["blocage", "Blocage lancé", "Tu bloques tes applis, le chantier démarre."],
+    ["anneau", "Anneau d'or", "L'anneau se pose quand tu changes d'écran."],
+    ["brique", "Dernière brique", "Tu poses la brique qui finit un chantier."],
+    ["palier", "Palier passé", "La tour franchit un palier, la cité fête."],
+    ["frappe", "La frappe", "La calamité touche la cité."]
+  ];
+  // Durée de chaque boucle, en secondes. Le fichier en contient un peu plus de chaque côté (AVANT) pour boucler sans couture.
+  var BOUCLE = { "matiere-cite": 16, "matiere-menace": 16, "lyre-cite": 16, "lyre-menace": 16, "neon-cite": 16, "neon-menace": 15 };
+  var AVANT = 0.3;
+
+  var ctx = null, sortie = null, tampons = {};
+  var geste = null, ambiance = null, musique = null, soiree = 0, minuteries = [];
+  var curseur = document.getElementById("menace");
+  var alerte = document.getElementById("alerte");
+  var etape = document.getElementById("etape");
+
+  function ligne(parent, cle, titre, detail, action) {
+    var row = document.createElement("div");
+    row.className = "ligne";
+    var quoi = document.createElement("div");
+    quoi.className = "quoi";
+    var b = document.createElement("b");
+    b.textContent = titre;
+    var s = document.createElement("span");
+    s.textContent = detail;
+    quoi.appendChild(b);
+    quoi.appendChild(s);
+    var trio = document.createElement("div");
+    trio.className = "trio";
+    DIRS.forEach(function (d) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "son";
+      btn.dataset.dir = d[0];
+      btn.dataset.cle = cle;
+      btn.textContent = d[1];
+      btn.setAttribute("aria-label", titre + ", " + d[1]);
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", function () { action(d[0], btn); });
+      trio.appendChild(btn);
+    });
+    row.appendChild(quoi);
+    row.appendChild(trio);
+    parent.appendChild(row);
+  }
+
+  GESTES.forEach(function (g) { ligne(document.getElementById("gestes"), g[0], g[1], g[2], function (dir, btn) { jouerGeste(dir, g[0], btn); }); });
+  ligne(document.getElementById("ambiance"), "ambiance", "La cité, en boucle", "Du calme à la menace, avec le curseur.", basculerAmbiance);
+  ligne(document.getElementById("musique"), "theme", "Le thème", "Un extrait, il s'arrête tout seul.", basculerMusique);
+  ligne(document.getElementById("soiree"), "soiree", "La soirée", "Laisse jouer jusqu'au bout.", lancerSoiree);
+
+  function bouton(cle, dir) { return document.querySelector('.son[data-cle="' + cle + '"][data-dir="' + dir + '"]'); }
+  function marquer(btn, oui) { if (btn) { btn.classList.toggle("joue", oui); btn.setAttribute("aria-pressed", oui ? "true" : "false"); } }
+
+  // ---- le moteur
+
+  function reveiller() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { alerte.textContent = "Ce navigateur ne sait pas jouer ces sons. Essaie avec Chrome."; return false; }
+      ctx = new AC();
+      sortie = ctx.createGain();
+      sortie.connect(ctx.destination);
+      // On charge tout en fond dès le premier geste, pour que la suite réponde tout de suite.
+      DIRS.forEach(function (d) {
+        GESTES.forEach(function (g) { charger(d[0] + "-" + g[0]).catch(function () {}); });
+        ["cite", "menace", "theme"].forEach(function (k) { charger(d[0] + "-" + k).catch(function () {}); });
+      });
+    }
+    if (ctx.state !== "running") { ctx.resume().catch(function () {}); }
+    return true;
+  }
+
+  function charger(nom) {
+    if (!tampons[nom]) {
+      tampons[nom] = fetch("audio/" + nom + ".mp3")
+        .then(function (r) { if (!r.ok) { throw new Error(nom); } return r.arrayBuffer(); })
+        .then(function (a) { return ctx.decodeAudioData(a); })
+        .catch(function (e) {
+          delete tampons[nom];
+          alerte.textContent = "Un son n'a pas pu se charger. Recharge la page et réessaie.";
+          throw e;
+        });
+    }
+    return tampons[nom];
+  }
+
+  function voie(volume) {
+    var g = ctx.createGain();
+    g.gain.value = volume;
+    g.connect(sortie);
+    return g;
+  }
+
+  function fondre(g, vers, duree) {
+    var t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(vers, t + duree);
+  }
+
+  function source(tampon, dest, nom) {
+    var s = ctx.createBufferSource();
+    s.buffer = tampon;
+    if (nom && BOUCLE[nom]) {
+      s.loop = true;
+      s.loopStart = AVANT;
+      s.loopEnd = AVANT + BOUCLE[nom];
+    }
+    s.connect(dest);
+    return s;
+  }
+
+  function eteindre(piste, duree) {
+    if (!piste) { return; }
+    fondre(piste.gain, 0, duree);
+    piste.sources.forEach(function (s) { s.onended = null; try { s.stop(ctx.currentTime + duree + 0.05); } catch (e) {} });
+    marquer(piste.btn, false);
+  }
+
+  // ---- les gestes : un seul à la fois, pour comparer proprement
+
+  function jouerGeste(dir, cle, btn, garder) {
+    if (!reveiller()) { return Promise.resolve(); }
+    if (!garder) { annulerSoiree(); }
+    var deja = geste && geste.btn === btn;
+    eteindre(geste, 0.04);
+    geste = null;
+    if (deja && !garder) { return Promise.resolve(); }
+    if (btn) { btn.classList.add("charge"); }
+    return charger(dir + "-" + cle).then(function (tampon) {
+      if (btn) { btn.classList.remove("charge"); }
+      eteindre(geste, 0.04);
+      var g = voie(1);
+      var s = source(tampon, g);
+      var piste = { gain: g, sources: [s], btn: btn };
+      s.onended = function () { marquer(btn, false); if (geste === piste) { geste = null; } };
+      s.start();
+      marquer(btn, true);
+      geste = piste;
+    }, function () { if (btn) { btn.classList.remove("charge"); } });
+  }
+
+  // ---- l'ambiance : deux boucles, la cité et la menace, que le curseur mélange
+
+  function doser() {
+    if (!ambiance) { return; }
+    var m = curseur.value / 100;
+    var t = ctx.currentTime;
+    ambiance.cite.gain.setTargetAtTime(Math.cos(m * Math.PI / 2), t, 0.08);
+    ambiance.menace.gain.setTargetAtTime(Math.sin(m * Math.PI / 2), t, 0.08);
+  }
+
+  function lancerAmbiance(dir, btn, volume) {
+    eteindre(ambiance, 0.4);
+    ambiance = null;
+    btn.classList.add("charge");
+    return Promise.all([charger(dir + "-cite"), charger(dir + "-menace")]).then(function (t) {
+      btn.classList.remove("charge");
+      eteindre(ambiance, 0.4);
+      var g = voie(0);
+      var gc = ctx.createGain(), gm = ctx.createGain();
+      gc.connect(g);
+      gm.connect(g);
+      var m = curseur.value / 100;
+      gc.gain.value = Math.cos(m * Math.PI / 2);
+      gm.gain.value = Math.sin(m * Math.PI / 2);
+      var a = source(t[0], gc, dir + "-cite"), b = source(t[1], gm, dir + "-menace");
+      a.start(0, AVANT);
+      b.start(0, AVANT);
+      fondre(g, volume, 0.5);
+      ambiance = { gain: g, sources: [a, b], btn: btn, cite: gc, menace: gm, dir: dir };
+      marquer(btn, true);
+    }, function () { btn.classList.remove("charge"); });
+  }
+
+  function basculerAmbiance(dir, btn) {
+    if (!reveiller()) { return; }
+    annulerSoiree();
+    if (ambiance && ambiance.btn === btn) { eteindre(ambiance, 0.4); ambiance = null; return; }
+    lancerAmbiance(dir, btn, 1);
+  }
+
+  curseur.addEventListener("input", function () {
+    document.getElementById("menace-val").textContent = curseur.value;
+    doser();
+  });
+
+  function poserCurseur(v) {
+    curseur.value = Math.round(v);
+    document.getElementById("menace-val").textContent = curseur.value;
+    doser();
+  }
+
+  // ---- la musique
+
+  function lancerMusique(dir, btn, volume) {
+    eteindre(musique, 0.3);
+    musique = null;
+    btn.classList.add("charge");
+    return charger(dir + "-theme").then(function (tampon) {
+      btn.classList.remove("charge");
+      eteindre(musique, 0.3);
+      var g = voie(volume);
+      var s = source(tampon, g);
+      var piste = { gain: g, sources: [s], btn: btn };
+      s.onended = function () { marquer(btn, false); if (musique === piste) { musique = null; } };
+      s.start();
+      marquer(btn, true);
+      musique = piste;
+    }, function () { btn.classList.remove("charge"); });
+  }
+
+  function basculerMusique(dir, btn) {
+    if (!reveiller()) { return; }
+    annulerSoiree();
+    if (musique && musique.btn === btn) { eteindre(musique, 0.3); musique = null; return; }
+    lancerMusique(dir, btn, 1);
+  }
+
+  // ---- la soirée : tout s'enchaîne
+
+  function annulerSoiree() {
+    if (!soiree) { return; }
+    soiree = 0;
+    minuteries.forEach(clearTimeout);
+    minuteries = [];
+    etape.textContent = "";
+    marquer(document.querySelector('.son.joue[data-cle="soiree"]'), false);
+    eteindre(ambiance, 0.3);
+    eteindre(musique, 0.3);
+    ambiance = null;
+    musique = null;
+  }
+
+  function lancerSoiree(dir, btn) {
+    if (!reveiller()) { return; }
+    var deja = soiree && btn.classList.contains("joue");
+    annulerSoiree();
+    eteindre(geste, 0.04);
+    eteindre(ambiance, 0.3);
+    eteindre(musique, 0.3);
+    geste = ambiance = musique = null;
+    if (deja) { return; }
+    var moi = soiree = Date.now();
+    btn.classList.add("charge");
+    Promise.all(["cite", "menace", "theme", "frappe"].map(function (k) { return charger(dir + "-" + k); })).then(function () {
+      btn.classList.remove("charge");
+      if (soiree !== moi) { return; }
+      marquer(btn, true);
+      poserCurseur(0);
+      var bAmb = bouton("ambiance", dir), bMus = bouton("theme", dir);
+      lancerAmbiance(dir, bAmb, 0.9);
+      lancerMusique(dir, bMus, 0.75);
+      etape.textContent = "La cité au calme, sa musique joue.";
+      function a(delai, fn) { minuteries.push(setTimeout(function () { if (soiree === moi) { fn(); } }, delai * 1000)); }
+      a(7, function () {
+        etape.textContent = "Tu scrolles. Elle approche.";
+        if (musique) { fondre(musique.gain, 0, 6); }
+        var debut = performance.now();
+        (function monter() {
+          if (soiree !== moi) { return; }
+          var k = Math.min(1, (performance.now() - debut) / 8000);
+          poserCurseur(k * 100);
+          if (k < 1) { minuteries.push(setTimeout(monter, 60)); }
+        })();
+      });
+      a(15.5, function () {
+        etape.textContent = "Elle frappe.";
+        if (ambiance) { fondre(ambiance.gain, 0, 0.15); }
+        eteindre(musique, 0.1);
+        musique = null;
+        jouerGeste(dir, "frappe", bouton("frappe", dir), true);
+      });
+      a(19.5, function () {
+        etape.textContent = "Le calme revient.";
+        poserCurseur(0);
+        if (ambiance) { fondre(ambiance.gain, 0.8, 3); }
+      });
+      a(24.5, function () { if (ambiance) { fondre(ambiance.gain, 0, 1.5); } });
+      a(26.2, function () { annulerSoiree(); });
+    }, function () { btn.classList.remove("charge"); soiree = 0; });
+  }
+
+  document.getElementById("silence").addEventListener("click", function () {
+    if (!ctx) { return; }
+    annulerSoiree();
+    eteindre(geste, 0.05);
+    eteindre(ambiance, 0.3);
+    eteindre(musique, 0.3);
+    geste = ambiance = musique = null;
+  });
+
+  // Pour un essai automatique de la page (hors de la page publiée, personne ne l'appelle).
+  window.__sons = { etat: function () { return { ctx: ctx && ctx.state, charges: Object.keys(tampons).length, ambiance: ambiance && ambiance.dir, musique: !!musique, geste: !!geste, soiree: !!soiree }; } };
+})();
+</script>
+</body>
+</html>

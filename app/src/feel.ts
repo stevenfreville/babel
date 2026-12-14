@@ -1,6 +1,11 @@
 // Les vibrations (lot 5) : légères, à la pose d'un chantier qui attend, au lancement d'un focus, quand une calamité
 // frappe, l'anneau d'or qui se pose, et la dernière brique d'un chantier fini. expo-haptics est chargé à la première
 // vibration : une version installée sans lui ne plante pas, elle ne vibre pas.
+//
+// Les gestes s'entendent aussi (pose, blocage, anneau) : le son joue dans la cité, qui se tait si « Sons » est coupé
+// dans Réglages. La frappe et la dernière brique ont leur son dans leur scène (game/scripts/strike.gd, finish.gd).
+
+import { citySound } from '@/city/godot';
 
 type Haptics = typeof import('expo-haptics');
 
@@ -24,18 +29,21 @@ const quiet = () => {};
 export function feelPlace(): void {
   const h = get();
   h?.impactAsync(h.ImpactFeedbackStyle.Light).catch(quiet);
+  citySound('pose').catch(quiet);
 }
 
 /** Un focus qui commence (le chantier se met en route). */
 export function feelFocus(): void {
   const h = get();
   h?.impactAsync(h.ImpactFeedbackStyle.Medium).catch(quiet);
+  citySound('blocage').catch(quiet);
 }
 
 /** L'anneau d'or se pose à sa place (ui/kit/Travel.tsx) : à peine un frôlement. */
 export function feelRing(): void {
   const h = get();
   h?.impactAsync(h.ImpactFeedbackStyle.Soft).catch(quiet);
+  citySound('anneau').catch(quiet);
 }
 
 /** Une calamité qui frappe la cité. */

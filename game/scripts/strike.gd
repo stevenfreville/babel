@@ -118,6 +118,7 @@ func playing() -> bool:
 ## quand même sur la cité.
 func play(kind: String, spots: Array[Vector3], tower_top: Variant = null) -> float:
 	_finish()
+	Sound.hush()
 	_rng.randomize()
 	_t = 0.0
 	_night = cycle.night
@@ -396,6 +397,7 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 	for tg: Array in targets:
 		last = maxf(last, float(tg[2]) + RAIN)
 	var end := last + 3.5
+	var burning := false
 	for tg: Array in targets:
 		var spot: Vector3 = tg[0]
 		var building: bool = tg[1]
@@ -409,6 +411,13 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 		if building:
 			# Le toit visé rougeoit avant le coup, puis la maison tremble sous l'impact.
 			fire_cards.warn(land, hit - 1.4, hit, 3.0)
+			# Le son : le sifflement part avant l'impact, les gravats suivent, et le feu prend au premier toit touché.
+			_at(hit - Sound.METEOR_LEAD, func() -> void: Sound.vary("meteore"))
+			_at(hit + 0.05, func() -> void: Sound.vary("debris", -5.0))
+			if not burning:
+				burning = true
+				_at(hit, func() -> void: Sound.play("brasier"))
+				_at(hit + 3.2, func() -> void: Sound.play("brasier", -3.0, 0.9))
 			_tremble(spot, hit, 0.09, 0.6)
 			fire_cards.impact(land, hit, 4.5, false)
 			_embers(land, hit, 20)
@@ -429,6 +438,9 @@ func _fire_painted(hits: Array[Vector3]) -> float:
 			}, hit + 0.3, end - hit - 0.8, end)
 		else:
 			fire_cards.impact(spot, hit, _rng.randf_range(3.4, 4.6))
+			# Un météore sur trois se fait entendre : quarante sifflements ne feraient qu'un seul bruit.
+			if _rng.randf() < 0.33:
+				_at(hit - Sound.METEOR_LEAD, func() -> void: Sound.vary("meteore", -9.0, 0.2))
 			if _rng.randf() < 0.3:
 				_at(hit, func() -> void: cam.shake(0.15))
 			var sand := _dn(Color(0.8, 0.68, 0.53), Color(0.24, 0.21, 0.24))
@@ -447,6 +459,7 @@ func _fire_hero(spot: Vector3, at: float, back: Vector3, side: Vector3) -> void:
 	var from := land + back * 50.0 + side * 2.0
 	fire_cards.meteor(from, land, at, RAIN, 3.4, true, 2.8)
 	var hit := at + RAIN
+	_at(hit - Sound.HERO_LEAD, func() -> void: Sound.play("meteore_gros"))
 	fire_cards.warn(land, hit - 0.9, hit, 5.0)
 	fire_cards.impact(land, hit, 7.5)
 	_embers(land, hit, 40)
@@ -552,11 +565,13 @@ func _quake(hits: Array[Vector3]) -> float:
 	# D'abord un coup sec (la cité sursaute, un peu de poussière tombe des toits), un silence, puis la
 	# vraie secousse qui roule (QUAKE_ROLL), et une réplique.
 	_at(0.0, func() -> void: cam.shake(0.6, 24.0))
+	_at(0.0, func() -> void: Sound.play("seisme_coup"))
 	for k in mini(hits.size(), 4):
 		var p := hits[k]
 		_at(0.05 + 0.04 * k, func() -> void: fx.burst_dust(p, KingdomMap.CELL * 0.4))
 	var T := QUAKE_ROLL
 	_at(T, func() -> void: cam.shake(1.6, 6.0))
+	_at(T, func() -> void: Sound.play("seisme"))
 	_hitstop(T + 0.01, 0.08)
 	_at(T + 1.6, func() -> void: cam.shake(0.8, 9.0))
 	var dust := _dn(Color(0.72, 0.6, 0.54), Color(0.24, 0.23, 0.26))
@@ -599,6 +614,8 @@ func _quake(hits: Array[Vector3]) -> float:
 		var dur := 0.9
 		# Des fentes fines qui courent loin (maquette), pas des tranchées.
 		fire_cards.crack(path, at, dur, _rng.randf_range(0.7, 0.95))
+		if k < 4:
+			_at(at, func() -> void: Sound.vary("fissure", -4.0, 0.15))
 		for j in range(2, path.size(), 4):
 			fire_cards.dust(path[j], at + dur * float(j) / path.size(), _rng.randf_range(3.6, 5.6), 2.6)
 		# Deux branches, de plus en plus fines.
@@ -611,6 +628,8 @@ func _quake(hits: Array[Vector3]) -> float:
 		var at := T + 0.1 + 0.12 * k + _rng.randf_range(0.0, 0.1)
 		_tremble(p, at, 0.1, 1.2)
 		_debris(_roof(p), at, 12, 0.6, 4.5)
+		if k < 4:
+			_at(at, func() -> void: Sound.vary("debris", -3.0))
 		fire_cards.dust(p, at, 9.0, 3.2)
 		fire_cards.dust(p + Vector3(1.2, 0, 0.8), at + 0.2, 7.0, 3.0)
 	return T + 3.7
@@ -652,6 +671,7 @@ func _sand_storm(hits: Array[Vector3]) -> float:
 	_sand = Vector4(0.2, 1.4, 4.6, 6.2)
 	_sand_on = true
 	_at(0.4, func() -> void: cam.shake(0.5))
+	_at(0.0, func() -> void: Sound.play("sable"))
 	var eye := get_viewport().get_camera_3d().global_position
 	var mid := eye.lerp(Vector3(0, 2, 0), 0.5)
 	var wind := front.wind_dir() if front else Vector3.LEFT
@@ -704,6 +724,8 @@ func _sand_storm(hits: Array[Vector3]) -> float:
 	for k in hits.size():
 		var p := hits[k]
 		_at(_sand.z - 0.4 + 0.1 * k, func() -> void: fx.burst_dust(p, KingdomMap.CELL * 0.8))
+		if k < 4:
+			_at(_sand.z - 0.4 + 0.1 * k, func() -> void: Sound.vary("rafale", -4.0))
 	return _sand.w + 0.3
 
 
@@ -771,12 +793,17 @@ func _flood_scene(hits: Array[Vector3]) -> float:
 	})
 	_rain_far.mat.set_shader_parameter("tint", Color(1, 1, 1, 0))
 	_at(_flood_t.x + 0.2, func() -> void: cam.shake(0.4))
+	_at(0.0, func() -> void: Sound.play("crue"))
 	var mud := _dn(Color(0.47, 0.35, 0.24), Color(0.1, 0.09, 0.09))
+	var splashes := 0
 	for p in hits:
 		# La boue atteint le bâtiment quand elle a parcouru son écart au fleuve.
 		var off := absf(m.river_offset(p))
 		var k := clampf((off - KingdomMap.CREEK_HALF) / (_flood_reach - KingdomMap.CREEK_HALF), 0.0, 1.0)
 		var at := lerpf(_flood_t.x, _flood_t.y, k)
+		splashes += 1
+		if splashes <= 4:
+			_at(at, func() -> void: Sound.vary("vague", -3.0))
 		fx.burst({
 			"kind": "strike", "amount": 22, "life": 1.0, "size": 0.4, "pos": p + Vector3(0, 0.4, 0), "sphere": 0.9,
 			"dir": Vector3.UP, "spread": 40.0, "vmin": 2.5, "vmax": 4.5, "gravity": Vector3(0, -9.0, 0),
@@ -814,6 +841,9 @@ func _apply_flood() -> void:
 func _lightning(top: Vector3, at: float) -> float:
 	var r := view.tower.radius_at(top.y)
 	_lightning_omen(top, at, maxf(r, 1.2))
+	var lead := minf(at, Sound.BOLT_LEAD)
+	_at(at - lead, func() -> void: Sound.play("foudre", 0.0, 1.0, 0.0, Sound.BOLT_LEAD - lead))
+	_at(at + 0.05, func() -> void: Sound.play("debris", 0.0, 0.8))
 	_at(at, func() -> void:
 		_make_bolt(top)
 		_bolt_at = _t

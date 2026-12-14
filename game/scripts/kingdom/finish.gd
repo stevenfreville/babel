@@ -163,6 +163,9 @@ func lay(json: String) -> void:
 		_palm = view.palms[int(_b["id"])]
 		_palm.visible = false
 	cam.shake(0.5 if _tower else (0.22 if _small else 0.42), 16.0)
+	# Le son : la brique claque (moins fort quand personne ne la tenait), puis les planches de l'échafaudage tombent.
+	Sound.play("brique", 0.0 if had else -4.0, 1.15 if _small else 1.0)
+	Sound.play("echafaudage", -2.0, 0.85 if _tower else 1.0, 0.05)
 	if _tower:
 		_dust(_c + Vector3(0, 0.3, 0), _half + 0.2, 70, 1.3, 2.0, 2.4)
 		_lanterns()

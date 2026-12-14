@@ -29,6 +29,8 @@ export interface Settings {
   quiet?: NotifKind[];
   /** les statistiques anonymes coupées (Confidentialité) */
   noStats?: boolean;
+  /** les sons de la cité coupés (Réglages) ; allumés par défaut */
+  mute?: boolean;
   /** les outils de test montrés, après 7 touchers sur la version */
   devTools?: boolean;
   /** la note du store déjà demandée : une seule fois, après la fête d'un palier */
@@ -167,6 +169,13 @@ export function setLockCityOn(on: boolean): void {
   if (on === !!settings.lockCity) return;
   const { lockCity: _off, ...rest } = settings;
   publish(on ? { ...rest, lockCity: true } : rest);
+}
+
+/** Les sons de la cité, allumés par défaut, coupés dans Réglages (la cité suit : citySounds, dans app/index.tsx). */
+export function setSoundsOn(on: boolean): void {
+  if (on === !settings.mute) return;
+  const { mute: _off, ...rest } = settings;
+  publish(on ? rest : { ...rest, mute: true });
 }
 
 /** Les statistiques anonymes, allumées par défaut, coupées depuis Confidentialité. */

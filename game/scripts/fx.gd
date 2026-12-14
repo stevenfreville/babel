@@ -190,6 +190,7 @@ const FETE_EVERY := 0.55   ## secondes entre deux fusées
 const FETE_RISE := 0.7     ## secondes de montée d'une fusée
 
 func fete(roofs: PackedVector3Array, top: Vector3, night: bool) -> float:
+	Sound.play("fete")   # le tambour, le sistre et la corne ; les fontaines et les fusées ont leur son plus bas
 	var paper := Color(2.0, 1.05, 0.4) if night else Color(1.0, 0.55, 0.18)
 	if not roofs.is_empty():
 		# Plusieurs départs par toit, un peu écartés : les lanternes ne montent pas en file indienne.

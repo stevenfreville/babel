@@ -21,6 +21,7 @@ var life: Life
 var crew: Crew   ## les bâtisseurs du chantier pendant le focus, les passants de la place (lot 5)
 var finish: Finish   ## la dernière brique d'un chantier fini (rn_finish)
 var fx: Fx
+var sound: Sound   ## les sons de la cité : gestes, événements et vent de fond (sound.gd, rn_sound)
 var glows: Glows   ## désert : halos des torches et des fours la nuit
 var mist: Mist     ## désert : brume sur le fleuve et au loin
 var sun_map: SunMap   ## désert : les ombres portées de la cité
@@ -122,6 +123,8 @@ func _ready() -> void:
 
 	fx = Fx.new()
 	add_child(fx)
+	sound = Sound.new()
+	add_child(sound)
 	if KingdomView.DESERT:
 		glows = Glows.new()
 		add_child(glows)
@@ -237,6 +240,8 @@ func _process(_delta: float) -> void:
 			_poll_debug()
 			if _debug.has("fps"):
 				print("[calamity] fps ", Engine.get_frames_per_second(), " heure ", snappedf(cycle.t, 0.01))
+			if _debug.has("son"):
+				print("[calamity] son ", Sound.report())
 	if _glass_moves:
 		_draw_glass(_delta)
 	if front:
@@ -254,11 +259,13 @@ func _process(_delta: float) -> void:
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
 ## (no_sea no_city_mist no_sunmap no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
-## pour jouer une frappe). adb shell "echo no_fx > <DEBUG_FILE>"
+## pour jouer une frappe, son pour écrire dans le journal ce qui joue, no_son pour couper les sons).
+## adb shell "echo no_fx > <DEBUG_FILE>"
 const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
 var _debug := PackedStringArray()
 var _debug_hour := false   ## l'heure vient de DEBUG_FILE (hour=)
 var _debug_t := 0.0
+var _sound_muted := true   ## ce que l'appli a dit (rn_sound_set) ; le mot no_son coupe par-dessus
 
 
 func _poll_debug() -> void:
@@ -281,6 +288,8 @@ func _poll_debug() -> void:
 	_debug_hour = hour >= 0.0
 	_sync_clock()
 	cycle.apply()
+	# no_son : les sons coupés le temps de mesurer ce qu'ils coûtent, quoi que dise Réglages.
+	rn_sound_set(_sound_muted)
 	for w in f:
 		# strike=fire (quake, sand, flood ; « +foudre » ajoute la foudre) : la scène d'une frappe, sans toucher
 		# au royaume, sur des points au hasard de la cité. Rejouée à chaque changement du fichier.
@@ -657,6 +666,10 @@ func _tell_tap(cell: Vector2i, pos: Vector2, ground := Vector3.INF) -> void:
 
 
 func _load_sample() -> void:
+	if not _got_state and not OS.has_feature("mobile") and shots_dir == "":
+		# Sur ordinateur, personne n'allume les sons : on le fait ici, sauf pendant une prise d'images (elle reste
+		# muette, pour ne pas faire de bruit sur le PC). Dans l'appli, c'est rn_sound_set.
+		rn_sound_set(false)
 	if not _got_state and FileAccess.file_exists(sample):
 		rn_show(FileAccess.get_file_as_string(sample))
 	if grain_shots != "":
@@ -1036,6 +1049,26 @@ func rn_lay(json: String) -> void:
 ## « Passer » : la scène s'arrête là.
 func rn_finish_end() -> void:
 	finish.clear()
+	Sound.hush()
+
+
+## Un geste de l'appli (app/src/feel.ts) : « pose », « blocage », « anneau ». `db` : plus fort ou plus doux.
+func rn_sound(sound_name: String, db := 0.0) -> void:
+	Sound.play(sound_name, db)
+
+
+## Réglages de l'appli : les sons coupés (true) ou non. Tant que l'appli ne l'a pas appelée, la cité se tait.
+## Le vent de fond tourne dès que les sons sont allumés.
+func rn_sound_set(muted: bool) -> void:
+	_sound_muted = muted
+	muted = muted or _debug.has("no_son")
+	Sound.mute(muted)
+	Sound.wind(not muted)
+
+
+## L'appli passe derrière (false) ou revient devant (true) : derrière, plus un son.
+func rn_sound_live(on: bool) -> void:
+	Sound.live(on)
 
 
 ## Revient sur la tour, vue d'accueil. top et bottom (0 à 1) : la part de l'écran cachée par
@@ -1542,6 +1575,7 @@ func _desert_look(sky_mat: ShaderMaterial) -> void:
 var menace_approach := 0.0
 var menace_phase := "calme"
 var _menace_seen := false
+var _menace_rank := 0   ## le rang de la phase déjà annoncée par un son (calme 0, ombre 1, approche 2, presage 3)
 var _mist_storm := -1.0
 
 func rn_menace(level: float, approach := 0.0, phase := "calme", kind := "") -> void:
@@ -1557,4 +1591,11 @@ func rn_menace(level: float, approach := 0.0, phase := "calme", kind := "") -> v
 		front.reveal(kind if phase == "frappe" else "", not _menace_seen)
 	if not _menace_seen:
 		cycle.storm = cycle.storm_target
+	# Le son : le vent durcit à mesure qu'elle approche, et chaque phase qu'elle franchit s'annonce d'un tonnerre
+	# lointain, de plus en plus fort. Pas au premier appel : ouvrir l'appli ne déclenche rien.
+	Sound.menace(menace_approach)
+	var rank := ["calme", "ombre", "approche", "presage", "frappe"].find(phase)
+	if _menace_seen and rank > _menace_rank and rank >= 1 and rank <= 3:
+		Sound.play("presage", -6.0 + 3.0 * (rank - 1))
+	_menace_rank = rank
 	_menace_seen = true

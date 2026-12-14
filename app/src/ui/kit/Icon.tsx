@@ -63,6 +63,8 @@ export const ICON_PATHS = {
   applis: 'M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM10.5 18.5h3',
   loupe: `${O(10.5, 10.5, 6)}M15 15l5.5 5.5`,
   cloche: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+  /** un haut-parleur et ses deux ondes : « Sons », dans Réglages */
+  son: 'M4.5 9.5h3l4.5-4v13l-4.5-4h-3zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a7.6 7.6 0 0 1 0 11',
   /** une case de la cité, posée sur une autre (« Touche une case libre ») */
   case: 'M12 5l9 5-9 5-9-5zM3 14l9 5 9-5',
   /** une mire : la vue revient sur la tour (« Recentrer ») */
