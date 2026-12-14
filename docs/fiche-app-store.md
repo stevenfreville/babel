@@ -459,6 +459,6 @@ blocage.
 - **Le site** : un bouton App Store à côté de celui de Google Play, le jour de la sortie.
 - **La version** : passer la fiche de « 1.0 » à « 1.0.0 » dans App Store Connect, pour qu'elle porte le même
   numéro que la compilation.
-- **Les mots de l'appli** : la description dit « blocking ». La version iPhone doit donc partir avec les textes
-  « blocage » (aujourd'hui dans le dépôt, pas encore commités), sinon la fiche et l'appli ne disent pas la même
-  chose.
+- **Les mots de l'appli** : la description dit « blocking ». Les textes « blocage » de l'appli sont commités
+  depuis le 14 décembre (4b02234) : la version envoyée à Apple doit être compilée après ce commit, sinon la fiche
+  et l'appli ne disent pas la même chose. La version 1.0.0 (1) de TestFlight dit encore « focus ».
