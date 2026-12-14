@@ -395,8 +395,17 @@ perd son délai avant la frappe), les autres événements restent les mêmes que
 ne change pas. J'avais conseillé de couper aussi « une calamité approche » et « une calamité a frappé », qui
 découlent de Temps d'écran : pas retenu. Unfried est en ligne avec la même règle.
 
-Aujourd'hui la version TestFlight n'envoie rien du tout (ni PostHog ni Firebase). Ces étiquettes décrivent la
-version qui sortira : à relire le jour de l'envoi.
+Aujourd'hui les versions iPhone n'envoient rien du tout (ni PostHog ni Firebase) : la 1.0.0 (1) de TestFlight, et
+la 1.1.0 (2) que le Mac compile sans `app/.env`. Ces étiquettes décrivent une version avec statistiques : à relire
+le jour de l'envoi. Si la version envoyée à Apple part sans statistiques, la réponse à la question d'entrée
+devient **Non** et le tableau disparaît.
+
+**À corriger avant de brancher PostHog sur iPhone** (vu par le Mac le 14 décembre, vérifié dans
+`app/src/stats.ts`) : `track()` ajoute `tracked_apps`, le nombre d'applis choisies, à chaque événement, et l'envoi
+d'un avis aussi. Sur iPhone ce nombre vient du sélecteur de Temps d'écran : le garder ou non reste à trancher par
+Steven. Mon conseil : il ne part pas sur iPhone, et on garde `limit`, un réglage choisi dans l'appli. Le délai de
+« une calamité approche » (`strike_in`) est déjà décidé, il ne part pas, mais ce n'est pas encore fait dans le
+code.
 
 ## 9. Les notes pour la vérification d'Apple (brouillon, 1 375 caractères)
 
