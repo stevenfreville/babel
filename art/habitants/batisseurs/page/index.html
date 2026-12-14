@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bâtisseurs, trois essais</title>
+<meta name="claude:search" content="Les petits bâtisseurs d'un jeu de cité du désert : en haut, l'animation retenue telle qu'elle tourne dans le jeu (la chaîne de briques sur les bâtiments, chacun son métier sur la tour), puis la comparaison de l'ancienne animation et des trois essais (la chaîne, chacun son métier, l'équipe qui hisse un plateau à la corde). Quatre vidéos au format téléphone jouent en boucle côte à côte, avec un bouton pour passer du chantier d'une maison au sommet de la tour, un autre pour voir de près, et un pour rejouer. Page sombre, bleu nuit et or.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une seule ambiance, celle de l'appli la nuit : quatre téléphones alignés, les réglages au-dessus. */
+  color-scheme: dark;
+  --nuit: #0e1422;
+  --verre: #182036;
+  --filet: #2b3552;
+  --sable: #efe3cc;
+  --sable-doux: #a9a595;
+  --or: #e2b659;
+  --corps: "Jost", "Avenir Next", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--nuit);
+  color: var(--sable);
+  font-family: var(--corps);
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 28px 20px 40px;
+}
+main { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+h1 { font-size: 26px; font-weight: 500; margin: 0 0 6px; text-wrap: balance; }
+.intro { margin: 0; color: var(--sable-doux); max-width: 60ch; }
+.reglages { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bascule { display: flex; border: 1px solid var(--filet); border-radius: 999px; padding: 3px; background: var(--verre); }
+button {
+  font: inherit; font-weight: 500; color: var(--sable); background: none; border: 0; cursor: pointer;
+  padding: 9px 20px; border-radius: 999px; min-height: 42px;
+}
+button:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.bascule button[aria-pressed="true"] { background: var(--or); color: #1b1608; }
+.rejouer { border: 1px solid var(--filet); background: var(--verre); }
+.rejouer:hover { border-color: var(--or); }
+.essais { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.essai { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ecran { border-radius: 18px; overflow: hidden; border: 1px solid var(--filet); background: #000; aspect-ratio: 540 / 1170; }
+.essai.choix .ecran { border-color: var(--or); }
+video { display: block; width: 100%; height: 100%; object-fit: cover; }
+h2 { font-size: 18px; font-weight: 600; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lettre { color: var(--or); }
+.pastille { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #1b1608; background: var(--or); border-radius: 999px; padding: 2px 10px; }
+.essai p { margin: 0; color: var(--sable-doux); }
+.cout { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sable); border-top: 1px solid var(--filet); padding-top: 10px; margin-top: auto; }
+.retenu {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 250px)); gap: 18px 24px; align-items: start;
+  border: 1px solid var(--filet); border-radius: 22px; padding: 22px; background: var(--verre);
+}
+.retenu-texte { display: flex; flex-direction: column; gap: 12px; max-width: 46ch; }
+.retenu-texte p { margin: 0; color: var(--sable-doux); }
+.retenu-texte .cout { color: var(--sable); margin-top: 4px; }
+figure { margin: 0; }
+figcaption { font-weight: 600; }
+.rang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; margin-top: 10px; }
+@media (max-width: 720px) { .retenu { grid-template-columns: 1fr 1fr; padding: 16px; } .retenu-texte { grid-column: 1 / -1; } }
+.note { margin: 0; color: var(--sable-doux); max-width: 75ch; font-size: 15px; }
+@media (max-width: 480px) { .essais { grid-template-columns: 1fr 1fr; gap: 12px; } body { padding: 20px 16px 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Les bâtisseurs, trois essais</h1>
+      <p class="intro">Filmé dans la vraie cité, sur le PC.</p>
+    </div>
+  </header>
+
+  <section class="retenu" aria-labelledby="retenu-titre">
+    <div class="retenu-texte">
+      <h2 id="retenu-titre">Dans le jeu maintenant</h2>
+      <p>Ton choix : la chaîne sur les chantiers des bâtiments, chacun son métier sur la tour. C'est la vue du téléphone pendant un blocage.</p>
+      <p>Si la rue d'un bâtiment tourne le dos à la caméra, la chaîne se met sur la face qu'on voit le mieux, sans marcher chez le voisin.</p>
+      <p class="cout">Sur le PC : 62 objets à dessiner pour le chantier d'une maison (55 avant), 84 pour la tour (82 avant). Pas encore mesuré sur le Pixel.</p>
+    </div>
+    <figure class="essai choix">
+      <div class="ecran"><video muted loop playsinline autoplay src="jeu-maison.mp4"></video></div>
+      <figcaption>Un bâtiment : la chaîne</figcaption>
+    </figure>
+    <figure class="essai choix">
+      <div class="ecran"><video muted loop playsinline autoplay src="jeu-tour.mp4"></video></div>
+      <figcaption>La tour : chacun son métier</figcaption>
+    </figure>
+  </section>
+
+  <div class="rang">
+    <h2>Les essais, pour mémoire</h2>
+    <div class="reglages">
+      <div class="bascule" role="group" aria-label="Chantier filmé">
+        <button type="button" id="maison" aria-pressed="true">Maison</button>
+        <button type="button" id="tour" aria-pressed="false">Tour</button>
+      </div>
+      <div class="bascule" role="group" aria-label="Distance de la vue">
+        <button type="button" id="jeu" aria-pressed="false">Vue du jeu</button>
+        <button type="button" id="pres" aria-pressed="true">De près</button>
+      </div>
+      <button type="button" class="rejouer" id="rejouer">Rejouer</button>
+    </div>
+  </div>
+
+  <section class="essais">
+    <article class="essai">
+      <div class="ecran"><video data-nom="actuel" muted loop playsinline autoplay src="actuel-maison-pres.mp4"></video></div>
+      <h2>Avant</h2>
+      <p>De dos, serrés les uns contre les autres, ils tapent dans le vide. Le porteur fait l'aller-retour sans rien livrer.</p>
+      <p class="cout" data-maison="3 bâtisseurs" data-tour="4 bâtisseurs, tous au sommet"></p>
+    </article>
+    <article class="essai choix">
+      <div class="ecran"><video data-nom="a" muted loop playsinline autoplay src="a-maison-pres.mp4"></video></div>
+      <h2><span class="lettre">A</span> La chaîne <span class="pastille">Choisi, bâtiments</span></h2>
+      <p>Les briques passent de main en main, du tas jusqu'au mur. Sur la tour, la chaîne se tient sur la rampe et un maçon pose en haut.</p>
+      <p class="cout" data-maison="4 bâtisseurs, 7 objets de plus à dessiner" data-tour="7 bâtisseurs, 19 objets de plus à dessiner"></p>
+    </article>
+    <article class="essai choix">
+      <div class="ecran"><video data-nom="b" muted loop playsinline autoplay src="b-maison-pres.mp4"></video></div>
+      <h2><span class="lettre">B</span> Chacun son métier <span class="pastille">Choisi, tour</span></h2>
+      <p>Un maçon debout sur le mur pose et cale ses briques, un porteur grimpe à l'échelle, un gâcheur remue le mortier. Sur la tour, les porteurs montent la rampe.</p>
+      <p class="cout" data-maison="3 bâtisseurs, 7 objets de plus à dessiner" data-tour="4 bâtisseurs, 5 objets de plus à dessiner"></p>
+    </article>
+    <article class="essai">
+      <div class="ecran"><video data-nom="c" muted loop playsinline autoplay src="c-maison-pres.mp4"></video></div>
+      <h2><span class="lettre">C</span> Ho ! Hisse !</h2>
+      <p>L'équipe tire la corde en cadence et le plateau de briques monte par à-coups. Sur la tour, une grue le hisse le long du flanc.</p>
+      <p class="cout" data-maison="4 bâtisseurs, 16 objets de plus à dessiner" data-tour="2 bâtisseurs, 3 objets de plus à dessiner"></p>
+    </article>
+  </section>
+
+  <p class="note">Dans les trois essais, chaque brique va quelque part, personne ne tape dans le vide, et on marche par petits sauts de pion au lieu de glisser. La vue du jeu est celle du téléphone pendant un blocage, la vue de près sert à juger les gestes. Les comptes sont faits sur le PC.</p>
+</main>
+<script>
+  const tous = [...document.querySelectorAll("video")];
+  const videos = tous.filter((v) => v.dataset.nom);
+  const couts = [...document.querySelectorAll(".cout")];
+  const boutons = { maison: "scene", tour: "scene", jeu: "vue", pres: "vue" };
+  const etat = { scene: "maison", vue: "pres" };
+
+  function rejouer() {
+    for (const v of tous) {
+      v.currentTime = 0;
+      const p = v.play();
+      if (p) p.catch(() => {});
+    }
+  }
+
+  function montrer() {
+    for (const id in boutons) {
+      document.getElementById(id).setAttribute("aria-pressed", String(etat[boutons[id]] === id));
+    }
+    for (const v of videos) v.src = v.dataset.nom + "-" + etat.scene + "-" + etat.vue + ".mp4";
+    for (const c of couts) c.textContent = c.dataset[etat.scene];
+    rejouer();
+    try { localStorage.setItem("batisseurs-vue", etat.scene + "-" + etat.vue); } catch (e) {}
+  }
+
+  for (const id in boutons) {
+    document.getElementById(id).addEventListener("click", () => { etat[boutons[id]] = id; montrer(); });
+  }
+  document.getElementById("rejouer").addEventListener("click", rejouer);
+  try {
+    const garde = (localStorage.getItem("batisseurs-vue") || "").split("-");
+    if (boutons[garde[0]] === "scene" && boutons[garde[1]] === "vue") { etat.scene = garde[0]; etat.vue = garde[1]; }
+  } catch (e) {}
+  montrer();
+</script>
+</body>
+</html>

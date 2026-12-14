@@ -1,0 +1,1319 @@
+diff -ruN --strip-trailing-cr cite-game/scripts/desert.gd eventail-game/scripts/desert.gd
+--- cite-game/scripts/desert.gd	2026-12-13 21:33:54.291284100 +0100
++++ eventail-game/scripts/desert.gd	2026-12-14 11:44:08.445712900 +0100
+@@ -202,6 +202,9 @@
+ 
+ ## Le triangle `tri` (en x, z) moins les rectangles `holes` : des triangles, dans le même sens que lui.
+ ## Intact s'il ne touche aucun trou (rendu tel quel, seul). Sert au sable et à la place pavée (KingdomView).
++## Parcelles en éventail : l'ouverture exacte d'une carrière tournée, par sa boîte (KingdomView._holes_for).
++static var cuts := {}
++
+ static func carve(tri: PackedVector2Array, holes: Array[Rect2]) -> Array[PackedVector2Array]:
+ 	var box := Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2])
+ 	var pieces: Array[PackedVector2Array] = [tri]
+@@ -209,6 +212,8 @@
+ 		if not h.intersects(box):
+ 			continue
+ 		var cut := PackedVector2Array([h.position, Vector2(h.end.x, h.position.y), h.end, Vector2(h.position.x, h.end.y)])
++		if cuts.has(h):
++			cut = cuts[h]
+ 		var next: Array[PackedVector2Array] = []
+ 		for p in pieces:
+ 			next.append_array(Geometry2D.clip_polygons(p, cut))
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/crew.gd eventail-game/scripts/kingdom/crew.gd
+--- cite-game/scripts/kingdom/crew.gd	2026-12-13 21:33:54.227533900 +0100
++++ eventail-game/scripts/kingdom/crew.gd	2026-12-14 11:39:21.602342400 +0100
+@@ -56,7 +56,7 @@
+ var _w_pause := PackedFloat32Array()   ## secondes d'arrêt qui restent
+ var _w_next := PackedFloat32Array()    ## secondes avant le prochain arrêt
+ var _w_thr := PackedFloat32Array()     ## nuit à partir de laquelle il rentre
+-var _blockers: Array[Rect2] = []
++var _blockers := KingdomMap.Footprints.new()
+ var _list: Array = []
+ 
+ # Les bâtisseurs.
+@@ -116,7 +116,7 @@
+ ## Les bâtiments posés (rn_show) : les passants ne marchent pas au travers.
+ func set_buildings(list: Array) -> void:
+ 	_list = list
+-	_blockers = KingdomView._footprints(list, 0.35)
++	_blockers = KingdomMap.Footprints.of(list, 0.35)
+ 	_rings()
+ 	for k in _walkers.size():
+ 		# Un passant tombé dans un bâtiment (il vient d'être posé) repart d'un endroit libre de la place.
+@@ -168,11 +168,27 @@
+ 	var r := RandomNumberGenerator.new()
+ 	r.seed = 7
+ 	var outer := maxf(view.built_r, KingdomView.PLAZA_R) + 0.9
++	# Sur les parcelles en éventail, les rues font le tour de la tour : les passants les suivent, du côté de
++	# la caméra. Le plan (rules/fan.ts) donne les bouts de rue ronde tracés : x, z, x, z, demi-largeur, classe 1.
++	var streets: Array[float] = []
++	if view.map.is_fan():
++		for e: Array in view.map.plan.get("edges", []):
++			var m := Vector2(float(e[0]) + float(e[2]), float(e[1]) + float(e[3])) * 0.5
++			var at := snappedf(Vector2(float(e[0]), float(e[1])).length(), 0.1)
++			if int(e[5]) == 1 and at > KingdomView.PLAZA_R + 1.0 and not streets.has(at) \
++					and absf(wrapf(atan2(m.y, m.x) - _front(), -PI, PI)) < FRONT_ARC:
++				streets.append(at)
++		streets.sort()
++	var n := 0
+ 	for k in _walkers.size():
+ 		if k % 3 == 0:
+ 			_w_r[k] = r.randf_range(KingdomView.PLAZA_IN + 0.5, KingdomView.PLAZA_R - 0.6)
+ 		else:
+-			_w_r[k] = outer + r.randf_range(0.0, 1.4)
++			if streets.is_empty():
++				_w_r[k] = outer + r.randf_range(0.0, 1.4)
++			else:
++				_w_r[k] = streets[n % streets.size()] + r.randf_range(-0.45, 0.45)
++				n += 1
+ 			# rn_show revient souvent : on ne déplace que celui qui n'est pas encore de son côté.
+ 			if _outside_arc(k, _w_ang[k]):
+ 				_w_ang[k] = _front() + rng.randf_range(-FRONT_ARC, FRONT_ARC)
+@@ -225,15 +241,24 @@
+ 		_add_builder(true, Vector3(cos(a0) * rc, y, sin(a0) * rc), Vector3(cos(a1) * rc, y, sin(a1) * rc), 0.0)
+ 	else:
+ 		var dp := maxi(depth if depth > 0 else size, 1)
+-		var c := KingdomMap.footprint_center(i, j, maxi(size, 1), dp)
++		var c := view.spot_center(i, j, maxi(size, 1), dp)
+ 		var hx := maxi(size, 1) * KingdomMap.CELL * 0.5
+ 		var hz := dp * KingdomMap.CELL * 0.5
++		# Sur une parcelle en éventail, le chantier est tourné : son tour aussi.
++		var turn := Basis()
++		var here := view.building_in(i, j)
++		if here.has("arc"):
++			var f := KingdomMap.frame_of(here)
++			var h := KingdomMap.half_of(here)
++			turn = f.basis
++			hx = h.x
++			hz = h.y
+ 		# Les autres bâtiments : personne ne se tient dedans.
+ 		var others: Array = []
+ 		for b: Dictionary in _list:
+ 			if int(b["i"]) != i or int(b["j"]) != j:
+ 				others.append(b)
+-		var walls := KingdomView._footprints(others, 0.25)
++		var walls := KingdomMap.Footprints.of(others, 0.25)
+ 		# Le tour du chantier, juste devant l'échafaudage (dedans, ses planches les cacheraient), les places
+ 		# du côté de la caméra d'abord ; les bâtisseurs y tapent, à un mètre au moins l'un de l'autre.
+ 		var spots: Array = []
+@@ -241,6 +266,7 @@
+ 			var a := TAU * k / 32.0
+ 			var d := Vector3(cos(a), 0, sin(a))
+ 			var reach := 1.0 / maxf(absf(d.x) / (hx + 0.45), absf(d.z) / (hz + 0.45))
++			d = turn * d
+ 			spots.append([d.dot(toward), c + d * reach, d])
+ 		spots.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+ 		var n := 2 if size <= 1 else 3
+@@ -359,19 +385,12 @@
+ 	_arms(w, sin(t * 4.5 + a * 6.5) if walking else 0.0)
+ 
+ 
+-func _in(rects: Array[Rect2], p: Vector3) -> bool:
+-	for rect in rects:
+-		if rect.has_point(Vector2(p.x, p.z)):
+-			return true
+-	return false
++func _in(walls: KingdomMap.Footprints, p: Vector3) -> bool:
++	return walls.has3(p)
+ 
+ 
+ func _blocked(a: float, r: float) -> bool:
+-	var p := Vector2(cos(a) * r, sin(a) * r)
+-	for rect in _blockers:
+-		if rect.has_point(p):
+-			return true
+-	return false
++	return _blockers.has(Vector2(cos(a) * r, sin(a) * r))
+ 
+ 
+ func _work() -> void:
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/finish.gd eventail-game/scripts/kingdom/finish.gd
+--- cite-game/scripts/kingdom/finish.gd	2026-12-13 21:33:54.211480000 +0100
++++ eventail-game/scripts/kingdom/finish.gd	2026-12-14 11:36:14.821841900 +0100
+@@ -321,13 +321,13 @@
+ 					best = k
+ 			return best, dirs.map(func(d: Vector3) -> Vector3: return d * half))
+ 	var h := cage.get_aabb().end.y * xf.basis.y.length()
+-	var walls := KingdomView._footprints(_others(), 0.0)
+-	var d := TownGround.door_dir(_b)
+-	var door := Vector3(d.x, 0, d.y)      # ce pan-là s'efface le premier, sur le chemin des habitants
++	var walls := KingdomMap.Footprints.of(_others(), 0.0)
++	var door := TownGround.door_way(_b)   # ce pan-là s'efface le premier, sur le chemin des habitants
++	var turn := xf.basis.orthonormalized()   # l'échafaudage suit le bâtiment, tourné sur sa parcelle
+ 	for k in 4:
+-		var dir: Vector3 = dirs[k]
++		var dir: Vector3 = turn * dirs[k]
+ 		var pivot := Node3D.new()
+-		pivot.position = _c + xf.basis * (dir * half)
++		pivot.position = _c + xf.basis * (dirs[k] * half)
+ 		pivot.visible = false
+ 		add_child(pivot)
+ 		var mi := MeshInstance3D.new()
+@@ -339,7 +339,7 @@
+ 		for s in [0.4, 0.7, 1.0]:
+ 			free = free and not crew._in(walls, pivot.position + dir * h * s)
+ 		_panels.append({"pivot": pivot, "axis": Vector3.UP.cross(dir), "at": pivot.position, "dir": dir, "h": h,
+-				"free": free, "down": false, "late": 0.06 * k, "tower": false, "stay": 0.95 if dir == door else 1.5})
++				"free": free, "down": false, "late": 0.06 * k, "tower": false, "stay": 0.95 if dir.dot(door) > 0.9 else 1.5})
+ 
+ 
+ ## L'échafaudage de l'étage, en dix pans autour de la tour.
+@@ -453,14 +453,24 @@
+ 
+ ## Trois maçons aux coins du chantier, du côté de la caméra : entre deux pans, aucun ne leur tombe dessus.
+ func _corners(b: Dictionary, dm: Vector2i) -> Array[Vector3]:
+-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+-	var hx := dm.x * KingdomMap.CELL * 0.5
+-	var hz := dm.y * KingdomMap.CELL * 0.5
+-	var walls := KingdomView._footprints(_others(), 0.25)
++	var f := KingdomMap.frame_of(b)
++	var half := KingdomMap.half_of(b)
++	# Sur une parcelle en éventail : le quart de tour de son repère dont les axes regardent le plus la caméra.
++	var eye := Vector3(sin(KingdomView.HOME_YAW), 0, cos(KingdomView.HOME_YAW))
++	var turn := f.basis
++	for k in range(1, 4):
++		var q := f.basis * Basis(Vector3.UP, k * PI * 0.5)
++		if (q.x + q.z).dot(eye) > (turn.x + turn.z).dot(eye) + 0.001:
++			turn = q
++	if absf(turn.x.dot(f.basis.x)) < 0.5:
++		half = Vector2(half.y, half.x)
++	var hx := half.x
++	var hz := half.y
++	var walls := KingdomMap.Footprints.of(_others(), 0.25)
+ 	var out: Array[Vector3] = []
+ 	for o: Vector3 in [Vector3(hx + 0.2, 0, hz + 0.55), Vector3(-hx - 0.3, 0, hz + 0.35), Vector3(hx + 0.5, 0, -hz - 0.1),
+ 			Vector3(hx + 0.95, 0, hz + 0.1), Vector3(-hx * 0.2 - 0.6, 0, hz + 1.7), Vector3(hx + 1.7, 0, -hz * 0.2 - 0.6)]:
+-		var p := c + o
++		var p := f.origin + turn * o
+ 		if out.size() >= 3 or crew._in(walls, p) or Vector2(p.x, p.z).length() < Tower.R0 + 1.0:
+ 			continue
+ 		out.append(p)
+@@ -548,11 +558,10 @@
+ 
+ ## Cinq habitants arrivent en file jusqu'à la porte, par le premier chemin droit que rien ne barre.
+ func _call_folk() -> void:
+-	var d := TownGround.door_dir(_b)
+-	var dir := Vector3(d.x, 0, d.y)
+-	var door := TownGround._door_point(_b, d)
++	var dir := TownGround.door_way(_b)
++	var door := TownGround.door_at(_b)
+ 	var near := door + dir * 0.7
+-	var walls := KingdomView._footprints(_others(), 0.3)
++	var walls := KingdomMap.Footprints.of(_others(), 0.3)
+ 	var far := near + dir * 1.5
+ 	for a: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.3, -1.3]:
+ 		var way := dir.rotated(Vector3.UP, a)
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/kingdom_city.gd eventail-game/scripts/kingdom/kingdom_city.gd
+--- cite-game/scripts/kingdom/kingdom_city.gd	2026-12-13 22:01:56.107069200 +0100
++++ eventail-game/scripts/kingdom/kingdom_city.gd	2026-12-14 11:45:18.435488500 +0100
+@@ -650,13 +650,18 @@
+ 	var p := cam.ground_point(pos)
+ 	if p == Vector3.INF:
+ 		return
+-	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos)
++	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos, p)
+ 
+ 
+ ## La case touchée, et le doigt à l'écran (0 à 1) : l'anneau de l'appli part de là vers la fiche.
+-func _tell_tap(cell: Vector2i, pos: Vector2) -> void:
++## `ground` : le point du sol sous le doigt, en mètres, quand on vise le sol. Sur les parcelles en éventail, c'est
++## lui que l'appli lit pour trouver l'emplacement (fanSpotAt) : la case n'y veut rien dire.
++func _tell_tap(cell: Vector2i, pos: Vector2, ground := Vector3.INF) -> void:
+ 	var at := pos / get_viewport().get_visible_rect().size
+-	_tap_cb.call(cell.x, cell.y, at.x, at.y)
++	if ground == Vector3.INF:
++		_tap_cb.call(cell.x, cell.y, at.x, at.y)
++	else:
++		_tap_cb.call(cell.x, cell.y, at.x, at.y, ground.x, ground.z)
+ 
+ 
+ func _load_sample() -> void:
+@@ -891,7 +896,7 @@
+ 	var span := maxf(FOCUS_SPAN, maxi(size, depth) * 2.5) * KingdomMap.CELL
+ 	var d := maxf(maxf(span / (2.0 * th), span * sin(deg_to_rad(FOCUS_PITCH)) / (band * 2.0 * tv)), CityCamera.DIST_MIN)
+ 	var middle := top + band * 0.5
+-	var goal := KingdomMap.footprint_center(i, j, size, depth) + Vector3(0, 1.0, 0)
++	var goal := view.spot_center(i, j, size, depth) + Vector3(0, 1.0, 0)
+ 	_site_args = []
+ 	_orbit(d)
+ 	cam.show_view({"target": goal, "dist": d, "pitch": FOCUS_PITCH, "fov": FOCUS_FOV,
+@@ -935,6 +940,42 @@
+ 		_place_band = Vector3.ZERO
+ 
+ 
++## La pose sur les parcelles en éventail (app/src/rules/fan.ts). `runs` : le JSON des suites de parcelles où le
++## bâtiment peut aller (KingdomView.show_lots) ; "" la cache. Le bâtiment fait `w` parts le long du rang et `d` rangs
++## de fond. Le reste comme rn_place. `aim` : on déplace le bâtiment dont le milieu était en (ax, az), en mètres.
++func rn_place_fan(w: int, d: int, runs: String, top := 0.08, bottom := 0.4, aim := false, ax := 0.0, az := 0.0) -> void:
++	crew.hide_site()
++	_focus_on = NO_CELL
++	var was_placing := view.placing_size > 0
++	var list: Array = []
++	if w > 0 and runs != "":
++		var parsed = JSON.parse_string(runs)
++		if parsed is Array:
++			list = parsed
++	view.show_lots(w, d, list)
++	var radius := view.map.radius
++	var band := Vector3(radius, top, bottom)
++	var at := Vector3(ax, 0, az) if aim and w > 0 else Vector3.ZERO
++	if w > 0 and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
++		_place_band = band
++		_place_aim = at
++		if not was_placing:
++			view.reveal(GLIDE * GRID_AT, GLIDE * MARK_AT)
++		_placing_camera(radius, top, bottom, at)
++	elif w == 0 and was_placing:
++		_place_band = Vector3.ZERO
++
++
++## L'emprise posée sur la part d'anneau (r0, r1, a0, a1), de `w` parts sur `d` rangs ; son fantôme en (x, z),
++## tourné de `yaw`. w 0 : cache tout.
++func rn_cursor_fan(r0: float, r1: float, a0: float, a1: float, w: int, d: int, ok: bool, type := "",
++		x := 0.0, z := 0.0, yaw := 0.0) -> void:
++	if w <= 0:
++		view.show_cursor(0, 0, 0, false)
++		return
++	view.show_cursor_fan([r0, r1, a0, a1], Vector2i(w, d), ok, type, [x, z, yaw])
++
++
+ ## L'emprise posée en (i, j) : `size` cases le long de i, `depth` le long de j (0 : un carré).
+ func rn_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) -> void:
+ 	view.show_cursor(i, j, size, ok, type, depth)
+@@ -1052,7 +1093,7 @@
+ 		pitch = SITE_FLOOR_PITCH
+ 	else:
+ 		var dp := maxi(depth if depth > 0 else size, 1)
+-		goal = KingdomMap.footprint_center(i, j, maxi(size, 1), dp) + Vector3(0, 0.6, 0)
++		goal = view.spot_center(i, j, maxi(size, 1), dp) + Vector3(0, 0.6, 0)
+ 		d = SITE_DIST + (maxi(maxi(size, dp), 1) - 1) * 4.0
+ 		pitch = SITE_PITCH
+ 	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
+@@ -1562,11 +1603,17 @@
+ 	get_viewport().get_texture().get_image().save_png(sim_shots.path_join("haut.png"))
+ 	for arg in OS.get_cmdline_user_args():
+ 		if arg.begins_with("--kclose="):
+-			var q := arg.trim_prefix("--kclose=").split_floats(",")
++			# « --kclose=x,z,distance,inclinaison[,angle] », ou « --kclose=nom:x,z,... » pour plusieurs vues de près.
++			var spec := arg.trim_prefix("--kclose=")
++			var shot_name := "pres"
++			if spec.contains(":"):
++				shot_name = spec.get_slice(":", 0)
++				spec = spec.get_slice(":", 1)
++			var q := spec.split_floats(",")
+ 			cam.show_view({"target": Vector3(q[0], 0, q[1]), "dist": q[2], "pitch": q[3], "shift": 0.0, "yaw": q[4] if q.size() > 4 else HOME_YAW})
+ 			for k in 25:
+ 				await get_tree().process_frame
+-			get_viewport().get_texture().get_image().save_png(sim_shots.path_join("pres.png"))
++			get_viewport().get_texture().get_image().save_png(sim_shots.path_join(shot_name + ".png"))
+ 			if night:
+ 				cycle.t = 0.93
+ 				cycle.apply()
+@@ -1582,10 +1629,46 @@
+ 	for k in 25:
+ 		await get_tree().process_frame
+ 	get_viewport().get_texture().get_image().save_png(sim_shots.path_join("plan.png"))
++	# « --kfinish » : la dernière brique du premier chantier de l'échantillon, puis sa fête, image par image.
++	if OS.get_cmdline_user_args().has("--kfinish"):
++		var d2 = JSON.parse_string(FileAccess.get_file_as_string(sample))
++		for b: Dictionary in d2["buildings"]:
++			if b["state"] != "site":
++				continue
++			var dm := KingdomMap.dims(b)
++			rn_finish(int(b["id"]), int(b["i"]), int(b["j"]), dm.x, dm.y, false, false)
++			for k in 50:
++				await get_tree().process_frame
++			get_viewport().get_texture().get_image().save_png(sim_shots.path_join("fete-0-attente.png"))
++			b["state"] = "built"
++			b.erase("progress")
++			rn_lay(JSON.stringify(d2))
++			var start := Time.get_ticks_msec()
++			for t: float in [0.35, 0.8, 1.4, 2.4, 3.6]:
++				while (Time.get_ticks_msec() - start) / 1000.0 < t:
++					await get_tree().process_frame
++				get_viewport().get_texture().get_image().save_png(sim_shots.path_join("fete-%.1f.png" % t))
++			break
+ 	if OS.get_cmdline_user_args().has("--kpose"):
+ 		# L'écran de pose d'une maison : la grille des cases où l'on peut bâtir (les rues du plan n'y sont pas).
+ 		_debug.erase("no_blur")
+ 		tilt.visible = true
++		var fan = JSON.parse_string(FileAccess.get_file_as_string(sample)).get("pose")
++		if fan is Dictionary:
++			var a: Array = fan["arc"]
++			var p: Array = fan["pol"]
++			# Comme l'appli : la vue vise l'emplacement proposé.
++			rn_place_fan(int(fan["w"]), int(fan["d"]), JSON.stringify(fan["runs"]), 0.08, 0.38, true, p[0], p[1])
++			# Avant le premier toucher : toutes les parcelles libres.
++			for k in 90:
++				await get_tree().process_frame
++			get_viewport().get_texture().get_image().save_png(sim_shots.path_join("pose-libre.png"))
++			rn_cursor_fan(a[0], a[1], a[2], a[3], int(fan["w"]), int(fan["d"]), true, fan["type"], p[0], p[1], p[2])
++			for k in 90:
++				await get_tree().process_frame
++			get_viewport().get_texture().get_image().save_png(sim_shots.path_join("pose.png"))
++			get_tree().quit()
++			return
+ 		var r := view.map.radius
+ 		var n := 2 * r + 1
+ 		var taken := {}
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/kingdom_map.gd eventail-game/scripts/kingdom/kingdom_map.gd
+--- cite-game/scripts/kingdom/kingdom_map.gd	2026-12-14 10:13:04.099505200 +0100
++++ eventail-game/scripts/kingdom/kingdom_map.gd	2026-12-14 11:43:58.976654800 +0100
+@@ -14,6 +14,7 @@
+ ## "edges", les bouts de rue à tracer (ax, az, bx, bz, demi-largeur, classe) ; "exits", les angles des avenues.
+ ## Vide dans un état d'avant le plan : la ville trace alors ses chemins de porte en porte (TownGround._paths).
+ var plan := {}
++var wall := 0.0            ## parcelles en éventail : le rayon du milieu du rempart, en mètres (0 sur le quadrillage)
+ ## Le ruisseau (mêmes formules que creekOffset dans creek.ts).
+ var r_p0 := Vector2(7.3, -5.3)
+ var r_dir := Vector2(0.24, 0.97)
+@@ -28,6 +29,7 @@
+ 	seed_value = int(d.get("seed", 0))
+ 	radius = int(d.get("radius", 5))
+ 	plan = d.get("plan", {})
++	wall = float(plan.get("wall", 0.0))
+ 	var c: Dictionary = d.get("creek", {})
+ 	if not c.is_empty():
+ 		r_p0 = Vector2(c["px"], c["pz"])
+@@ -59,6 +61,43 @@
+ 	return Vector3((i + (w - 1) * 0.5) * CELL, 0, (j + (d - 1) * 0.5) * CELL)
+ 
+ 
++## Le milieu de l'emprise d'un bâtiment reçu de l'appli. Sur les parcelles en éventail (app/src/rules/fan.ts), il
++## porte « arc », sa part d'anneau : [r0, r1, a0, a1], du rayon r0 à r1 et de l'angle a0 à a1.
++static func center_of(b: Dictionary) -> Vector3:
++	if b.has("arc"):
++		var q: Array = b["arc"]
++		var r := (float(q[0]) + float(q[1])) * 0.5
++		var a := (float(q[2]) + float(q[3])) * 0.5
++		return Vector3(cos(a) * r, 0, sin(a) * r)
++	var dm := dims(b)
++	return footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++
++
++## Le repère d'un bâtiment, pour ce qui se pose autour de lui : au milieu de son emprise, x le long de sa rue,
++## z vers sa façade. Tourné avec sa parcelle en éventail (« pol » : x, z et l'angle du modèle, puis son rayon,
++## sa courbure et son sens, +1 quand il regarde le rempart) ; droit sur le quadrillage.
++static func frame_of(b: Dictionary) -> Transform3D:
++	var c := center_of(b)
++	if not (b.has("arc") and b.has("pol")):
++		return Transform3D(Basis(), c)
++	var out := float(b["pol"][5]) > 0.0
++	return Transform3D(Basis(Vector3.UP, PI * 0.5 - atan2(c.z, c.x) + (0.0 if out else PI)), c)
++
++
++## La demi-emprise d'un bâtiment dans son repère (frame_of) : x le long de sa rue, y en profondeur.
++static func half_of(b: Dictionary) -> Vector2:
++	if b.has("arc"):
++		var q: Array = b["arc"]
++		return Vector2((float(q[3]) - float(q[2])) * (float(q[0]) + float(q[1])) * 0.25, (float(q[1]) - float(q[0])) * 0.5)
++	var dm := dims(b)
++	return Vector2(dm.x, dm.y) * CELL * 0.5
++
++
++## La cité est-elle sur les parcelles en éventail ? Son plan donne alors le rayon du rempart, en mètres.
++func is_fan() -> bool:
++	return wall > 0.0
++
++
+ ## Case d'origine d'un bâtiment de w × d cases (d 0 : un carré) posé au plus près du point `p`.
+ static func origin_for(p: Vector3, w: int, d := 0) -> Vector2i:
+ 	if d <= 0:
+@@ -70,6 +109,11 @@
+ 	return i * i + j * j <= radius * radius
+ 
+ 
++## Le rayon du milieu du rempart, en mètres : donné par le plan en éventail, sinon un peu au-delà de la zone.
++func wall_r() -> float:
++	return wall if wall > 0.0 else (radius + Rampart.MARGIN) * CELL
++
++
+ ## Rayon du disque des centres de cases constructibles, en mètres (l'île le couvre).
+ func build_radius() -> float:
+ 	return radius * CELL
+@@ -108,3 +152,47 @@
+ 		pts.append(river_point(s))
+ 		s += step
+ 	return pts
++
++
++## L'emprise au sol des bâtiments, chantiers et ruines, pour savoir si un point tombe dans l'un d'eux.
++## Sur le quadrillage, des rectangles droits. Sur les parcelles en éventail (app/src/rules/fan.ts), la part
++## d'anneau de chaque bâtiment, son « arc » : la boîte droite qui la contient déborderait sur les rues.
++class Footprints:
++	var rects: Array[Rect2] = []
++	var arcs: Array[Vector4] = []   ## r0, r1, a0 et l'angle couvert, déjà élargis
++
++
++	## L'emprise de chaque bâtiment de `list`, élargie de `grow` mètres.
++	static func of(list: Array, grow: float) -> Footprints:
++		var f := Footprints.new()
++		for b: Dictionary in list:
++			if b.has("arc"):
++				var q: Array = b["arc"]
++				var turn := grow / maxf((float(q[0]) + float(q[1])) * 0.5, 0.1)
++				f.arcs.append(Vector4(float(q[0]) - grow, float(q[1]) + grow, float(q[2]) - turn, float(q[3]) - float(q[2]) + turn * 2.0))
++			else:
++				var dm := KingdomMap.dims(b)
++				var c := KingdomMap.center_of(b)
++				var hx := dm.x * KingdomMap.CELL * 0.5 + grow
++				var hz := dm.y * KingdomMap.CELL * 0.5 + grow
++				f.rects.append(Rect2(c.x - hx, c.z - hz, hx * 2.0, hz * 2.0))
++		return f
++
++
++	## Le point (x, z) est-il dans un bâtiment ?
++	func has(p: Vector2) -> bool:
++		for rect in rects:
++			if rect.has_point(p):
++				return true
++		if arcs.is_empty():
++			return false
++		var r := p.length()
++		var a := atan2(p.y, p.x)
++		for q in arcs:
++			if r >= q.x and r <= q.y and fposmod(a - q.z, TAU) <= q.w:
++				return true
++		return false
++
++
++	func has3(p: Vector3) -> bool:
++		return has(Vector2(p.x, p.z))
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/kingdom_view.gd eventail-game/scripts/kingdom/kingdom_view.gd
+--- cite-game/scripts/kingdom/kingdom_view.gd	2026-12-14 10:13:04.138278800 +0100
++++ eventail-game/scripts/kingdom/kingdom_view.gd	2026-12-14 11:43:42.250964700 +0100
+@@ -117,6 +117,7 @@
+ var _shadows: Node3D
+ var _overlay: MeshInstance3D
+ var _overlay_mat: ShaderMaterial
++var _overlay_fan_mat: ShaderMaterial   ## les pointillés des parcelles en éventail (show_lots)
+ var _cursor: MeshInstance3D         ## l'emprise choisie, en losanges dorés (place_mark.gdshader)
+ var _cursor_mat: ShaderMaterial
+ var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
+@@ -201,7 +202,7 @@
+ const PLAZA_R := 9.0
+ 
+ func _paved_square(list: Array) -> ArrayMesh:
+-	var rects := _footprints(list, 0.08)
++	var rects := KingdomMap.Footprints.of(list, 0.08)
+ 	var rng := RandomNumberGenerator.new()
+ 	rng.seed = 12
+ 	var st := Geo.begin()
+@@ -235,7 +236,7 @@
+ 
+ ## Un rang de dalles entre les rayons r0 et r1 : des parts d'anneau égales, d'environ `length` de long.
+ func _tile_ring(st: SurfaceTool, r0: float, r1: float, length: float, joint: float, thick: float,
+-		shift: float, color: Color, rects: Array[Rect2], rng: RandomNumberGenerator) -> void:
++		shift: float, color: Color, rects: KingdomMap.Footprints, rng: RandomNumberGenerator) -> void:
+ 	var n := maxi(int(TAU * (r0 + r1) * 0.5 / length), 8)
+ 	var da := TAU / n
+ 	for k in n:
+@@ -249,9 +250,8 @@
+ 		var tone := color.darkened(rng.randf_range(0.0, 0.09))
+ 		var free := true
+ 		for q: Vector3 in c + [_polar((r0 + r1) * 0.5, (a0 + a1) * 0.5)]:
+-			for rect in rects:
+-				if rect.has_point(Vector2(q.x, q.z)):
+-					free = false
++			if rects.has3(q):
++				free = false
+ 		if not free:
+ 			continue
+ 		var up := Vector3(0, thick, 0)
+@@ -267,8 +267,12 @@
+ static func _footprints(list: Array, grow: float) -> Array[Rect2]:
+ 	var rects: Array[Rect2] = []
+ 	for b: Dictionary in list:
++		if b.has("box"):
++			var q: Array = b["box"]
++			rects.append(Rect2(float(q[0]), float(q[1]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])).grow(grow))
++			continue
+ 		var dm := KingdomMap.dims(b)
+-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++		var c := KingdomMap.center_of(b)
+ 		var hx := dm.x * CELL * 0.5 + grow
+ 		var hz := dm.y * CELL * 0.5 + grow
+ 		rects.append(Rect2(c.x - hx, c.z - hz, hx * 2.0, hz * 2.0))
+@@ -768,6 +772,9 @@
+ 			else:
+ 				s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
+ 	tall *= float(variant(b)["tall"])
++	if b.has("pol"):
++		if not (key == "mine" and _pit):
++			rot = float(b["pol"][2])
+ 	return Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s * tall, s)), pos)
+ 
+ 
+@@ -794,6 +801,8 @@
+ 	var c := Vector3(r.get_center().x, 0, r.get_center().y)
+ 	var xf := _xform(b)
+ 	var built: bool = b["state"] == "built"
++	var fan := b.has("yard")
++	var yb := Basis(Vector3.UP, float(b["yard"][2])) if fan else Basis()
+ 	var put := func(node: String, at: Transform3D) -> void:
+ 		var m := Models.mesh("famille-cours", node)
+ 		if m:
+@@ -804,22 +813,25 @@
+ 				var side := 1.0 if xf.basis.z.z > 0.5 else -1.0
+ 				put.call("tas_grumes", xf * Transform3D(Basis(), Vector3(0.93 * side, 0, 0.3)))
+ 				if r.size != Vector2.ZERO:
+-					put.call("cour_scierie", Transform3D(xf.basis, c))
++					put.call("cour_scierie", Transform3D(yb if fan else xf.basis, c))
+ 		"brickworks":
+ 			if built and r.size != Vector2.ZERO:
+-				put.call("cour_briqueterie", Transform3D(Basis(), c))
++				put.call("cour_briqueterie", Transform3D(yb, c))
+ 		"quarry":
+ 			if built and r.size != Vector2.ZERO:
+-				put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
++				if fan:
++					put.call("cour_carriere", Transform3D(yb * Basis(Vector3.UP, -PI * 0.5), c))
++				else:
++					put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
+ 			var dm := KingdomMap.dims(b)
+-			if _is_pit(b) and mini(dm.x, dm.y) == 2 and maxi(dm.x, dm.y) == 3:
++			if _is_pit(b) and mini(dm.x, dm.y) == 2 and maxi(dm.x, dm.y) == 3 and not b.has("pol"):
+ 				var wall := Models.mesh("famille-carriere", "mur_x" if dm.x > dm.y else "mur_z")
+ 				# Aux murs du chantier, il n'est encore qu'à mi-hauteur.
+ 				var up := WALLS_CUT if not built and site_stage(float(b.get("progress", 0.0))) == 1 else 1.0
+ 				if wall and hurt_level(b) > 0:
+ 					wall = Models.hurt(wall, 1)
+ 				if wall:
+-					out.append([wall, Transform3D(Basis.from_scale(Vector3(1, up, 1)), KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))])
++					out.append([wall, Transform3D(Basis.from_scale(Vector3(1, up, 1)), KingdomMap.center_of(b))])
+ 	return out
+ 
+ 
+@@ -827,6 +839,8 @@
+ ## plus longue que large (une scierie 2 × 1, une carrière 3 × 2), au bout le plus proche de la tour ;
+ ## le reste est sa cour (_yard). Ne dépend que de la case : le fantôme de la pose tombe au même endroit.
+ static func _core(b: Dictionary) -> Vector3:
++	if b.has("pol"):
++		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1]))
+ 	var dm := KingdomMap.dims(b)
+ 	var side := mini(dm.x, dm.y)
+ 	var i := int(b["i"])
+@@ -839,11 +853,17 @@
+ ## La cour d'un bâtiment plus long que large : ce que son cœur laisse de l'emprise, en mètres (x, z).
+ ## Vide pour un bâtiment carré.
+ static func _yard(b: Dictionary) -> Rect2:
++	if b.has("pol"):
++		if not b.has("yard"):
++			return Rect2()
++		var y: Array = b["yard"]
++		var ys := Vector2(float(y[3]), float(y[4]))
++		return Rect2(Vector2(float(y[0]), float(y[1])) - ys * 0.5, ys)
+ 	var dm := KingdomMap.dims(b)
+ 	var side := mini(dm.x, dm.y)
+ 	if dm.x == dm.y:
+ 		return Rect2()
+-	var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++	var lot := KingdomMap.center_of(b)
+ 	var core := _core(b)
+ 	var size := Vector2((dm.x - side) * CELL, dm.y * CELL) if dm.x > side else Vector2(dm.x * CELL, (dm.y - side) * CELL)
+ 	# La cour est de l'autre côté du centre de l'emprise que le cœur.
+@@ -883,8 +903,8 @@
+ func _pit_floor(b: Dictionary, p: Vector3) -> float:
+ 	if not _is_pit(b):
+ 		return 0.0
+-	var c := _core(b)
+-	var m := maxf(absf(p.x - c.x), absf(p.z - c.z))
++	var q := (p - _core(b)).rotated(Vector3.UP, -_pit_turn(b)) if b.has("pol") else p - _core(b)
++	var m := maxf(absf(q.x), absf(q.z))
+ 	if m >= PIT_HALF:
+ 		return 0.0
+ 	return -clampi(int((PIT_HALF + 0.02 - m) / PIT_LEDGE) + 1, 1, PIT_STEPS) * PIT_STEP_H
+@@ -896,6 +916,17 @@
+ 	for b: Dictionary in list:
+ 		if _is_pit(b):
+ 			var c := _core(b)
++			if b.has("pol"):
++				var turn := Basis(Vector3.UP, _pit_turn(b))
++				var poly := PackedVector2Array()
++				var box := Rect2(Vector2(c.x, c.z), Vector2.ZERO)
++				for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
++					var v := c + turn * Vector3(q.x * PIT_HALF, 0, q.y * PIT_HALF)
++					poly.append(Vector2(v.x, v.z))
++					box = box.expand(Vector2(v.x, v.z))
++				Desert.cuts[box] = poly
++				holes.append(box)
++				continue
+ 			holes.append(Rect2(c.x - PIT_HALF, c.z - PIT_HALF, PIT_HALF * 2.0, PIT_HALF * 2.0))
+ 	return holes
+ 
+@@ -1143,7 +1174,10 @@
+ 	return mmi
+ 
+ 
++var _all: Array = []   ## les bâtiments montrés (building_in)
++
+ func _buildings(list: Array) -> void:
++	_all = list
+ 	for g in _groups:
+ 		g.queue_free()
+ 	_groups.clear()
+@@ -1166,8 +1200,14 @@
+ 		var xf := _xform(b)
+ 		centers[int(b["id"])] = xf.origin
+ 		var dm := KingdomMap.dims(b)
+-		var lot := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+-		built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
++		var lot := KingdomMap.center_of(b)
++		var pad_turn := 0.0
++		if b.has("pol"):
++			lot = xf.origin
++			pad_turn = float(b["pol"][2])
++			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + mini(dm.x, dm.y) * CELL * 0.5)
++		else:
++			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
+ 		var model: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
+ 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
+ 		match b["state"]:
+@@ -1189,7 +1229,10 @@
+ 					var yard := _yard(b)
+ 					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2)
+ 				else:
+-					Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
++					if b.has("pol"):
++						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(w * 0.9, 0.05, w * 0.9), Geo.col("#d9c49e"), 0.2, pad_turn)
++					else:
++						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(dm.x * CELL * 0.9, 0.05, dm.y * CELL * 0.9), Geo.col("#d9c49e"), 0.2)
+ 				any_pad = true
+ 				# Le jardin se plante sans échafaudage : la terre retournée, puis les murets à mi-hauteur.
+ 				if b["type"] == "garden":
+@@ -1198,16 +1241,16 @@
+ 						continue
+ 					xf = Transform3D(xf.basis.scaled(Vector3(1, 0.5 if stage == 1 else 1.0, 1)), xf.origin)
+ 				elif stage == 0:
+-					_footing_at(pads, xf.origin, w, int(b["id"]))
++					_footing_at(pads, xf.origin, w, int(b["id"]), pad_turn)
+ 					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
+ 					var low := maxf(full_h * 0.8, 1.6)
+-					_scaffold_at(pads, xf.origin, w * 0.84, low)
++					_scaffold_at(pads, xf.origin, w * 0.84, low, pad_turn)
+ 					tops[int(b["id"])] = low
+ 					continue
+ 				if b["type"] == "garden":
+ 					pass
+ 				elif not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
+-					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6))
++					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6), pad_turn)
+ 				if stage == 1 and dug and _pit_dug:
+ 					model = _pit_dug   # la fosse est creusée, la grue pas encore montée
+ 				elif stage == 1 and b["type"] != "garden":
+@@ -1290,22 +1333,23 @@
+ 	_hits.clear()
+ 	for b: Dictionary in list:
+ 		var id := int(b["id"])
+-		var dm := KingdomMap.dims(b)
+-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+-		var hx := dm.x * CELL * 0.42
+-		var hz := dm.y * CELL * 0.42
++		# La boîte est dans le repère du bâtiment : droite sur le quadrillage, tournée avec sa parcelle en éventail.
++		var f := KingdomMap.frame_of(b)
++		var back := f.affine_inverse()
++		var hx := KingdomMap.half_of(b).x * 0.84
++		var hz := KingdomMap.half_of(b).y * 0.84
+ 		# Toute l'emprise répond, cour comprise, à hauteur d'homme ; le modèle, jusqu'à son toit.
+-		var box := AABB(Vector3(c.x - hx, 0.0, c.z - hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
++		var box := AABB(Vector3(-hx, 0.0, -hz), Vector3(hx * 2.0, 0.8, hz * 2.0))
+ 		if b["state"] == "site":
+ 			box.size.y = float(tops[id])
+ 		elif b["state"] == "ruin":
+ 			box.size.y = 1.2   # des pans de murs à hauteur d'homme
+ 		else:
+-			box = box.merge(_xform(b) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
++			box = box.merge((back * _xform(b)) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
+ 		var top := box.end.y   # du sol au toit : le fond de la fosse n'a pas à grandir la boîte
+ 		box.position.y = 0.0
+ 		box.size.y = top
+-		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1)})
++		_hits.append({"cell": Vector2i(int(b["i"]), int(b["j"])), "box": box.grow(0.1), "back": back})
+ 	if _plaza:
+ 		_plaza.mesh = _paved_square(list)
+ 		_decor_free = _footprints(list, 0.45)
+@@ -1318,32 +1362,34 @@
+ 
+ 
+ ## Les fondations d'un chantier : un muret de pierre au ras du sol, une pile de planches et une de briques.
+-func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int) -> void:
++func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int, turn := 0.0) -> void:
+ 	var stone := Geo.col("#cbb796")
+ 	var o := w * 0.36
+ 	var t := 0.16
+ 	var h := 0.24
++	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
+ 	for s: float in [-1.0, 1.0]:
+-		Geo.box(st, c + Vector3(0, h * 0.5, s * o), Vector3(o * 2.0 + t, h, t), stone, 0.04)
+-		Geo.box(st, c + Vector3(s * o, h * 0.5, 0), Vector3(t, h, o * 2.0 - t), stone, 0.04)
++		Geo.box(st, c + b * Vector3(0, h * 0.5, s * o), Vector3(o * 2.0 + t, h, t), stone, 0.04, turn)
++		Geo.box(st, c + b * Vector3(s * o, h * 0.5, 0), Vector3(t, h, o * 2.0 - t), stone, 0.04, turn)
+ 	var side := 1.0 if id % 2 == 0 else -1.0
+-	var planks := c + Vector3(side * o * 0.35, 0, -o * 0.3)
++	var planks := c + b * Vector3(side * o * 0.35, 0, -o * 0.3)
+ 	for k in 3:
+-		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#aa896a"), 0.02, 0.1 * k)
+-	var bricks := c + Vector3(-side * o * 0.35, 0, o * 0.3)
++		Geo.box(st, planks + Vector3(0, 0.06 + k * 0.1, 0), Vector3(w * 0.32, 0.08, 0.16), Geo.col("#aa896a"), 0.02, turn + 0.1 * k)
++	var bricks := c + b * Vector3(-side * o * 0.35, 0, o * 0.3)
+ 	for k in 2:
+-		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03)
++		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03, turn)
+ 
+ 
+ ## Un échafaudage de bois autour d'un chantier, de côté `w` et de hauteur `h`. Le modèle Meshy
+ ## (models/chantier.glb, une cage de 2,1 m, l'échelle vers +z) quand il existe : rangé dans _cages et
+ ## dessiné avec les bâtiments. Sinon, fait en code : quatre poteaux, deux rangs de traverses, un plancher
+ ## à mi-hauteur et une échelle, comme l'icône du chantier (art/ui/planches/planche-v1.jpg).
+-func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
++func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float, turn := 0.0) -> void:
+ 	var cage := Models.mesh("chantier", "chantier")
++	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
+ 	if cage:
+ 		var a := cage.get_aabb()
+-		_cages.append(Transform3D(Basis.from_scale(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
++		_cages.append(Transform3D(b.scaled_local(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
+ 		return
+ 	var wood := Geo.col("#a8763f")
+ 	var dark := Geo.col("#7d5430")
+@@ -1351,18 +1397,18 @@
+ 	var t := 0.12
+ 	for sx: float in [-1.0, 1.0]:
+ 		for sz: float in [-1.0, 1.0]:
+-			Geo.box(st, c + Vector3(sx * o, h * 0.5, sz * o), Vector3(t, h, t), wood)
++			Geo.box(st, c + b * Vector3(sx * o, h * 0.5, sz * o), Vector3(t, h, t), wood, 0.0, turn)
+ 	for y: float in [h * 0.5, h * 0.97]:
+ 		for s: float in [-1.0, 1.0]:
+-			Geo.box(st, c + Vector3(0, y, s * o), Vector3(w + t, t * 0.75, t * 0.75), dark)
+-			Geo.box(st, c + Vector3(s * o, y, 0), Vector3(t * 0.75, t * 0.75, w + t), dark)
+-	Geo.box(st, c + Vector3(0, h * 0.5 + t * 0.55, o + 0.24), Vector3(w + t, 0.07, 0.46), wood)
+-	var lad := c + Vector3(o + 0.3, 0, -o * 0.35)
++			Geo.box(st, c + b * Vector3(0, y, s * o), Vector3(w + t, t * 0.75, t * 0.75), dark, 0.0, turn)
++			Geo.box(st, c + b * Vector3(s * o, y, 0), Vector3(t * 0.75, t * 0.75, w + t), dark, 0.0, turn)
++	Geo.box(st, c + b * Vector3(0, h * 0.5 + t * 0.55, o + 0.24), Vector3(w + t, 0.07, 0.46), wood, 0.0, turn)
++	var lad := c + b * Vector3(o + 0.3, 0, -o * 0.35)
+ 	for s: float in [-0.2, 0.2]:
+-		Geo.box(st, lad + Vector3(0, h * 0.3, s), Vector3(0.07, h * 0.6, 0.07), wood)
++		Geo.box(st, lad + b * Vector3(0, h * 0.3, s), Vector3(0.07, h * 0.6, 0.07), wood, 0.0, turn)
+ 	var rungs := int(h * 0.6 / 0.32)
+ 	for r in rungs:
+-		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark)
++		Geo.box(st, lad + Vector3(0, 0.25 + r * 0.32, 0), Vector3(0.06, 0.06, 0.44), dark, 0.0, turn)
+ 
+ 
+ ## Les ruines (tools/blender/famille.py) : le même bâtiment, tombé, à la même place et tourné pareil. Un atelier
+@@ -1383,9 +1429,9 @@
+ 		var kind: String = r["type"]
+ 		var dm := KingdomMap.dims(r)
+ 		var xf := _xform(r)
+-		if kind == "quarry":
++		if kind == "quarry" and not r.has("pol"):
+ 			# Le mur en équerre au fond et à gauche, comme celui de la carrière debout.
+-			xf = Transform3D(Basis() if dm.x >= dm.y else Basis(Vector3.UP, PI * 0.5), KingdomMap.footprint_center(int(r["i"]), int(r["j"]), dm.x, dm.y))
++			xf = Transform3D(Basis() if dm.x >= dm.y else Basis(Vector3.UP, PI * 0.5), KingdomMap.center_of(r))
+ 		at.get_or_add(RUINS[kind], []).append(xf)
+ 		var yard := _yard(r)
+ 		if kind != "quarry" and yard.size != Vector2.ZERO:
+@@ -1528,7 +1574,7 @@
+ 		pave = 1.0
+ 	sand_mat.set_shader_parameter("pave_k", pave)
+ 	if pave > 0.0 and town:
+-		var sh := (map.radius + Rampart.MARGIN) * CELL + 1.5
++		var sh := map.wall_r() + 1.5
+ 		sand_mat.set_shader_parameter("street_map", _street_map(sh))
+ 		sand_mat.set_shader_parameter("street_rect", Vector4(-sh, -sh, 0.5 / sh, 0.5 / sh))
+ 
+@@ -1692,6 +1738,9 @@
+ 	_overlay_mat = ShaderMaterial.new()
+ 	_overlay_mat.shader = load("res://shaders/zone_grid.gdshader")
+ 	_overlay_mat.set_shader_parameter("cell", CELL)
++	_overlay_fan_mat = ShaderMaterial.new()
++	_overlay_fan_mat.shader = load("res://shaders/zone_fan.gdshader")
++	_overlay_fan_mat.set_shader_parameter("cell", CELL)
+ 	_overlay.material_override = _overlay_mat
+ 	_overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ 	_overlay.visible = false
+@@ -1721,8 +1770,9 @@
+ 		for i in n:
+ 			var k := j * n + i
+ 			img.set_pixel(i, j, Color.WHITE if k < cells.length() and cells[k] == "o" else Color.BLACK)
++	_overlay.material_override = _overlay_mat
+ 	_overlay_mat.set_shader_parameter("cells", ImageTexture.create_from_image(img))
+-	_overlay_mat.set_shader_parameter("reach", 1000.0)   # tout se voit jusqu'au premier toucher
++	_overlay_set("reach", 1000.0)   # tout se voit jusqu'au premier toucher
+ 	_set_grid_k(_grid_k)
+ 	_overlay_mat.set_shader_parameter("center", float(r))
+ 	_overlay_mat.set_shader_parameter("n", float(n))
+@@ -1771,7 +1821,7 @@
+ 
+ func _set_grid_k(k: float) -> void:
+ 	_grid_k = k
+-	_overlay_mat.set_shader_parameter("strength", k * (0.6 if _city_night() else 0.8))
++	_overlay_set("strength", k * (0.6 if _city_night() else 0.8))
+ 
+ 
+ func _mark_fade(to: float) -> void:
+@@ -1843,24 +1893,130 @@
+ 		_mark_fade(1.0 if on else 0.0)
+ 	if not on:
+ 		if placing_size > 0:
+-			_overlay_mat.set_shader_parameter("reach", 1000.0)
++			_overlay_set("reach", 1000.0)
+ 		return
+ 	_cursor.visible = true
+ 	_ghost.visible = ok and type != ""
+ 	var dm := Vector2i(size, depth if depth > 0 else size)
++	var here := building_in(i, j)
++	if here.has("arc"):
++		show_cursor_fan(here["arc"], dm, ok, type, here.get("pol", []))
++		return
++	if not _cursor.mesh is PlaneMesh:
++		_cursor.mesh = PlaneMesh.new()
+ 	var c := KingdomMap.footprint_center(i, j, dm.x, dm.y)
+ 	(_cursor.mesh as PlaneMesh).size = Vector2(dm.x + 2.0 * MARK_PAD, dm.y + 2.0 * MARK_PAD) * CELL
+ 	_cursor.position = c + Vector3(0, 0.09, 0)
+ 	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
+ 	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
+ 	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
+-	_overlay_mat.set_shader_parameter("focus", Vector2(c.x, c.z))
+-	_overlay_mat.set_shader_parameter("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
++	_overlay_set("focus", Vector2(c.x, c.z))
++	_overlay_set("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
+ 	if _ghost.visible:
+ 		_ghost.mesh = meshes[mesh_key(type, 0)]
+ 		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "w": dm.x, "d": dm.y})
+ 
+ 
++# --- Les parcelles en éventail ---------------------------------------------------------------
++# L'appli (app/src/rules/fan.ts) pose les bâtiments sur des parts d'anneau. Elle seule connaît le plan : ici, on
++# dessine les parts qu'elle donne.
++
++func _overlay_set(param: String, value: Variant) -> void:
++	_overlay_mat.set_shader_parameter(param, value)
++	_overlay_fan_mat.set_shader_parameter(param, value)
++
++
++## Le bâtiment montré dont la case (ou la parcelle) d'origine est (i, j) ; vide s'il n'y en a pas.
++func building_in(i: int, j: int) -> Dictionary:
++	for b: Dictionary in _all:
++		if int(b["i"]) == i and int(b["j"]) == j:
++			return b
++	return {}
++
++
++## Le milieu de l'emprise posée en (i, j) : celui du bâtiment qui s'y trouve, s'il est sur une parcelle en
++## éventail ; sinon celui de ses cases.
++func spot_center(i: int, j: int, w: int, d := 0) -> Vector3:
++	var b := building_in(i, j)
++	if b.has("arc"):
++		return KingdomMap.center_of(b)
++	return KingdomMap.footprint_center(i, j, w, d)
++
++
++## Une part d'anneau à plat, du rayon r0 à r1 et de l'angle a0 à a1. UV : de 0 à 1 le long de l'arc, puis du
++## rayon ; UV2 : son milieu, en mètres.
++static func _sector(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float, steps: int) -> void:
++	var am := (a0 + a1) * 0.5
++	var mid := Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5
++	for s in steps:
++		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
++			var u := float(s + q.x) / steps
++			var a := lerpf(a0, a1, u)
++			var r := r1 if q.y == 1 else r0
++			st.set_uv(Vector2(u, q.y))
++			st.set_uv2(mid)
++			st.add_vertex(Vector3(cos(a) * r, 0, sin(a) * r))
++
++
++## Montre où poser sur les parcelles en éventail. `runs` : les suites de parcelles où le bâtiment peut aller,
++## [r0, r1, a0, da, n] (du rayon r0 à r1, n parts de da radians depuis l'angle a0). Chacune a ses pointillés dorés
++## (zone_fan.gdshader). Le bâtiment fait `w` parts le long du rang et `d` rangs de fond. w 0 : cache tout.
++func show_lots(w: int, d: int, runs: Array) -> void:
++	placing_size = w
++	placing_dims = Vector2i(w, d) if w > 0 else Vector2i.ZERO
++	if w == 0 and not _town_wait.is_empty():
++		_town.callv(_town_wait)
++		rebuilt.emit()   # les lanternes et la lumière des portes ont pu changer (Glows)
++	if w <= 0 or runs.is_empty():
++		_grid_fade(0.0)
++		show_cursor(0, 0, 0, false)
++		return
++	if not _grid_on:
++		_grid_fade(1.0)
++	var st := SurfaceTool.new()
++	st.begin(Mesh.PRIMITIVE_TRIANGLES)
++	for run: Array in runs:
++		var a0 := float(run[2])
++		var da := float(run[3])
++		for k in int(run[4]):
++			_sector(st, float(run[0]), float(run[1]), a0 + k * da, a0 + (k + 1) * da, 3)
++	_overlay.mesh = st.commit()
++	_overlay.material_override = _overlay_fan_mat
++	_overlay_set("reach", 1000.0)   # tout se voit jusqu'au premier toucher
++	_set_grid_k(_grid_k)
++	_overlay.position = Vector3(0, 0.07, 0)
++
++
++## L'emprise d'un bâtiment sur sa part d'anneau `arc` ([r0, r1, a0, a1]), de dm.x parts sur dm.y rangs : la même
++## marque que show_cursor, courbée comme la parcelle. `pol` : où va son fantôme (x, z, lacet).
++func show_cursor_fan(arc: Array, dm: Vector2i, ok: bool, type := "", pol: Array = []) -> void:
++	if not _mark_on:
++		_mark_fade(1.0)
++	_cursor.visible = true
++	_ghost.visible = ok and type != "" and pol.size() >= 3
++	var r0 := float(arc[0])
++	var r1 := float(arc[1])
++	var a0 := float(arc[2])
++	var a1 := float(arc[3])
++	# La marge du halo, comme autour des cases : une part de la parcelle de chaque côté.
++	var pr := MARK_PAD * (r1 - r0) / dm.y
++	var pa := MARK_PAD * (a1 - a0) / dm.x
++	var st := SurfaceTool.new()
++	st.begin(Mesh.PRIMITIVE_TRIANGLES)
++	_sector(st, r0 - pr, r1 + pr, a0 - pa, a1 + pa, 6 * dm.x)
++	_cursor.mesh = st.commit()
++	_cursor.position = Vector3(0, 0.09, 0)
++	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
++	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
++	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
++	var am := (a0 + a1) * 0.5
++	_overlay_set("focus", Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5)
++	_overlay_set("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
++	if _ghost.visible:
++		_ghost.mesh = meshes[mesh_key(type, 0)]
++		_ghost.transform = _xform({"id": 0, "type": type, "i": 0, "j": 0, "w": dm.x, "d": dm.y, "pol": [pol[0], pol[1], pol[2], 0.0, 0.0, 1]})
++
++
+ # --- Étiquette du chantier en cours --------------------------------------------------------
+ 
+ ## Le temps qui reste sur le chantier en tête de file (bâtiment ou étage), avec le sablier : la même
+@@ -1921,7 +2077,7 @@
+ 			continue
+ 		var id := int(b["id"])
+ 		var dm := KingdomMap.dims(b)
+-		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y))
++		var c: Vector3 = centers.get(id, KingdomMap.center_of(b))
+ 		_add_tag(String(b["tag"]), c + Vector3(0, float(tops.get(id, 1.5)) * 1.05, 0))
+ 	if floor_tag != "":
+ 		_add_tag(floor_tag, Vector3(0, tower.top_y() + Tower.H, 0))
+@@ -2043,16 +2199,16 @@
+ ## Les gravats au pied d'un bâtiment abîmé : quelques blocs tombés au bord de son emprise, d'autant plus
+ ## qu'il a perdu de points. Les mêmes briques que les ruines.
+ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
+-	var dm := KingdomMap.dims(b)
+-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++	var f := KingdomMap.frame_of(b)   # tourné avec la parcelle en éventail
++	var c := f.origin
+ 	var lost := int(b["hpMax"]) - int(b["hp"])
+ 	var rng := RandomNumberGenerator.new()
+ 	rng.seed = int(b["id"]) * 7919 + lost
+ 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
+ 	if b["type"] in ["quarry", "palace"]:   # des éclats de pierre ivoire, pas de la brique
+ 		bricks = [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#c9bda6")]
+-	var hx := dm.x * CELL * 0.5
+-	var hz := dm.y * CELL * 0.5
++	var hx := KingdomMap.half_of(b).x
++	var hz := KingdomMap.half_of(b).y
+ 	for n in 3 + lost * 3:
+ 		var t := rng.randf_range(-0.75, 0.75)
+ 		var o: Vector3
+@@ -2061,6 +2217,7 @@
+ 			1: o = Vector3(t * hx, 0, -hz * 0.8)
+ 			2: o = Vector3(hx * 0.8, 0, t * hz)
+ 			_: o = Vector3(-hx * 0.8, 0, t * hz)
++		o = f.basis * o
+ 		var sz := Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.14, 0.28), rng.randf_range(0.2, 0.4))
+ 		# Au-dessus de la fosse, les gravats sont tombés sur le gradin au-dessous.
+ 		var y := _pit_floor(b, c + o)
+@@ -2097,7 +2254,7 @@
+ 		var i := int(b["i"])
+ 		var j := int(b["j"])
+ 		var dm := KingdomMap.dims(b)
+-		var c: Vector3 = centers.get(id, KingdomMap.footprint_center(i, j, dm.x, dm.y))
++		var c: Vector3 = centers.get(id, KingdomMap.center_of(b))
+ 		var crowded := false
+ 		for m in _marks:
+ 			var o: Vector3 = m["at"]
+@@ -2147,10 +2304,11 @@
+ 	var best := INF
+ 	var out := Vector2i(-9999, -9999)
+ 	for h in _hits:
+-		var p = (h["box"] as AABB).intersects_ray(o, n)
++		var back: Transform3D = h["back"]
++		var p = (h["box"] as AABB).intersects_ray(back * o, back.basis * n)
+ 		if p == null:
+ 			continue
+-		var t := o.distance_to(p)
++		var t := (back * o).distance_to(p)
+ 		if t < best:
+ 			best = t
+ 			out = h["cell"]
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/rampart.gd eventail-game/scripts/kingdom/rampart.gd
+--- cite-game/scripts/kingdom/rampart.gd	2026-12-13 21:33:54.223015500 +0100
++++ eventail-game/scripts/kingdom/rampart.gd	2026-12-14 11:43:42.249460900 +0100
+@@ -35,7 +35,7 @@
+ func build(map: KingdomMap, island, exits: Array[float], built_r: float, emb := 0) -> void:
+ 	built_emb = emb
+ 	var stone := emb >= KingdomView.EMB_STONE_WALL
+-	var r := (map.radius + MARGIN) * KingdomMap.CELL
++	var r := map.wall_r()
+ 	var wall := Geo.col(STONE if stone else MUD)
+ 	var top := Geo.col(STONE_TOP if stone else MUD_TOP)
+ 	var rng := RandomNumberGenerator.new()
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/ruin_marks.gd eventail-game/scripts/kingdom/ruin_marks.gd
+--- cite-game/scripts/kingdom/ruin_marks.gd	2026-12-13 21:33:54.229046500 +0100
++++ eventail-game/scripts/kingdom/ruin_marks.gd	2026-12-14 11:29:19.924655200 +0100
+@@ -68,10 +68,11 @@
+ 	var mounds := 0
+ 	var keep := {}
+ 	for b: Dictionary in marked:
+-		var dm := KingdomMap.dims(b)
+-		var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
+-		var w := dm.x * KingdomMap.CELL
+-		var wd := dm.y * KingdomMap.CELL
++		# Le repère de la ruine : tourné avec sa parcelle sur un plan en éventail.
++		var f := KingdomMap.frame_of(b)
++		var c := f.origin
++		var w := KingdomMap.half_of(b).x * 2.0
++		var wd := KingdomMap.half_of(b).y * 2.0
+ 		var kind: String = b["struck"]
+ 		var seed := fposmod(int(b["id"]) * 0.6180339, 1.0)
+ 		# Le carré au sol déborde de la ruine : la marque se voit autour d'elle.
+@@ -79,15 +80,15 @@
+ 		var base := verts.size()
+ 		var y := 0.12   # au-dessus des dalles de la place (0,1 m au plus)
+ 		verts.append_array(PackedVector3Array([
+-			c + Vector3(-half.x, y, -half.y), c + Vector3(half.x, y, -half.y),
+-			c + Vector3(half.x, y, half.y), c + Vector3(-half.x, y, half.y)]))
++			c + f.basis * Vector3(-half.x, y, -half.y), c + f.basis * Vector3(half.x, y, -half.y),
++			c + f.basis * Vector3(half.x, y, half.y), c + f.basis * Vector3(-half.x, y, half.y)]))
+ 		uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
+ 		var col := Color((KINDS.find(kind) + 0.5) / 4.0, seed, 0, 1)
+ 		cols.append_array(PackedColorArray([col, col, col, col]))
+ 		idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+ 		if kind == "sand":
+ 			# À moitié sous le sable : la dune s'appuie sur le côté d'où soufflait la tempête.
+-			_mound(st, c + windward * w * 0.36, w * 0.55, wd * 0.55, minf(w, wd) * 0.34, seed)
++			_mound(st, c + windward * minf(w, wd) * 0.36, w * 0.55, wd * 0.55, minf(w, wd) * 0.34, seed, f.basis)
+ 			mounds += 1
+ 		elif kind == "fire":
+ 			keep[int(b["id"])] = c
+@@ -132,7 +133,7 @@
+ 
+ 
+ ## Une dune de sable amassé : un dôme bas et mou, allongé, plus haut au centre, couleur du sable.
+-func _mound(st: SurfaceTool, c: Vector3, rx: float, rz: float, h: float, seed: float) -> void:
++func _mound(st: SurfaceTool, c: Vector3, rx: float, rz: float, h: float, seed: float, turn := Basis()) -> void:
+ 	const RINGS := 6
+ 	const SEGS := 18
+ 	var top := Color("#dcc19a")
+@@ -147,7 +148,7 @@
+ 			var x := cos(a) * rx * k * wob
+ 			var z := sin(a) * rz * k * wob
+ 			var y := h * pow(maxf(1.0 - k * k, 0.0), 1.4) - 0.02
+-			row.append([c + Vector3(x, y, z), foot.lerp(top, 1.0 - k)])
++			row.append([c + turn * Vector3(x, y, z), foot.lerp(top, 1.0 - k)])
+ 		ring_pts.append(row)
+ 	var apex := c + Vector3(0, h, 0)
+ 	for s in SEGS:
+diff -ruN --strip-trailing-cr cite-game/scripts/kingdom/town_ground.gd eventail-game/scripts/kingdom/town_ground.gd
+--- cite-game/scripts/kingdom/town_ground.gd	2026-12-14 10:13:04.117710700 +0100
++++ eventail-game/scripts/kingdom/town_ground.gd	2026-12-14 11:44:08.445712900 +0100
+@@ -90,7 +90,7 @@
+ 	if b.has("door"):
+ 		return Vector2i(int(b["door"][0]), int(b["door"][1]))
+ 	var dm := KingdomMap.dims(b)
+-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++	var c := KingdomMap.center_of(b)
+ 	var to := -Vector2(c.x, c.z)
+ 	if absf(to.x - to.y) < 0.5:
+ 		return Vector2i(1, 0) if int(b["id"]) % 2 == 0 else Vector2i(0, 1)
+@@ -110,14 +110,31 @@
+ ## Le seuil : au milieu du côté de la porte, au ras du mur.
+ static func _door_point(b: Dictionary, d: Vector2i) -> Vector3:
+ 	var dm := KingdomMap.dims(b)
+-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++	var c := KingdomMap.center_of(b)
+ 	return c + Vector3(d.x * (dm.x * CELL * 0.5 - 0.1), 0, d.y * (dm.y * CELL * 0.5 - 0.1))
+ 
+ 
++## Le sens de la porte, en mètres : celui de la façade du modèle sur une parcelle en éventail.
++static func door_way(b: Dictionary) -> Vector3:
++	if b.has("pol"):
++		var yaw := float(b["pol"][2])
++		return Vector3(sin(yaw), 0, cos(yaw))
++	var d := door_dir(b)
++	return Vector3(d.x, 0, d.y)
++
++
++## Le seuil, en mètres : sur une parcelle en éventail, au milieu de la façade du modèle.
++static func door_at(b: Dictionary) -> Vector3:
++	if b.has("pol"):
++		var dm := KingdomMap.dims(b)
++		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1])) + door_way(b) * (mini(dm.x, dm.y) * CELL * 0.5 - 0.1)
++	return _door_point(b, door_dir(b))
++
++
+ ## Le côté d'un bâtiment sans porte (ateliers, carrière) qui regarde la place, en quart de tour.
+ static func _toward(b: Dictionary) -> Vector2i:
+ 	var dm := KingdomMap.dims(b)
+-	var c := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
++	var c := KingdomMap.center_of(b)
+ 	if absf(c.x) > absf(c.z):
+ 		return Vector2i(-int(signf(c.x)), 0)
+ 	return Vector2i(0, -int(signf(c.z)) if c.z != 0.0 else 1)
+@@ -149,6 +166,8 @@
+ 	_rects = KingdomView._footprints(list, 0.05)
+ 	var occ := {}
+ 	for b: Dictionary in list:
++		if b.has("pol"):
++			continue
+ 		var dm := KingdomMap.dims(b)
+ 		for di in dm.x:
+ 			for dj in dm.y:
+@@ -176,6 +195,10 @@
+ 		if b["state"] == "built" and _lives(b["type"]):
+ 			if xforms.has(int(b["id"])) and KingdomView.hurt_level(b) == 0:
+ 				_details(st, b, xforms[int(b["id"])], rng)
++			if b.has("pol"):
++				if KingdomView.hurt_level(b) < 2:
++					doors.append(door_at(b) + door_way(b) * 0.35)
++				continue
+ 			_front(st, b, occ, rng)
+ 			if KingdomView.hurt_level(b) < 2:
+ 				var d := door_dir(b)
+@@ -183,6 +206,9 @@
+ 		elif b["type"] == "garden" and b["state"] == "built":
+ 			var at := KingdomMap.footprint_center(int(b["i"]), int(b["j"]), 1, 1)
+ 			var turn_g := Basis(Vector3.UP, door_rot(b))
++			if b.has("pol"):
++				at = Vector3(float(b["pol"][0]), 0, float(b["pol"][1]))
++				turn_g = Basis(Vector3.UP, float(b["pol"][2]))
+ 			match int(KingdomView.variant(b)["model"]):
+ 				0:
+ 					_add_palm(at + turn_g * Vector3(-0.74, 0.1, -0.74), 0.5, rng)
+@@ -191,10 +217,13 @@
+ 						_add_palm(at + turn_g * Vector3(q.x, 0.06, q.y), q.z, rng)
+ 	if not map.plan.is_empty():
+ 		_block_walls(st, list, occ)
++		_fan_walls(st, map)
+ 	_holes(st, map, occ, used, rng)
+ 	_junction_palms(net["degree"], rng)
+ 	_street_lanterns(st)
+-	if map.radius >= FIELDS_FROM:
++	if map.plan.has("fields"):
++		_fan_fields(st, map, island, built_r, rng)
++	elif map.radius >= FIELDS_FROM:
+ 		_fields(st, map, island, occ, used, built_r, rng)
+ 	if embellish >= KingdomView.EMB_AVENUES:
+ 		_avenue_trees(st)
+@@ -305,7 +334,7 @@
+ 	exits.clear()
+ 	for e in map.plan.get("exits", []):
+ 		exits.append(float(e))
+-	plan_wall_r = (map.radius + Rampart.MARGIN) * CELL + 0.6
++	plan_wall_r = map.wall_r() + 0.6
+ 	for c: Array in map.plan.get("cells", []):
+ 		used[Vector2i(int(c[0]), int(c[1]))] = 1
+ 	for e: Array in map.plan.get("edges", []):
+@@ -715,7 +744,7 @@
+ ## Les pistes de sortie, du bord de la place jusqu'aux portes du rempart (un peu au-delà, sous la porte) :
+ ## dans les murs, ce sont des rues comme les autres, pavées avec elles.
+ func _exit_avenues(map: KingdomMap, built_r: float) -> void:
+-	var r_wall := (map.radius + Rampart.MARGIN) * CELL + 0.4
++	var r_wall := map.wall_r() + 0.4
+ 	for e in exits:
+ 		var prev := trail_point(e, KingdomView.PLAZA_R - 0.35, built_r)
+ 		var r := KingdomView.PLAZA_R - 0.35
+@@ -738,7 +767,7 @@
+ 			if _try_fountain(st, Vector3(cos(a), 0, sin(a)) * r):
+ 				return
+ 	# Les places libres de la zone, de la plus proche de l'entrée de la grande rue à la plus loin.
+-	var r_max := (map.radius + Rampart.MARGIN) * CELL - 1.9
++	var r_max := map.wall_r() - 1.9
+ 	var aim := trail_point(main, KingdomView.PLAZA_R + 2.5, built_r)
+ 	var spots: Array[Vector2] = []
+ 	var n := int(r_max / 0.5)
+@@ -853,6 +882,47 @@
+ 				_field(st, at, plot % 2 == 0, CROP[(plot / 7) % CROP.size()], rng)
+ 
+ 
++## Parcelles en éventail : les murs entre deux maisons voisines, donnés par le plan (le point entre elles, puis
++## la direction de leurs façades).
++func _fan_walls(st: SurfaceTool, map: KingdomMap) -> void:
++	var clay := Geo.col(CLAY)
++	for w: Array in map.plan.get("walls", []):
++		var c := Vector3(float(w[0]), 0, float(w[1]))
++		var f := Vector3(float(w[2]), 0, float(w[3]))
++		var turn := atan2(f.x, f.z)
++		Geo.box(st, c + f * 0.14 + Vector3(0, 0.5, 0), Vector3(0.78, 1.0, 0.15), clay, 0.03, turn, clay.lightened(0.08))
++		Geo.box(st, c + f * 1.0 + Vector3(0, 0.19, 0), Vector3(0.78, 0.46, 0.15), clay, 0.03, turn, clay.lightened(0.08))
++
++
++## Parcelles en éventail : les champs, sur les parcelles libres que donne le plan (x, z, lacet, lot de culture, largeur).
++func _fan_fields(st: SurfaceTool, map: KingdomMap, island, built_r: float, rng: RandomNumberGenerator) -> void:
++	for f: Array in map.plan.get("fields", []):
++		var at := Vector3(float(f[0]), 0, float(f[1]))
++		var q := Vector2(at.x, at.z)
++		if absf(map.river_offset(at)) < island.river_half(at) + 2.5:
++			continue
++		var on_trail := false
++		for e in exits:
++			on_trail = on_trail or trail_point(e, q.length(), built_r).distance_to(q) < 2.4
++		if on_trail or not _claim(_box_at(at, Vector2(1.15, 1.15))):
++			continue
++		var plot := int(f[3])
++		var turn := float(f[2])
++		var w := float(f[4])
++		if plot % 7 == 0:
++			_grove(st, at, rng)
++			continue
++		var basis := Basis(Vector3.UP, turn)
++		Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(w, 0.02, 2.5), Geo.col(FIELD_SOIL), 0.0, turn)
++		var rows := 5
++		for k in rows:
++			var tone := Geo.col(CROP[(plot / 7) % CROP.size()]).darkened(rng.randf_range(0.0, 0.05))
++			if plot % 2 == 0:
++				Geo.box(st, at + basis * Vector3(0, 0.06, (k - (rows - 1) * 0.5) * 0.5), Vector3(w - 0.06, 0.1, 0.3), tone, 0.04, turn)
++			else:
++				Geo.box(st, at + basis * Vector3((k - (rows - 1) * 0.5) * w / 5.0, 0.06, 0), Vector3(0.3, 0.1, 2.44), tone, 0.04, turn)
++
++
+ func _field(st: SurfaceTool, at: Vector3, along_x: bool, crop: String, rng: RandomNumberGenerator) -> void:
+ 	Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(2.5, 0.02, 2.5), Geo.col(FIELD_SOIL))
+ 	var rows := 5
+--- cite-game/shaders/zone_fan.gdshader	1970-01-01 01:00:00.000000000 +0100
++++ eventail-game/shaders/zone_fan.gdshader	2026-12-14 11:14:25.327039600 +0100
+@@ -0,0 +1,31 @@
++// Les parcelles en éventail où l'on peut poser le bâtiment choisi : les mêmes pointillés dorés que zone_grid, mais
++// chaque parcelle est une part d'anneau, avec son propre maillage (KingdomView.show_lots). UV : de 0 à 1 le long de
++// l'arc, puis du rayon ; UV2 : le milieu de la parcelle, en mètres. Rien sur les parcelles prises : elles n'ont pas
++// de maillage. Les pointillés s'effacent loin du dernier toucher (focus, reach).
++shader_type spatial;
++render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
++
++uniform float cell = 2.5;
++uniform vec3 gold : source_color = vec3(1.0, 0.94, 0.78);
++uniform float strength = 0.75;
++uniform vec2 focus = vec2(0.0);    // en mètres (x, z) : là où le doigt a touché
++uniform float reach = 1000.0;      // en cases : au-delà, plus de pointillés
++
++void fragment() {
++	vec2 f = UV - 0.5;
++	// La part d'anneau aux coins arrondis, en retrait de son bord.
++	float half_side = 0.4;
++	float r = 0.1;
++	vec2 q = abs(f) - vec2(half_side - r);
++	float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
++	float aa = max(fwidth(sd), 0.002);
++	float line = 1.0 - smoothstep(0.014, 0.014 + aa * 1.5, abs(sd));
++	// Trois tirets par côté, un vide à chaque coin.
++	float t = abs(f.x) > abs(f.y) ? f.y : f.x;
++	float s = fract((t + half_side) / (2.0 * half_side / 3.0));
++	float dash = smoothstep(0.14, 0.24, s) * (1.0 - smoothstep(0.76, 0.86, s));
++	float fill = (1.0 - smoothstep(-aa, aa, sd)) * 0.07;
++	float fade = 1.0 - smoothstep(reach * 0.55, reach, length(UV2 - focus) / cell);
++	ALBEDO = gold;
++	ALPHA = clamp(line * dash + fill, 0.0, 1.0) * strength * fade;
++}

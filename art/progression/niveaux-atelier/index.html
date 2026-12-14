@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niveau d'un atelier sur son modèle</title>
+<meta name="claude:search" content="Page de comparaison pour un jeu de construction de cité : trois façons de montrer le niveau d'un atelier sur son modèle 3D, sans chiffre flottant. La cour qui se remplit, des machines en plus, une bannière à bandes. Chaque piste montre la briqueterie, la scierie et la carrière aux niveaux 1, 2, 3, 5 et 8, de près et de loin, avec ses avantages, ses limites et un choix conseillé. Fond de nuit et filet doré.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une colonne large sur fond de nuit : chaque piste est un bloc, ses rangées de cinq niveaux, sa vue de loin, puis pour et contre. */
+  --night: #16131c;
+  --panel: #211d2a;
+  --ink: #f1eadc;
+  --muted: #a99f93;
+  --gold: #d9b56c;
+  --line: rgba(217, 181, 108, 0.28);
+  --plus: #a9c08a;
+  --minus: #d99a7c;
+  --display: "Jost", "Futura", "Century Gothic", sans-serif;
+  --body: "Jost", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--night); }
+body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+main { max-width: 1180px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 56px; }
+header { display: flex; flex-direction: column; gap: 12px; }
+.where { color: var(--gold); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+h1 { font-family: var(--display); font-weight: 500; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 30px; line-height: 1.15; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--display); font-weight: 500; font-size: 18px; margin: 0; color: var(--muted); }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 19px; }
+section { display: flex; flex-direction: column; gap: 22px; }
+.head { display: flex; gap: 18px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 22px; }
+.letter { font-family: var(--display); font-size: 30px; color: var(--gold); min-width: 1.2em; }
+.head div { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; flex-direction: column; gap: 10px; }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; }
+figure { margin: 0; }
+.shot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+img { display: block; max-width: 100%; height: auto; border-radius: 10px; background: var(--panel); }
+figcaption { display: flex; flex-direction: column; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.lvl { color: var(--ink); font-weight: 500; }
+.far { display: flex; flex-direction: column; gap: 8px; max-width: 900px; }
+.far img { width: 100%; }
+.both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+li { padding-left: 26px; position: relative; }
+li::before { position: absolute; left: 0; top: 0; font-weight: 600; }
+.pour li::before { content: "+"; color: var(--plus); }
+.contre li::before { content: "\2212"; color: var(--minus); }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 16px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--display); font-weight: 500; color: var(--gold); }
+tbody th { font-weight: 500; color: var(--muted); width: 17%; }
+.pick { border: 1px solid var(--gold); border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+.pick h2 { font-size: 24px; }
+.note { color: var(--muted); font-size: 15px; }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .both { grid-template-columns: 1fr; }
+  .head { flex-direction: column; gap: 6px; }
+}
+@media (max-width: 420px) {
+  .grid, .grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="where">Rendus du jeu sur PC, cité en éventail, de jour</p>
+  <h1>Le niveau d'un atelier, vu sur son modèle</h1>
+  <p class="lede">Trois façons de montrer qu'un atelier a été amélioré, sans chiffre ni jauge au-dessus de lui. Chaque rangée montre le même atelier aux niveaux 1, 2, 3, 5 et 8.</p>
+</header>
+
+<section>
+<div class="head"><span class="letter">0</span><div><h2>Aujourd'hui</h2><p>Un atelier amélioré garde exactement cette tête, quel que soit son niveau. Le niveau ne se lit que dans sa fiche.</p></div></div>
+<div class="grid three">
+<figure class="shot"><img src="img/base-brickworks-1.jpg" alt="Briqueterie du jeu actuel" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Briqueterie</span><span class="sub">tous les niveaux</span></figcaption></figure>
+<figure class="shot"><img src="img/base-sawmill-1.jpg" alt="Scierie du jeu actuel" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Scierie</span><span class="sub">tous les niveaux</span></figcaption></figure>
+<figure class="shot"><img src="img/base-quarry-1.jpg" alt="Carrière du jeu actuel" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Carrière</span><span class="sub">tous les niveaux</span></figcaption></figure>
+</div>
+</section>
+
+<section id="piste-a">
+<div class="head"><span class="letter">A</span><div><h2>La cour se remplit</h2><p>Plus le niveau monte, plus la cour est pleine : une pile de briques de plus, des planches, des blocs de marbre. L'atelier lui-même ne bouge pas.</p></div></div>
+<div class="row"><h3>Briqueterie</h3><div class="grid">
+<figure class="shot"><img src="img/A-brickworks-1.jpg" alt="Briqueterie au niveau 1, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span></figcaption></figure>
+<figure class="shot"><img src="img/A-brickworks-2.jpg" alt="Briqueterie au niveau 2, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span></figcaption></figure>
+<figure class="shot"><img src="img/A-brickworks-3.jpg" alt="Briqueterie au niveau 3, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span></figcaption></figure>
+<figure class="shot"><img src="img/A-brickworks-5.jpg" alt="Briqueterie au niveau 5, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span></figcaption></figure>
+<figure class="shot"><img src="img/A-brickworks-8.jpg" alt="Briqueterie au niveau 8, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Scierie</h3><div class="grid">
+<figure class="shot"><img src="img/A-sawmill-1.jpg" alt="Scierie au niveau 1, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span></figcaption></figure>
+<figure class="shot"><img src="img/A-sawmill-2.jpg" alt="Scierie au niveau 2, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span></figcaption></figure>
+<figure class="shot"><img src="img/A-sawmill-3.jpg" alt="Scierie au niveau 3, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span></figcaption></figure>
+<figure class="shot"><img src="img/A-sawmill-5.jpg" alt="Scierie au niveau 5, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span></figcaption></figure>
+<figure class="shot"><img src="img/A-sawmill-8.jpg" alt="Scierie au niveau 8, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Carrière</h3><div class="grid">
+<figure class="shot"><img src="img/A-quarry-1.jpg" alt="Carrière au niveau 1, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span></figcaption></figure>
+<figure class="shot"><img src="img/A-quarry-2.jpg" alt="Carrière au niveau 2, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span></figcaption></figure>
+<figure class="shot"><img src="img/A-quarry-3.jpg" alt="Carrière au niveau 3, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span></figcaption></figure>
+<figure class="shot"><img src="img/A-quarry-5.jpg" alt="Carrière au niveau 5, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span></figcaption></figure>
+<figure class="shot"><img src="img/A-quarry-8.jpg" alt="Carrière au niveau 8, piste A" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span></figcaption></figure>
+</div></div>
+<figure class="far"><img src="img/A-brickworks-loin.jpg" alt="Les briqueteries vues de loin, piste A" loading="lazy" width="900" height="500"><figcaption>Les briqueteries de la même cité, vues de loin : on ne remarque que la cour la plus pleine, en bas à gauche.</figcaption></figure>
+<div class="both"><div class="card pour"><h3>Pour</h3><ul><li>Aucun atelier à refaire, seulement des cours.</li><li>La même logique pour les trois ateliers.</li><li>Tient jusqu'au niveau 8 environ, la cour est alors pleine.</li></ul></div><div class="card contre"><h3>Contre</h3><ul><li>De loin, les niveaux 1, 2 et 3 se ressemblent.</li><li>Une cour pleine dit « il y a du stock à ramasser » plus que « atelier amélioré ». Or les ateliers stockent déjà : on mélangerait deux messages.</li></ul></div></div>
+</section>
+
+<section id="piste-b">
+<div class="head"><span class="letter">B</span><div><h2>Des machines en plus</h2><p>L'atelier s'agrandit sur son lot : un deuxième four puis un troisième, une deuxième lame puis une troisième, une deuxième grue. Trois tailles : niveau 1, niveaux 2 à 4, niveau 5 et plus.</p></div></div>
+<div class="row"><h3>Briqueterie</h3><div class="grid">
+<figure class="shot"><img src="img/B-brickworks-1.jpg" alt="Briqueterie au niveau 1, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">1 four</span></figcaption></figure>
+<figure class="shot"><img src="img/B-brickworks-2.jpg" alt="Briqueterie au niveau 2, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 fours</span></figcaption></figure>
+<figure class="shot"><img src="img/B-brickworks-3.jpg" alt="Briqueterie au niveau 3, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">2 fours</span></figcaption></figure>
+<figure class="shot"><img src="img/B-brickworks-5.jpg" alt="Briqueterie au niveau 5, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">3 fours</span></figcaption></figure>
+<figure class="shot"><img src="img/B-brickworks-8.jpg" alt="Briqueterie au niveau 8, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">3 fours</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Scierie</h3><div class="grid">
+<figure class="shot"><img src="img/B-sawmill-1.jpg" alt="Scierie au niveau 1, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">1 lame</span></figcaption></figure>
+<figure class="shot"><img src="img/B-sawmill-2.jpg" alt="Scierie au niveau 2, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 lames</span></figcaption></figure>
+<figure class="shot"><img src="img/B-sawmill-3.jpg" alt="Scierie au niveau 3, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">2 lames</span></figcaption></figure>
+<figure class="shot"><img src="img/B-sawmill-5.jpg" alt="Scierie au niveau 5, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">3 lames</span></figcaption></figure>
+<figure class="shot"><img src="img/B-sawmill-8.jpg" alt="Scierie au niveau 8, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">3 lames</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Carrière</h3><div class="grid">
+<figure class="shot"><img src="img/B-quarry-1.jpg" alt="Carrière au niveau 1, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">1 grue</span></figcaption></figure>
+<figure class="shot"><img src="img/B-quarry-2.jpg" alt="Carrière au niveau 2, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 grues</span></figcaption></figure>
+<figure class="shot"><img src="img/B-quarry-3.jpg" alt="Carrière au niveau 3, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">2 grues</span></figcaption></figure>
+<figure class="shot"><img src="img/B-quarry-5.jpg" alt="Carrière au niveau 5, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">2 grues, pas plus</span></figcaption></figure>
+<figure class="shot"><img src="img/B-quarry-8.jpg" alt="Carrière au niveau 8, piste B" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">2 grues, pas plus</span></figcaption></figure>
+</div></div>
+<figure class="far"><img src="img/B-brickworks-loin.jpg" alt="Les briqueteries vues de loin, piste B" loading="lazy" width="900" height="500"><figcaption>Les briqueteries de la même cité, vues de loin : on compte les fours sans zoomer.</figcaption></figure>
+<div class="both"><div class="card pour"><h3>Pour</h3><ul><li>Se lit d'un coup d'œil, même de loin.</li><li>C'est la règle rendue visible : un niveau vaut un atelier de plus, sans prendre de place.</li><li>Plus de vie : un scieur par lame, un four de plus qui fume.</li></ul></div><div class="card contre"><h3>Contre</h3><ul><li>Trois tailles seulement : 2 et 3 ont la même tête, 5 et 8 aussi. Le chiffre exact reste dans la fiche.</li><li>La carrière s'arrête à deux grues et c'est la moins réussie. À trois, les flèches se croisent, je l'ai essayé.</li><li>Le plus de travail : quatre modèles neufs, plus leurs ruines et leurs chantiers. La cour disparaît.</li></ul></div></div>
+</section>
+
+<section id="piste-c">
+<div class="head"><span class="letter">C</span><div><h2>La bannière</h2><p>Un mât planté au coin de l'atelier, une bande d'étoffe par niveau, la cinquième dorée. Rien au niveau 1 : seuls les ateliers améliorés en portent une.</p></div></div>
+<div class="row"><h3>Briqueterie</h3><div class="grid">
+<figure class="shot"><img src="img/C-brickworks-1.jpg" alt="Briqueterie au niveau 1, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">pas de mât</span></figcaption></figure>
+<figure class="shot"><img src="img/C-brickworks-2.jpg" alt="Briqueterie au niveau 2, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-brickworks-3.jpg" alt="Briqueterie au niveau 3, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">3 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-brickworks-5.jpg" alt="Briqueterie au niveau 5, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">5 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-brickworks-8.jpg" alt="Briqueterie au niveau 8, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">8 bandes</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Scierie</h3><div class="grid">
+<figure class="shot"><img src="img/C-sawmill-1.jpg" alt="Scierie au niveau 1, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">pas de mât</span></figcaption></figure>
+<figure class="shot"><img src="img/C-sawmill-2.jpg" alt="Scierie au niveau 2, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-sawmill-3.jpg" alt="Scierie au niveau 3, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">3 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-sawmill-5.jpg" alt="Scierie au niveau 5, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">5 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-sawmill-8.jpg" alt="Scierie au niveau 8, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">8 bandes</span></figcaption></figure>
+</div></div>
+<div class="row"><h3>Carrière</h3><div class="grid">
+<figure class="shot"><img src="img/C-quarry-1.jpg" alt="Carrière au niveau 1, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 1</span><span class="sub">pas de mât</span></figcaption></figure>
+<figure class="shot"><img src="img/C-quarry-2.jpg" alt="Carrière au niveau 2, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 2</span><span class="sub">2 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-quarry-3.jpg" alt="Carrière au niveau 3, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 3</span><span class="sub">3 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-quarry-5.jpg" alt="Carrière au niveau 5, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 5</span><span class="sub">5 bandes</span></figcaption></figure>
+<figure class="shot"><img src="img/C-quarry-8.jpg" alt="Carrière au niveau 8, piste C" loading="lazy" width="560" height="560"><figcaption><span class="lvl">Niveau 8</span><span class="sub">8 bandes</span></figcaption></figure>
+</div></div>
+<figure class="far"><img src="img/C-brickworks-loin.jpg" alt="Les briqueteries vues de loin, piste C" loading="lazy" width="900" height="500"><figcaption>Les briqueteries de la même cité, vues de loin : on repère les mâts, la bannière la plus longue est en bas à gauche.</figcaption></figure>
+<div class="both"><div class="card pour"><h3>Pour</h3><ul><li>Le compte est exact, à tous les niveaux.</li><li>Une seule pièce pour les trois ateliers, aucun modèle à refaire.</li><li>De loin, on repère tout de suite les ateliers améliorés.</li></ul></div><div class="card contre"><h3>Contre</h3><ul><li>C'est un signe posé à côté : l'atelier lui-même ne change pas.</li><li>De loin on voit la longueur de la bannière, pas le nombre de bandes.</li><li>Encore des étoffes, après les fanions du rempart et les bannières de la tour.</li></ul></div></div>
+</section>
+
+<section>
+<div class="head"><span class="letter">=</span><div><h2>En bref</h2></div></div>
+<div class="table"><table>
+<thead><tr><th></th><th>A. La cour se remplit</th><th>B. Des machines en plus</th><th>C. La bannière</th></tr></thead>
+<tbody>
+<tr><th>De loin</th><td>Visible à partir du niveau 5</td><td>Visible dès le niveau 2</td><td>On voit qui est amélioré, pas de combien</td></tr>
+<tr><th>Niveau exact</th><td>Non, à peu près</td><td>Non, trois tailles</td><td>Oui, on compte les bandes</td></tr>
+<tr><th>Plafond</th><td>Vers le niveau 8</td><td>Niveau 5 (carrière : niveau 2)</td><td>10 bandes, puis une seconde bannière</td></tr>
+<tr><th>Travail restant</th><td>Une cour par niveau et par atelier</td><td>4 modèles faits pour l'essai, plus ruines, chantiers et carrière à revoir</td><td>Presque rien : une pièce, la même partout</td></tr>
+<tr><th>Risque</th><td>Se confond avec le stock à ramasser</td><td>La carrière, moins réussie</td><td>Un signe de plus dans la cité</td></tr>
+</tbody>
+</table></div>
+<div class="pick">
+  <h2>Mon choix : B, des machines en plus</h2>
+  <p>C'est la seule piste où l'on comprend sans zoomer, et elle montre la règle telle qu'elle est : un atelier de niveau 3 travaille comme trois. La cité y gagne de la vie, pas un panneau.</p>
+  <p>Ce qu'on accepte avec : trois tailles au lieu d'un chiffre (le chiffre reste dans la fiche), et une carrière à retravailler. Si tu veux le compte exact sur le modèle, c'est C, et elle coûte presque rien.</p>
+</div>
+<p class="note">Essais faits dans une copie du jeu : rien n'a changé dans l'appli ni dans le jeu. Rien n'est mesuré sur le Pixel.</p>
+</section>
+</main>
+</body>
+</html>

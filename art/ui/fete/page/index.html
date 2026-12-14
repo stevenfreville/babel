@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fête du palier, trois essais</title>
+<meta name="claude:search" content="Comparaison de quatre versions de la fête d'un palier dans un jeu de cité du désert : celle d'aujourd'hui et trois essais (lanternes de papier, pluie d'or, gerbes d'étincelles). Quatre vidéos au format téléphone jouent en boucle côte à côte, avec un bouton pour passer du jour à la nuit et un autre pour rejouer. Page sombre, bleu nuit et or.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une seule ambiance, celle de l'appli la nuit : quatre téléphones alignés, les réglages au-dessus. */
+  color-scheme: dark;
+  --nuit: #0e1422;
+  --verre: #182036;
+  --filet: #2b3552;
+  --sable: #efe3cc;
+  --sable-doux: #a9a595;
+  --or: #e2b659;
+  --corps: "Jost", "Avenir Next", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--nuit);
+  color: var(--sable);
+  font-family: var(--corps);
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 28px 20px 40px;
+}
+main { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+h1 { font-size: 26px; font-weight: 500; margin: 0 0 6px; text-wrap: balance; }
+.intro { margin: 0; color: var(--sable-doux); max-width: 60ch; }
+.reglages { display: flex; gap: 10px; align-items: center; }
+.bascule { display: flex; border: 1px solid var(--filet); border-radius: 999px; padding: 3px; background: var(--verre); }
+button {
+  font: inherit; font-weight: 500; color: var(--sable); background: none; border: 0; cursor: pointer;
+  padding: 9px 20px; border-radius: 999px; min-height: 42px;
+}
+button:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.bascule button[aria-pressed="true"] { background: var(--or); color: #1b1608; }
+.rejouer { border: 1px solid var(--filet); background: var(--verre); }
+.rejouer:hover { border-color: var(--or); }
+.essais { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.essai { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ecran { border-radius: 18px; overflow: hidden; border: 1px solid var(--filet); background: #000; aspect-ratio: 540 / 1170; }
+.essai.choix .ecran { border-color: var(--or); }
+video { display: block; width: 100%; height: 100%; object-fit: cover; }
+h2 { font-size: 18px; font-weight: 600; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lettre { color: var(--or); }
+.pastille { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #1b1608; background: var(--or); border-radius: 999px; padding: 2px 10px; }
+.essai p { margin: 0; color: var(--sable-doux); }
+.cout { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sable); border-top: 1px solid var(--filet); padding-top: 10px; margin-top: auto; }
+.note { margin: 0; color: var(--sable-doux); max-width: 75ch; font-size: 15px; }
+@media (max-width: 480px) { .essais { grid-template-columns: 1fr 1fr; gap: 12px; } body { padding: 20px 16px 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>La fête d'un palier, trois essais</h1>
+      <p class="intro">Filmé dans la vraie cité, sur le PC. À gauche les ronds flous d'aujourd'hui, à côté les trois remplacements.</p>
+    </div>
+    <div class="reglages">
+      <div class="bascule" role="group" aria-label="Heure de la scène">
+        <button type="button" id="jour" aria-pressed="false">Jour</button>
+        <button type="button" id="nuit" aria-pressed="true">Nuit</button>
+      </div>
+      <button type="button" class="rejouer" id="rejouer">Rejouer</button>
+    </div>
+  </header>
+
+  <section class="essais">
+    <article class="essai">
+      <div class="ecran"><video data-nom="actuel" muted loop playsinline autoplay src="actuel-nuit.mp4"></video></div>
+      <h2>Aujourd'hui</h2>
+      <p>Des ronds flous qui montent des toits, des gerbes faites de pois.</p>
+      <p class="cout">+940 triangles, tout en transparence</p>
+    </article>
+    <article class="essai choix">
+      <div class="ecran"><video data-nom="a" muted loop playsinline autoplay src="a-nuit.mp4"></video></div>
+      <h2><span class="lettre">A</span> Lanternes de papier <span class="pastille">Mon choix</span></h2>
+      <p>De vraies petites lanternes décollent des toits et de la terrasse de la tour, se balancent et partent dans le vent.</p>
+      <p class="cout">+2 200 triangles, rien en transparence</p>
+    </article>
+    <article class="essai">
+      <div class="ecran"><video data-nom="b" muted loop playsinline autoplay src="b-nuit.mp4"></video></div>
+      <h2><span class="lettre">B</span> Pluie d'or</h2>
+      <p>La tour tire cinq salves de feuilles d'or, de lapis et de turquoise qui retombent en tournoyant. Chaque toit lance sa poignée.</p>
+      <p class="cout">+990 triangles, rien en transparence</p>
+    </article>
+    <article class="essai">
+      <div class="ecran"><video data-nom="c" muted loop playsinline autoplay src="c-nuit.mp4"></video></div>
+      <h2><span class="lettre">C</span> Gerbes d'étincelles</h2>
+      <p>Un vrai feu d'artifice : des traits de lumière, un éclat en étoile à chaque gerbe, des fontaines sur les toits.</p>
+      <p class="cout">+1 230 triangles, en transparence comme aujourd'hui</p>
+    </article>
+  </section>
+
+  <p class="note">La cité filmée dessine 177 000 triangles, chaque essai en ajoute autour de 1 %. A et B sont opaques : le téléphone n'a aucun pixel à mélanger, alors que les ronds d'aujourd'hui en mélangent beaucoup. Ce sont des comptes faits sur le PC. Les images par seconde sur le Pixel, je les mesure sur l'essai que tu gardes.</p>
+</main>
+<script>
+  const videos = [...document.querySelectorAll("video")];
+  const jour = document.getElementById("jour");
+  const nuit = document.getElementById("nuit");
+  let heure = "nuit";
+
+  function rejouer() {
+    for (const v of videos) {
+      v.currentTime = 0;
+      const p = v.play();
+      if (p) p.catch(() => {});
+    }
+  }
+
+  function choisir(h) {
+    heure = h;
+    jour.setAttribute("aria-pressed", String(h === "jour"));
+    nuit.setAttribute("aria-pressed", String(h === "nuit"));
+    for (const v of videos) v.src = v.dataset.nom + "-" + h + ".mp4";
+    rejouer();
+    try { localStorage.setItem("fete-heure", h); } catch (e) {}
+  }
+
+  jour.addEventListener("click", () => choisir("jour"));
+  nuit.addEventListener("click", () => choisir("nuit"));
+  document.getElementById("rejouer").addEventListener("click", rejouer);
+  try {
+    if (localStorage.getItem("fete-heure") === "jour") choisir("jour");
+  } catch (e) {}
+</script>
+</body>
+</html>
