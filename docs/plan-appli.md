@@ -118,7 +118,11 @@ Chaque étape finit par une version installée sur le Pixel, que Steven peut tes
 - Family Controls (Distribution) est déjà accordé à l'équipe : c'est une simple case à cocher sur un nouvel identifiant, aucune demande à envoyer.
 - Fiche créée dans App Store Connect : « Calamity: Screen Time Game », identifiant Apple `6847067062`, langue principale anglais (États-Unis), version 1.0 en attente d'une compilation.
 - Les dossiers de `app/targets/` doivent garder les noms `ActivityMonitorExtension`, `ShieldAction` et `ShieldConfiguration` pour tomber sur ces identifiants.
-- Reste : tout le code iPhone (rien dans `calamity-guard`, pas de `targets/`, pas de config iOS dans `app.json`).
+- Fait sur le Mac le 14 décembre : la config iOS d'`app.json`, la cité exportée en `main.pck`, `npm run release:ios`, et la version 1.0.0 (1) envoyée sur TestFlight (testeurs internes). Elle part sans PostHog ni Firebase.
+- Mesuré sur l'iPhone XR (iOS 18.7, version de sortie) : cité prête en 2,5 s, environ 40 images par seconde, 487 Mo, 52 % d'un cœur. iOS 16.4 au minimum, celui d'Expo 58.
+- RevenueCat est hors d'iOS : son pod demande PurchasesHybridCommon 21.3.0, introuvable sur CocoaPods.
+- La fiche du magasin est prête dans `docs/fiche-app-store.md`. À aligner avant la validation : la fiche dit « 1.0 », la compilation « 1.0.0 ».
+- Reste : le temps d'écran sur iPhone (rien dans `calamity-guard`, pas de `targets/`), les statistiques et les plantages, le widget.
 
 **Commandes (depuis `app/`)**
 - `npm test` : les règles et le rythme.
