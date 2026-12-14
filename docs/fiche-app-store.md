@@ -21,6 +21,13 @@ Pas saisi : les droits relatifs au contenu (une déclaration, à confirmer par S
 confidentialité (elles dépendent du choix sur les statistiques, section 8), les captures, la compilation, les
 coordonnées de Steven et les notes pour Apple (à relire sur l'iPhone d'abord).
 
+**La 1.1.0 (2) n'est pas à soumettre telle quelle.** Sur iPhone elle fait la moitié du jeu : autorisation, sélecteur
+d'Apple, blocage pendant un chantier (testés par Steven). Le temps passé sur les applis n'est pas compté
+(`usageToday` renvoie 0) : pas de Menace, pas de présage, pas de calamité, pas de « Bloquer 1 h ». Vu dans le code
+de fcf0701 et confirmé par la session du Mac le 14 décembre : « Bloquer 1 h » est écrit mais pas commité, les
+seuils ne sont pas commencés. La description et les notes pour Apple décrivent le jeu complet. Mon conseil,
+partagé par le Mac : soumettre la version qui a les seuils. Le choix reste à Steven.
+
 Mis à jour le 14 décembre au soir pour la version 1.1.0 : même numéro qu'Android (commit fcf0701), et le blocage
 dure maintenant le temps du chantier, il n'y a plus de durée à choisir (descriptions et notes pour Apple
 corrigées).
@@ -458,7 +465,8 @@ Contact: support@calamityapp.com
 ## 11. À vérifier sur la version iPhone avant d'envoyer
 
 Chaque phrase ci-dessous est écrite d'après Android et le plan iPhone. La 1.0.0 (1) de TestFlight n'a pas le
-blocage, la 1.1.0 (2) doit l'avoir : c'est sur elle qu'on vérifie.
+blocage. La 1.1.0 (2) a le blocage pendant un chantier, pas les seuils : les lignes sur la Menace, les
+calamités et « Bloquer 1 h » attendent la version suivante.
 
 | Phrase de la fiche | Ce qu'il faut voir sur l'iPhone |
 | --- | --- |
@@ -469,7 +477,7 @@ blocage, la 1.1.0 (2) doit l'avoir : c'est sur elle qu'on vérifie.
 | « Go 10 minutes past your limit and it strikes », « Every 30 minutes after » | Les seuils de Temps d'écran déclenchent bien aux mêmes minutes qu'Android. D'après le Mac, 20 seuils par activité et 20 activités suffisent jusqu'à 10 h au-delà de la limite. |
 | « Tap "Block 1 hr" and it turns away » | Le bouton existe et bloque une heure. Prévu aussi depuis la notification, avec repli sur l'ouverture de l'appli. |
 | « A new limit or app list counts from the next day » | Même règle que sur Android. |
-| « Anonymous stats [...] turn them off in Settings > Privacy » | PostHog et Crashlytics sont branchés, et le réglage coupe tout. |
+| « Anonymous stats [...] turn them off in Settings > Privacy » | PostHog et Crashlytics sont branchés, et le réglage coupe tout. Si la version sort sans statistiques, retirer cette phrase des deux descriptions : le réglage est à l'écran sur iPhone mais ne fait rien sans clé. |
 | « Notifications: finished builds and calamity warnings » | Les deux existent. Si le compte à rebours en direct (Live Activity) est fait, on peut l'ajouter. |
 | La phrase du widget (section 4) | Seulement si le widget est dans la version. |
 
