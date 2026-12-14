@@ -8,7 +8,18 @@ Sources : `docs/fiche-play-store.md` et `docs/marketing/play-store-listing.md` (
 deux phrases du 14 décembre, les mots actuels de l'appli (`app/src/i18n/en.ts` et `fr.ts`, « blocage » à la place
 de « focus »), les chiffres de `app/src/rules/defs.ts`, et les champs lus dans App Store Connect le 14 décembre.
 
-**État : rien n'est encore saisi dans App Store Connect, rien n'est envoyé à Apple.**
+**État (14 décembre au soir) : la fiche est saisie en brouillon dans App Store Connect, avec mes choix, sur
+l'accord de Steven (« saisis la fiche avec tes choix »). Rien n'est envoyé à Apple.** Chaque texte a été relu
+dans App Store Connect après enregistrement, au caractère près.
+
+Saisi : sous-titres, textes promotionnels, descriptions et mots-clés en anglais et en français, le nom français,
+les deux catégories, la classification par âge (résultat : 9+), le prix gratuit, 174 pays sans la Chine
+continentale, Mac et Vision Pro décochés, les adresses (assistance, marketing, confidentialité), la version
+1.1.0, le copyright, la publication manuelle, « Connexion requise » décochée.
+
+Pas saisi : les droits relatifs au contenu (une déclaration, à confirmer par Steven), les étiquettes de
+confidentialité (elles dépendent du choix sur les statistiques, section 8), les captures, la compilation, les
+coordonnées de Steven et les notes pour Apple (à relire sur l'iPhone d'abord).
 
 Mis à jour le 14 décembre au soir pour la version 1.1.0 : même numéro qu'Android (commit fcf0701), et le blocage
 dure maintenant le temps du chantier, il n'y a plus de durée à choisir (descriptions et notes pour Apple
@@ -16,7 +27,7 @@ corrigées).
 
 ## En bref
 
-Ce que Steven doit trancher :
+Les choix retenus et saisis le 14 décembre (Steven a pris mes choix) :
 
 1. **Le sous-titre anglais** (section 2). Mon choix : `Stop Scrolling, Build a City`.
 2. **Le sous-titre français** (section 5). Mon choix : `Bloque tes applis pour bâtir`.
@@ -24,8 +35,9 @@ Ce que Steven doit trancher :
 4. **Les mots-clés** (section 2). Mon choix : la série 2, moitié besoin, moitié jeu.
 5. **La catégorie secondaire** (section 6). Mon choix : Style de vie.
 6. **La classification par âge** (section 7) : violence de dessin animé « peu fréquente », peur « peu fréquente »,
-   comme sur Google Play. Résultat probable : 9+.
-7. **La Chine continentale** (section 6) : je conseille de la laisser de côté à la sortie.
+   comme sur Google Play. Résultat calculé par Apple : 9+ dans 172 pays ou régions, avec une classification locale
+   au Vietnam (12+), au Brésil et en Corée du Sud.
+7. **La Chine continentale** (section 6) : laissée de côté à la sortie.
 
 Ce qui attend la version iPhone, pas un choix : les captures, les notes pour Apple, et quelques phrases de la
 description à vérifier sur le vrai téléphone (section 11).
@@ -35,30 +47,30 @@ description à vérifier sur le vrai téléphone (section 11).
 | Champ (page d'App Store Connect) | Limite | Valeur | État |
 | --- | --- | --- | --- |
 | Nom (Informations sur l'app) | 30 | `Calamity: Screen Time Game` (26) | déjà saisi à la création |
-| Sous-titre (Informations sur l'app) | 30 | section 2 | à choisir |
-| Catégorie principale | | Productivité | choix déjà fait pour Google Play |
-| Catégorie secondaire | | section 6 | à choisir |
-| Droits relatifs au contenu | | « Non, l'app ne contient pas de contenu tiers » | à déclarer |
-| Classification par âge | | section 7 | à déclarer |
+| Sous-titre (Informations sur l'app) | 30 | `Stop Scrolling, Build a City`, et `Bloque tes applis pour bâtir` en français | saisi |
+| Catégorie principale | | Productivité | saisi |
+| Catégorie secondaire | | Style de vie | saisi |
+| Droits relatifs au contenu | | « Non, l'app ne contient pas de contenu tiers » | pas saisi : à confirmer par Steven (sons, modèles 3D, polices) |
+| Classification par âge | | section 7 | saisi, 9+ |
 | Contrat de licence | | le contrat type d'Apple (déjà en place) | rien à faire |
-| Texte promotionnel (version) | 170 | section 3 | à choisir |
-| Description (version) | 4 000 | section 4 (2 332) | prête, à vérifier sur l'iPhone |
-| Mots-clés (version) | 100 | section 2 | à choisir |
-| URL de l'assistance | | `https://calamityapp.com/faq` | il manque une adresse de contact sur cette page (section 12) |
-| URL marketing | | `https://calamityapp.com` | prête |
-| Version | | `1.1.0` | la fiche dit « 1.0 », la prochaine compilation « 1.1.0 » (même numéro qu'Android) : à renommer |
-| Copyright | 200 | `2026 Steven Freville` | le vendeur affiché par Apple est « Steven Freville », comme pour Unfried |
+| Texte promotionnel (version) | 170 | section 3, version A | saisi, anglais et français |
+| Description (version) | 4 000 | section 4 (2 332) | saisie, anglais et français, à vérifier sur l'iPhone |
+| Mots-clés (version) | 100 | section 2, série 2 | saisi, anglais et français |
+| URL de l'assistance | | `https://calamityapp.com/faq` | saisi ; il manque une adresse de contact sur cette page (section 12) |
+| URL marketing | | `https://calamityapp.com` | saisi |
+| Version | | `1.1.0` | saisi : la fiche est renommée de « 1.0 » en « 1.1.0 », comme la compilation et Android |
+| Copyright | 200 | `2026 Steven Freville` | saisi ; le vendeur affiché par Apple est « Steven Freville », comme pour Unfried |
 | Captures d'écran | 10 par taille | section 10 | en attente |
 | Build | | la 1.0.0 (1) est sur TestFlight, la 1.1.0 (2) est demandée au Mac | à choisir à l'envoi |
-| Connexion requise (vérification) | | décocher : pas de compte | à saisir |
+| Connexion requise (vérification) | | décochée : pas de compte | saisi |
 | Coordonnées (vérification) | | prénom, nom, téléphone, e-mail de Steven | à saisir par Steven |
-| Remarques (vérification) | 4 000 | section 9 (1 375) | brouillon |
-| Publication de la version | | « Publier cette version manuellement » | pour choisir le jour de la sortie |
-| Politique de confidentialité (Confidentialité de l'app) | | `https://calamityapp.com/privacy`, et `/confidentialite` pour le français | la page ne parle que d'Android (section 12) |
-| Étiquettes de confidentialité | | section 8 | à déclarer |
-| Prix (Tarifs et disponibilité) | | Gratuit | à saisir |
-| Disponibilité | | section 6 | à choisir |
-| Mac à puce Apple, Vision Pro | | décocher les deux | pas testé, et Temps d'écran n'y marche pas pareil |
+| Remarques (vérification) | 4 000 | section 9 (1 375) | brouillon, pas saisi : à relire sur l'iPhone d'abord |
+| Publication de la version | | « Publier cette version manuellement » | saisi |
+| Politique de confidentialité (Confidentialité de l'app) | | `https://calamityapp.com/privacy`, et `/confidentialite` pour le français | saisi ; la page ne parle que d'Android (section 12) |
+| Étiquettes de confidentialité | | section 8 | pas saisi : dépend du choix sur les statistiques |
+| Prix (Tarifs et disponibilité) | | Gratuit | saisi |
+| Disponibilité | | 174 pays ou régions, sans la Chine continentale | saisi |
+| Mac à puce Apple, Vision Pro | | les deux décochés | saisi ; pas testé, et Temps d'écran n'y marche pas pareil |
 | Mode de distribution | | Public | par défaut |
 | Législation sur les services numériques | | déjà déclaré commerçant | rien à faire |
 | Achats intégrés, abonnements | | aucun | rien à faire |
@@ -471,8 +483,8 @@ blocage, la 1.1.0 (2) doit l'avoir : c'est sur elle qu'on vérifie.
   on Android only for now. » à la question de l'iPhone. Ajouter support@calamityapp.com et changer la réponse le
   jour de la sortie.
 - **Le site** : un bouton App Store à côté de celui de Google Play, le jour de la sortie.
-- **La version** : passer la fiche de « 1.0 » à « 1.1.0 » dans App Store Connect, pour qu'elle porte le même
-  numéro que la compilation (et qu'Android).
+- **La version** : fait le 14 décembre, la fiche s'appelle « 1.1.0 » dans App Store Connect, comme la compilation
+  et Android.
 - **Les mots de l'appli** : la description dit « blocking ». Les textes « blocage » de l'appli sont commités
   depuis le 14 décembre (4b02234) : la version envoyée à Apple doit être compilée après ce commit, sinon la fiche
   et l'appli ne disent pas la même chose. La version 1.0.0 (1) de TestFlight dit encore « focus », la 1.1.0 (2)
