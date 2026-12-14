@@ -40,7 +40,7 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
       <Sheet>
         <SheetHead
           label={t('settings.myApps')}
-          onClose={onNext ? undefined : onClose}
+          onBack={onNext ? undefined : onClose}
           sub={t('apps.sub')}
         />
         <ListRow

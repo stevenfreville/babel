@@ -168,7 +168,7 @@ func lay(json: String) -> void:
 	Sound.play("echafaudage", -2.0, 0.85 if _tower else 1.0, 0.05)
 	if _tower:
 		_dust(_c + Vector3(0, 0.3, 0), _half + 0.2, 70, 1.3, 2.0, 2.4)
-		_lanterns()
+		_fountains()
 		for m in _men:
 			m["at"] = Vector3(m["at"].x, view.tower.top_y(), m["at"].z)   # l'étage est monté sous leurs pieds
 	else:
@@ -609,7 +609,7 @@ func _move_in(f: Dictionary) -> void:
 		left -= l
 
 
-# --- Poussière, éclats, lanternes ---------------------------------------------------------------
+# --- Poussière, éclats, fontaines ---------------------------------------------------------------
 
 func _dust(pos: Vector3, r: float, amount: int, size: float, life: float, speed: float) -> void:
 	var pts := PackedVector3Array()
@@ -627,26 +627,19 @@ func _dust(pos: Vector3, r: float, amount: int, size: float, life: float, speed:
 
 
 func _sparks(pos: Vector3, amount: int) -> void:
-	fx.burst({
-		"kind": "etincelle", "amount": amount, "life": 1.5, "size": 0.15, "pos": pos, "sphere": 0.3,
-		"dir": Vector3.UP, "spread": 75.0, "vmin": 1.6, "vmax": 4.2, "smin": 0.5, "smax": 1.3,
-		"gravity": Vector3(0, -3.4, 0), "damping": 0.7, "from": 1.0, "to": 0.4,
-		"ramp": fx._ramp([Color(1.5, 1.2, 0.6, 1), Color(1.25, 0.86, 0.3, 1), Color(1.1, 0.7, 0.2, 0)] as Array[Color], [0.0, 0.5, 1.0] as Array[float]),
-	}, 0.0, 0.05, 1.8)
+	fx.sparks(pos, amount, night > 0.5)
 
 
-## L'étage : quelques lanternes s'envolent du nouveau haut de la tour, une fête en petit.
-func _lanterns() -> void:
+## L'étage : une fête en petit. Une couronne de fontaines d'étincelles s'allume sur le nouveau haut de la tour,
+## et une fusée en part, qui éclate en gerbe juste au-dessus, dans le cadre.
+func _fountains() -> void:
+	var top := Vector3(0, view.tower.top_y(), 0)
 	var pts := PackedVector3Array()
-	for k in 16:
-		var a := TAU * k / 16.0
-		pts.append(Vector3(cos(a), 0, sin(a)) * _half * 0.85)
-	var paper := Color(1.0, 0.55, 0.18).lerp(Color(2.0, 1.05, 0.4), night)
-	fx.burst({
-		"kind": "fete", "add": night > 0.5, "amount": 18, "life": 5.5, "size": 0.38, "pos": Vector3(0, view.tower.top_y() + 0.5, 0),
-		"points": pts, "dir": Vector3.UP, "spread": 22.0, "vmin": 0.9, "vmax": 1.6, "gravity": Vector3(0.12, 0.05, 0.06),
-		"ramp": fx._ramp([Color(paper, 0), Color(paper, 1), Color(paper, 0.9), Color(paper, 0)] as Array[Color], [0.0, 0.1, 0.7, 1.0] as Array[float]),
-	}, 0.9, 1.6, 8.5)
+	for k in 6:
+		var a := TAU * k / 6.0
+		pts.append(top + Vector3(cos(a), 0.3, sin(a)) * Vector3(_half * 0.85, 1, _half * 0.85))
+	fx.fountains(pts, 14, 3.2, 0.75, night > 0.5, 0.9)
+	fx.gerbe(top + Vector3(0, 0.6, 0), top + Vector3(0.4, 4.4, 0.3), Fx.gold(night > 0.5), night > 0.5, 1.1, 0.5)
 
 
 # --- Le rangement ------------------------------------------------------------------------------
@@ -655,7 +648,7 @@ func _wake() -> void:
 	if view.asleep < 0:
 		return
 	view.wake()
-	fx.set_kilns(view.kilns)
+	fx.set_kilns(view.kiln_tops())
 	crew._place_sawyers()
 
 

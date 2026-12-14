@@ -1,6 +1,6 @@
 // Autorisations : une rangée par autorisation, ce qu'elle permet en une phrase. Toucher une rangée ouvre
 // le bon réglage d'Android ; en revenant, la rangée passe à « Accordée » toute seule (usePermissions).
-// Au premier lancement (`onNext`), pas de croix : « Continuer » mène à la première maison, même s'il en manque.
+// Au premier lancement (`onNext`), pas de flèche : « Continuer » mène à la première maison, même s'il en manque.
 
 import { StyleSheet, View } from 'react-native';
 import { askNotifications, openOverlay, openUsageAccess, Permissions } from '@/guard';
@@ -34,7 +34,7 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
       <Sheet onHeight={onHeight}>
         <SheetHead
           label={t('perms.title')}
-          onClose={onNext ? undefined : onClose}
+          onBack={onNext ? undefined : onClose}
           sub={all ? t('perms.allSet') : t('perms.need')}
         />
         {ITEMS.map((it) => {

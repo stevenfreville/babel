@@ -242,6 +242,10 @@ func _process(_delta: float) -> void:
 				print("[calamity] fps ", Engine.get_frames_per_second(), " heure ", snappedf(cycle.t, 0.01))
 			if _debug.has("son"):
 				print("[calamity] son ", Sound.report())
+			if _debug.has("fete_loop"):
+				_debug_fete += 1
+				if _debug_fete % 3 == 1:
+					rn_fete()
 	if _glass_moves:
 		_draw_glass(_delta)
 	if front:
@@ -259,19 +263,25 @@ func _process(_delta: float) -> void:
 ## Interrupteurs de test sur le téléphone : des mots dans DEBUG_FILE, relus toutes les 2 s
 ## (no_sea no_city_mist no_sunmap no_fx no_life no_view no_tilt no_blur no_torch no_aa, hour=0.93 pour imposer l'heure, fps pour l'écrire
 ## dans le journal toutes les 2 s, menace=0.8 pour poser la calamité qui vient à cette avancée, strike=fire
-## pour jouer une frappe, son pour écrire dans le journal ce qui joue, no_son pour couper les sons).
+## pour jouer une frappe, fete pour jouer la fête d'un palier, fete_loop pour la rejouer toutes les 6 s, le
+## temps de mesurer, son pour écrire dans le journal ce qui joue, no_son pour couper les sons).
 ## adb shell "echo no_fx > <DEBUG_FILE>"
-const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
+## La version de dev (app.calamity.dev) d'abord, puis celle de sortie avec les outils de test.
+const DEBUG_FILES := ["/sdcard/Android/data/app.calamity.dev/files/debug.txt",
+	"/sdcard/Android/data/app.calamity/files/debug.txt"]
 var _debug := PackedStringArray()
 var _debug_hour := false   ## l'heure vient de DEBUG_FILE (hour=)
 var _debug_t := 0.0
+var _debug_fete := 0       ## relevés depuis le mot fete_loop (une fête tous les trois)
 var _sound_muted := true   ## ce que l'appli a dit (rn_sound_set) ; le mot no_son coupe par-dessus
 
 
 func _poll_debug() -> void:
 	var txt := ""
-	if FileAccess.file_exists(DEBUG_FILE):
-		txt = FileAccess.get_file_as_string(DEBUG_FILE).strip_edges()
+	for p: String in DEBUG_FILES:
+		if FileAccess.file_exists(p):
+			txt = FileAccess.get_file_as_string(p).strip_edges()
+			break
 	var f := txt.split(" ", false)
 	if f == _debug:
 		return
@@ -296,6 +306,8 @@ func _poll_debug() -> void:
 		if w.begins_with("strike=") and strike:
 			var k := w.trim_prefix("strike=")
 			rn_calamity(k.trim_suffix("+foudre"), "[]", k.ends_with("+foudre"))
+		if w == "fete":
+			rn_fete()
 		# grain=0.6 : la force du grain de l'argile (clay_grain.gdshaderinc), le temps de comparer sur le téléphone.
 		if w.begins_with("grain="):
 			RenderingServer.global_shader_parameter_set("clay_grain", w.trim_prefix("grain=").to_float())
@@ -571,7 +583,7 @@ func _build_sea() -> void:
 
 
 func _on_rebuilt() -> void:
-	fx.set_kilns(view.kilns)
+	fx.set_kilns(view.kiln_tops())
 	fx.set_hurt(view.hurt)
 	if glows:
 		glows.rebuild(view.tower.torch_points(), view.kilns, view.town_lights(), view.town_doors())
@@ -648,11 +660,18 @@ func _on_tap(pos: Vector2) -> void:
 		if b.x != -9999:
 			_tell_tap(b, pos)
 			return
+		# La tour aussi : toucher ses étages, c'est la toucher. L'appli reçoit sa case du milieu et ouvre sa fiche.
+		# Sur les parcelles en éventail, (0, 0) est une vraie parcelle : la tour est (-1, -1).
+		if view.tower_at(cam.cam, pos):
+			_tell_tap(TOWER_LOT if view.map.is_fan() else Vector2i.ZERO, pos)
+			return
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
 		return
 	_tell_tap(KingdomMap.origin_for(p, maxi(view.placing_dims.x, 1), maxi(view.placing_dims.y, 1)), pos, p)
 
+
+const TOWER_LOT := Vector2i(-1, -1)
 
 ## La case touchée, et le doigt à l'écran (0 à 1) : l'anneau de l'appli part de là vers la fiche.
 ## `ground` : le point du sol sous le doigt, en mètres, quand on vise le sol. Sur les parcelles en éventail, c'est
@@ -1015,8 +1034,8 @@ func rn_calamity(kind: String, ids_json: String, floor_lost: bool) -> float:
 	return 2.0
 
 
-## Un palier atteint (playFete) : la cité fait la fête, le miroir des calamités. Des lanternes montent
-## des toits et des fusées partent du haut de la tour. Rend la durée des gerbes, en secondes.
+## Un palier atteint (playFete) : la cité fait la fête, le miroir des calamités. Des fontaines d'étincelles
+## s'allument sur les toits et des fusées partent du haut de la tour. Rend la durée des gerbes, en secondes.
 func rn_fete() -> float:
 	var roofs := PackedVector3Array()
 	for id in view.centers:
@@ -1123,7 +1142,7 @@ func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0
 	var tv := tan(deg_to_rad(SITE_FOV) * 0.5)
 	_site_args = [is_floor, i, j, size, top, bottom, depth]
 	_site_yaw = HOME_YAW if is_floor else _clear_yaw(goal, d * cos(deg_to_rad(pitch)))
-	crew.show_site(is_floor, i, j, size, depth)
+	crew.show_site(is_floor, i, j, size, depth, _site_yaw)
 	_orbit(d)
 	cam.show_view({"target": goal, "dist": d, "pitch": pitch, "fov": SITE_FOV,
 			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": _site_yaw}, GLIDE_FAR, _drift(middle))

@@ -23,6 +23,14 @@ const FAMILY := {
 	"famille-briqueterie": {"bite": Vector4(0.3, 1.05, 0.15, 0.4), "cut": 0.5},
 	"famille-jardin": {"bite": Vector4(1.0, 0.4, -0.2, 0.45), "cut": 0.25},
 	"famille-carriere": {"bite": Vector4(0, -9, 0, 0.01), "cut": 0.36},   # rien d'arraché : la grue resterait en l'air
+	# Les niveaux d'atelier (tools/blender/evolutions.py) : 2, la brique ; 3 et plus, la pierre ivoire. La carrière en
+	# chantier est coupée à mi-margelle.
+	"famille-scierie-2": {"bite": Vector4(0.85, 2.05, -1.0, 0.6), "cut": 1.05},
+	"famille-scierie-3": {"bite": Vector4(0.9, 2.45, -0.95, 0.7), "cut": 1.3, "roof": 2.5},
+	"famille-briqueterie-2": {"bite": Vector4(0.3, 1.45, 0.15, 0.48), "cut": 0.88},
+	"famille-briqueterie-3": {"bite": Vector4(0.5, 1.7, 0.25, 0.4), "cut": 1.31},   # l'épaule du dôme : la cheminée garde son appui
+	"famille-carriere-2": {"bite": Vector4(0, -9, 0, 0.01), "cut": 0.26},
+	"famille-carriere-3": {"bite": Vector4(0, -9, 0, 0.01), "cut": 0.3},
 }
 
 static var _cache := {}

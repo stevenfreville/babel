@@ -21,7 +21,7 @@ export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
   onHeight?: (h: number) => void;
 }) {
 
-  const { types, ring } = tierUnlocks(tier);
+  const { types } = tierUnlocks(tier);
   const next = TIERS[tier + 1];
   // Le tout premier palier : une bulle dit que les paliers suivent les habitants.
   const firstTier = useFirstTime('palier', next != null);
@@ -71,16 +71,6 @@ export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
               </Card>
             );
           })}
-          {ring > 0 && (
-            <Card style={s.row}>
-              <Icon name="zone" size={iconSize.card} />
-              <View style={s.rowText}>
-                <T v="heading" numberOfLines={1}>{t('tier.moreRoom')}</T>
-                <T v="caption" tone="dim" numberOfLines={1}>{t('tier.aroundTower')}</T>
-              </View>
-              <Badge icon="zone" text={`+${ring}`} accessibilityLabel={t('tier.moreTilesSaid', ring)} />
-            </Card>
-          )}
         </View>
 
         {firstTier && <Tip icon="population" text={t('tier.tip')} />}

@@ -61,8 +61,12 @@ function get(): PostHog | null {
 
 type CrashlyticsModule = typeof import('@react-native-firebase/crashlytics');
 
-/** Crashlytics, chargé au moment voulu : une version installée sans Firebase ne plante pas. */
+/**
+ * Crashlytics, chargé au moment voulu : une version installée sans Firebase ne plante pas. La version de dev
+ * (app.calamity.dev) n'a pas Firebase du tout (plugins/withDevSuffix.js).
+ */
 function crashlytics(): CrashlyticsModule | null {
+  if (__DEV__) return null;
   // Sans le module natif de Firebase (iPhone, tant que Firebase n'y est pas branché), le charger plante l'appli
   // malgré le try : dans une version de sortie, Metro signale l'erreur au lieu de la relancer.
   if (TurboModuleRegistry.get('NativeRNFBTurboApp') == null) return null;

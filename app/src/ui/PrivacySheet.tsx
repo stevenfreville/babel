@@ -22,7 +22,7 @@ export function PrivacySheet({ onClose, onHeight }: { onClose: () => void; onHei
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label={t('privacy.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
+        <SheetHead label={t('privacy.title')} onBack={onClose} backLabel={t('action.backToSettings')} />
         <ListRow icon="cadenas" title={t('privacy.stays')} sub={t('privacy.staysSub')} />
         <ListRow
           icon="loupe"

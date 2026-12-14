@@ -11,7 +11,7 @@ import {
 import { t } from '@/i18n';
 import { Amount, IconButton, Panel, Stat, T } from './kit';
 import { space } from './theme';
-import { MAT_ICON, buildingIcon, buildingName, matName, perHour } from './words';
+import { MAT_ICON, amount, buildingIcon, buildingName, matName, perHour } from './words';
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 /** Ce qui produit chaque matière (scierie, briqueterie, carrière). */
@@ -50,8 +50,8 @@ export function CityRecap({ kingdom, marble, onClose }: {
         return (
           <View key={m} style={s.row} accessible accessibilityLabel={said.join(', ')}>
             <View style={[s.grow, s.stock]}>
-              <Stat icon={MAT_ICON[m]} value={stock} tone={cap[m] > 0 && stock >= cap[m] ? 'accent' : undefined} />
-              {cap[m] > 0 && <T v="caption" tone="dim" numberOfLines={1}>{`/ ${cap[m]}`}</T>}
+              <Stat icon={MAT_ICON[m]} value={stock} short tone={cap[m] > 0 && stock >= cap[m] ? 'accent' : undefined} />
+              {cap[m] > 0 && <T v="caption" tone="dim" numberOfLines={1}>{`/ ${amount(cap[m])}`}</T>}
             </View>
             {makers.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} tone={hurt.has(t) ? 'loss' : 'dim'} />)}
             <T v="value" tone={rates[m] > 0 ? 'gain' : 'dim'} numberOfLines={1} style={s.rate}>{perHour(rates[m])}</T>

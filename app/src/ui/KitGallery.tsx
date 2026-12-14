@@ -51,7 +51,7 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
             <View style={s.row}>
               <Gauge value={0.34} text={34} />
               <Stat icon="bois" value={85} iconSize={iconSize.badge} onCity />
-              <Stat icon="briques" value={67} iconSize={iconSize.badge} onCity />
+              <Stat icon="briques" value={1250} short iconSize={iconSize.badge} onCity />
               <Icon name="chevron" size={14} />
               <View style={s.flex} />
               <IconButton glyph="reglages" label="Réglages" onPress={() => {}} />
@@ -109,12 +109,19 @@ export function KitGallery({ onClose }: { onClose: () => void }) {
           </LinearGradient>
 
           <Sheet inline>
-            <SheetHead label="Dans un panneau" onClose={() => {}} sub={<Amount icon="chantier" text={2} />} />
+            <SheetHead label="Dans un panneau" onBack={() => {}} sub={<Amount icon="chantier" text={2} />} />
             <SheetHead
               icon="maison"
               ring="primary"
               title="Maison"
               sub={<><CostLine cost={{ wood: 40 }} focusMin={20} /><GainLine gain={{ icon: 'population', text: '+5', said: '5 habitants' }} /></>}
+            />
+            <SheetHead
+              onBack={() => {}}
+              action={{ icon: 'deplacer', label: 'Déplacer', onPress: () => {} }}
+              icon="scierie"
+              title="Scierie"
+              sub="La flèche à gauche, l'action à droite."
             />
             <SheetHead icon="calamite" ring="loss" title="Une calamité approche" sub="Encore 10 min d'applis et elle frappe." />
             <View style={s.rings}>

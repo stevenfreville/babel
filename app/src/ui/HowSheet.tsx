@@ -16,7 +16,7 @@ export function HowSheet({ onClose, onHeight }: { onClose: () => void; onHeight?
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label={t('how.title')} onClose={onClose} />
+        <SheetHead label={t('how.title')} onBack={onClose} />
         {LINES.map((l) => <ListRow key={l.title} icon={l.icon} title={t(l.title)} sub={t(l.text)} />)}
       </Sheet>
     </View>

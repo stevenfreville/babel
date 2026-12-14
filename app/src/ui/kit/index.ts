@@ -9,7 +9,7 @@ export { Pill, Panel, Sheet, Scrim, Card, Layer, useOnSheet } from './Surface';
 export { Badge, Stat } from './Badge';
 export { useCountUp } from './useCountUp';
 export type { BadgeTone } from './Badge';
-export { PrimaryButton, SecondaryButton, IconButton, Ring, RingButton, Dial, Gauge, Choices, UpMark, StepDisc, Progress, Check } from './Button';
+export { PrimaryButton, SecondaryButton, IconButton, Ring, RingButton, Dial, Gauge, Choices, UpMark, StepDisc, STEP, Progress, Check } from './Button';
 export type { RingTone } from './Button';
 export { HoldRing, HOLD_MS } from './HoldRing';
 export {

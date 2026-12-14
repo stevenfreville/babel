@@ -1,7 +1,7 @@
 class_name Fx
 extends Node3D
 ## Particules : fumée des fours, braises, poussière dorée le jour, lucioles la nuit,
-## poussière de chantier au sommet, bouffées des séismes, lanternes et gerbes de la fête d'un palier.
+## poussière de chantier au sommet, bouffées des séismes, fontaines et gerbes d'étincelles des fêtes.
 ## Chaque émetteur est un maillage fixe (un quad par particule) que la carte graphique anime seule
 ## (shaders/fx_particle.gdshaderinc) : rien n'est renvoyé au processeur à chaque image. Les
 ## CPUParticles3D d'avant étaient dessinées en grosses boules sur le Pixel (PowerVR, ANGLE).
@@ -180,71 +180,123 @@ func _burst(e: Emitter, start: float, spread: float, end: float) -> void:
 	_bursts.append([e, -start, end])
 
 
-## La fête d'un palier (rn_fete), le miroir des calamités : des lanternes montent des toits, puis des
-## fusées partent du haut de la tour et éclatent en gerbes, l'une après l'autre. Tout est joué par la
-## carte graphique, comme les bouffées des séismes. La nuit, lanternes et gerbes s'ajoutent à la
-## lumière ; le jour, elles sont peintes en couleurs franches (ajoutées au ciel clair, elles s'y
-## perdraient). Rend la durée des gerbes, en secondes (les lanternes montent encore un peu après).
+## La fête d'un palier (rn_fete), le miroir des calamités : des fontaines d'étincelles s'allument sur
+## les toits, puis des fusées partent du haut de la tour et éclatent en gerbes, l'une après l'autre. Une
+## gerbe : un éclat en étoile, puis des traits de lumière qui partent en boule, freinent et retombent en
+## scintillant. Rien n'est un rond flou (Steven, 2026-12-14 : « des espèces de lucioles »). Tout est joué
+## par la carte graphique, avec les shaders des autres particules : rien de neuf à compiler au moment de
+## la fête. La nuit, les étincelles s'ajoutent à la lumière ; le jour, elles sont peintes en couleurs
+## franches (ajoutées au ciel clair, elles s'y perdraient). Rend la durée des gerbes, en secondes.
 const FETE_GERBES := 5
 const FETE_EVERY := 0.55   ## secondes entre deux fusées
 const FETE_RISE := 0.7     ## secondes de montée d'une fusée
+const FETE_ROOFS := 12     ## au plus tant de toits portent une fontaine
 
 func fete(roofs: PackedVector3Array, top: Vector3, night: bool) -> float:
 	Sound.play("fete")   # le tambour, le sistre et la corne ; les fontaines et les fusées ont leur son plus bas
-	var paper := Color(2.0, 1.05, 0.4) if night else Color(1.0, 0.55, 0.18)
 	if not roofs.is_empty():
-		# Plusieurs départs par toit, un peu écartés : les lanternes ne montent pas en file indienne.
+		# Dans une grande cité, un toit sur deux, sur trois… : les fontaines restent réparties.
 		var spots := PackedVector3Array()
-		for r in roofs:
-			for k in 3:
-				spots.append(r + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.0, 0.6), rng.randf_range(-1.0, 1.0)))
-		var l := _make({
-			"kind": "fete", "add": night, "amount": clampi(roofs.size() * 5, 24, 80), "life": 7.0, "size": 0.95,
-			"pos": Vector3.ZERO, "points": spots, "dir": Vector3.UP, "spread": 14.0, "vmin": 1.3, "vmax": 1.9,
-			"gravity": Vector3(0.12, 0.05, 0.06),
-			"ramp": _ramp([Color(paper, 0), Color(paper, 1), Color(paper, 0.9), Color(paper, 0)], [0.0, 0.08, 0.7, 1.0]),
-		})
-		_burst(l, 0.0, 2.5, 9.5)
-	var colors: Array[Color] = [Color(2.6, 1.8, 0.6), Color(0.7, 2.4, 1.5), Color(2.6, 1.0, 0.45), Color(2.4, 2.0, 1.3)]
+		for k in range(0, roofs.size(), ceili(float(roofs.size()) / FETE_ROOFS)):
+			spots.append(roofs[k] + Vector3(0, -0.3, 0))
+		fountains(spots, 16, 4.4, 1.0, night, 0.1)
+	var colors: Array[Color] = [Color(2.8, 2.0, 0.8), Color(0.6, 2.4, 1.9), Color(2.9, 1.05, 0.4), Color(2.5, 2.3, 1.9)]
 	if not night:
-		colors = [Color(1.0, 0.72, 0.2), Color(0.1, 0.62, 0.45), Color(0.95, 0.38, 0.15), Color(0.98, 0.84, 0.45)]
+		colors = [Color(1.0, 0.5, 0.02), Color(0.0, 0.45, 0.42), Color(0.86, 0.16, 0.05), Color(0.1, 0.2, 0.62)]
 	var from := top + Vector3(0, 0.6, 0)
 	# Les gerbes éclatent haut dans le ciel, même quand la tour n'a pas encore d'étage : sinon elles
 	# s'ouvrent devant les dunes, au ras des toits.
 	var sky := maxf(top.y, 8.0)
 	for k in FETE_GERBES:
-		var at := 0.6 + k * FETE_EVERY
-		var c := colors[k % colors.size()]
 		var goal := Vector3(rng.randf_range(-6.0, 6.0), sky + rng.randf_range(8.0, 13.0), rng.randf_range(-6.0, 6.0))
-		var speed := from.distance_to(goal) / FETE_RISE
-		# La fusée : une traînée de points qui monte du haut de la tour jusqu'à la gerbe.
-		var trail := _make({
-			"kind": "fete", "add": night, "amount": 8, "life": FETE_RISE, "size": 0.2, "pos": from, "sphere": 0.0,
-			"dir": goal - from, "vmin": speed, "vmax": speed,
-			"ramp": _ramp([Color(c, 1), Color(c, 0.4)], [0.0, 1.0]),
-		})
-		_burst(trail, at, 0.2, at + FETE_RISE + 0.3)
-		var gerbe := _make({
-			"kind": "fete", "add": night, "amount": 80, "life": 1.8, "size": 0.55, "pos": goal, "sphere": 0.05,
-			"dir": Vector3.UP, "spread": 180.0, "vmin": 6.0, "vmax": 7.6, "damping": 1.8,
-			"gravity": Vector3(0, -1.2, 0), "from": 1.0, "to": 0.5,
-			"ramp": _ramp([Color(c * 1.4, 1), Color(c, 1), Color(c, 0)], [0.0, 0.4, 1.0]),
-		})
-		_burst(gerbe, at + FETE_RISE, 0.06, at + FETE_RISE + 2.0)
-	return 0.6 + (FETE_GERBES - 1) * FETE_EVERY + FETE_RISE + 1.8
+		gerbe(from, goal, colors[k % colors.size()], night, 0.5 + k * FETE_EVERY)
+	return 0.5 + (FETE_GERBES - 1) * FETE_EVERY + FETE_RISE + 2.1
+
+
+## Une fusée part de `from` dans `at` secondes, monte jusqu'à `goal` et y éclate en gerbe de couleur `c`.
+## `scale` : la taille de la gerbe (1 : celles d'un palier, vues de loin ; plus petit de près, pour un étage).
+func gerbe(from: Vector3, goal: Vector3, c: Color, night: bool, at: float, scale := 1.0) -> void:
+	var speed := from.distance_to(goal) / FETE_RISE
+	Sound.vary("fusee", -3.0 + linear_to_db(scale), 0.1, at)
+	Sound.vary("eclat", -1.0 + linear_to_db(scale), 0.1, at + FETE_RISE)
+	# La fusée : un trait qui monte jusqu'à la gerbe.
+	var rocket := _make({
+		"kind": "fete", "add": night, "shape": 1, "amount": 1, "life": FETE_RISE, "size": 0.2 * scale, "stretch": 0.1,
+		"pos": from, "sphere": 0.0, "dir": goal - from, "vmin": speed, "vmax": speed,
+		"ramp": _ramp([Color(c, 1), Color(c, 1)], [0.0, 1.0]),
+	})
+	_burst(rocket, at, 0.0, at + FETE_RISE)
+	# L'éclat, à l'instant où elle éclate.
+	var flash := c.lerp(Color(2.6, 2.4, 2.0) if night else Color(1, 1, 1), 0.6)
+	var star := _make({
+		"kind": "fete", "add": night, "shape": 2, "amount": 1, "life": 0.42, "size": 4.2 * scale, "pos": goal, "sphere": 0.0,
+		"ramp": _ramp([Color(flash, 1), Color(flash, 1)], [0.0, 1.0]),
+	})
+	_burst(star, at + FETE_RISE, 0.0, at + FETE_RISE + 0.45)
+	# La gerbe : une coque de traits rapides, et un cœur plus lent qui la remplit.
+	var speeds := PackedFloat32Array()
+	for i in 84:
+		speeds.append((rng.randf_range(6.6, 8.4) if i < 60 else rng.randf_range(2.5, 4.5)) * scale)
+	var sparks_out := _make({
+		"kind": "fete", "add": night, "shape": 1, "amount": 84, "life": 2.1, "size": 0.2 * scale, "stretch": 0.11,
+		"pos": goal, "sphere": 0.0, "dir": Vector3.UP, "spread": 180.0, "speeds": speeds, "damping": 1.7,
+		"gravity": Vector3(0, -2.4 * scale, 0), "smin": 0.8, "smax": 1.2, "from": 1.0, "to": 0.55, "twinkle": 1.0,
+		"ramp": _ramp([Color(c, 1), Color(c, 1), Color(c, 0)], [0.0, 0.8, 1.0]),
+	})
+	_burst(sparks_out, at + FETE_RISE, 0.04, at + FETE_RISE + 2.2)
+
+
+## L'or des étincelles : il s'ajoute à la lumière la nuit, il est peint franc le jour.
+static func gold(night: bool) -> Color:
+	return Color(2.8, 1.9, 0.7) if night else Color(1.0, 0.62, 0.08)
+
+
+## Des fontaines d'étincelles : de chaque point de `spots` jaillissent des traits dorés qui retombent, pendant
+## `seconds` (les toits d'une fête de palier, le haut de la tour quand un étage est fini). `each` : étincelles
+## par fontaine. `scale` : leur taille et leur hauteur. Elles partent dans `start` secondes.
+func fountains(spots: PackedVector3Array, each: int, seconds: float, scale: float, night: bool, start := 0.0) -> void:
+	if spots.is_empty():
+		return
+	Sound.play("fontaine" if seconds > 3.8 else "fontaine_courte", -2.0 + linear_to_db(scale), 1.0, start)
+	var c := gold(night)
+	var f := _make({
+		"kind": "fete", "add": night, "shape": 1, "amount": spots.size() * each, "life": 0.9, "size": 0.13 * scale,
+		"stretch": 0.075, "pos": Vector3.ZERO, "points": spots, "dir": Vector3.UP, "spread": 15.0,
+		"vmin": 5.6 * scale, "vmax": 8.2 * scale, "gravity": Vector3(0, -9.5 * scale, 0), "damping": 0.3,
+		"smin": 0.7, "smax": 1.2, "from": 1.0, "to": 0.55, "turn": TAU, "twinkle": 0.6, "loop": seconds,
+		"ramp": _ramp([Color(c, 1), Color(c, 1), Color(c, 0)], [0.0, 0.8, 1.0]),
+	})
+	_burst(f, start, 0.0, start + seconds + 1.0)
+
+
+## Une gerbe d'éclats dorés en `pos` : des traits qui jaillissent vers le haut et retombent (la dernière
+## brique d'un chantier, la palme plantée sur le toit).
+func sparks(pos: Vector3, amount: int, night: bool) -> void:
+	Sound.vary("gerbe", -2.0 if amount > 40 else -6.0)
+	var c := gold(night)
+	var e := _make({
+		"kind": "fete", "add": night, "shape": 1, "amount": amount, "life": 1.3, "size": 0.085, "stretch": 0.06,
+		"pos": pos, "sphere": 0.2, "dir": Vector3.UP, "spread": 75.0, "vmin": 1.8, "vmax": 4.6,
+		"gravity": Vector3(0, -4.2, 0), "damping": 0.7, "smin": 0.6, "smax": 1.3, "from": 1.0, "to": 0.5, "twinkle": 0.8,
+		"ramp": _ramp([Color(c, 1), Color(c, 1), Color(c, 0)], [0.0, 0.75, 1.0]),
+	})
+	_burst(e, 0.0, 0.05, 1.5)
 
 
 ## Test sur le téléphone (provisoire) : « fx_night » affiche les particules de nuit (lucioles,
 ## braises vives) en plein jour, dans le même fichier que les interrupteurs de kingdom_city.gd.
-const DEBUG_FILE := "/sdcard/Android/data/app.calamity/files/debug.txt"
+const DEBUG_FILES := ["/sdcard/Android/data/app.calamity.dev/files/debug.txt",
+	"/sdcard/Android/data/app.calamity/files/debug.txt"]
 var _debug_t := 0.0
 var _force_night := false
 
 
 func _poll_debug() -> void:
 	var txt := ""
-	if FileAccess.file_exists(DEBUG_FILE):
-		txt = FileAccess.get_file_as_string(DEBUG_FILE).strip_edges()
+	for p: String in DEBUG_FILES:
+		if FileAccess.file_exists(p):
+			txt = FileAccess.get_file_as_string(p).strip_edges()
+			break
 	var on := txt.split(" ", false).has("fx_night")
 	if on != _force_night:
 		_force_night = on
@@ -344,6 +396,10 @@ func _make(spec: Dictionary) -> Emitter:
 	var smin: float = spec.get("smin", 1.0)
 	var smax: float = spec.get("smax", 1.0)
 	var pts: PackedVector3Array = spec.get("points", PackedVector3Array())
+	# `speeds` : une vitesse par particule, à la place d'un tirage entre vmin et vmax (la coque et le cœur d'une gerbe).
+	var speeds: PackedFloat32Array = spec.get("speeds", PackedFloat32Array())
+	for sp in speeds:
+		vmax = maxf(vmax, sp)
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var uv2s := PackedVector2Array()
@@ -361,7 +417,7 @@ func _make(spec: Dictionary) -> Emitter:
 		elif not pts.is_empty():
 			# Dans l'ordre : la particule i part du point i (une traînée laissée le long d'un trajet).
 			p = pts[mini(i * pts.size() / n, pts.size() - 1)] if spec.get("ordered", false) else pts[rng.randi() % pts.size()]
-		var v := _cone(dir, spread) * rng.randf_range(vmin, vmax)
+		var v := _cone(dir, spread) * (speeds[i] if i < speeds.size() else rng.randf_range(vmin, vmax))
 		if spec.get("radial", false):
 			# Vers l'extérieur, à plat, depuis le centre de l'émetteur (la vague de poussière d'un séisme).
 			v = Vector3(p.x, 0, p.z).normalized() * rng.randf_range(vmin, vmax) + Vector3(0, spec.get("lift", 0.0), 0)
@@ -399,6 +455,9 @@ func _make(spec: Dictionary) -> Emitter:
 	mat.set_shader_parameter("turn", spec.get("turn", 0.0))
 	mat.set_shader_parameter("turn_spawn", spec.get("turn_spawn", false))
 	mat.set_shader_parameter("stretch", spec.get("stretch", 0.0))
+	mat.set_shader_parameter("shape", spec.get("shape", 0))
+	mat.set_shader_parameter("twinkle", spec.get("twinkle", 0.0))
+	mat.set_shader_parameter("loop_for", spec.get("loop", 0.0))
 	if spec.has("ramp"):
 		var tex := GradientTexture1D.new()
 		tex.gradient = spec["ramp"]

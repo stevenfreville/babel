@@ -5,6 +5,7 @@
 
 import { StyleSheet, View } from 'react-native';
 import { iconSize, size, space, themed, useColors } from '../theme';
+import { amount } from '../words';
 import { Icon, IconName } from './Icon';
 import { T } from './Text';
 import { useOnSheet } from './Surface';
@@ -39,9 +40,10 @@ export function Badge({ icon, text, tone = 'neutral', accessibilityLabel }: {
  * Une icône et un chiffre, sans fond. `tone` teinte les deux : loss quand il en manque, gain pour ce qu'on a gagné.
  * `onCity` : posé directement sur la cité (la ligne des matières de l'accueil), le chiffre prend son halo.
  */
-export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, accessibilityLabel }: {
+export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, short, accessibilityLabel }: {
   icon: IconName; value: string | number; tone?: 'loss' | 'gain' | 'accent'; iconSize?: number; onCity?: boolean;
-  accessibilityLabel?: string;
+  /** une matière : le nombre s'écrit en court dès 1 000 (« 1,2K », words.amount), et monte toujours en comptant */
+  short?: boolean; accessibilityLabel?: string;
 }) {
   const s = useStyles();
   const c = useColors();
@@ -50,7 +52,7 @@ export function Stat({ icon, value, tone, iconSize: is = iconSize.bar, onCity, a
     <View style={s.stat} accessible accessibilityLabel={accessibilityLabel ?? String(value)}>
       {/* `accent` : l'icône est déjà en or, seul le chiffre la rejoint (un stock plein). */}
       <Icon name={icon} size={is} color={tone && tone !== 'accent' ? c[tone] : undefined} />
-      <T v="value" tone={tone ?? 'text'} onCity={onCity} numberOfLines={1}>{shown}</T>
+      <T v="value" tone={tone ?? 'text'} onCity={onCity} numberOfLines={1}>{short && typeof shown === 'number' ? amount(shown) : shown}</T>
     </View>
   );
 }

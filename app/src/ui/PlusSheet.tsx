@@ -3,7 +3,7 @@
 // moments, une fois chacun : la première maison debout (achat direct, l'annuel ou à vie, pas d'essai) et le seuil de la
 // Ville (un bilan, puis l'essai de 7 jours sur l'annuel, le mensuel et l'achat à vie à côté). Réglages l'ouvre aussi.
 // En sommeil tant que l'atelier n'existe pas (PLUS_FOR_SALE, src/plus.ts).
-// Les règles tenues : une croix bien visible, « Continuer gratuitement » aussi visible que l'offre, le prix annuel
+// Les règles tenues : une sortie bien visible (la flèche du coin), « Continuer gratuitement » aussi visible que l'offre, le prix annuel
 // écrit en entier, le renouvellement, la date de fin d'essai, et où résilier (Google Play).
 
 import { useEffect, useState } from 'react';
@@ -122,7 +122,7 @@ export function PlusSheet({ from, kingdom, onClose, onHeight }: {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label="Calamity+" onClose={onClose} closeLabel={t('plus.close')} />
+        <SheetHead label="Calamity+" onBack={onClose} backLabel={t('plus.close')} />
         {on ? (
           <Status onClose={onClose} />
         ) : (

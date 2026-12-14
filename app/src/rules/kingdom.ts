@@ -4,7 +4,7 @@
 
 import {
   BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, MATERIALS,
-  Material, START, STORE, TIERS, WORKSHOP,
+  Material, RAMPART_FLOORS, START, STORE, TIERS, WORKSHOP,
 } from './defs';
 import {
   FanContext, FanError, MAX_RINGS, fanFootprint, fanFromGrid, fanLotAt, fanNearestFree, fanOccupied, fanPlaceError,
@@ -26,6 +26,8 @@ export interface Building {
   struck?: CalamityKind;
   /** bâtiment du socle de départ : il ne tombe jamais */
   base?: true;
+  /** le niveau d'un atelier (absent : 1) : il produit et garde autant de fois plus (LEVEL_PRICE, defs.ts) */
+  lvl?: number;
 }
 
 export type QueueItem =
@@ -78,6 +80,11 @@ export function isDamaged(b: Building): boolean {
   return b.state === 'built' && (b.damage ?? 0) > 0;
 }
 
+/** Le niveau d'un atelier : 1 tant qu'on ne l'a pas amélioré. Les autres bâtiments n'en ont pas (toujours 1). */
+export function levelOf(b: Building): number {
+  return BUILDINGS[b.type].makes ? Math.max(1, b.lvl ?? 1) : 1;
+}
+
 /** Points de solidité qu'il lui reste. */
 export function hpLeft(b: Building): number {
   return b.state === 'ruin' ? 0 : BUILDINGS[b.type].hp - (b.damage ?? 0);
@@ -113,24 +120,61 @@ export function nextEmbellish(k: Kingdom): (typeof EMBELLISH)[number] | undefine
   return EMBELLISH[embellishLevel(k)];
 }
 
-/** Revenu passif par heure. Les ruines et les chantiers ne produisent rien, un bâtiment abîmé moitié moins. */
+/** Une marche d'EMBELLISH vue depuis la cité : acquise, la prochaine (le but), ou plus tard. */
+export interface EmbellishStep {
+  /** ce que Godot reçoit pour montrer la cité à cette marche (CitySnapshot.embellish) : 1 pour la première */
+  level: number;
+  floor: number;
+  name: string;
+  /** done : acquise. next : la prochaine. soon : celle d'après. hidden : les suivantes. */
+  state: 'done' | 'next' | 'soon' | 'hidden';
+}
+
+/**
+ * Toutes les marches d'EMBELLISH, de la première à la dernière : la fiche de la tour les montre.
+ * Pour la curiosité (Steven, 14 décembre), on ne dévoile pas tout : seule la prochaine se voit dans la cité, celle
+ * d'après (soon) ne donne que son nom, les suivantes (hidden) restent des points d'interrogation.
+ */
+export function embellishSteps(k: Kingdom): EmbellishStep[] {
+  const got = embellishLevel(k);
+  return EMBELLISH.map((e, n) => ({
+    level: n + 1, floor: e.floor, name: e.name, state: n < got ? 'done' : n === got ? 'next' : n === got + 1 ? 'soon' : 'hidden',
+  }));
+}
+
+/**
+ * Où en est la tour vers sa prochaine marche, de 0 à 1 : en étages debout, depuis la dernière marche acquise
+ * (ou le sol). 1 quand elle les a toutes.
+ */
+export function embellishProgress(k: Kingdom): number {
+  const got = embellishLevel(k);
+  const next = EMBELLISH[got];
+  if (!next) return 1;
+  const from = got > 0 ? EMBELLISH[got - 1]!.floor : 0;
+  return Math.max(0, Math.min(1, (k.floors - from) / (next.floor - from)));
+}
+
+/**
+ * Revenu passif par heure : chaque atelier debout, fois son niveau. Les ruines et les chantiers ne produisent rien,
+ * un bâtiment abîmé moitié moins.
+ */
 export function ratesPerHour(k: Kingdom): Record<Material, number> {
   const r: Record<Material, number> = { wood: 0, brick: 0, marble: 0 };
   for (const b of k.buildings) {
     const makes = BUILDINGS[b.type].makes;
-    if (makes && b.state === 'built') r[makes.material] += makes.perHour * (isDamaged(b) ? DAMAGED_SHARE : 1);
+    if (makes && b.state === 'built') r[makes.material] += makes.perHour * levelOf(b) * (isDamaged(b) ? DAMAGED_SHARE : 1);
   }
   return r;
 }
 
 /**
- * Ce que les ateliers peuvent garder de chaque matière : STORE par atelier debout (abîmé, il garde autant ;
- * en ruines ou en chantier, rien). Au-delà, la production attend (collect, time.ts).
+ * Ce que les ateliers peuvent garder de chaque matière : STORE par atelier debout, fois son niveau (abîmé, il garde
+ * autant ; en ruines ou en chantier, rien). Au-delà, la production attend (collect, time.ts).
  */
 export function storeCap(k: Kingdom): Record<Material, number> {
   const cap: Record<Material, number> = { wood: 0, brick: 0, marble: 0 };
   for (const m of MATERIALS) {
-    cap[m] = STORE[m] * k.buildings.filter((b) => b.type === WORKSHOP[m] && b.state === 'built').length;
+    for (const b of k.buildings) if (b.type === WORKSHOP[m] && b.state === 'built') cap[m] += STORE[m] * levelOf(b);
   }
   return cap;
 }
@@ -152,11 +196,9 @@ export function tierForPop(pop: number): number {
   return t;
 }
 
-/** Ce qu'un palier débloque : ses bâtiments (dans l'ordre des règles) et les anneaux de parcelles gagnés autour de la tour. */
-export function tierUnlocks(tier: number): { types: BuildingType[]; ring: number } {
-  const types = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].tier === tier);
-  const ring = tier > 0 ? TIERS[tier]!.rings - TIERS[tier - 1]!.rings : 0;
-  return { types, ring };
+/** Ce qu'un palier débloque : ses bâtiments, dans l'ordre des règles. La place, elle, vient de la tour (RAMPART_FLOORS). */
+export function tierUnlocks(tier: number): { types: BuildingType[] } {
+  return { types: (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].tier === tier) };
 }
 
 /** Bâtiments qu'une calamité peut toucher : debout, hors socle, sauf ceux qu'elles épargnent (le jardin). */
@@ -211,16 +253,25 @@ export function isTower(i: number, j: number): boolean {
 let lastZone: { sig: string; rings: number } | undefined;
 
 /**
- * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. Il grandit à chaque palier, puis de
- * lui-même (fanRings) : les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL des parcelles, chaque bâtiment de
- * Bâtir déjà débloqué garde une place, aucun ne reste dehors.
+ * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. C'est la tour qui le pousse (fanRings) :
+ * un anneau au départ, un de plus à chaque étage de RAMPART_FLOORS qu'elle a atteint (son record). Aucun bâtiment
+ * ne reste dehors.
  */
 export function zoneRings(k: Kingdom): number {
-  const sig = `${k.seed}|${k.tier}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
+  const best = floorRecord(k);
+  const sig = `${best}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
   if (lastZone?.sig === sig) return lastZone.rings;
-  const rings = fanRings(k.tier, k.buildings);
+  const rings = fanRings(best, k.buildings);
   lastZone = { sig, rings };
   return rings;
+}
+
+/**
+ * Le prochain étage qui fait reculer le rempart, ou rien quand tout le plan est ouvert. Une cité rangée depuis le
+ * quadrillage peut avoir plus d'anneaux que sa tour n'en donne : c'est l'étage qui en ouvrira vraiment un de plus.
+ */
+export function nextRampart(k: Kingdom): number | undefined {
+  return RAMPART_FLOORS[zoneRings(k) - 1];
 }
 
 /**

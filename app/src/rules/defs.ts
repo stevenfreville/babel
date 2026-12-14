@@ -61,29 +61,44 @@ export const WORKSHOP: Record<Material, BuildingType> = { wood: 'sawmill', brick
  * pleins, la production attend ; un stock déjà au-dessus n'est jamais coupé. Un prix plus gros que ce que les
  * ateliers peuvent garder demande un atelier de plus : les étages coûtent 10 briques de plus à chaque fois, donc
  * la tour demande une briqueterie de plus tous les 10 étages. Le bois et le marbre ne bloquent rien (prix
- * maximum 100 et 60). Rien à ramasser pour autant : un stock plein ne se vide qu'en lançant un chantier.
+ * maximum 160 et 60). Rien à ramasser pour autant : un stock plein ne se vide qu'en lançant un chantier.
  * Simulé sur Léa, Thomas et Sophie : les paliers et la tour gardent leur rythme.
  */
 export const STORE: Record<Material, number> = { wood: 200, brick: 100, marble: 100 };
 
+/**
+ * Un atelier s'améliore sur place (Steven, 14 décembre : on ne démolit rien) : chaque niveau lui fait produire et
+ * garder autant qu'un atelier de plus, sur la même parcelle. C'est la sortie d'une cité pleine : la briqueterie de
+ * départ peut toujours prendre un niveau, donc la tour n'est jamais bloquée pour de bon. Un niveau coûte LEVEL_PRICE
+ * fois un atelier neuf, en matériaux et en blocage : tant qu'il reste une place, bâtir un atelier de plus vaut mieux
+ * (au même prix, plus personne n'en bâtirait un deuxième). Pas de niveau maximum.
+ */
+export const LEVEL_PRICE = 2;
+
 /** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
 export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'garden', 'villa', 'quarry'];
 
-/**
- * Paliers du royaume : habitants pour l'atteindre, anneaux de parcelles ouverts d'office (fan.ts). Ensuite la cité
- * en ouvre d'elle-même en se remplissant (ZONE_MAX_FILL) : le rempart recule avec elle.
- */
+/** Paliers du royaume : habitants pour l'atteindre. Ils débloquent des bâtiments ; la place, c'est la tour qui la donne. */
 export const TIERS = [
-  { name: 'Village', pop: 0, rings: 1 },
-  { name: 'Bourg', pop: 100, rings: 1 },
-  { name: 'Ville', pop: 250, rings: 2 },
-  { name: 'Empire', pop: 500, rings: 2 },
+  { name: 'Village', pop: 0 },
+  { name: 'Bourg', pop: 100 },
+  { name: 'Ville', pop: 250 },
+  { name: 'Empire', pop: 500 },
 ] as const;
 
 /**
- * La zone grandit aussi d'elle-même pour que les bâtiments ne couvrent jamais plus que cette part des parcelles où
- * l'on peut bâtir (hors fleuve). 0,6 de toute la zone avant le plan de rues ; 0,85 depuis (14 déc.) : les rues
- * donnent déjà de l'air, et les maisons se touchent en îlots.
+ * La tour pousse le rempart (Steven, 14 décembre) : la cité part avec un anneau de parcelles (fan.ts), et chaque
+ * étage de cette liste en ouvre un de plus, pour de bon (le record de la tour, comme les embellissements). Plus rien
+ * d'autre n'en ouvre : ni les paliers, ni une cité pleine. Les cinq premiers sont les étages où une cité qui alterne
+ * tour et maisons en ouvrait d'elle-même avec l'ancienne règle (pleine à 85 %) : simulée, elle ne manque jamais de
+ * place. Une cité tout en maisons, elle, doit monter sa tour pour s'étendre. Personne ne démolit : faute de place,
+ * un atelier prend un niveau (LEVEL_PRICE). Onze seuils, pour les douze anneaux du plan (MAX_RINGS).
+ */
+export const RAMPART_FLOORS = [18, 52, 88, 132, 172, 215, 260, 310, 365, 425, 490] as const;
+
+/**
+ * Une cité du quadrillage qu'on range sur les parcelles (fanFromGrid) prend assez d'anneaux pour ne pas les remplir
+ * à plus de cette part. C'était la règle de la zone avant RAMPART_FLOORS ; elle ne sert plus qu'à ce rangement.
  */
 export const ZONE_MAX_FILL = 0.85;
 
@@ -147,9 +162,6 @@ export const FLOOR_LOSS_LEVEL = 3;
 export const START = {
   res: { wood: 160, brick: 30, marble: 0 } as Record<Material, number>,
 };
-
-/** Durées de focus proposées, en minutes. */
-export const FOCUS_DURATIONS = [25, 60, 120] as const;
 
 /** Le scroll : seuils en minutes d'applis suivies dans la journée (pas en minutes d'horloge). */
 export const MENACE = {

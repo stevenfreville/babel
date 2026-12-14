@@ -3,7 +3,7 @@
 // - PrimaryButton : la pilule dorée, libellé en capitales espacées (« Reprendre », « Lancer le focus »).
 // - SecondaryButton : sur la cité, un filet fin et un aplat léger comme les anneaux ; dans un panneau, une pilule
 //   de carte (« Plus tard »).
-// - IconButton : un anneau (fermer, retour, réglages), jamais une icône seule.
+// - IconButton : un anneau (retour, réglages, déplacer), jamais une icône seule.
 // - RingButton : un grand anneau avec son nom dessous (« Bâtir » sur l'accueil, les choix de Bâtir).
 // - Ring : le même anneau, qu'on ne touche pas (en tête d'un panneau : le chantier, le bâtiment, la calamité).
 // - Gauge : le cadran de la Menace, un anneau fin et son arc doré.
@@ -88,18 +88,23 @@ export function PrimaryButton({ label, sub, onPress, large, disabled, style }: {
   );
 }
 
-/** `tall` : à la hauteur du bouton principal, quand ils sont côte à côte (ActionRow). */
-export function SecondaryButton({ label, onPress, tone, tall, style }: {
-  label: string; onPress: () => void; tone?: 'loss'; tall?: boolean; style?: StyleProp<ViewStyle>;
+/**
+ * `tall` : à la hauteur du bouton principal, quand ils sont côte à côte (ActionRow).
+ * `disabled` : pâle, on ne peut pas encore le toucher (« Plus tard » avant d'avoir choisi une case).
+ */
+export function SecondaryButton({ label, onPress, tone, tall, disabled, style }: {
+  label: string; onPress: () => void; tone?: 'loss'; tall?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
   const onSheet = useOnSheet();
   return (
     <Press
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       edge={(tall ? size.primary : size.secondary) / 2}
-      style={[s.secondary, tall && s.tall, onSheet ? s.onSheet : s.onCity, tone && s.lossEdge, style]}
+      style={[s.secondary, tall && s.tall, onSheet ? s.onSheet : s.onCity, tone && s.lossEdge, disabled && s.ringOff, style]}
     >
       <T v="heading" tone={tone ?? 'text'} numberOfLines={1}>{label}</T>
     </Press>
@@ -111,8 +116,8 @@ const GLYPH: Record<'close' | 'back', IconName> = { close: 'fermer', back: 'reto
 /**
  * Un anneau de 48 avec une icône. `glyph` : close, back, ou une icône du kit (réglages, recentrer).
  * Sur la cité, un filet fin et un aplat léger ; dans un panneau, la teinte des cartes.
- * `travel` : c'est la place d'un anneau qui voyage (le disque des réglages devient la croix de son panneau).
- * `follow` : la croix ne prend l'anneau que s'il vient d'un autre disque. `here` faux : il est parti ailleurs.
+ * `travel` : c'est la place d'un anneau qui voyage (le disque des réglages devient la flèche de son panneau).
+ * `follow` : la flèche ne prend l'anneau que s'il vient d'un autre disque. `here` faux : il est parti ailleurs.
  */
 export function IconButton({ glyph, label, onPress, travel, follow, here }: {
   glyph: 'close' | 'back' | IconName; label: string; onPress: () => void; travel?: RingName; follow?: boolean; here?: boolean;
@@ -371,8 +376,8 @@ function Outline({ on }: { on: boolean }) {
   );
 }
 
-/** Les tailles des jalons : le palier atteint est le plus grand. */
-const STEP = { here: 44, next: 40, done: 32 } as const;
+/** Les tailles des jalons : le palier atteint est le plus grand. Un écran s'en sert pour tirer le trait entre deux. */
+export const STEP = { here: 44, next: 40, done: 32 } as const;
 
 /**
  * Un jalon du chemin des paliers, à plat comme les anneaux. `done` : l'anneau doré coché (palier franchi).
@@ -442,13 +447,15 @@ export function UpMark({ size: d = 24 }: { size?: number }) {
 
 /**
  * La barre d'avancée : 4 de haut, or sur un rail pâle. Sans `width`, elle prend la place qu'on lui laisse.
- * `vertical` : debout, 4 de large, elle se remplit du bas vers le haut et prend la hauteur qu'on lui laisse.
+ * `vertical` : debout, 4 de large, elle se remplit du bas vers le haut et prend la hauteur qu'on lui laisse ;
+ * `down` : du haut vers le bas (une liste qui se lit en descendant, les embellissements de la tour).
  * `hair` : un fil d'un point, or qui luit un peu sur un filet fin (le palier, en haut de l'accueil).
  * Elle se dessine en arrivant, puis glisse d'une valeur à l'autre. `run` : elle se remplit d'elle-même, régulière, en
  * tant de millisecondes (le fil de temps d'une scène) ; `value` ne compte plus.
  */
-export function Progress({ value = 0, run, width, vertical, hair, style }: {
-  value?: number; run?: number | null; width?: number; vertical?: boolean; hair?: boolean; style?: StyleProp<ViewStyle>;
+export function Progress({ value = 0, run, width, vertical, down, hair, style }: {
+  value?: number; run?: number | null; width?: number; vertical?: boolean; down?: boolean; hair?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
   const to = Math.max(0, Math.min(1, value));
@@ -468,7 +475,7 @@ export function Progress({ value = 0, run, width, vertical, hair, style }: {
   if (vertical) {
     return (
       <View style={[s.trackV, style]}>
-        <Animated.View style={[s.fillV, s.fromBottom, grow]} />
+        <Animated.View style={[s.fillV, down ? s.fromTop : s.fromBottom, grow]} />
       </View>
     );
   }
@@ -530,6 +537,7 @@ const useStyles = themed((c) => StyleSheet.create({
   fillV: { width: 4, height: '100%', borderRadius: 2, backgroundColor: c.icon },
   fromLeft: { transformOrigin: 'left' },
   fromBottom: { transformOrigin: 'bottom' },
+  fromTop: { transformOrigin: 'top' },
   checkOn: { position: 'absolute', left: -1.5, top: -1.5 },
   checkOff: { borderWidth: 1.5, borderColor: c.cardOnBorder, backgroundColor: c.card },
   stepNext: {

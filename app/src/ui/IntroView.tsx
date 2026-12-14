@@ -2,7 +2,7 @@
 // en plein écran sur la cité vivante, puis chaque étape dans un tiroir du kit, la cité au-dessus (Mes applis,
 // la limite, les autorisations), et enfin la première maison à poser, avec un focus de 25 min proposé.
 // Ici : la promesse, et le petit tiroir de la limite. Mes applis et Autorisations sont les mêmes que dans
-// Réglages, avec « Continuer » à la place de la croix.
+// Réglages, avec « Continuer » à la place de la flèche.
 
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

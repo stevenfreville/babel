@@ -2,9 +2,9 @@
 // Il vérifie que l'appli suit le rythme validé par la simulation (docs/temps-ecran.md, « Rythme »).
 
 import {
-  BUILDINGS, BuildingType, Cost, Kingdom, MATERIALS, Material, MENACE, TIERS,
+  BUILDINGS, BuildingType, Cost, Kingdom, MATERIALS, Material, MENACE, TIERS, UPGRADE,
   applyCalamity, applyFocus, canPay, collect, nearestFree, newKingdom, nextFloor, population, rng,
-  ruins, startBuild, startFloor, startRebuild, startUpgrade, upgradeSpec,
+  ruins, startBuild, startFloor, startRebuild, startUpgrade, upgradeSpec, workshopToLevel,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -39,8 +39,14 @@ export class Bot {
 
   private build(type: BuildingType): boolean {
     const at = nearestFree(this.k, type);
-    if (!at) throw new Error(`plus de place pour ${type}`);
-    return startBuild(this.k, type, at.i, at.j).ok;
+    return !!at && startBuild(this.k, type, at.i, at.j).ok;
+  }
+
+  /** Un atelier de plus ; faute de place, un niveau de plus sur un atelier debout (on ne démolit jamais). */
+  private produce(type: BuildingType): boolean {
+    if (nearestFree(this.k, type)) return canPay(this.k, BUILDINGS[type].cost) && this.build(type);
+    const b = workshopToLevel(this.k, type);
+    return !!b && startUpgrade(this.k, b.id).ok;
   }
 
   /** Reconstruit d'abord, puis alterne tour et cité, et ajoute de la production si une ressource manque. */
@@ -58,19 +64,27 @@ export class Bot {
       ? k.buildings.filter((b) => b.type === from && b.state === 'built').sort((a, b) => Number(!!a.base) - Number(!!b.base))[0]
       : undefined;
     const first = from ?? house;
-    const city: { cost: Cost; start: () => boolean } = target
-      ? { cost: upgradeSpec(from!)!.cost, start: () => startUpgrade(k, target.id).ok }
-      : { cost: BUILDINGS[first].cost, start: () => this.build(first) };
+    const room = !!nearestFree(k, first);
+    // Cité pleine jusqu'au rempart : il améliore ce qui peut l'être (une maison en maison de brique), sinon il ne
+    // reste que la tour, qui repoussera le rempart.
+    const up = target ?? (room ? undefined : k.buildings.find((b) => {
+      const to = UPGRADE[b.type];
+      return b.state === 'built' && to != null && BUILDINGS[to].tier <= k.tier;
+    }));
+    const city: { cost: Cost; start: () => boolean } | null = up
+      ? { cost: upgradeSpec(up.type)!.cost, start: () => startUpgrade(k, up.id).ok }
+      : room ? { cost: BUILDINGS[first].cost, start: () => this.build(first) } : null;
     const tower = { cost: floor.cost, start: () => startFloor(k).ok };
     this.flip = !this.flip;
     const order = this.flip ? [city, tower] : [tower, city];
     const queued = this.queuedTypes();
     for (const what of order) {
+      if (!what) continue;
       const cost = what.cost;
       if (canPay(k, cost)) return what.start();
       const lacking = MATERIALS.find((m) => k.res[m] < (cost[m] ?? 0))!;
       const prod = PRODUCER[lacking];
-      if (!queued.has(prod) && canPay(k, BUILDINGS[prod].cost)) return this.build(prod);
+      if (!queued.has(prod) && this.produce(prod)) return true;
     }
     return false;
   }

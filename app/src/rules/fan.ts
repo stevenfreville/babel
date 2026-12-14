@@ -9,7 +9,7 @@
 // Ici, la géométrie et les règles de place ; kingdom.ts s'en sert pour le royaume (placeError, zoneRings, settle).
 // Godot ne connaît pas ce treillis : il dessine ce que city/snapshot.ts et city/godot.ts lui donnent.
 
-import { BUILDINGS, BUILD_MENU, BuildingType, TIERS, ZONE_MAX_FILL } from './defs';
+import { BUILDINGS, BuildingType, RAMPART_FLOORS, ZONE_MAX_FILL } from './defs';
 import { CELL_M, HOME_YAW } from './creek';
 import { hash } from './rng';
 
@@ -332,20 +332,15 @@ export function fanNearestFree(type: BuildingType, ctx: FanContext): { i: number
 }
 
 /**
- * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. Il grandit à chaque palier, puis de lui-même :
- * - les bâtiments ne couvrent jamais plus de ZONE_MAX_FILL des parcelles ;
- * - chaque bâtiment de Bâtir déjà débloqué garde au moins une place ;
- * - aucun bâtiment ne reste dehors.
+ * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. C'est la tour qui le pousse : un anneau au
+ * départ, un de plus à chaque étage de RAMPART_FLOORS qu'elle a atteint (`floors` : son record). Une cité pleine
+ * n'en ouvre pas : elle attend la tour. Aucun bâtiment ne reste dehors : une cité rangée depuis le quadrillage garde
+ * les anneaux qu'elle occupe, même si sa tour n'en donne pas tant.
  */
-export function fanRings(tier: number, buildings: readonly FanPlaced[]): number {
-  const occ = fanOccupied(buildings);
-  let rings: number = TIERS[Math.min(tier, TIERS.length - 1)]!.rings;
+export function fanRings(floors: number, buildings: readonly FanPlaced[]): number {
+  let rings = 1 + RAMPART_FLOORS.filter((f) => floors >= f).length;
   for (const b of buildings) rings = Math.max(rings, ((b.j + BUILDINGS[b.type].d - 1) >> 1) + 1);
-  rings = Math.min(rings, MAX_RINGS);
-  while (rings < MAX_RINGS && occ.size > ZONE_MAX_FILL * fanLots(rings)) rings++;
-  const menu = BUILD_MENU.filter((t) => BUILDINGS[t].tier <= tier);
-  while (rings < MAX_RINGS && !menu.every((t) => fanNearestFree(t, { occ, rings }))) rings++;
-  return rings;
+  return Math.min(rings, MAX_RINGS);
 }
 
 /** Le socle de départ sur les parcelles : au bord de la place, de part et d'autre de l'avenue de devant. */

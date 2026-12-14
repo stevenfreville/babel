@@ -1,6 +1,6 @@
 // L'éventail (rules/fan.ts) : le plan en anneaux de parcelles. Ce que le royaume en fait est dans rules.test.ts.
 import { describe, expect, it } from 'vitest';
-import { BUILDINGS, BUILD_MENU, BuildingType, CELL_M, HOME_YAW, ZONE_MAX_FILL } from '../index';
+import { BUILDINGS, BUILD_MENU, BuildingType, CELL_M, HOME_YAW, RAMPART_FLOORS } from '../index';
 import {
   FanPlaced, FanStanding, HOME_ANGLE, MAX_RINGS, fanBand, fanCenter, fanFits, fanFootprint, fanFromGrid, fanLotCenter, fanLots,
   fanArc, fanLotsNearFirst, fanNearestFree, fanOccupied, fanPlaceError, fanPlan, fanPose, fanRings, fanRuns, fanSpotAt, fanStart, fanWall,
@@ -124,11 +124,15 @@ describe('la pose d’un bâtiment sur sa parcelle', () => {
 });
 
 describe('la zone en anneaux', () => {
-  it('ouvre un anneau au départ, deux à partir de la Ville', () => {
+  it('ouvre un anneau au départ, puis un de plus à chaque étage de RAMPART_FLOORS', () => {
+    expect(RAMPART_FLOORS).toHaveLength(MAX_RINGS - 1);
     expect(fanRings(0, fanStart())).toBe(1);
-    expect(fanRings(1, fanStart())).toBe(1);
-    expect(fanRings(2, fanStart())).toBe(2);
-    expect(fanRings(3, fanStart())).toBe(2);
+    expect(fanRings(17, fanStart())).toBe(1);
+    expect(fanRings(18, fanStart())).toBe(2);
+    expect(fanRings(51, fanStart())).toBe(2);
+    expect(fanRings(52, fanStart())).toBe(3);
+    expect(fanRings(172, fanStart())).toBe(6);
+    expect(fanRings(100_000, fanStart())).toBe(MAX_RINGS);
   });
 
   it('pose le socle de départ sur des parcelles libres, de part et d’autre de l’avenue de devant', () => {
@@ -148,23 +152,24 @@ describe('la zone en anneaux', () => {
     expect(Math.max(...side.map(Math.abs))).toBeLessThan(0.25);
   });
 
-  it(`ne se remplit jamais à plus de ${ZONE_MAX_FILL * 100} % et garde une place pour chaque bâtiment de Bâtir`, () => {
+  it('ne grandit pas en se remplissant : pleine, la cité attend la tour, et aucun bâtiment ne reste dehors', () => {
     const city: FanPlaced[] = [...fanStart()];
     const types = ['house', 'house', 'garden', 'sawmill', 'house', 'villa', 'house', 'brickworks', 'quarry', 'villa'] as const;
-    let rings = fanRings(3, city);
-    for (let n = 0; n < 140; n++) {
+    // On pose tout ce qui tient dans le premier anneau, jusqu'à ce que plus rien n'y entre.
+    for (let n = 0, missed = 0; missed < types.length; n++) {
       const type = types[n % types.length]!;
-      const at = fanNearestFree(type, ctxOf(city, rings));
-      expect(at, `${type} n° ${n}`).not.toBeNull();
-      city.push({ type, i: at!.i, j: at!.j });
-      rings = fanRings(3, city);
-      expect(fanOccupied(city).size).toBeLessThanOrEqual(ZONE_MAX_FILL * fanLots(rings));
-      for (const b of city) expect(b.j + BUILDINGS[b.type].d).toBeLessThanOrEqual(2 * rings);
-      for (const t of BUILD_MENU) expect(fanNearestFree(t, ctxOf(city, rings)), `plus de place pour ${t}`).not.toBeNull();
+      const at = fanNearestFree(type, ctxOf(city, fanRings(0, city)));
+      if (at) city.push({ type, i: at.i, j: at.j });
+      missed = at ? 0 : missed + 1;
     }
-    expect(rings).toBeGreaterThan(2);
+    expect(fanRings(0, city)).toBe(1);
+    expect(fanOccupied(city).size).toBe(fanLots(1));
+    for (const b of city) expect(b.j + BUILDINGS[b.type].d).toBeLessThanOrEqual(2);
     // Aucun chevauchement : autant de parcelles prises que la somme des emprises.
     expect(fanOccupied(city).size).toBe(city.reduce((n, b) => n + BUILDINGS[b.type].w * BUILDINGS[b.type].d, 0));
+    // La tour ouvre le deuxième anneau. Et une cité rangée plus loin que sa tour ne le permet garde ses anneaux.
+    expect(fanNearestFree('house', ctxOf(city, fanRings(18, city)))?.j).toBe(2);
+    expect(fanRings(0, [...city, { type: 'villa', i: 0, j: 4 }])).toBe(3);
   });
 
   it('refuse une parcelle prise, un rayon, et ce qui est hors du rempart', () => {
@@ -243,7 +248,6 @@ describe('ranger une cité du quadrillage sur les parcelles', () => {
   });
 
   it('pose chaque bâtiment près de là où il était, sans chevauchement, et toujours le même résultat', () => {
-    const tier = 3;
     expect(GRID_CITY).toHaveLength(74);
     const to = fanFromGrid(GRID_CITY);
     expect(to.size).toBe(GRID_CITY.length);
@@ -260,7 +264,7 @@ describe('ranger une cité du quadrillage sur les parcelles', () => {
     expect(Math.max(...moved)).toBeLessThan(5 * CELL_M);
     expect([...fanFromGrid(GRID_CITY)]).toEqual([...to]);
     // La cité rangée tient dans ses anneaux, et il reste de la place pour bâtir.
-    const rings = fanRings(tier, city);
+    const rings = fanRings(0, city);
     for (const t of BUILD_MENU) expect(fanNearestFree(t, ctxOf(city, rings))).not.toBeNull();
   });
 });

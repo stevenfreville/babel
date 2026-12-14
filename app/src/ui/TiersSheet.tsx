@@ -33,8 +33,8 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
       <Sheet onHeight={onHeight}>
         <SheetHead
           label={t('tiers.title')}
-          onClose={onClose}
-          closeLabel={t('tiers.close')}
+          onBack={onClose}
+          backLabel={t('tiers.close')}
           sub={(
             <View accessible accessibilityLabel={t('tiers.popSaid', pop, next?.pop)}>
               <Amount icon="population" text={next ? `${pop}/${next.pop}` : pop} />
@@ -44,12 +44,11 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
         <View style={s.path}>
           {order.map((n) => {
             const tier = TIERS[n]!;
-            const { types, ring } = tierUnlocks(n);
+            const { types } = tierUnlocks(n);
             const state = n < here ? 'done' : n === here ? 'here' : 'next';
             // Le trait qui descend vers le palier d'en dessous : plein si ce palier est atteint.
             const line = n === 0 ? null : n <= here ? 1 : n === here + 1 ? toNext : 0;
-            const names = types.map((type) => buildingName(type));
-            const gains = [...names, ...(ring > 0 ? [t('tiers.tiles', ring)] : [])];
+            const gains = types.map((type) => buildingName(type));
             const threshold = n === 0 ? t('tiers.start') : t('gain.residentsNow', tier.pop);
             const name = tierLabel(n);
             return (
@@ -70,7 +69,6 @@ export function TiersSheet({ kingdom, onBuild, onClose, onHeight }: {
                     <View style={s.badges}>
                       <BadgeRow>
                         {types.map((type) => <Badge key={type} icon={buildingIcon(type)} text={buildingName(type)} />)}
-                        {ring > 0 && <Badge icon="zone" text={`+${ring}`} accessibilityLabel={t('tier.moreTilesSaid', ring)} />}
                       </BadgeRow>
                     </View>
                   </View>

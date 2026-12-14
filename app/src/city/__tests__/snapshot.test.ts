@@ -60,9 +60,9 @@ describe('l’état de la cité', () => {
     const k = sample();
     const s = citySnapshot(k);
     expect(s.floors).toBe(7);
-    // L'Empire ouvre deux anneaux : le rempart à 24,5 m, la cité à 9 pas de 2,5 m.
-    expect(s.plan.wall).toBeCloseTo(24.5);
-    expect(s.radius).toBe(9);
+    // Sept étages : la tour n'a pas encore repoussé le rempart. Un anneau, le mur à 17,7 m, la cité à 6 pas de 2,5 m.
+    expect(s.plan.wall).toBeCloseTo(17.7);
+    expect(s.radius).toBe(6);
     expect(s.plan.exits).toHaveLength(3);
     expect(s.plan.edges.length).toBeGreaterThan(3);
     // Chaque bâtiment arrive avec sa place en mètres et sa part d'anneau : Godot ne connaît pas les parcelles.
@@ -109,5 +109,46 @@ describe('l’état de la cité', () => {
     startFloor(k);
     applyFocus(k, 7);
     expect(citySnapshot(k).floorSite).toBeCloseTo(0.2);
+  });
+
+  it('montre un embellissement à venir sans rien changer d’autre (l’aperçu de la fiche de la tour)', () => {
+    const k = sample();
+    const real = citySnapshot(k);
+    const seen = citySnapshot(k, true, undefined, [], [], 8);
+    expect(real.embellish).toBeLessThan(8);
+    expect(seen).toEqual({ ...real, embellish: 8 });
+  });
+
+  it('fait reculer le rempart avec la dernière brique de l’étage qui l’ouvre, pas avant', () => {
+    const k = newKingdom(T0, 3);
+    k.floors = 18;
+    expect(citySnapshot(k).plan.wall).toBeCloseTo(24.5);
+    // Le focus a fini l'étage 18, sa brique reste à poser : la cité se montre encore dans son premier anneau.
+    const waiting = citySnapshot(k, true, undefined, [{ kind: 'floor', floors: 18 }]);
+    expect(waiting.floors).toBe(17);
+    expect(waiting.plan.wall).toBeCloseTo(17.7);
+    // Un étage déjà perdu sous une calamité : l'anneau qu'il avait ouvert reste.
+    k.floorsBest = 18;
+    k.floors = 17;
+    expect(citySnapshot(k).plan.wall).toBeCloseTo(24.5);
+  });
+
+  it('envoie le niveau d’un atelier amélioré, en chantier comme debout', () => {
+    const k = newKingdom(T0, 20261207);
+    k.res = { wood: 1e5, brick: 1e5, marble: 1e5 };
+    k.tier = 3;
+    const at = nearestFree(k, 'sawmill')!;
+    const r = startBuild(k, 'sawmill', at.i, at.j);
+    const id = r.ok ? r.id! : -1;
+    applyFocus(k, 1000);
+    const seen = () => citySnapshot(k).buildings.find((b) => b.id === id)!;
+    expect(seen().lvl).toBeUndefined();
+    expect(startUpgrade(k, id).ok).toBe(true);
+    // En chantier, il a déjà le niveau qu'il prend : Godot bâtit le nouveau modèle.
+    expect(seen()).toMatchObject({ state: 'site', lvl: 2 });
+    applyFocus(k, 1000);
+    expect(seen()).toMatchObject({ state: 'built', lvl: 2 });
+    // Seuls les ateliers ont un niveau.
+    expect(citySnapshot(k).buildings.filter((b) => b.type === 'house').every((b) => b.lvl === undefined)).toBe(true);
   });
 });

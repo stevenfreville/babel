@@ -3,7 +3,7 @@
 
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILDINGS, BuildingType, EMBELLISH, TIERS } from '../../rules';
-import { aName, atTier, buildGain, calamityName, minutes, minutesShort, ownName, perHour, struckWhen, theName } from '../../ui/words';
+import { aName, amount, atTier, buildGain, calamityName, minutes, minutesShort, ownName, perHour, price, struckWhen, theName } from '../../ui/words';
 import { en } from '../en';
 import { fr } from '../fr';
 import { hour, pickLang, setLang, t } from '..';
@@ -42,6 +42,26 @@ describe('le français, inchangé', () => {
     expect(hour(at(9, 5))).toBe('9 h 05');
   });
 
+  it('écrit les matières en court dès 1 000', () => {
+    setLang('fr');
+    expect(amount(0)).toBe('0');
+    expect(amount(999)).toBe('999');
+    expect(amount(1000)).toBe('1K');
+    expect(amount(1290)).toBe('1,2K');
+    expect(amount(9999)).toBe('9,9K');
+    expect(amount(12_345)).toBe('12K');
+    expect(amount(999_999)).toBe('999K');
+    expect(amount(1_000_000)).toBe('1M');
+    expect(amount(1_250_000)).toBe('1,2M');
+    expect(amount(3_400_000_000)).toBe('3,4Md');
+    // Un prix ne s'écrit jamais moins cher qu'il n'est.
+    expect(price(1000)).toBe('1K');
+    expect(price(1010)).toBe('1,1K');
+    expect(price(9950)).toBe('10K');
+    expect(price(999_950)).toBe('1M');
+    expect(price(40)).toBe('40');
+  });
+
   it('accorde les noms et les phrases', () => {
     setLang('fr');
     expect(ownName('house')).toBe('ta maison');
@@ -76,6 +96,9 @@ describe('l’anglais', () => {
     expect(minutes(65)).toBe('1 hr 5 min');
     expect(minutesShort(90)).toBe('1h 30m');
     expect(perHour(1.5)).toBe('+1.5/hr');
+    expect(amount(1290)).toBe('1.2K');
+    expect(amount(1_250_000)).toBe('1.2M');
+    expect(amount(3_400_000_000)).toBe('3.4B');
     expect(hour(at(14, 45))).toBe('2:45 PM');
     expect(hour(at(0, 5))).toBe('12:05 AM');
     setLang('en', true);

@@ -4,6 +4,7 @@
 
 import type { BuildingType, CalamityKind, Material } from '../rules';
 import type { DoneHow, Strings, WillHow } from './fr';
+import { shortNum } from './short';
 
 const s = (n: number) => (n === 1 ? '' : 's');
 
@@ -93,8 +94,10 @@ export const en: Strings = {
   'fmt.minutes': (m) => minutes(m),
   'fmt.minutesShort': (m) => minutesShort(m),
   'fmt.rate': (n) => rate(n),
+  'fmt.amount': (n, up) => shortNum(n, '.', ['K', 'M', 'B'], up),
   'name.mat': (m, n) => matName(m, n),
   'name.building': (type) => BUILDING[type],
+  'name.level': (n) => `Level ${n}`,
   'name.tier': (t) => tier(t),
   'name.embellish': (name) => EMBELLISH[name] ?? name,
   'name.floor': (n) => `Floor ${n}`,
@@ -131,9 +134,7 @@ export const en: Strings = {
   'done.appsOpen': 'Your apps are unblocked.',
   'done.comeSee': 'Come see your city.',
   'will.finish': (subject, _type, how) => `${subject} will be ${WILL[how]} while your apps are blocked.`,
-  'will.many': (n) => `${n} builds will be finished while your apps are blocked.`,
-  'will.part': 'This gets part of it done. Nothing is lost.',
-  'will.another': () => 'You’ll need to block your apps again to finish it.',
+  'will.repairs': 'Everything will be repaired while your apps are blocked.',
 
   // --- The build in progress, placing ------------------------------------------------------------------
   'site.floor': (n) => `Floor ${n} is under construction`,
@@ -142,7 +143,6 @@ export const en: Strings = {
   'place.taken': 'This tile is taken.',
   'place.tower': 'This spot belongs to the tower.',
   'place.outside': 'Outside the build area.',
-  'place.water': 'That’s the river: pick a tile on the sand.',
   'place.street': 'That’s a street: build next to it.',
   'place.tapTile': 'Tap an empty tile',
   'place.topFloor': 'At the top of the tower',
@@ -169,13 +169,11 @@ export const en: Strings = {
   'action.placeHere': 'Place here',
   'action.resume': 'Resume',
   'action.startFocus': 'Block my apps',
-  'action.siteMoves': 'Your build moves forward',
-  'action.blocksApps': 'Blocks your apps',
+  'action.blocksFor': (d) => `Blocks your apps for ${d}`,
   'action.stopBuilding': 'Stop building',
   'action.seeCity': 'See my city',
   'action.block': 'Block 1 hr',
   'action.backToSettings': 'Back to settings',
-  'focus.length': 'Block for',
   'focus.leftSaid': (d) => `${d} of blocking left`,
   'focus.ofSaid': (d) => `${d} of blocking`,
   'queue.full': 'Queue full: block your apps to clear it.',
@@ -208,6 +206,9 @@ export const en: Strings = {
   'build.center': (name) => `${name}, bring to center`,
   'build.embellish': (now, floor, name) =>
     (now ? `Your city gets ${name.toLowerCase()}` : `Floor ${floor}: ${name.toLowerCase()}`),
+  'build.rampart': (now, floor) => (now ? 'Pushes the wall back' : `Floor ${floor}: the wall moves back`),
+  'build.noRoom': (floor) => (floor != null ? `No room left before floor ${floor}` : 'No room left'),
+  'build.levelSub': (n) => `No room left: level ${n}`,
   'build.floorSaid': (n, d, gain, emb) => `Floor ${n}, ${d} of blocking, ${gain}${emb ? `. ${emb}` : ''}`,
   'build.upSub': (has, type) => `${has ? 'on' : 'needs'} ${a(type)}`,
   'build.upSaid': (name, sub, d, gain) => `${name}, ${sub}, ${d} of blocking, ${gain}`,
@@ -226,6 +227,8 @@ export const en: Strings = {
   'upgrade.needResidents': 'You need more residents: build houses and floors.',
   'upgrade.cannot': 'This building can’t be upgraded right now.',
   'upgrade.tip': 'It upgrades in place: you only pay the difference.',
+  'upgrade.levelTip': 'Each level is worth one more workshop, and takes no room.',
+  'resume.repairs': 'Repair the city',
   'resume.then': (n) => `Then ${n} more build${s(n)}`,
   'resume.thenSaid': (n, d) => `Then ${n} more build${s(n)}, ${d} of blocking`,
 
@@ -273,18 +276,26 @@ export const en: Strings = {
   'tier.buildA': (type) => `Build ${a(type)}`,
   'tier.upgradeA': (type) => `Upgrade ${a(type)}`,
   'tier.newBuilding': 'new building',
-  'tier.moreRoom': 'More room',
-  'tier.aroundTower': 'all around the tower',
-  'tier.moreTilesSaid': (n) => `${n} more ring${s(n)}`,
   'tier.tip': 'Tiers follow your residents. House more people to reach the next one.',
   'tier.next': (name) => `Next tier: ${name}`,
   'tiers.title': 'Tiers',
   'tiers.close': 'Close tiers',
   'tiers.popSaid': (pop, next) =>
     (next != null ? `${pop} resident${s(pop)}, next tier at ${next}` : `${pop} resident${s(pop)}, every tier reached`),
-  'tiers.tiles': (n) => `+${n} ring${s(n)}`,
   'tiers.start': 'Start',
   'tiers.here': 'you are here',
+
+  // --- The tower sheet: what each floor gives the city, and a preview of it ------------------------------
+  'tower.title': 'The tower',
+  'tower.floorsSaid': (n, next) =>
+    `${n} floor${s(n)}, ${next != null ? `next addition at floor ${next}` : 'every addition is in'}`,
+  'tower.hint': 'Tap the next one to see it in your city.',
+  'tower.all': 'Your city has them all.',
+  'tower.kept': 'A lost floor takes nothing back from your city.',
+  'tower.stepSaid': (name, floor, state) => (state === 'hidden'
+    ? `An addition to discover, floor ${floor}`
+    : `${name}, floor ${floor}${state === 'done' ? ', already in your city' : state === 'next' ? ', next. See it in my city' : ', the one after'}`),
+  'tower.atFloor': (n) => `At floor ${n}`,
 
   // --- City summary ----------------------------------------------------------------------------------
   'recap.title': 'Your city',

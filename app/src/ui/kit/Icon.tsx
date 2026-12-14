@@ -69,6 +69,8 @@ export const ICON_PATHS = {
   case: 'M12 5l9 5-9 5-9-5zM3 14l9 5 9-5',
   /** une mire : la vue revient sur la tour (« Recentrer ») */
   recentrer: `${O(12, 12, 6.5)}${O(12, 12, 1.6)}M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3`,
+  /** quatre flèches en croix : changer un bâtiment de place (l'anneau « Déplacer » de sa fiche) */
+  deplacer: 'M12 3.5v17M3.5 12h17M9.5 6l2.5-2.5L14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5L3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

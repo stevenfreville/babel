@@ -2,7 +2,8 @@
 // s'arrête quand ils sont pleins, et un prix plus gros que leur réserve demande un atelier de plus.
 import { describe, expect, it } from 'vitest';
 import {
-  STORE, applyFocus, collect, floorSpec, newKingdom, startBuild, startFloor, storeCap, upgradeSpec, workshopsNeeded,
+  STORE, applyFocus, collect, floorSpec, levelOf, newKingdom, ratesPerHour, startBuild, startFloor, storeCap, upgradeSpec,
+  workshopsNeeded,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -56,6 +57,26 @@ describe('les ateliers stockent', () => {
     expect(storeCap(k).brick).toBe(100);
     works.state = 'ruin';
     expect(storeCap(k).brick).toBe(0);
+  });
+
+  it('un niveau de plus sur un atelier : la réserve et la production d’un atelier de plus, sur la même parcelle', () => {
+    const k = newKingdom(T0, 1);
+    const works = k.buildings.find((b) => b.type === 'brickworks')!;
+    expect(levelOf(works)).toBe(1);
+    works.lvl = 3;
+    expect(storeCap(k).brick).toBe(300);
+    expect(ratesPerHour(k).brick).toBe(6);
+    // Trois niveaux comptent comme trois briqueteries pour le prix d'un étage.
+    expect(workshopsNeeded(k, floorSpec(28).cost)).toEqual({});
+    expect(workshopsNeeded(k, floorSpec(29).cost)).toEqual({ brick: 1 });
+    // Abîmé, il garde autant et produit moitié moins.
+    works.damage = 1;
+    expect(storeCap(k).brick).toBe(300);
+    expect(ratesPerHour(k).brick).toBe(3);
+    // Une maison n'a pas de niveau.
+    const house = k.buildings.find((b) => b.type === 'house')!;
+    house.lvl = 5;
+    expect(levelOf(house)).toBe(1);
   });
 
   it('la tour demande une briqueterie de plus tous les 10 étages', () => {

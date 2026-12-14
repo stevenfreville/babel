@@ -23,7 +23,7 @@ export function NotifsSheet({ onClose, onHeight }: { onClose: () => void; onHeig
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label={t('notifs.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
+        <SheetHead label={t('notifs.title')} onBack={onClose} backLabel={t('action.backToSettings')} />
         {refused && (
           <ListRow
             icon="cloche"

@@ -9,7 +9,7 @@
 // - « or » : Bâtir, ce qu'on lance, le chrono ;
 // - « fiche » : la tête d'un panneau qui parle d'un bâtiment ou d'une calamité. Elle naît de ce qu'on touche
 //   (le bâtiment, la pilule) et y retourne quand on ferme ;
-// - « clair » : le disque des réglages, qui devient la croix de son panneau.
+// - « clair » : le disque des réglages, qui devient la flèche de son panneau.
 // Quand l'un des deux premiers s'en va et que l'autre arrive, c'est le même anneau qui change de rôle.
 
 import {
@@ -54,7 +54,7 @@ export function ringColors(c: Palette, tone: TravelTone): { bg: string; edge: st
 }
 
 interface SlotOpts {
-  /** ne prend l'anneau que s'il vient de la même place (la croix d'un panneau) ; sinon il est là tout de suite */
+  /** ne prend l'anneau que s'il vient de la même place (la flèche d'un panneau) ; sinon il est là tout de suite */
   follow?: boolean;
   /** prend aussi l'anneau d'une fiche qui aurait dû retourner à son bâtiment (le chrono : c'est lui qui part) */
   grab?: boolean;

@@ -1,21 +1,24 @@
 // La fiche d'un bâtiment : on l'a touché dans la cité, la caméra est venue sur lui. La vue par défaut
 // n'affiche rien au-dessus des bâtiments (docs/ui-guidelines.md, la première règle) : c'est ici qu'on lit
 // son état, sa solidité et ce qu'il rapporte, et qu'on agit.
-// Intact : « Améliorer » ouvre la fiche d'amélioration (s'il a un cran au-dessus).
-// Abîmé, en ruines ou en chantier : la durée du focus, puis « Réparer », « Relever » ou « Lancer le focus »,
-// qui le fait passer en tête de file (putFirst) avant de lancer le focus.
-// Toujours : « Déplacer », gratuit, sur toute la largeur au-dessus des boutons du bas (MoveSheet).
+// Intact : « Améliorer » ouvre la fiche d'amélioration (s'il a un cran au-dessus ; un atelier a toujours un niveau
+// de plus à prendre, et sa fiche dit celui qu'il a).
+// En chantier : « Bloquer mes applis » le fait passer en tête de file, pour ce qu'il lui reste (siteFirst).
+// Abîmé ou en ruines : « Réparer » ou « Relever » répare toute la cité d'un coup, lui d'abord (repairAll).
+// Pas de durée à choisir : le blocage dure le temps du chantier, écrit sous le bouton (Steven, 14 décembre).
+// En tête, dans les coins (Steven, 14 décembre) : la flèche pour sortir à gauche, l'anneau « Déplacer » à droite
+// (gratuit, MoveSheet). En bas, seulement le bouton doré, quand il y a quelque chose à lancer.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, FOCUS_DURATIONS, Kingdom, building, hpLeft, isDamaged, previewFocus, putFirst, rebuildMinutes,
-  repairMinutes, upgradeSpec,
+  BUILDINGS, Kingdom, building, hpLeft, isDamaged, levelOf, rebuildMinutes, repairMinutes, repairsWork, sessionMinutes,
+  upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { t } from '@/i18n';
-import { ActionRow, Amount, Choices, Progress, SecondaryButton, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { Amount, PrimaryButton, Progress, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { buildingIcon, buildingName, focusNum, minutes, ownGain, stateText, theName } from './words';
 
@@ -25,8 +28,8 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
   onBack: () => void;
   /** intact et améliorable : la fiche d'amélioration */
   onUpgrade: () => void;
-  /** abîmé, en ruines ou en chantier : le faire passer en tête de file, puis lancer un focus de tant de minutes */
-  onStart: (focusMinutes: number) => void;
+  /** en chantier : il passe en tête de file et le blocage part ; abîmé ou en ruines : toute la cité se répare, lui d'abord */
+  onStart: () => void;
   /** le changer de place, gratuitement */
   onMove: () => void;
   /** la bande de cité que l'interface laisse visible, en dp depuis le haut et le bas de l'écran */
@@ -47,22 +50,6 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
       : b.state === 'ruin' ? { left: rebuildMinutes(b.type), total: rebuildMinutes(b.type) }
         : isDamaged(b) ? { left: repairMinutes(b.type, b.damage ?? 0), total: repairMinutes(b.type, b.damage ?? 0) }
           : null;
-  const [chosen, setChosen] = useState<number>(
-    () => FOCUS_DURATIONS.find((d) => d >= (work?.left ?? 0) - 1e-6) ?? FOCUS_DURATIONS.at(-1)!,
-  );
-
-  // Ce que donnerait chaque durée, en le faisant passer en tête de file sur une copie du royaume.
-  const hasWork = work !== null;
-  const finishes = useMemo(() => {
-    if (!hasWork) return null;
-    const copy = structuredClone(kingdom);
-    if (!putFirst(copy, id).ok) return null;
-    const out = new Map<number, boolean>();
-    for (const d of FOCUS_DURATIONS) {
-      out.set(d, previewFocus(copy, d).report.done.some((x) => x.kind === 'building' && x.id === id));
-    }
-    return out;
-  }, [kingdom, id, hasWork]);
 
   if (!b) return null;
   const def = BUILDINGS[b.type];
@@ -71,22 +58,20 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
   const up = b.state === 'built' && !isDamaged(b) ? upgradeSpec(b.type) : null;
   const the = theName(b.type);
 
+  // Le temps du blocage : ce qu'il reste à ce chantier, ou à toutes les réparations de la cité (elles se font d'un coup).
+  const fixes = repairsWork(kingdom);
+  const rebuilds = b.state === 'ruin' || (q?.kind === 'building' && q.rebuild);
+  const fixing = rebuilds || isDamaged(b);
+  const length = sessionMinutes(fixing ? fixes.left : work?.left ?? 0);
+
   let primary: string;
   let hint: string;
-  let hintLoss = false;
-  if (b.state === 'ruin' || (q?.kind === 'building' && q.rebuild)) {
-    primary = t('action.rebuild');
-    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'rebuilt') : t('will.part');
-  } else if (isDamaged(b)) {
-    primary = t('action.repair');
-    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'repaired') : t('will.part');
+  if (fixing) {
+    primary = t(rebuilds ? 'action.rebuild' : 'action.repair');
+    hint = fixes.count > 1 ? t('will.repairs') : t('will.finish', the, b.type, rebuilds ? 'rebuilt' : 'repaired');
   } else {
     primary = t('action.startFocus');
-    hint = finishes?.get(chosen) ? t('will.finish', the, b.type, 'finished') : t('will.part');
-  }
-  if (work && !finishes) {
-    hint = t('queue.full');
-    hintLoss = true;
+    hint = t('will.finish', the, b.type, 'finished');
   }
 
   const hp = hpLeft(b);
@@ -95,12 +80,16 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <SheetHead
+          onBack={onBack}
+          action={{ icon: 'deplacer', label: t('action.move'), onPress: onMove }}
           icon={buildingIcon(b.type)}
           ring={hurt ? 'loss' : 'plain'}
           title={buildingName(b.type)}
           sub={(
             <>
-              <T v="caption" tone={hurt ? 'loss' : 'dim'}>{stateText(b)}</T>
+              <T v="caption" tone={hurt ? 'loss' : 'dim'}>
+                {def.makes ? `${t('name.level', levelOf(b))} · ${stateText(b)}` : stateText(b)}
+              </T>
               {b.state !== 'site' && !def.spared && (
                 <View accessible accessibilityLabel={t('building.durability', hp, def.hp)}>
                   <Amount icon="solidite" text={`${hp}/${def.hp}`} tone={hurt ? 'loss' : 'dim'} />
@@ -119,38 +108,22 @@ export function BuildingSheet({ kingdom, id, onBack, onUpgrade, onStart, onMove,
               <Progress value={1 - work.left / work.total} style={s.grow} />
               <Amount icon="temps" text={focusNum(work.left)} />
             </View>
-            {finishes && (
-              <>
-                <SectionLabel>{t('focus.length')}</SectionLabel>
-                <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
-              </>
-            )}
-            <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
-            <SecondaryButton label={t('action.move')} onPress={onMove} />
-            {finishes ? (
-              <ActionRow
-                secondary={{ label: t('action.back'), onPress: onBack }}
-                // « Bloquer mes applis » dit déjà le blocage : dessous, ce qu'il rapporte.
-                primary={{
-                  label: primary,
-                  sub: t(primary === t('action.startFocus') ? 'action.siteMoves' : 'action.blocksApps'),
-                  onPress: () => onStart(chosen),
-                }}
-              />
-            ) : (
-              <SecondaryButton label={t('action.back')} onPress={onBack} />
-            )}
+            <T v="caption" tone="dim" center>{hint}</T>
+            <PrimaryButton
+              label={primary}
+              // « Bloquer mes applis » dit déjà le blocage : dessous, sa durée seule.
+              sub={fixing ? t('action.blocksFor', minutes(length)) : minutes(length)}
+              onPress={onStart}
+            />
           </>
         )}
-        {!work && <SecondaryButton label={t('action.move')} onPress={onMove} />}
-        {!work && (up ? (
-          <ActionRow
-            secondary={{ label: t('action.back'), onPress: onBack }}
-            primary={{ label: t('action.upgrade'), sub: buildingName(up.to), onPress: onUpgrade }}
+        {!work && up && (
+          <PrimaryButton
+            label={t('action.upgrade')}
+            sub={up.level ? t('name.level', levelOf(b) + 1) : buildingName(up.to)}
+            onPress={onUpgrade}
           />
-        ) : (
-          <SecondaryButton label={t('action.back')} onPress={onBack} />
-        ))}
+        )}
       </Sheet>
     </View>
   );

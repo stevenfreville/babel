@@ -67,7 +67,7 @@ export type PlusMoment = 'house' | 'ville';
 export type NotifKind = 'signes' | 'calamites' | 'chantiers';
 
 /** Les premières fois qu'une bulle explique, une seule fois chacune (lot 3, tutoriel C). */
-export type FirstTime = 'chantier' | 'amelioration' | 'presage' | 'palier';
+export type FirstTime = 'chantier' | 'amelioration' | 'niveau' | 'presage' | 'palier';
 
 /** Les limites qu'on peut choisir, en minutes. */
 export const LIMITS = [30, 60, 90, 120] as const;

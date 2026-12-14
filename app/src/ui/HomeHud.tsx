@@ -9,7 +9,7 @@
 // des bulles, qui descendent d'un cran ; on la touche pour ouvrir le panneau du présage.
 // Sur l'anneau « Bâtir », le nombre de chantiers en file ; on les reprend depuis Bâtir.
 // Bâtir est l'anneau qui voyage (kit/Travel.tsx) : touché, il va en tête du panneau, et il revient ici. Le disque des
-// réglages fait pareil avec la croix de son panneau. Ce qui apparaît et s'en va se fond.
+// réglages fait pareil avec la flèche de son panneau. Ce qui apparaît et s'en va se fond.
 
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
@@ -24,7 +24,7 @@ import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
 import { t } from '@/i18n';
-import { MAT_ICON, matName, tierLabel } from './words';
+import { MAT_ICON, amount, matName, tierLabel } from './words';
 
 /** Où se posent les bulles (fin du focus, absence) : un cran plus bas quand la pilule de la calamité est là. */
 export function bubbleTop(insetTop: number, calamity: boolean): number {
@@ -37,7 +37,7 @@ export interface CalamityLine { text: string; strikeIn: number | null }
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
  * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
- * `inSettings` : les réglages sont ouverts, leur disque est devenu la croix du panneau.
+ * `inSettings` : les réglages sont ouverts, leur disque est devenu la flèche du panneau.
  * `onRecenter` : la vue a été déplacée au doigt ; un anneau à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
  * `popHeld` : des habitants gagnés mais pas encore annoncés (la dernière brique) ; à 0, le compteur monte jusqu'au bout.
@@ -102,7 +102,7 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
             <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
             <View style={s.mats}>
               {mats.map((m) => (
-                <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} tone={isFull(m) ? 'accent' : undefined} iconSize={iconSize.badge} onCity />
+                <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} short tone={isFull(m) ? 'accent' : undefined} iconSize={iconSize.badge} onCity />
               ))}
               <Chevron up={recap} />
             </View>
@@ -145,7 +145,7 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
                   <Stat
                     key={m}
                     icon={MAT_ICON[m]}
-                    value={`+${away[m]}`}
+                    value={`+${amount(away[m]!)}`}
                     tone="gain"
                     accessibilityLabel={`+${away[m]} ${matName(m, away[m]!)}`}
                   />

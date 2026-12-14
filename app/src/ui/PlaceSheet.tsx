@@ -1,5 +1,6 @@
 // Placer et lancer : on touche une case libre dans la cité (aucune n'est choisie d'avance),
-// on choisit la durée du focus, puis « Lancer le focus » ou « Plus tard » (le chantier attend dans la file).
+// puis « Bloquer mes applis » ou « Plus tard » (le chantier attend dans la file). Pas de durée à choisir : le
+// blocage dure le temps du chantier, écrit sous le bouton (Steven, 14 décembre).
 // Pour un étage, pas de case : il monte au sommet de la tour.
 // Comme la maquette : une petite pilule en haut, et le panneau du kit, qui reprend l'anneau doré du choix de Bâtir.
 // Le tout premier chantier : une bulle dit que le focus bâtit (useFirstTime).
@@ -8,13 +9,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, FOCUS_DURATIONS, Kingdom, PlaceError, missing, nextFloor, previewFocus,
+  BUILDINGS, BuildingType, Kingdom, PlaceError, floorsFirst, missing, nextFloor, sessionMinutes,
   startBuild, startFloor,
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
-import { ActionRow, Choices, CostLine, GainLine, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
+import { ActionRow, CostLine, GainLine, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
 import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, storeHint, theName } from './words';
 
@@ -29,7 +30,8 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   type: BuildingType | 'floor';
   pick: Pick | null;
   onBack: () => void;
-  onConfirm: (focusMinutes: number | null) => void;
+  /** vrai : le blocage part tout de suite, pour le temps du chantier ; faux : « Plus tard », il attend dans la file */
+  onConfirm: (now: boolean) => void;
   /** la bande de cité que l'interface laisse visible, en dp depuis le haut et le bas de l'écran */
   onBand: (band: Band) => void;
 }) {
@@ -49,55 +51,46 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
     ? { name: t('name.floor', floor.n), cost: floor.cost, focusMin: floor.focusMin }
     : { name: buildingName(type), cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
   const lack = missing(kingdom, spec.cost);
-  const ahead = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
-  const total = ahead + spec.focusMin;
-  const [chosen, setChosen] = useState<number>(() => FOCUS_DURATIONS.find((d) => d >= total) ?? FOCUS_DURATIONS.at(-1)!);
   const ready = isFloor || (pick != null && pick.err === null);
 
-  // Ce que donnerait chaque durée, en lançant le chantier sur une copie du royaume (React Compiler mémorise).
-  const finishes = (() => {
+  // Le chantier lancé sur une copie du royaume (React Compiler mémorise) : s'il peut partir, et le temps du blocage.
+  // Il passe devant ceux qui attendent : le blocage dure ce qu'il lui faut, à lui (un étage attend ceux d'avant).
+  const launch = (() => {
     if (!ready) return null;
     const copy = structuredClone(kingdom);
     const r = isFloor ? startFloor(copy) : startBuild(copy, type, pick!.i, pick!.j);
-    if (!r.ok) return { error: r.error } as const;
-    const out = new Map<number, boolean>();
-    for (const d of FOCUS_DURATIONS) {
-      const { report } = previewFocus(copy, d);
-      out.set(d, report.done.some((x) => (isFloor ? x.kind === 'floor' && x.floors === floor.n : x.kind === 'building' && x.id === r.id)));
-    }
-    return { out } as const;
+    if (!r.ok) return { error: r.error, left: 0 };
+    return { error: null, left: isFloor ? floorsFirst(copy) : spec.focusMin };
   })();
+  const length = sessionMinutes(launch && !launch.error ? launch.left : spec.focusMin);
 
   let hint: string;
   let hintLoss = false;
-  // Avant de toucher une case, la barre du haut dit déjà quoi faire : ici on parle de la durée.
+  // Avant de toucher une case, la barre du haut dit déjà quoi faire : ici on parle du blocage.
   if (!isFloor && pick?.err) {
     hint = placeErrorText(pick.err);
     hintLoss = true;
-  } else if (finishes && 'error' in finishes) {
-    hint = finishes.error === 'cost' ? storeHint(kingdom, spec.cost) ?? t('place.noMaterials') : t('place.cannot');
+  } else if (launch?.error) {
+    hint = launch.error === 'cost' ? storeHint(kingdom, spec.cost) ?? t('place.noMaterials') : t('place.cannot');
     hintLoss = true;
   } else {
-    const the = theName(type, floor.n);
-    // Sans case choisie, pas d'aperçu exact : la file passe dans l'ordre, donc le temps total suffit.
-    // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
-    const finished = finishes?.out.get(chosen) ?? chosen >= total - 1e-6;
-    hint = finished ? t('will.finish', the, type, 'finished') : t('will.another', type);
+    // Une ligne, sans chiffre : la durée est sous le bouton.
+    hint = t('will.finish', theName(type, floor.n), type, 'finished');
   }
   const top = isFloor ? t('place.topFloor') : t('place.tapTile');
-  const canGo = ready && !(finishes && 'error' in finishes);
+  const canGo = ready && !launch?.error;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
       <TopBar
         text={top}
         icon={isFloor ? 'etage' : 'case'}
-        onBack={onBack}
         top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <SheetHead
+          onBack={onBack}
           icon={isFloor ? 'etage' : buildingIcon(type)}
           ring="primary"
           title={spec.name}
@@ -109,16 +102,15 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
           )}
         />
         {firstSite && <Tip icon="chantier" text={t('place.tip')} />}
-        <SectionLabel>{t('focus.length')}</SectionLabel>
-        <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center style={s.hint}>{hint}</T>
         <ActionRow
-          secondary={canGo ? { label: t('action.later'), onPress: () => onConfirm(null) } : { label: t('action.back'), onPress: onBack }}
+          // « Plus tard » : le chantier attend dans la file. Pâle tant qu'aucune case n'est choisie, comme le bouton doré.
+          secondary={{ label: t('action.later'), disabled: !canGo, onPress: () => onConfirm(false) }}
           primary={{
             label: t('action.startFocus'),
-            sub: t('action.siteMoves'),
+            sub: minutes(length),
             disabled: !canGo,
-            onPress: () => onConfirm(chosen),
+            onPress: () => onConfirm(true),
           }}
         />
       </Sheet>

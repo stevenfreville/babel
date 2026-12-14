@@ -3,7 +3,7 @@
 // tout. L'ordre est fixé à l'ouverture : une rangée ne saute pas sous le doigt quand on la coche.
 // Chaque toucher est gardé tout de suite ; le bouton crème ne fait que refermer. Un changement ne compte qu'à
 // partir de demain (kingdom/tomorrow.ts) : les coches montrent la liste de demain, et une ligne dit ce qui change.
-// Au premier lancement (`onNext`), pas de croix : « Continuer » mène à l'étape suivante.
+// Au premier lancement (`onNext`), pas de flèche : « Continuer » mène à l'étape suivante.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, StyleSheet, View } from 'react-native';
@@ -78,7 +78,7 @@ export function AppsSheet({ onClose, onNext }: { onClose: () => void; onNext?: (
       <Sheet tall>
         <SheetHead
           label={t('settings.myApps')}
-          onClose={onNext ? undefined : onClose}
+          onBack={onNext ? undefined : onClose}
           sub={t('apps.sub')}
         />
         {perms && !perms.usage && (

@@ -14,7 +14,7 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
+npx expo start --dev-client # start the dev server (development build, never Expo Go)
 npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
@@ -37,5 +37,6 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Mobile scripts always target the **Expo Development Build** (`expo-dev-client`), never Expo Go: Godot, Firebase and `modules/` are native code Expo Go doesn't have. Any new mobile script must pass `--dev-client` to `expo start`.
+- Android: `npm run phone:install` builds and installs it (once, then after any native change: package, `app.json`, `plugins/`, `modules/`), `npm run phone` runs it live. Don't use `expo run:android` in the repo, its paths are too long for CMake; the script builds in `C:\dev\calamity`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

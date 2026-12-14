@@ -85,11 +85,12 @@ function call(name: string, args: (string | number | boolean)[]): Promise<boolea
  * Dessine le royaume. À rappeler à chaque changement ; pendant un focus, passer previewFocus(...).kingdom.
  * `lift` : le bâtiment qu'on déplace, retiré de la cité le temps de choisir sa nouvelle place.
  * `late`, `palms` : ce qui attend sa dernière brique, et les toits à la palme (voir citySnapshot).
+ * `embellish` : l'aperçu de la fiche de la tour, la cité à cette marche d'embellissement (rien : la vraie).
  */
 export function showKingdom(
-  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [],
+  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [], embellish?: number,
 ): Promise<boolean> {
-  return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift, late, palms))]);
+  return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift, late, palms, embellish))]);
 }
 
 /** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
@@ -201,7 +202,7 @@ export function playCalamity(r: CalamityResult): Promise<boolean> {
 }
 
 /**
- * Un palier atteint : la cité fait la fête (lanternes qui montent des toits, fusées au-dessus de la tour),
+ * Un palier atteint : la cité fait la fête (fontaines d'étincelles sur les toits, fusées et gerbes au-dessus de la tour),
  * le miroir des calamités. Godot la joue seul, en quelques secondes.
  */
 export function playFete(): Promise<boolean> {

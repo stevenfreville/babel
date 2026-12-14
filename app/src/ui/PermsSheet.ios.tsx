@@ -34,7 +34,7 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
       <Sheet onHeight={onHeight}>
         <SheetHead
           label={t('perms.title')}
-          onClose={onNext ? undefined : onClose}
+          onBack={onNext ? undefined : onClose}
           sub={all ? t('perms.allSet') : t('perms.need')}
         />
         {ITEMS.map((it) => {

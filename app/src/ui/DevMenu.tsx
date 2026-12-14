@@ -385,7 +385,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
             </Row>
             <Row label="Scène (le royaume ne change pas)">
               <Btn text="Séisme" onPress={() => { quake(); setNote('Séisme dans la cité'); }} />
-              <Btn text="Fête" onPress={() => { playFete(); setNote('Lanternes et fusées, sans la carte du palier'); }} />
+              <Btn text="Fête" onPress={() => { playFete(); setNote('Fontaines et gerbes d\'étincelles, sans la carte du palier'); }} />
               <Btn text={paused ? 'Reprendre' : 'Pause'} on={paused} onPress={togglePause} />
             </Row>
             <Row label="Dernière brique (rejouée en fermant le panneau)">

@@ -5,7 +5,7 @@ import { Image, LayoutChangeEvent, StyleSheet, TextInput, View, type ViewInstanc
 import { Cost, MATERIALS } from '@/rules';
 import { t } from '@/i18n';
 import { iconSize, space, size, themed, type, useColors } from '../theme';
-import { Gain, MAT_ICON, focusNum, matName, minutes } from '../words';
+import { Gain, MAT_ICON, focusNum, matName, minutes, price } from '../words';
 import { IconButton, PrimaryButton, Ring, RingTone, SecondaryButton } from './Button';
 import { Icon, IconName } from './Icon';
 import { Fade } from './motion';
@@ -16,35 +16,55 @@ import { useRings } from './Travel';
 
 /**
  * La tête d'un panneau, centrée comme celle de Bâtir (maquette « Ligne et cadran ») :
- * - `label` : le nom du panneau en capitales espacées (« RÉGLAGES »), avec l'anneau fermer à droite (`onClose`) ;
+ * - `label` : le nom du panneau en capitales espacées (« RÉGLAGES ») ;
  * - `icon` : ce dont il parle, dans un anneau (`ring` : primary le chantier qu'on lance, dashed une amélioration,
  *   loss une calamité ou un bâtiment abîmé, plain sinon) ;
  * - `title` : son nom (« La maison ») ; `sub` : une ligne dessous, un texte ou des pièces (prix, gain).
  * Sans titre ni icône, une ligne de pièces (`sub` qui n'est pas un texte) se range sous le nom du panneau,
  * comme les chantiers en file de Bâtir. Tout est facultatif sauf le reste du panneau.
- * Son anneau est celui qui voyage : doré (primary), c'est Bâtir qui vient s'y poser ; sinon, ce qu'on a touché (un
- * bâtiment, la pilule de la calamité). Dans les réglages, la croix est le disque des réglages (Travel.tsx).
+ * On sort d'un panneau par son coin gauche, partout (Steven, 14 décembre) : `onBack` y pose l'anneau à la flèche.
+ * En face, dans le coin droit, `action` : un anneau pour ce qu'on fait rarement (« Déplacer » un bâtiment). Le bas
+ * du panneau ne garde que ce qu'on lance. Les deux anneaux sont sur la ligne du nom du panneau ; sans nom, de part
+ * et d'autre de l'anneau de tête.
+ * L'anneau de tête est celui qui voyage : doré (primary), c'est Bâtir qui vient s'y poser ; sinon, ce qu'on a touché
+ * (un bâtiment, la pilule de la calamité). Dans les réglages, la flèche est le disque des réglages (Travel.tsx).
  */
-export function SheetHead({ label, onClose, closeLabel = t('action.close'), icon, ring = 'plain', title, sub }: {
-  label?: string; onClose?: () => void; closeLabel?: string; icon?: IconName; ring?: RingTone; title?: string; sub?: ReactNode;
+export function SheetHead({ label, onBack, backLabel = t('action.back'), action, icon, ring = 'plain', title, sub }: {
+  label?: string; onBack?: () => void; backLabel?: string;
+  action?: { icon: IconName; label: string; onPress: () => void };
+  icon?: IconName; ring?: RingTone; title?: string; sub?: ReactNode;
 }) {
   const inRow = !title && !icon && sub != null && typeof sub !== 'string';
   const line = sub == null || inRow ? null
     : typeof sub === 'string' ? <T v="caption" tone="dim" center style={s.wide}>{sub}</T> : <View style={s.center}>{sub}</View>;
+  const corners = onBack != null || action != null;
+  const onTop = !!label || !icon;
+  const edge = corners && (
+    <>
+      {onBack && (
+        <View style={[s.corner, s.cornerLeft, !onTop && s.byRing]}>
+          {/* Le disque des réglages ne devient la flèche que d'un panneau à nom : une fiche garde son seul anneau. */}
+          <IconButton glyph="back" label={backLabel} onPress={onBack} travel={icon ? undefined : 'clair'} follow />
+        </View>
+      )}
+      {action && (
+        <View style={[s.corner, s.cornerRight, !onTop && s.byRing]}>
+          <IconButton glyph={action.icon} label={action.label} onPress={action.onPress} />
+        </View>
+      )}
+    </>
+  );
   return (
     <View style={s.head}>
-      {(label || onClose) && (
-        <View style={[s.headTop, onClose && s.headClose]}>
+      {(label || (corners && onTop)) && (
+        <View style={[s.headTop, corners && s.headCorners]}>
           {label && <T v="label" style={s.caps}>{label.toUpperCase()}</T>}
           {inRow && <View style={s.center}>{sub}</View>}
-          {onClose && (
-            <View style={s.close}>
-              <IconButton glyph="close" label={closeLabel} onPress={onClose} travel="clair" follow />
-            </View>
-          )}
+          {edge}
         </View>
       )}
       {icon && <Ring icon={icon} tone={ring} travel={ring === 'primary' ? 'or' : 'fiche'} tick={ring === 'primary'} />}
+      {!onTop && edge}
       {title && <T v="title" center numberOfLines={2} style={[s.wide, icon && s.underRing]}>{title}</T>}
       {line}
     </View>
@@ -74,15 +94,14 @@ export function Bubble({ text, children }: { text?: string; children?: ReactNode
 }
 
 /**
- * Le haut d'un écran où l'on choisit dans la cité : le disque retour à gauche, et au milieu de l'écran une
- * petite pilule avec une icône et une consigne courte (« Touche une case libre »).
+ * Le haut d'un écran où l'on choisit dans la cité : au milieu de l'écran, une petite pilule avec une icône et une
+ * consigne courte (« Touche une case libre »). On en sort par la flèche du panneau du bas, comme partout.
  */
-export function TopBar({ text, icon, onBack, top, onLayout }: {
-  text: string; icon?: IconName; onBack: () => void; top: number; onLayout?: (e: LayoutChangeEvent) => void;
+export function TopBar({ text, icon, top, onLayout }: {
+  text: string; icon?: IconName; top: number; onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   return (
     <Fade pointerEvents="box-none" style={[s.top, { top }]} onLayout={onLayout}>
-      <IconButton glyph="back" label={t('action.back')} onPress={onBack} />
       <View pointerEvents="box-none" style={s.middle}>
         <Pill style={s.hintPill}>
           {icon && <Icon name={icon} size={iconSize.bar} />}
@@ -94,16 +113,18 @@ export function TopBar({ text, icon, onBack, top, onLayout }: {
 }
 
 /**
- * Le bas d'un panneau où l'on lance quelque chose : le bouton secondaire (« Plus tard ») et, à côté, à la
- * même hauteur, le bouton principal avec sa ligne dessous (« 25 min · tes applis se bloquent »).
+ * Le bas d'un panneau où l'on lance quelque chose de deux façons : le bouton secondaire (« Plus tard », le chantier
+ * attend dans la file) et, à côté, à la même hauteur, le bouton principal avec sa ligne dessous (« Tes applis se
+ * bloquent »). Jamais pour sortir : la flèche est dans le coin du panneau (`SheetHead onBack`). Une seule action :
+ * le bouton principal seul, sur toute la largeur.
  */
 export function ActionRow({ secondary, primary }: {
-  secondary: { label: string; onPress: () => void };
+  secondary: { label: string; onPress: () => void; disabled?: boolean };
   primary: { label: string; sub?: string; onPress: () => void; disabled?: boolean };
 }) {
   return (
     <View style={s.actions}>
-      <SecondaryButton tall label={secondary.label} onPress={secondary.onPress} />
+      <SecondaryButton tall label={secondary.label} onPress={secondary.onPress} disabled={secondary.disabled} />
       <PrimaryButton {...primary} style={s.grow} />
     </View>
   );
@@ -178,7 +199,7 @@ export function CostLine({ cost, lack = {}, focusMin, tone = 'dim' }: {
   ];
   return (
     <View style={s.amounts} accessible accessibilityLabel={said.join(', ')}>
-      {mats.map((m) => <Amount key={m} icon={MAT_ICON[m]} text={cost[m]!} tone={lack[m] != null ? 'loss' : tone} />)}
+      {mats.map((m) => <Amount key={m} icon={MAT_ICON[m]} text={price(cost[m]!)} tone={lack[m] != null ? 'loss' : tone} />)}
       {focusMin != null && <Amount icon="temps" text={focusNum(focusMin)} tone={tone} />}
     </View>
   );
@@ -300,12 +321,16 @@ const s = StyleSheet.create({
   head: { alignItems: 'center', gap: 3 },
   // Un texte mesuré au plus juste perd parfois son dernier mot sur Android (« YouTube can ») : toute la largeur.
   wide: { alignSelf: 'stretch' },
-  // Le nom du panneau et l'anneau fermer : 48 de haut, le nom au milieu, l'anneau dans le coin.
+  // Le nom du panneau et les anneaux des coins : 48 de haut, le nom au milieu, la flèche à gauche, l'action à droite.
   headTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  headClose: { minHeight: size.disc, paddingHorizontal: size.disc + space.xs },
+  headCorners: { minHeight: size.disc, paddingHorizontal: size.disc + space.xs },
   // L'espacement des lettres pousse le mot à gauche : on rend la même marge de l'autre côté.
   caps: { paddingLeft: 3.3 },
-  close: { position: 'absolute', right: -space.xs, top: 0 },
+  corner: { position: 'absolute', top: 0 },
+  cornerLeft: { left: -space.xs },
+  cornerRight: { right: -space.xs },
+  // Sans nom de panneau : à la hauteur du milieu de l'anneau de tête.
+  byRing: { top: (size.ringSmall - size.disc) / 2 },
   underRing: { marginTop: space.xs },
   center: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.md, rowGap: 2 },
   label: { marginTop: space.xs, paddingLeft: 3.3 },

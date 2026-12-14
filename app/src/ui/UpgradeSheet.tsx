@@ -1,19 +1,19 @@
 // Améliorer un bâtiment sur place : on l'a touché dans la cité (ou sa tuile dans Bâtir), la caméra est
-// venue sur lui. Ce qu'il devient, ce que ça coûte (la différence), la durée du focus, puis
-// « Améliorer » qui lance le focus, ou « Plus tard » (le chantier attend dans la file).
+// venue sur lui. Ce qu'il devient, ce que ça coûte (la différence), puis « Améliorer » qui lance le blocage, pour
+// le temps du chantier (écrit sous le bouton), ou « Plus tard » (le chantier attend dans la file).
 // La toute première amélioration : une bulle dit qu'on ne paie que la différence (useFirstTime).
+// Un atelier ne change pas de forme : il prend un niveau (« Niveau 2 »), et sa première bulle dit ce que vaut un niveau.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, FOCUS_DURATIONS, Kingdom, TIERS, building, missing, previewFocus,
-  startUpgrade, upgradeError, upgradeSpec,
+  BUILDINGS, Kingdom, TIERS, building, levelOf, missing, sessionMinutes, upgradeError, upgradeSpec,
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
-import { ActionRow, Choices, CostLine, GainLine, SecondaryButton, SectionLabel, Sheet, SheetHead, T, Tip, TopBar } from './kit';
+import { ActionRow, CostLine, GainLine, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
 import { buildGain, buildingIcon, buildingName, minutes, storeHint, theName } from './words';
 
@@ -21,7 +21,8 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
   id: number;
   onBack: () => void;
-  onConfirm: (focusMinutes: number | null) => void;
+  /** vrai : le blocage part tout de suite, pour le temps du chantier ; faux : « Plus tard », il attend dans la file */
+  onConfirm: (now: boolean) => void;
   /** la bande de cité que l'interface laisse visible, en dp depuis le haut et le bas de l'écran */
   onBand: (band: Band) => void;
 }) {
@@ -38,22 +39,11 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
   const up = upgradeSpec(from);
   const to = up?.to ?? 'brickHouse';
   const error = upgradeError(kingdom, id);
-  const firstUp = useFirstTime('amelioration', !error);
-  const ahead = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
-  const total = ahead + (up?.focusMin ?? 0);
-  const [chosen, setChosen] = useState<number>(() => FOCUS_DURATIONS.find((d) => d >= total) ?? FOCUS_DURATIONS.at(-1)!);
-
-  // Ce que donnerait chaque durée, en lançant l'amélioration sur une copie du royaume.
-  const finishes = (() => {
-    if (error) return null;
-    const copy = structuredClone(kingdom);
-    if (!startUpgrade(copy, id).ok) return null;
-    const out = new Map<number, boolean>();
-    for (const d of FOCUS_DURATIONS) {
-      out.set(d, previewFocus(copy, d).report.done.some((x) => x.kind === 'building' && x.id === id));
-    }
-    return out;
-  })();
+  // Un atelier : le même bâtiment, un niveau de plus. La fiche est à lui tant qu'elle est ouverte (key = son id).
+  const level = up?.level && b ? levelOf(b) + 1 : null;
+  const firstUp = useFirstTime(level ? 'niveau' : 'amelioration', !error);
+  // Le blocage dure le temps de l'amélioration : elle passe devant les chantiers qui attendent.
+  const length = sessionMinutes(up?.focusMin ?? 0);
 
   const gain = buildGain(to, from);
   const lack = up ? missing(kingdom, up.cost) : {};
@@ -74,10 +64,8 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
     hint = t('upgrade.cannot');
     hintLoss = true;
   } else {
-    const the = theName(to);
-    // Une ligne, sans chiffre : la durée est juste au-dessus (Steven, 8 décembre).
-    const finished = finishes?.get(chosen) ?? chosen >= total - 1e-6;
-    hint = finished ? t('will.finish', the, to, 'ready') : t('will.another', to);
+    // Une ligne, sans chiffre : la durée est sous le bouton.
+    hint = t('will.finish', theName(to), to, 'ready');
   }
 
   return (
@@ -85,16 +73,16 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
       <TopBar
         text={top}
         icon={buildingIcon(from)}
-        onBack={onBack}
         top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         {/* Ce qu'il devient, dans l'anneau en pointillés des améliorations de Bâtir. */}
         <SheetHead
+          onBack={onBack}
           icon={buildingIcon(to)}
           ring="dashed"
-          title={buildingName(to)}
+          title={level ? t('name.level', level) : buildingName(to)}
           sub={(
             <>
               {up && <CostLine cost={up.cost} lack={lack} focusMin={up.focusMin} />}
@@ -103,20 +91,13 @@ export function UpgradeSheet({ kingdom, id, onBack, onConfirm, onBand }: {
           )}
         />
 
-        {!error && (
-          <>
-            {firstUp && <Tip icon="batir" text={t('upgrade.tip')} />}
-            <SectionLabel>{t('focus.length')}</SectionLabel>
-            <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
-          </>
-        )}
+        {!error && firstUp && <Tip icon="batir" text={t(level ? 'upgrade.levelTip' : 'upgrade.tip')} />}
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center>{hint}</T>
-        {error ? (
-          <SecondaryButton label={t('action.back')} onPress={onBack} />
-        ) : (
+        {/* Impossible pour l'instant : la ligne au-dessus dit pourquoi, on sort par la flèche. */}
+        {!error && (
           <ActionRow
-            secondary={{ label: t('action.later'), onPress: () => onConfirm(null) }}
-            primary={{ label: t('action.upgrade'), sub: t('action.blocksApps'), onPress: () => onConfirm(chosen) }}
+            secondary={{ label: t('action.later'), onPress: () => onConfirm(false) }}
+            primary={{ label: t('action.upgrade'), sub: t('action.blocksFor', minutes(length)), onPress: () => onConfirm(true) }}
           />
         )}
       </Sheet>

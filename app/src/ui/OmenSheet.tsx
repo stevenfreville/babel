@@ -10,7 +10,7 @@ import type { MenacePhase } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
 import { track } from '@/stats';
 import { t } from '@/i18n';
-import { ActionRow, Sheet, SheetHead, Tip } from './kit';
+import { PrimaryButton, Sheet, SheetHead, Tip } from './kit';
 import { minutes } from './words';
 
 /** Ce que disent la petite pilule et le panneau, selon la phase : avant la première frappe, puis après. */
@@ -38,16 +38,15 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
+          onBack={onClose}
+          backLabel={t('action.later')}
           icon="calamite"
           ring="loss"
           title={omenTitle(phase)}
           sub={t('omen.sub', minutes(strikeIn), phase === 'frappe')}
         />
         {firstOmen && <Tip icon="menace" text={t('omen.tip')} />}
-        <ActionRow
-          secondary={{ label: t('action.later'), onPress: onClose }}
-          primary={{ label: t('action.block'), sub: t('omen.turnsAway'), onPress: onBlock }}
-        />
+        <PrimaryButton label={t('action.block')} sub={t('omen.turnsAway')} onPress={onBlock} />
       </Sheet>
     </View>
   );

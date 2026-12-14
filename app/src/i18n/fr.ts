@@ -3,6 +3,7 @@
 // Un texte simple est une chaîne ; un texte qui dépend d'un nombre ou d'un nom est une fonction.
 
 import { BUILDINGS, BuildingType, CalamityKind, Material, TIERS } from '../rules';
+import { shortNum } from './short';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -95,8 +96,12 @@ export const fr = {
   /** dans une rangée de choix, où la place manque (en anglais seulement : ici, le même) */
   'fmt.minutesShort': (m: number) => minutes(m),
   'fmt.rate': (n: number) => rate(n),
+  /** une quantité de matière en court : « 950 », « 1,2K », « 12K », « 1,2M » ; `up` pour un prix (short.ts) */
+  'fmt.amount': (n: number, up: boolean) => shortNum(n, ',', ['K', 'M', 'Md'], up),
   'name.mat': (m: Material, n: number) => matName(m, n),
   'name.building': (type: BuildingType): string => BUILDINGS[type].name,
+  /** le niveau d'un atelier : dans sa fiche, et ce qu'il devient quand on l'améliore */
+  'name.level': (n: number) => `Niveau ${n}`,
   'name.tier': (tier: number): string => TIERS[tier]!.name,
   /** un embellissement (EMBELLISH), d'après son nom français */
   'name.embellish': (name: string) => name,
@@ -149,9 +154,8 @@ export const fr = {
           : m ? 'fini' : 'finie';
     return `${subject} sera ${what} pendant ce blocage.`;
   },
-  'will.many': (n: number) => `${n} chantiers seront finis pendant ce blocage.`,
-  'will.part': 'Ce blocage en fait une partie, rien ne se perd.',
-  'will.another': (type: BuildingType | 'floor') => `Il faudra un autre blocage pour ${masc(type) ? 'le' : 'la'} finir.`,
+  /** toutes les réparations d'un coup (repairAll) */
+  'will.repairs': 'Tout sera réparé pendant ce blocage.',
 
   // --- Le chantier du focus, la pose -------------------------------------------------------------------
   'site.floor': (n: number) => `Étage ${n} en chantier`,
@@ -160,7 +164,6 @@ export const fr = {
   'place.taken': 'Cette case est déjà prise.',
   'place.tower': 'Cette place revient à la tour.',
   'place.outside': 'Hors de la zone où l’on bâtit.',
-  'place.water': 'Dans le fleuve : choisis une case sur le sable.',
   'place.street': 'C’est une rue : bâtis à côté.',
   'place.tapTile': 'Touche une case libre',
   'place.topFloor': 'Au sommet de la tour',
@@ -188,16 +191,14 @@ export const fr = {
   'action.move': 'Déplacer',
   'action.placeHere': 'Poser ici',
   'action.resume': 'Reprendre',
+  /** dessous, la durée seule : celle du chantier (« 25 min ») */
   'action.startFocus': 'Bloquer mes applis',
-  /** sous « Bloquer mes applis » : ce que le blocage rapporte */
-  'action.siteMoves': 'Ton chantier avance',
-  /** sous Améliorer, Réparer, Relever : ce que le bouton lance aussi */
-  'action.blocksApps': 'Tes applis se bloquent',
+  /** sous Améliorer, Réparer, Relever : ce que le bouton lance aussi, et pour combien de temps */
+  'action.blocksFor': (d: string) => `Bloque tes applis ${d}`,
   'action.stopBuilding': 'Arrêter le chantier',
   'action.seeCity': 'Voir ma cité',
   'action.block': 'Bloquer 1 h',
   'action.backToSettings': 'Revenir aux réglages',
-  'focus.length': 'Durée du blocage',
   'focus.leftSaid': (d: string) => `encore ${d} de blocage`,
   'focus.ofSaid': (d: string) => `${d} de blocage`,
   'queue.full': 'File pleine : bloque tes applis pour la vider.',
@@ -230,6 +231,12 @@ export const fr = {
   'build.center': (name: string) => `${name}, amener au centre`,
   'build.embellish': (now: boolean, floor: number, name: string) =>
     `${now ? 'Embellit la cité' : `Étage ${floor}`} : ${name.toLowerCase()}`,
+  /** sous l'étage, à la place de l'embellissement quand il vient avant : l'étage où le rempart recule (`now` : celui-ci) */
+  'build.rampart': (now: boolean, floor: number) => (now ? 'Repousse le rempart' : `Étage ${floor} : le rempart recule`),
+  /** plus une parcelle pour ce bâtiment ; `floor` : l'étage où le rempart recule (absent : tout le plan est ouvert) */
+  'build.noRoom': (floor?: number) => (floor != null ? `Plus de place avant l’étage ${floor}` : 'Plus de place'),
+  /** un atelier sans parcelle libre : à la place, celui qu'on a prend un niveau */
+  'build.levelSub': (n: number) => `Plus de place : niveau ${n}`,
   'build.floorSaid': (n: number, d: string, gain: string, emb?: string) =>
     `Étage ${n}, ${d} de blocage, ${gain}${emb ? `. ${emb}` : ''}`,
   'build.upSub': (has: boolean, type: BuildingType) => `${has ? 'sur' : 'il faut'} ${a(type)}`,
@@ -249,6 +256,10 @@ export const fr = {
   'upgrade.needResidents': 'Il faut plus d’habitants : bâtis des maisons et des étages.',
   'upgrade.cannot': 'Ce bâtiment ne peut pas être amélioré maintenant.',
   'upgrade.tip': 'Il s’améliore sur place : tu ne paies que la différence.',
+  /** le premier niveau pris par un atelier */
+  'upgrade.levelTip': 'Chaque niveau vaut un atelier de plus, sans prendre de place.',
+  /** Reprendre, quand il n'y a que des réparations à lancer : toutes d'un coup */
+  'resume.repairs': 'Réparer la cité',
   'resume.then': (n: number) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}`,
   'resume.thenSaid': (n: number, d: string) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}, ${d} de blocage`,
 
@@ -296,18 +307,29 @@ export const fr = {
   'tier.buildA': (type: BuildingType) => `Bâtir ${a(type)}`,
   'tier.upgradeA': (type: BuildingType) => `Améliorer ${a(type)}`,
   'tier.newBuilding': 'nouveau bâtiment',
-  'tier.moreRoom': 'Plus de place',
-  'tier.aroundTower': 'tout autour de la tour',
-  'tier.moreTilesSaid': (n: number) => `${n} ${plural(n, 'anneau', 'anneaux')} de plus`,
   'tier.tip': 'Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant.',
   'tier.next': (name: string) => `Prochain palier : ${name}`,
   'tiers.title': 'Paliers',
   'tiers.close': 'Fermer les paliers',
   'tiers.popSaid': (pop: number, next?: number) =>
     (next != null ? `${pop} habitants, prochain palier à ${next}` : `${pop} habitants, tous les paliers sont atteints`),
-  'tiers.tiles': (n: number) => `+${n} ${plural(n, 'anneau', 'anneaux')}`,
   'tiers.start': 'Le départ',
   'tiers.here': 'tu y es',
+
+  // --- La fiche de la tour : ses embellissements, et l'aperçu de chacun dans la cité ----------------------
+  'tower.title': 'La tour',
+  'tower.floorsSaid': (n: number, next?: number) =>
+    `${n} ${plural(n, 'étage', 'étages')}, ${next != null ? `prochain embellissement à l’étage ${next}` : 'tous les embellissements sont là'}`,
+  'tower.hint': 'Touche le prochain pour le voir dans ta cité.',
+  'tower.all': 'Ta cité a reçu tous ses embellissements.',
+  /** la tour a perdu un étage sous une calamité : ce qu'elle avait donné reste */
+  'tower.kept': 'Un étage perdu ne reprend rien à ta cité.',
+  /** hidden : son nom ne se dit pas, il reste à découvrir */
+  'tower.stepSaid': (name: string, floor: number, state: 'done' | 'next' | 'soon' | 'hidden') => (state === 'hidden'
+    ? `Embellissement à découvrir, étage ${floor}`
+    : `${name}, étage ${floor}${state === 'done' ? ', déjà dans ta cité' : state === 'next' ? ', le prochain. Voir dans ma cité' : ', celui d’après'}`),
+  /** sous le nom de l'embellissement, pendant l'aperçu */
+  'tower.atFloor': (n: number) => `À l’étage ${n}`,
 
   // --- Le récap de la cité -------------------------------------------------------------------------------
   'recap.title': 'Ta cité',

@@ -4,7 +4,7 @@
 
 import {
   BUILDINGS, Building, BuildingType, CalamityKind, Cost, DAMAGED_SHARE, FLOOR_POP, Kingdom, MATERIALS, Material,
-  PlaceError, Report, WORKSHOP, building, hpLeft, isDamaged, popOf, storeCap, workshopsNeeded,
+  PlaceError, Report, WORKSHOP, building, hpLeft, isDamaged, levelOf, popOf, storeCap, workshopsNeeded,
 } from '../rules';
 import { t } from '../i18n';
 import type { DoneHow } from '../i18n/fr';
@@ -43,6 +43,19 @@ export function perHour(n: number): string {
 }
 
 /**
+ * Une quantité de matière, en court dès 1 000 (Steven, 14 décembre) : « 950 », « 1,2K », « 12K », « 1,2M ».
+ * Coupée vers le bas : jamais plus que ce qu'on a. La lecture vocale garde le nombre entier.
+ */
+export function amount(n: number): string {
+  return t('fmt.amount', n, false);
+}
+
+/** Un prix, en court lui aussi, mais arrondi vers le haut : jamais moins que ce qu'il coûte (« 1,1K » pour 1 010). */
+export function price(n: number): string {
+  return t('fmt.amount', n, true);
+}
+
+/**
  * Une durée de focus à côté du sablier : le nombre de minutes seul, « 20 », « 90 » (Steven, 8 décembre :
  * l'icône et le nombre, sans « min » ni « de focus »). Les phrases et les choix de durée gardent minutes().
  */
@@ -69,7 +82,7 @@ export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Ga
 }
 
 /**
- * Ce que rapporte un bâtiment tel qu'il est (sa fiche) : « [population] 5 », « [bois] +1,5/h ».
+ * Ce que rapporte un bâtiment tel qu'il est (sa fiche) : « [population] 5 », « [bois] +1,5/h » (un atelier : fois son niveau).
  * `full` faux quand il rapporte moins qu'intact (abîmé : moitié moins ; en ruines ou en chantier : rien).
  */
 export function ownGain(b: Building): Gain & { full: boolean } {
@@ -77,7 +90,7 @@ export function ownGain(b: Building): Gain & { full: boolean } {
   if (d.spared) return { ...spared(), full: true };
   const share = b.state !== 'built' ? 0 : isDamaged(b) ? DAMAGED_SHARE : 1;
   if (d.makes) {
-    const n = Math.round(d.makes.perHour * share * 10) / 10;
+    const n = Math.round(d.makes.perHour * levelOf(b) * share * 10) / 10;
     return { icon: MAT_ICON[d.makes.material], text: perHour(n), said: t('gain.rateSaid', n, d.makes.material), full: share === 1 };
   }
   const n = popOf(b);

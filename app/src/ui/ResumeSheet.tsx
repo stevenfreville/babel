@@ -1,67 +1,63 @@
-// Reprendre : le chantier en tête de file, ce qu'il lui reste (« encore 19 min »), la durée du focus
-// et ce qu'elle finira. Un chantier se fait en plusieurs focus : arrêter ne perd rien, on reprend ici.
-// On y arrive par le bouton crème de Bâtir ; « Retour » y ramène.
+// Reprendre : le chantier en tête de file et ce qu'il lui reste (« encore 19 min »). Le blocage dure ce temps-là,
+// écrit sous le bouton : plus de durée à choisir (Steven, 14 décembre). Arrêter ne perd rien, on reprend ici.
+// Quand il n'y a que des réparations à lancer, elles se font toutes d'un coup : « Réparer la cité » (repairAll).
+// On y arrive par le bouton doré de Bâtir ; la flèche du coin y ramène.
 
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { FOCUS_DURATIONS, Kingdom, previewFocus } from '@/rules';
+import { Kingdom, repairsDue, repairsWork, sessionMinutes } from '@/rules';
 import { t } from '@/i18n';
-import { ActionRow, Amount, Choices, Progress, SectionLabel, Sheet, SheetHead, T } from './kit';
+import { Amount, PrimaryButton, Progress, Sheet, SheetHead, T } from './kit';
 import { space } from './theme';
 import { focusNum, headSite, minutes, theName } from './words';
 
 export function ResumeSheet({ kingdom, onStart, onClose, onHeight }: {
   kingdom: Kingdom;
-  onStart: (focusMinutes: number) => void;
+  onStart: () => void;
   onClose: () => void;
   /** la hauteur du panneau, pour cadrer la cité au-dessus */
   onHeight?: (h: number) => void;
 }) {
-
   const head = headSite(kingdom);
-  const [chosen, setChosen] = useState<number>(
-    () => FOCUS_DURATIONS.find((d) => d >= (head?.left ?? 0) - 1e-6) ?? FOCUS_DURATIONS.at(-1)!,
-  );
-  if (!head) return null;
+  const fixes = repairsWork(kingdom);
+  const fixing = repairsDue(kingdom);
+  if (!head && !fixing) return null;
 
-  const others = kingdom.queue.length - 1;
-  const all = kingdom.queue.reduce((t, q) => t + q.minutesLeft, 0);
-  const done = previewFocus(kingdom, chosen).report.done.length;
-  const the = theName(head.type, head.floor);
-  let hint: string;
-  if (done > 1) hint = t('will.many', done);
-  else if (done === 1) hint = t('will.finish', the, head.type, 'finished');
-  else hint = t('will.part');
+  const left = fixing ? fixes.left : head!.left;
+  const total = fixing ? fixes.total : head!.total;
+  // Ce qui attend derrière : après les réparations, les chantiers payés ; sinon, tout ce qui suit celui de tête.
+  const after = fixing
+    ? kingdom.queue.filter((q) => !(q.kind === 'building' && (q.rebuild || q.repair)))
+    : kingdom.queue.slice(1);
+  const others = after.length;
+  const then = after.reduce((t, q) => t + q.minutesLeft, 0);
+  const the = fixing ? t('resume.repairs') : theName(head!.type, head!.floor);
+  const hint = fixing ? t('will.repairs') : t('will.finish', the, head!.type, 'finished');
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
         <SheetHead
-          icon={head.icon}
+          onBack={onClose}
+          icon={fixing ? 'solidite' : head!.icon}
           ring="primary"
           title={the}
           sub={(
-            <View accessible accessibilityLabel={t('focus.leftSaid', minutes(head.left))}>
-              <Amount icon="temps" text={focusNum(head.left)} />
+            <View accessible accessibilityLabel={t('focus.leftSaid', minutes(left))}>
+              <Amount icon="temps" text={focusNum(left)} />
             </View>
           )}
         />
         <View style={s.progress}>
-          <Progress value={1 - head.left / head.total} />
+          <Progress value={1 - left / total} />
           {others > 0 && (
-            <View style={[s.then, s.centered]} accessible accessibilityLabel={t('resume.thenSaid', others, minutes(all - head.left))}>
+            <View style={[s.then, s.centered]} accessible accessibilityLabel={t('resume.thenSaid', others, minutes(then))}>
               <T v="caption" tone="dim">{t('resume.then', others)}</T>
-              <Amount icon="temps" text={focusNum(all - head.left)} />
+              <Amount icon="temps" text={focusNum(then)} />
             </View>
           )}
         </View>
-        <SectionLabel>{t('focus.length')}</SectionLabel>
-        <Choices options={FOCUS_DURATIONS.map((d) => ({ value: d, label: minutes(d) }))} value={chosen} onChange={setChosen} />
         <T v="caption" tone="dim" center style={s.hint}>{hint}</T>
-        <ActionRow
-          secondary={{ label: t('action.back'), onPress: onClose }}
-          primary={{ label: t('action.startFocus'), sub: t('action.siteMoves'), onPress: () => onStart(chosen) }}
-        />
+        <PrimaryButton label={t('action.startFocus')} sub={minutes(sessionMinutes(left))} onPress={onStart} />
       </Sheet>
     </View>
   );

@@ -63,7 +63,7 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label={t('settings.title')} onClose={onClose} closeLabel={t('settings.close')} />
+        <SheetHead label={t('settings.title')} onBack={onClose} backLabel={t('settings.close')} />
         <ListRow
           icon="applis"
           title={t('settings.myApps')}

@@ -109,6 +109,7 @@ var solo_node: Node3D
 var asleep := -1
 var palms := {}                 ## id du bâtiment -> la palme des maçons sur son toit (CitySnapshot.palm)
 var _late_kiln: Array[Vector3] = []
+var _kiln_rise := {}             ## le pied d'un four -> de combien sa cheminée dépasse celle du niveau 1 (kiln_tops)
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
 var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les bâtiments changent
 var _plaza_list: Array = []     ## les bâtiments avec lesquels elle a été faite (refaite quand le marbre vient)
@@ -661,6 +662,38 @@ static func mesh_key(type: String, id: int) -> String:
 	return "house"
 
 
+## Les niveaux d'atelier (Steven, 14 décembre) : un atelier amélioré change de modèle, comme la maison devient maison de
+## brique. Niveau 2, la brique monte du sol ; niveau 3 et les suivants, la pierre ivoire (tools/blender/evolutions.py,
+## docs/da-batiments.md). Le niveau 1 garde le modèle de la famille. La cour, la lame et la grue ne changent pas.
+const LEVEL_MODELS := {"sawmill": "famille-scierie", "brickworks": "famille-briqueterie", "quarry": "famille-carriere"}
+
+## Le rang du modèle d'un atelier : 1, 2 ou 3 (« lvl », que l'appli envoie quand il dépasse 1).
+static func level_step(b: Dictionary) -> int:
+	return clampi(int(b.get("lvl", 1)), 1, 3) if LEVEL_MODELS.has(b["type"]) else 1
+
+
+## Le modèle du niveau d'un atelier, ou `base` au niveau 1 et s'il manque. La carrière a deux nœuds : fosse, d'un
+## seul tenant (en chantier, abîmée), et fosse_fixe, sans ce que le jeu anime (_add_crane).
+func _level_mesh(b: Dictionary, base: Mesh, node := "") -> Mesh:
+	var step := level_step(b)
+	if step < 2:
+		return base
+	var file := "%s-%d" % [LEVEL_MODELS[b["type"]], step]
+	if node == "":
+		node = "fosse" if b["type"] == "quarry" else file.replace("-", "_")
+	var m := Models.mesh(file, node)
+	return m if m else base
+
+
+## Le haut de la cheminée de chaque four, pour sa fumée (Fx.set_kilns y ajoute la hauteur du four du niveau 1).
+## `kilns` reste au sol : c'est de là que partent sa lueur et sa lumière.
+func kiln_tops() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for k in kilns:
+		out.append(k + Vector3(0, float(_kiln_rise.get(k, 0.0)), 0))
+	return out
+
+
 ## Ce qui distingue une maison de sa voisine : le jeu choisit, selon son id (Steven, 14 décembre). Retournée en
 ## miroir (la cour, la chambre du toit passent de l'autre côté), un peu plus haute, une nuance d'argile, et l'un
 ## des modèles de son type (ALTS). Rien pour les ateliers. Les captures de comparaison l'éteignent (VARIETY).
@@ -888,7 +921,8 @@ const PIT_STEPS := 3
 func _is_pit(b: Dictionary) -> bool:
 	if not _pit or b["type"] != "quarry":
 		return false
-	return b["state"] == "built" or (b["state"] == "site" and site_stage(float(b.get("progress", 0.0))) >= 1)
+	# Une carrière qui prend un niveau est déjà creusée : sa fosse reste ouverte pendant tout son chantier.
+	return b["state"] == "built" or (b["state"] == "site" and (level_step(b) > 1 or site_stage(float(b.get("progress", 0.0))) >= 1))
 
 
 ## La fosse tourne sa grue (+X du modèle) vers la cour, où s'empilent les blocs qu'elle sort.
@@ -1117,7 +1151,7 @@ func roof(b: Dictionary) -> Dictionary:
 	if _is_pit(b):
 		return {"at": _pile(b), "room": 0.0}
 	var xf := _xform(b)
-	var m: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
+	var m: Mesh = _level_mesh(b, meshes[mesh_key(b["type"], int(b["id"]))])
 	if b["type"] == "palace":
 		var half := m.get_aabb().size.x * 0.5 * xf.basis.x.length()
 		var corner := xf.origin + Vector3(half, 0, half) * 0.56
@@ -1187,6 +1221,7 @@ func _buildings(list: Array) -> void:
 	_blades.clear()   # leurs nœuds sont dans _groups
 	_cranes.clear()
 	kilns.clear()
+	_kiln_rise.clear()
 	hurt.clear()
 	centers.clear()
 	tops.clear()
@@ -1210,7 +1245,8 @@ func _buildings(list: Array) -> void:
 			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + mini(dm.x, dm.y) * CELL * 0.5)
 		else:
 			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
-		var model: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
+		# Un atelier amélioré a le modèle de son niveau, debout comme en chantier : améliorer le remet en chantier.
+		var model: Mesh = _level_mesh(b, meshes[mesh_key(b["type"], int(b["id"]))])
 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 		match b["state"]:
 			"ruin":
@@ -1229,7 +1265,8 @@ func _buildings(list: Array) -> void:
 				var dug := _is_pit(b)
 				if dug:
 					var yard := _yard(b)
-					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2)
+					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2,
+							float(b["yard"][2]) if b.has("pol") else 0.0)
 				else:
 					if b.has("pol"):
 						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(w * 0.9, 0.05, w * 0.9), Geo.col("#d9c49e"), 0.2, pad_turn)
@@ -1242,7 +1279,7 @@ func _buildings(list: Array) -> void:
 						tops[int(b["id"])] = 0.4
 						continue
 					xf = Transform3D(xf.basis.scaled(Vector3(1, 0.5 if stage == 1 else 1.0, 1)), xf.origin)
-				elif stage == 0:
+				elif stage == 0 and not dug:   # ni fondations ni échafaudage au-dessus d'une fosse déjà creusée
 					_footing_at(pads, xf.origin, w, int(b["id"]), pad_turn)
 					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
 					var low := maxf(full_h * 0.8, 1.6)
@@ -1253,8 +1290,10 @@ func _buildings(list: Array) -> void:
 					pass
 				elif not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
 					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6), pad_turn)
-				if stage == 1 and dug and _pit_dug:
-					model = _pit_dug   # la fosse est creusée, la grue pas encore montée
+				# La fosse est creusée, la grue pas encore montée. Une carrière qui prend un niveau : sa grue est
+				# démontée, puis sa margelle monte à mi-hauteur (le modèle du niveau, coupé comme des murs).
+				if dug and _pit_dug and (stage == 0 or (stage == 1 and level_step(b) < 2)):
+					model = _pit_dug
 				elif stage == 1 and b["type"] != "garden":
 					var cut := Models.cut(model, WALLS_CUT)
 					if cut:
@@ -1264,10 +1303,14 @@ func _buildings(list: Array) -> void:
 			_:
 				# La carrière qui travaille : la fosse avec son mât, la flèche, la corde et le bloc à part.
 				if not _crane.is_empty() and _is_pit(b) and hurt_level(b) == 0:
-					model = _crane["fosse_fixe"]
+					model = _level_mesh(b, _crane["fosse_fixe"], "fosse_fixe")
 					_add_crane(xf, int(b["id"]))
 				if b["type"] == "brickworks":
 					(_late_kiln if int(b["id"]) == asleep else kilns).append(xf.origin)
+					# Sa fumée part du haut de sa cheminée : celle d'un four amélioré monte plus haut (kiln_tops).
+					var first: Mesh = meshes[mesh_key(b["type"], int(b["id"]))]
+					if model != first:
+						_kiln_rise[xf.origin] = model.get_aabb().end.y - first.get_aabb().end.y
 				if b.get("palm", false):
 					_add_palm(b)
 				if not Models.mesh("famille-cours", "cour_scierie") and _yard_props(pads, b):
@@ -1347,7 +1390,7 @@ func _buildings(list: Array) -> void:
 		elif b["state"] == "ruin":
 			box.size.y = 1.2   # des pans de murs à hauteur d'homme
 		else:
-			box = box.merge((back * _xform(b)) * (meshes[mesh_key(b["type"], id)] as Mesh).get_aabb())
+			box = box.merge((back * _xform(b)) * _level_mesh(b, meshes[mesh_key(b["type"], id)]).get_aabb())
 		var top := box.end.y   # du sol au toit : le fond de la fosse n'a pas à grandir la boîte
 		box.position.y = 0.0
 		box.size.y = top

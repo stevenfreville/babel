@@ -4,6 +4,8 @@
 // pour l'amener au centre, on touche le centre pour le lancer. Dessous, son nom, son prix et ce qu'il rapporte.
 // L'ordre : l'étage suivant de la tour, les améliorations, les bâtiments débloqués, puis ceux du palier suivant,
 // pâles. La cité reste visible et touchable au-dessus, avec les marques des bâtiments à améliorer.
+// Quand la cité est pleine jusqu'au rempart (la tour le repousse, RAMPART_FLOORS), un bâtiment sans parcelle libre
+// est pâle et dit l'étage qui fera de la place ; un atelier, lui, propose de prendre un niveau.
 // Tout se dit en icônes et en nombres : le prix, la durée au sablier (« 20 »), le gain en jade (« [population] +5 »).
 // Le bouton du bas reprend les chantiers en file quand il y en a (il n'y a pas de « Reprendre » sur l'accueil) ;
 // sinon il lance le choix du centre.
@@ -12,8 +14,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Animated, ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import {
-  BUILDINGS, BUILD_MENU, BuildingType, Cost, Kingdom, TIERS, isUnlocked, missing,
-  nextEmbellish, nextFloor, queueFull, upgradable, upgradeSpec,
+  BUILDINGS, BUILD_MENU, BuildingType, Cost, Kingdom, TIERS, isUnlocked, levelOf, missing, nearestFree,
+  nextEmbellish, nextFloor, nextRampart, queueFull, repairsDue, upgradable, upgradeSpec, workshopToLevel,
 } from '@/rules';
 import { t } from '@/i18n';
 import { Amount, CostLine, GainLine, IconName, PrimaryButton, RingButton, Sheet, SheetHead, T, UpMark } from './kit';
@@ -33,6 +35,8 @@ interface Choice {
   icon: IconName;
   name: string;
   sub?: string;
+  /** la ligne du dessous dit un manque (plus de place) : en braise */
+  subLoss?: boolean;
   cost?: Cost;
   focusMin?: number;
   gain?: Gain;
@@ -69,15 +73,20 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
   // Le chantier en tête de file : entamé, on le reprend ; sinon on lance la file.
   const head = headSite(kingdom);
   const started = head != null && head.left < head.total - 1e-6;
+  // Des bâtiments touchés et aucun chantier payé devant : le bouton doré mène aux réparations, toutes d'un coup.
+  const fixing = repairsDue(kingdom);
 
   const choices = useMemo<Choice[]>(() => {
     const list: Choice[] = [];
     const floor = nextFloor(kingdom);
     const floorLack = Object.keys(missing(kingdom, floor.cost)).length > 0;
     const floorGain = buildGain('floor');
-    // La prochaine marche des embellissements (EMBELLISH) : ce que la tour donnera à la cité, et à quel étage.
+    // Ce que la tour donnera à la cité, et à quel étage : la prochaine marche des embellissements (EMBELLISH), ou
+    // le rempart qui recule (RAMPART_FLOORS) s'il vient avant.
     const emb = nextEmbellish(kingdom);
-    const embSub = emb ? t('build.embellish', emb.floor === floor.n, emb.floor, t('name.embellish', emb.name)) : undefined;
+    const wall = nextRampart(kingdom);
+    const embSub = wall != null && (!emb || wall < emb.floor) ? t('build.rampart', wall === floor.n, wall)
+      : emb ? t('build.embellish', emb.floor === floor.n, emb.floor, t('name.embellish', emb.name)) : undefined;
     list.push({
       key: 'floor', icon: 'etage', name: t('name.floor', floor.n), sub: embSub, cost: floor.cost, focusMin: floor.focusMin, gain: floorGain,
       off: full || floorLack, act: full || floorLack ? undefined : () => onPick('floor'),
@@ -100,6 +109,27 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
     for (const type of BUILD_MENU.filter((t) => isUnlocked(kingdom, t))) {
       const d = BUILDINGS[type];
       const gain = buildGain(type);
+      if (!nearestFree(kingdom, type)) {
+        // Plus une parcelle pour lui. Un atelier debout prend un niveau à la place (sa fiche dit ce qui manque, comme
+        // les autres améliorations) ; le reste attend que la tour repousse le rempart.
+        const target = workshopToLevel(kingdom, type);
+        const spec = target ? upgradeSpec(type) : null;
+        if (target && spec) {
+          const sub = t('build.levelSub', levelOf(target) + 1);
+          list.push({
+            key: type, icon: buildingIcon(type), name: buildingName(type), sub, cost: spec.cost, focusMin: spec.focusMin, gain,
+            upgrade: true, off: full, act: full ? undefined : () => onUpgrade(target.id),
+            said: t('build.upSaid', buildingName(type), sub, minutes(spec.focusMin), gain.said),
+          });
+        } else {
+          const sub = t('build.noRoom', nextRampart(kingdom));
+          list.push({
+            key: type, icon: buildingIcon(type), name: buildingName(type), sub, subLoss: true, cost: d.cost, focusMin: d.focusMin, gain,
+            off: true, said: `${t('build.said', buildingName(type), minutes(d.focusMin), gain.said)}, ${sub}`,
+          });
+        }
+        continue;
+      }
       const off = full || Object.keys(missing(kingdom, d.cost)).length > 0;
       list.push({
         key: type, icon: buildingIcon(type), name: buildingName(type), cost: d.cost, focusMin: d.focusMin, gain,
@@ -139,8 +169,8 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
       <Sheet onHeight={onHeight}>
         <SheetHead
           label={t('action.build')}
-          onClose={onClose}
-          closeLabel={t('build.close')}
+          onBack={onClose}
+          backLabel={t('build.close')}
           sub={queued > 0 ? (
             <View style={s.queue} accessible accessibilityLabel={t('build.queueSaid', queued, minutes(left))}>
               <Amount icon="chantier" text={queued} />
@@ -205,7 +235,7 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
         <View style={s.detail} accessible accessibilityLabel={store ? `${pick.said}, ${store}` : pick.said}>
           <T v="title" center numberOfLines={1}>{pick.name}</T>
           {/* La ligne reste là même vide : le tiroir ne change pas de hauteur (la cité ne saute pas). */}
-          <T v="caption" tone={store ? 'loss' : 'dim'} center numberOfLines={1}>{store ?? pick.sub ?? ' '}</T>
+          <T v="caption" tone={store || pick.subLoss ? 'loss' : 'dim'} center numberOfLines={1}>{store ?? pick.sub ?? ' '}</T>
           {pick.locked ? (
             <View style={s.line}>
               <T v="caption" tone="dim">{atTier(pick.locked.tier)}</T>
@@ -219,7 +249,9 @@ export function BuildSheet({ kingdom, start, onPick, onUpgrade, onResume, onClos
           )}
         </View>
 
-        {head ? (
+        {fixing ? (
+          <PrimaryButton label={t('resume.repairs')} onPress={onResume} />
+        ) : head ? (
           <PrimaryButton
             label={started ? t('action.resume') : t('action.startFocus')}
             sub={started ? capital(ownName(head.type, head.floor)) : undefined}

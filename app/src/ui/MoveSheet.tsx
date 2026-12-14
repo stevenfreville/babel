@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Kingdom, building } from '@/rules';
 import type { Band } from '@/city/godot';
 import { t } from '@/i18n';
-import { ActionRow, Sheet, SheetHead, T, TopBar } from './kit';
+import { PrimaryButton, Sheet, SheetHead, T, TopBar } from './kit';
 import { space } from './theme';
 import type { Pick } from './PlaceSheet';
 import { buildingIcon, buildingName, placeErrorText } from './words';
@@ -41,19 +41,15 @@ export function MoveSheet({ kingdom, id, pick, onBack, onConfirm, onBand }: {
       <TopBar
         text={t('place.tapTile')}
         icon="case"
-        onBack={onBack}
         top={insets.top + space.sm}
         onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
-        <SheetHead icon={buildingIcon(b.type)} title={buildingName(b.type)} />
+        <SheetHead onBack={onBack} icon={buildingIcon(b.type)} title={buildingName(b.type)} />
         <T v="caption" tone={pick?.err ? 'loss' : 'dim'} center style={s.hint}>
           {pick?.err ? placeErrorText(pick.err) : t('move.free')}
         </T>
-        <ActionRow
-          secondary={{ label: t('action.back'), onPress: onBack }}
-          primary={{ label: t('action.placeHere'), disabled: !canGo, onPress: onConfirm }}
-        />
+        <PrimaryButton label={t('action.placeHere')} disabled={!canGo} onPress={onConfirm} />
       </Sheet>
     </View>
   );

@@ -1,5 +1,6 @@
 // Accueil : la cité en plein écran, et par-dessus, selon le moment : l'accueil, Bâtir, la pose
-// d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fête d'un palier, le panneau du présage
+// d'un chantier, l'amélioration d'un bâtiment, le chemin des paliers, la fiche de la tour (ses embellissements, et
+// l'aperçu de chacun sur la cité), la fête d'un palier, le panneau du présage
 // (une calamité en vue), le retour après une frappe (la scène rejouée, puis sa carte), la dernière brique d'un chantier
 // fini (docs/derniere-brique.md), le focus en cours,
 // les réglages (et leurs Mes applis, Autorisations), ou le panneau Dev. Une seule vue Godot reste montée en dessous.
@@ -14,9 +15,9 @@ import { AppState, BackHandler, Dimensions, StyleSheet, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
-  BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, buildingOn, missing, moveBuilding, moveError, pickAt,
-  placeContext, placeError, previewFocus, putFirst, queueFull,
-  MenacePhase, menacePhase, startBuild, startFloor, startUpgrade, upgradable, upgradeSpec,
+  BUILDINGS, BuildingType, Kingdom, MENACE, building, buildingAt, buildingOn, floorsFirst, isDamaged, isTower, missing,
+  moveBuilding, moveError, pickAt, nearestFree, placeContext, placeError, previewFocus, queueFull, repairAll, repairsDue,
+  MenacePhase, menacePhase, sessionMinutes, siteFirst, startBuild, startFloor, startUpgrade, upgradable, upgradeSpec,
 } from '@/rules';
 import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
@@ -63,6 +64,8 @@ import { ResumeSheet } from '@/ui/ResumeSheet';
 import { SettingsSheet } from '@/ui/SettingsSheet';
 import { TierCard } from '@/ui/TierCard';
 import { TiersSheet } from '@/ui/TiersSheet';
+import { TowerPreview } from '@/ui/TowerPreview';
+import { TowerSheet } from '@/ui/TowerSheet';
 import { UpgradeSheet } from '@/ui/UpgradeSheet';
 import { colors, setCityNight, space } from '@/ui/theme';
 import { buildingIcon, headSite, siteTag, theName } from '@/ui/words';
@@ -83,10 +86,15 @@ type Mode =
   | { kind: 'move'; id: number; back: 'home' | 'build' }
   /** la fiche d'amélioration d'un bâtiment ; `back` : là où revenir, `fromDetail` : ouverte depuis sa fiche */
   | { kind: 'upgrade'; id: number; back: 'home' | 'build'; fromDetail?: true }
-  /** reprendre le chantier en tête de file : durée du focus, puis on lance */
+  /** reprendre le chantier en tête de file (ou toutes les réparations) : ce qu'il reste, puis on lance */
   | { kind: 'resume' }
   /** le chemin des paliers, ouvert depuis la pilule du palier */
   | { kind: 'tiers' }
+  /**
+   * la fiche de la tour, touchée dans la cité : ses embellissements. `see` : l'aperçu de l'un d'eux sur la cité (son
+   * rang dans EMBELLISH, de 1 à 10), la fiche revient ensuite ; `back` : là où revenir en fermant
+   */
+  | { kind: 'tower'; back: 'home' | 'build'; see: number | null }
   /**
    * un chantier fini attend sa dernière brique (scene) ; puis l'accueil revient (hud) et ses habitants montent (count).
    * `pop` : les habitants gagnés, que le compteur retient jusque-là.
@@ -219,7 +227,7 @@ export default function Home() {
 
   // Un toucher sur la cité. Pendant la pose : la parcelle choisie, dorée si elle convient, braise sinon.
   // À l'accueil et dans Bâtir : un bâtiment (ruine et chantier compris) ouvre sa fiche. Fiche ouverte,
-  // toucher un autre bâtiment passe à la sienne.
+  // toucher un autre bâtiment passe à la sienne. La tour a la sienne aussi : ses embellissements.
   // Sur le sol, la cité donne le point touché (gx, gz, en mètres) : les règles en font une parcelle.
   const onTap = useCallback((i: number, j: number, x?: number, y?: number, gx?: number, gz?: number) => {
     const m = modeRef.current;
@@ -244,16 +252,24 @@ export default function Home() {
     }
     if ((m.kind === 'home' || m.kind === 'build' || m.kind === 'detail') && !focusRef.current) {
       const b = ground ? buildingOn(getKingdom(), gx, gz) : buildingAt(getKingdom(), i, j);
-      if (!b) return;
+      if (!b && (ground || !isTower(i, j))) return;
       // L'anneau de la fiche part du doigt, et y retourne en fermant : la caméra revient à la vue d'où l'on a touché,
       // sauf si elle avait été déplacée. D'une fiche à l'autre, il reste en tête du panneau et change d'icône.
       if (m.kind === 'detail') stage.forget('fiche');
       else if (x !== undefined && y !== undefined) {
         const { width, height } = Dimensions.get('window');
         const box = { x: x * width - TAP_RING / 2, y: y * height - TAP_RING / 2, w: TAP_RING, h: TAP_RING };
-        stage.from('fiche', box, { tone: 'glow', icon: buildingIcon(b.type) }, !movedRef.current);
+        stage.from('fiche', box, { tone: 'glow', icon: b ? buildingIcon(b.type) : 'tour' }, !movedRef.current);
       }
-      setMode({ kind: 'detail', id: b.id, back: m.kind === 'detail' ? m.back : m.kind });
+      const back = m.kind === 'detail' ? m.back : m.kind;
+      if (b) {
+        setMode({ kind: 'detail', id: b.id, back });
+        return;
+      }
+      // La tour : le cadre doré du bâtiment qu'on regardait s'en va, la vue d'accueil revient sous sa fiche.
+      if (m.kind === 'detail') showBuilding(null);
+      track('tower_sheet');
+      setMode({ kind: 'tower', back, see: null });
     }
   }, [stage]);
 
@@ -370,9 +386,17 @@ export default function Home() {
   const tagsOn = !focus && (mode.kind === 'build' || mode.kind === 'resume');
   // Pendant un déplacement, le bâtiment est soulevé : seul son fantôme reste, là où le doigt le pose.
   const lifted = mode.kind === 'move' && !focus ? mode.id : undefined;
+  // L'aperçu d'un embellissement (la fiche de la tour) : la cité se dessine à cette marche. Elle redevient la vraie
+  // une fois le voile de la fiche retombé dessus, pour que le décor ne change pas à vue.
+  const see = !focus && mode.kind === 'tower' ? mode.see : null;
+  const [seen, setSeen] = useState<number | null>(null);
   useEffect(() => {
-    if (ready) showKingdom(shown, tagsOn, lifted, held, palmIds);
-  }, [shown, ready, tagsOn, lifted, held, palmIds]);
+    const t = setTimeout(() => setSeen(see), see === null ? MS.veil : 0);
+    return () => clearTimeout(t);
+  }, [see]);
+  useEffect(() => {
+    if (ready) showKingdom(shown, tagsOn, lifted, held, palmIds, seen ?? undefined);
+  }, [shown, ready, tagsOn, lifted, held, palmIds, seen]);
 
   // Trois moments peuvent attendre le joueur, un seul à la fois : la dernière brique, puis la fête du palier, puis la
   // calamité. Le reste (présage, bulles, note, photo) passe après.
@@ -424,8 +448,8 @@ export default function Home() {
   const settingsOpen = mode.kind === 'settings' || mode.kind === 'apps' || mode.kind === 'perms' || mode.kind === 'how'
     || mode.kind === 'notifs' || mode.kind === 'feedback' || mode.kind === 'privacy';
   const homeView = !focus && !finishDue && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume'
-    || mode.kind === 'tiers' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen' || mode.kind === 'intro'
-    || settingsOpen);
+    || mode.kind === 'tiers' || mode.kind === 'tower' || mode.kind === 'fete' || mode.kind === 'calamity' || mode.kind === 'omen'
+    || mode.kind === 'intro' || settingsOpen);
   // Au premier lancement, l'accueil n'a pas encore mesuré sa bande : une bande par défaut sous la barre d'état.
   const bandTop = viewBand?.top ?? insets.top + 16;
   const sheetOpen = (mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || omenOpen
@@ -516,6 +540,13 @@ export default function Home() {
   }, [awayShown]);
 
   const goHome = useCallback(() => setMode(HOME), []);
+  // La fiche de la tour : l'aperçu d'un embellissement sur la cité, le retour à la fiche, puis d'où l'on venait.
+  const seeStep = useCallback((level: number) => {
+    track('tower_preview', { level });
+    setMode((m) => (m.kind === 'tower' ? { ...m, see: level } : m));
+  }, []);
+  const endSee = useCallback(() => setMode((m) => (m.kind === 'tower' ? { ...m, see: null } : m)), []);
+  const closeTower = useCallback(() => setMode((m) => (m.kind === 'tower' ? { kind: m.back } : m)), []);
   const onLoadGone = useCallback(() => setLoadGone(true), []);
   const toSettings = useCallback(() => setMode({ kind: 'settings' }), []);
 
@@ -635,10 +666,16 @@ export default function Home() {
     setMode({ kind: 'build', start: m.kind === 'place' ? m.type : undefined });
   }, []);
 
-  const confirm = (minutes: number | null) => {
+  // Le blocage dure le temps du chantier : celui qu'on lance passe devant ceux qui attendent, et le blocage est
+  // juste ce qu'il lui reste (Steven, 14 décembre : plus de durée à choisir). « Plus tard » : il attend dans la file.
+  const confirm = (now: boolean) => {
     if (mode.kind !== 'place') return;
     const type = mode.type;
-    const r = update((k) => (type === 'floor' ? startFloor(k) : pick ? startBuild(k, type, pick.i, pick.j) : null));
+    const { r, left } = update((k) => {
+      const r = type === 'floor' ? startFloor(k) : pick ? startBuild(k, type, pick.i, pick.j) : null;
+      if (!r?.ok || !now) return { r, left: 0 };
+      return { r, left: type === 'floor' ? floorsFirst(k) : siteFirst(k, r.id!) };
+    });
     if (!r?.ok) {
       setToast(t('home.buildCannot'));
       return;
@@ -646,7 +683,7 @@ export default function Home() {
     showPlacement(null, getKingdom());
     setPick(null);
     setMode(HOME);
-    if (minutes != null) startFocus(minutes);
+    if (now) startFocus(sessionMinutes(left));
     else {
       feelPlace();
       setToast(t('home.buildWaits'));
@@ -688,18 +725,23 @@ export default function Home() {
     setMode(m.kind === 'detail' ? { kind: m.back } : HOME);
   }, []);
 
-  // « Réparer », « Relever » ou « Lancer le focus » : ce bâtiment passe en tête de file, puis le focus.
-  const startDetail = (minutes: number) => {
+  // « Bloquer mes applis » sur un chantier : il passe en tête de file, et le blocage dure ce qu'il lui reste.
+  // « Réparer » ou « Relever » : toute la cité se répare d'un coup, ce bâtiment d'abord.
+  const startDetail = () => {
     if (mode.kind !== 'detail') return;
     const id = mode.id;
-    const r = update((k) => putFirst(k, id));
-    if (!r.ok) {
-      setToast(t('queue.full'));
+    const left = update((k) => {
+      const b = building(k, id);
+      const paid = k.queue.some((q) => q.kind === 'building' && q.id === id && !q.rebuild && !q.repair);
+      return b && !paid && (b.state === 'ruin' || b.state === 'site' || isDamaged(b)) ? repairAll(k, id) : siteFirst(k, id);
+    });
+    if (left <= 0) {
+      setToast(t('home.buildCannot'));
       return;
     }
     showBuilding(null);
     setMode(HOME);
-    startFocus(minutes);
+    startFocus(sessionMinutes(left));
   };
 
   // « Déplacer » dans la fiche : la grille dorée, le fantôme sur sa place actuelle, puis une case touchée.
@@ -750,17 +792,20 @@ export default function Home() {
     feelPlace();
   };
 
-  const confirmUpgrade = (minutes: number | null) => {
+  const confirmUpgrade = (now: boolean) => {
     if (mode.kind !== 'upgrade') return;
     const id = mode.id;
-    const r = update((k) => startUpgrade(k, id));
+    const { r, left } = update((k) => {
+      const r = startUpgrade(k, id);
+      return { r, left: r.ok && now ? siteFirst(k, id) : 0 };
+    });
     if (!r.ok) {
       setToast(t('home.upgradeCannot'));
       return;
     }
     showBuilding(null);
     setMode(HOME);
-    if (minutes != null) startFocus(minutes);
+    if (now) startFocus(sessionMinutes(left));
     else {
       feelPlace();
       setToast(t('home.upgradeWaits'));
@@ -782,7 +827,8 @@ export default function Home() {
   const feteBuild = (type: BuildingType | null) => {
     const k = getKingdom();
     const d = type ? BUILDINGS[type] : null;
-    if (type && d && !d.upgradeOf && !queueFull(k) && Object.keys(missing(k, d.cost)).length === 0) pickType(type);
+    // Sans parcelle libre pour lui (cité pleine jusqu'au rempart), on passe par Bâtir, qui dit quoi faire.
+    if (type && d && !d.upgradeOf && !queueFull(k) && Object.keys(missing(k, d.cost)).length === 0 && nearestFree(k, type)) pickType(type);
     else setMode({ kind: 'build' });
   };
 
@@ -793,26 +839,24 @@ export default function Home() {
     startFocus(MENACE.blockMinutes);
   };
 
-  // La carte d'une calamité : les bâtiments touchés passent en tête de file, la première ruine devant.
-  // « Bloquer 1 h » lance tout de suite le focus qui les relève ; « Reconstruire » ouvre Reprendre.
-  const hurtFirst = (struck: Struck) => {
-    const ids = stillHurt(getKingdom(), struck.cals);
-    if (ids.length) update((k) => { for (const id of [...ids].reverse()) putFirst(k, id); });
-  };
+  // La carte d'une calamité : tout ce qui est touché passe en tête de file, les ruines devant (repairAll).
+  // « Bloquer 1 h » lance tout de suite le focus qui les relève ; « Reconstruire » ouvre Reprendre, sur les réparations.
   const calamityBlock = () => {
-    if (mode.kind === 'calamity') hurtFirst(mode.struck);
+    update((k) => repairAll(k));
     track('block_hour', { from: 'calamity' });
     setMode(HOME);
     startFocus(MENACE.blockMinutes);
   };
   const rebuild = () => {
-    if (mode.kind === 'calamity') hurtFirst(mode.struck);
+    update((k) => repairAll(k));
     setMode(headSite(getKingdom()) ? { kind: 'resume' } : { kind: 'build' });
   };
 
-  const resume = (focusMin: number) => {
+  // Reprendre : le chantier en tête de file, pour ce qu'il lui reste ; ou toutes les réparations d'un coup.
+  const resume = () => {
+    const left = update((k) => (repairsDue(k) ? repairAll(k) : k.queue[0]?.minutesLeft ?? 0));
     setMode(HOME);
-    startFocus(focusMin);
+    if (left > 0) startFocus(sessionMinutes(left));
   };
 
   // Bouton retour d'Android : on remonte d'un cran.
@@ -825,6 +869,8 @@ export default function Home() {
       else if (m.kind === 'upgrade') closeUpgrade();
       else if (m.kind === 'move') closeMove();
       else if (m.kind === 'detail') closeDetail();
+      else if (m.kind === 'tower' && m.see !== null) endSee();
+      else if (m.kind === 'tower') closeTower();
       else if (m.kind === 'fete' && m.phase === 'show') toFeteCard();
       else if (m.kind === 'calamity' && m.phase === 'show') toCalamityCard();
       else if (m.kind === 'apps' || m.kind === 'perms' || m.kind === 'how' || m.kind === 'notifs' || m.kind === 'feedback'
@@ -836,7 +882,8 @@ export default function Home() {
       return true;
     });
     return () => sub.remove();
-  }, [backToBuild, closeDetail, closeMove, closePlus, closeUpgrade, goHome, introBack, toCalamityCard, toFeteCard, toSettings]);
+  }, [backToBuild, closeDetail, closeMove, closePlus, closeTower, closeUpgrade, endSee, goHome, introBack, toCalamityCard, toFeteCard,
+    toSettings]);
 
   // L'accueil caché derrière la dernière brique, jusqu'à ce que la caméra y revienne ou que la fête prenne la suite.
   const veiled = finishDue || (mode.kind === 'finish' && mode.phase === 'scene') || (tierDue && mode.kind === 'home');
@@ -849,7 +896,7 @@ export default function Home() {
           <FocusView session={focus} kingdom={shown} now={now} onStop={stop} onBand={setViewBand}
             guard={guardAvailable ? { apps, perms, blocked, onBack: dismissBlocked } : null} />
         )}
-        {/* Mes applis monte jusqu'en haut : l'accueil se verrait à travers son verre, on le retire. */}
+        {/* Mes applis et la fiche de la tour montent jusqu'en haut : l'accueil se verrait à travers leur voile, on le retire. */}
         {!focus && (mode.kind === 'home' || mode.kind === 'dev' || mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers'
             || mode.kind === 'omen' || mode.kind === 'settings' || mode.kind === 'perms' || mode.kind === 'how' || mode.kind === 'notifs'
             || mode.kind === 'feedback' || mode.kind === 'privacy' || mode.kind === 'plus' || mode.kind === 'finish') && (
@@ -870,7 +917,8 @@ export default function Home() {
                 onSettings={toSettings}
                 onTiers={() => setMode({ kind: 'tiers' })}
                 onBand={setViewBand}
-                bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus' || omenOpen || settingsOpen}
+                bare={mode.kind === 'build' || mode.kind === 'resume' || mode.kind === 'tiers' || mode.kind === 'plus'
+                  || omenOpen || settingsOpen}
                 inSettings={settingsOpen}
                 onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
                 calamity={calamity}
@@ -923,6 +971,12 @@ export default function Home() {
         )}
         {!focus && mode.kind === 'tiers' && (
           <TiersSheet kingdom={kingdom} onBuild={() => setMode({ kind: 'build' })} onClose={goHome} onHeight={setTrayH} />
+        )}
+        {!focus && mode.kind === 'tower' && mode.see === null && (
+          <TowerSheet kingdom={kingdom} onSee={seeStep} onBuild={() => setMode({ kind: 'build', start: 'floor' })} onBack={closeTower} />
+        )}
+        {!focus && mode.kind === 'tower' && mode.see !== null && (
+          <TowerPreview key={mode.see} level={mode.see} onDone={endSee} />
         )}
         {!focus && mode.kind === 'settings' && (
           <SettingsSheet

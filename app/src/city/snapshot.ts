@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, BuildingState, BuildingType, CELL_M, CalamityKind, Creek, Done, FanPlan, FanPose, Kingdom, creekOf,
-  embellishLevel, fanPlan, fanPose, fanWall, floorRecord, hpLeft, isDamaged, zoneRings,
+  embellishLevel, fanPlan, fanPose, fanWall, floorRecord, hpLeft, isDamaged, levelOf, zoneRings,
 } from '../rules';
 import { focusNum } from '../ui/words';
 
@@ -27,6 +27,8 @@ export interface CityBuilding {
   arc: FanPose['arc'];
   /** la boîte droite qui tient cette part d'anneau : x0, z0, x1, z1 */
   box: FanPose['box'];
+  /** le niveau d'un atelier, s'il dépasse 1 : Godot lui donne le modèle de ce niveau (KingdomView._level_mesh) */
+  lvl?: number;
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
   progress?: number;
   /** l'étiquette au-dessus du chantier en tête de file : « 30 min sur 1 h » */
@@ -44,6 +46,7 @@ export interface CitySnapshot {
   seed: number;
   /** rayon de la cité, en pas de 2,5 m, juste en deçà du rempart : l'île et la vue de pose le suivent */
   radius: number;
+  /** le fleuve, un simple fond : toujours derrière le rempart, il recule quand la cité grandit (creekOf) */
   creek: Creek;
   /** le plan : les rues à tracer aujourd'hui, le rayon du rempart, les murs mitoyens et les champs (fanPlan) */
   plan: FanPlan;
@@ -68,9 +71,10 @@ const progress = (left: number, total: number) => (total > 0 ? Math.min(1, Math.
  * `late` : finis par le focus, mais la dernière brique reste à poser (kingdom/late.ts) : un bâtiment est encore dans
  * son échafaudage, l'étage derrière le sien, une réparation garde ses dégâts.
  * `palms` : les bâtiments qui portent la palme des maçons.
+ * `embellish` : un aperçu depuis la fiche de la tour, la cité telle qu'elle sera à cette marche d'EMBELLISH.
  */
 export function citySnapshot(
-  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [],
+  k: Kingdom, tags = true, lift?: number, late: readonly Done[] = [], palms: readonly number[] = [], embellish?: number,
 ): CitySnapshot {
   const siteProgress = new Map<number, number>();
   let floorSite: number | null = null;
@@ -89,21 +93,25 @@ export function citySnapshot(
   const headTag = head && tags ? focusNum(head.minutesLeft) : null;
   const floorTag = head?.kind === 'floor' ? headTag : null;
   const tagId = head?.kind === 'building' ? head.id : null;
-  const rings = zoneRings(k);
+  // Ce que l'étage donne à la cité attend sa dernière brique avec lui : l'embellissement, et le rempart qui recule.
+  const shown = floorRecord(k) === k.floors ? { ...k, floors, floorsBest: floors } : k;
+  const rings = zoneRings(shown);
   return {
     seed: k.seed,
     radius: Math.round(fanWall(rings) / CELL_M - WALL_MARGIN),
-    creek: creekOf(k.seed),
+    // Le fleuve reste un fond : il recule avec le rempart, qui ne le touche jamais.
+    creek: creekOf(k.seed, fanWall(rings)),
     // Le bâtiment qu'on déplace garde sa rue : le plan ne change pas sous le doigt.
     plan: fanPlan(k.buildings.map((b) => ({ id: b.id, type: b.type, i: b.i, j: b.j, sound: b.state === 'built' && !isDamaged(b) })), rings),
     floors,
     floorSite,
     floorTag,
-    // L'embellissement de l'étage attend sa brique avec lui.
-    embellish: embellishLevel(floorRecord(k) === k.floors ? { ...k, floors, floorsBest: floors } : k),
+    embellish: embellish ?? embellishLevel(shown),
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
       const { w, d } = BUILDINGS[b.type];
       const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state, ...fanPose(b.type, b.i, b.j, b.id) };
+      // Un atelier en chantier a déjà le niveau qu'il prend (startUpgrade) : Godot bâtit son nouveau modèle.
+      if (levelOf(b) > 1) out.lvl = levelOf(b);
       if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;
       // Une réparation en tête de file a aussi son étiquette : le bâtiment reste debout pendant les travaux.
       if (b.id === tagId && headTag) out.tag = headTag;

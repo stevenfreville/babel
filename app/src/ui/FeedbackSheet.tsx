@@ -32,7 +32,7 @@ export function FeedbackSheet({ onClose, onHeight }: { onClose: () => void; onHe
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Sheet onHeight={onHeight}>
-        <SheetHead label={t('feedback.title')} onClose={onClose} closeLabel={t('action.backToSettings')} />
+        <SheetHead label={t('feedback.title')} onBack={onClose} backLabel={t('action.backToSettings')} />
         {state === 'sent' ? (
           <T v="body" center>{t('feedback.thanks')}</T>
         ) : (

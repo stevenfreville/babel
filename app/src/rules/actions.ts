@@ -3,8 +3,10 @@
 // Le chantier se paie tout de suite, puis n'avance que pendant le focus (time.ts).
 // Déplacer un bâtiment, lui, est gratuit et immédiat.
 
-import { BUILDINGS, BuildingType, Cost, MATERIALS, Material, QUEUE_MAX, REBUILD_FOCUS, STORE, UPGRADE, floorSpec } from './defs';
-import { Building, Kingdom, PlaceError, building, isDamaged, placeContext, placeError, storeCap } from './kingdom';
+import {
+  BUILDINGS, BuildingType, Cost, LEVEL_PRICE, MATERIALS, Material, QUEUE_MAX, REBUILD_FOCUS, STORE, UPGRADE, floorSpec,
+} from './defs';
+import { Building, Kingdom, PlaceError, QueueItem, building, isDamaged, levelOf, placeContext, placeError, storeCap } from './kingdom';
 
 /** upgradeOnly : ce bâtiment s'obtient en améliorant ; notBuilt : rien de debout à améliorer ; top : déjà au plus haut. */
 export type UpgradeError = 'notBuilt' | 'top';
@@ -27,8 +29,9 @@ export function missing(k: Kingdom, cost: Cost): Cost {
 }
 
 /**
- * Les ateliers qu'il faut en plus pour pouvoir payer ce prix un jour : ceux dont la matière coûte plus que ce que
- * les ateliers debout peuvent garder (et que le stock n'a pas déjà). Vide si attendre suffit.
+ * Les ateliers qu'il faut en plus pour pouvoir payer ce prix un jour (ou autant de niveaux sur ceux qu'on a) : ceux
+ * dont la matière coûte plus que ce que les ateliers debout peuvent garder (et que le stock n'a pas déjà). Vide si
+ * attendre suffit.
  */
 export function workshopsNeeded(k: Kingdom, cost: Cost): Partial<Record<Material, number>> {
   const cap = storeCap(k);
@@ -48,8 +51,22 @@ export function isUnlocked(k: Kingdom, type: BuildingType): boolean {
   return BUILDINGS[type].tier <= k.tier;
 }
 
+/** Relever une ruine ou réparer un bâtiment abîmé : aucun matériau payé. */
+function isFix(q: QueueItem): boolean {
+  return q.kind === 'building' && (q.rebuild || q.repair === true);
+}
+
+/** La file est pleine à QUEUE_MAX chantiers payés : relever et réparer n'y prennent pas de place. */
 export function queueFull(k: Kingdom): boolean {
-  return k.queue.length >= QUEUE_MAX;
+  return k.queue.filter((q) => !isFix(q)).length >= QUEUE_MAX;
+}
+
+/**
+ * Le blocage dure le temps du chantier : plus de durée à choisir, et pas de plafond, un étage haut demande des
+ * heures (Steven, 14 décembre). En minutes entières, arrondies vers le haut ; ce qui dépasse va au chantier suivant.
+ */
+export function sessionMinutes(left: number): number {
+  return Math.max(1, Math.ceil(left - 1e-6));
 }
 
 /** Le prochain étage à lancer (en comptant ceux déjà en file). */
@@ -94,11 +111,20 @@ export function moveBuilding(k: Kingdom, id: number, i: number, j: number): Buil
   return { ok: true, id };
 }
 
-/** L'amélioration d'un type : ce qu'il devient, et la différence de prix et de focus. null s'il est au plus haut. */
-export function upgradeSpec(from: BuildingType): { to: BuildingType; cost: Cost; focusMin: number } | null {
+/**
+ * L'amélioration d'un type : ce qu'il devient, et ce qu'elle coûte. Une maison ou une villa devient un autre
+ * bâtiment, pour la différence de prix et de focus. Un atelier reste le même et prend un niveau (`level`), au prix de
+ * LEVEL_PRICE ateliers neufs, autant de fois qu'on veut. null si rien ne s'améliore (maison de brique, palais, jardin).
+ */
+export function upgradeSpec(from: BuildingType): { to: BuildingType; cost: Cost; focusMin: number; level?: true } | null {
+  const a = BUILDINGS[from];
+  if (a.makes) {
+    const cost: Cost = {};
+    for (const m of MATERIALS) if (a.cost[m]) cost[m] = a.cost[m]! * LEVEL_PRICE;
+    return { to: from, cost, focusMin: a.focusMin * LEVEL_PRICE, level: true };
+  }
   const to = UPGRADE[from];
   if (!to) return null;
-  const a = BUILDINGS[from];
   const b = BUILDINGS[to];
   const cost: Cost = {};
   for (const m of MATERIALS) {
@@ -120,15 +146,30 @@ export function upgradeError(k: Kingdom, id: number): BuildError | null {
   return null;
 }
 
-/** Les bâtiments qu'on peut améliorer tout de suite (débloqués, payables, file pas pleine) : ceux qui ont une flèche. */
+/**
+ * Les bâtiments à flèche : ceux qui peuvent devenir un autre bâtiment tout de suite (débloqué, payable, file pas
+ * pleine). Les ateliers n'en ont pas, ils en auraient presque toujours une : leur niveau se prend dans leur fiche,
+ * et Bâtir le propose quand la place manque pour un atelier de plus.
+ */
 export function upgradable(k: Kingdom): Building[] {
-  return k.buildings.filter((b) => b.state === 'built' && upgradeError(k, b.id) === null);
+  return k.buildings.filter((b) => b.state === 'built' && UPGRADE[b.type] != null && upgradeError(k, b.id) === null);
 }
 
 /**
- * Améliore un bâtiment sur place : il paie la différence et passe en chantier sous sa nouvelle forme.
- * Pendant les travaux il ne loge personne et ne produit rien, mais aucune calamité ne le touche.
- * Un bâtiment du socle le reste. Abîmé, il sort des travaux neuf : sa réparation en file est retirée.
+ * L'atelier de ce type qui prend le prochain niveau quand la place manque pour en bâtir un autre : debout, le plus
+ * petit niveau d'abord (le plus ancien à égalité). Rien si aucun n'est debout.
+ */
+export function workshopToLevel(k: Kingdom, type: BuildingType): Building | undefined {
+  if (!BUILDINGS[type].makes) return undefined;
+  return k.buildings
+    .filter((b) => b.type === type && b.state === 'built')
+    .sort((a, b) => levelOf(a) - levelOf(b) || a.id - b.id)[0];
+}
+
+/**
+ * Améliore un bâtiment sur place : il paie et passe en chantier sous sa nouvelle forme (un atelier garde la sienne
+ * et prend un niveau). Pendant les travaux il ne loge personne, ne produit et ne garde rien, mais aucune calamité
+ * ne le touche. Un bâtiment du socle le reste. Abîmé, il sort des travaux neuf : sa réparation en file est retirée.
  */
 export function startUpgrade(k: Kingdom, id: number): BuildResult {
   const error = upgradeError(k, id);
@@ -139,7 +180,8 @@ export function startUpgrade(k: Kingdom, id: number): BuildResult {
   const repair = k.queue.findIndex((q) => q.kind === 'building' && q.id === id);
   if (repair >= 0) k.queue.splice(repair, 1);
   delete b.damage;
-  b.type = up.to;
+  if (up.level) b.lvl = levelOf(b) + 1;
+  else b.type = up.to;
   b.state = 'site';
   k.queue.push({ kind: 'building', id, minutesLeft: up.focusMin, minutesTotal: up.focusMin, rebuild: false, upgrade: true });
   return { ok: true, id };
@@ -165,14 +207,23 @@ export function repairMinutes(type: BuildingType, lost: number): number {
   return (rebuildMinutes(type) * Math.min(lost, BUILDINGS[type].hp)) / BUILDINGS[type].hp;
 }
 
+/** Met en file la reconstruction d'une ruine, ou la réparation d'un bâtiment abîmé : aucun matériau. */
+function queueFix(k: Kingdom, b: Building): void {
+  if (b.state === 'ruin') {
+    const minutes = rebuildMinutes(b.type);
+    b.state = 'site';
+    k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: true });
+  } else {
+    const minutes = repairMinutes(b.type, b.damage ?? 0);
+    k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: false, repair: true });
+  }
+}
+
 /** Relève une ruine sur place : aucun matériau, la moitié du focus. */
 export function startRebuild(k: Kingdom, id: number): BuildResult {
   const b = building(k, id);
   if (!b || b.state !== 'ruin') return { ok: false, error: 'notRuin' };
-  if (queueFull(k)) return { ok: false, error: 'queueFull' };
-  const minutes = rebuildMinutes(b.type);
-  b.state = 'site';
-  k.queue.push({ kind: 'building', id, minutesLeft: minutes, minutesTotal: minutes, rebuild: true });
+  queueFix(k, b);
   return { ok: true, id };
 }
 
@@ -194,26 +245,8 @@ export function toRepair(k: Kingdom): Building[] {
 }
 
 /**
- * Fait libérer une place dans la file pleine : la dernière réparation ou reconstruction pas encore entamée
- * en sort (aucun matériau payé, aucune minute faite : rien n'est perdu, elle reviendra d'elle-même).
- * Un chantier payé n'en sort jamais. false s'il n'y a rien à sortir.
- */
-function makeRoom(k: Kingdom, keep: number): boolean {
-  for (let n = k.queue.length - 1; n >= 0; n--) {
-    const q = k.queue[n]!;
-    if (q.kind !== 'building' || q.id === keep || !(q.rebuild || q.repair) || q.minutesLeft < q.minutesTotal - 1e-9) continue;
-    k.queue.splice(n, 1);
-    const b = building(k, q.id);
-    if (b && q.rebuild) b.state = 'ruin';
-    return true;
-  }
-  return false;
-}
-
-/**
  * Ce bâtiment d'abord : son chantier passe en tête de file, ou sa réparation, ou la reconstruction de sa
  * ruine (mises en file si elles n'y sont pas encore). Le chantier doublé garde son avancée.
- * C'est ce que fait « Réparer » ou « Relever » dans la fiche d'un bâtiment, juste avant le focus.
  */
 export function putFirst(k: Kingdom, id: number): BuildResult {
   const b = building(k, id);
@@ -221,18 +254,69 @@ export function putFirst(k: Kingdom, id: number): BuildResult {
   let at = k.queue.findIndex((q) => q.kind === 'building' && q.id === id);
   if (at < 0) {
     if (b.state !== 'ruin' && !isDamaged(b)) return { ok: false, error: 'intact' };
-    if (queueFull(k) && !makeRoom(k, id)) return { ok: false, error: 'queueFull' };
-    if (b.state === 'ruin') {
-      const minutes = rebuildMinutes(b.type);
-      b.state = 'site';
-      k.queue.push({ kind: 'building', id, minutesLeft: minutes, minutesTotal: minutes, rebuild: true });
-    } else {
-      const minutes = repairMinutes(b.type, b.damage ?? 0);
-      k.queue.push({ kind: 'building', id, minutesLeft: minutes, minutesTotal: minutes, rebuild: false, repair: true });
-    }
+    queueFix(k, b);
     at = k.queue.length - 1;
   }
   const [item] = k.queue.splice(at, 1);
   k.queue.unshift(item!);
   return { ok: true, id };
+}
+
+// --- Ce qu'un blocage bâtit -------------------------------------------------------------------------
+// Le chantier qu'on lance passe devant ceux qui attendent, et le blocage dure ce qu'il lui reste (sessionMinutes).
+// Les réparations, elles, se font toutes d'un coup (Steven, 14 décembre).
+
+/** Ce chantier d'abord (putFirst). Rend ce qu'il lui reste, en minutes : le temps du blocage qui le finit. */
+export function siteFirst(k: Kingdom, id: number): number {
+  return putFirst(k, id).ok ? k.queue[0]!.minutesLeft : 0;
+}
+
+/**
+ * La tour d'abord : les étages en file passent en tête, dans leur ordre (elle monte un étage à la fois).
+ * Rend ce qu'il leur reste, en minutes : le temps du blocage qui finit le dernier lancé.
+ */
+export function floorsFirst(k: Kingdom): number {
+  const floors = k.queue.filter((q) => q.kind === 'floor');
+  k.queue = [...floors, ...k.queue.filter((q) => q.kind !== 'floor')];
+  return floors.reduce((t, q) => t + q.minutesLeft, 0);
+}
+
+/** Ce qu'il reste à relever et à réparer dans toute la cité, en file ou pas encore : les minutes, et combien de bâtiments. */
+export function repairsWork(k: Kingdom): { left: number; total: number; count: number } {
+  const out = { left: 0, total: 0, count: 0 };
+  for (const q of k.queue) {
+    if (!isFix(q)) continue;
+    out.left += q.minutesLeft;
+    out.total += q.minutesTotal;
+    out.count++;
+  }
+  for (const b of k.buildings) {
+    if (inQueue(k, b.id)) continue;
+    const minutes = b.state === 'ruin' ? rebuildMinutes(b.type) : isDamaged(b) ? repairMinutes(b.type, b.damage ?? 0) : 0;
+    if (minutes <= 0) continue;
+    out.left += minutes;
+    out.total += minutes;
+    out.count++;
+  }
+  return out;
+}
+
+/** Des réparations à lancer : quelque chose est abîmé, et aucun chantier payé n'est en tête de file. */
+export function repairsDue(k: Kingdom): boolean {
+  const head = k.queue[0];
+  return (!head || isFix(head)) && repairsWork(k).left > 0;
+}
+
+/**
+ * Tout réparer d'un coup : chaque ruine et chaque bâtiment abîmé rejoint la file, devant les chantiers payés, les
+ * ruines d'abord ; `first`, s'il est donné, passe tout devant. Rend ce qu'il reste en tout, en minutes : le temps du
+ * blocage qui répare toute la cité.
+ */
+export function repairAll(k: Kingdom, first?: number): number {
+  for (const b of ruins(k)) queueFix(k, b);
+  for (const b of toRepair(k)) queueFix(k, b);
+  const rank = (q: QueueItem) => (q.kind === 'building' && q.id === first ? 0 : q.kind === 'building' && q.rebuild ? 1 : 2);
+  const fixes = k.queue.filter(isFix).sort((a, b) => rank(a) - rank(b));
+  k.queue = [...fixes, ...k.queue.filter((q) => !isFix(q))];
+  return fixes.reduce((t, q) => t + q.minutesLeft, 0);
 }

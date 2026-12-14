@@ -1,5 +1,5 @@
 // La fête d'un palier (concept D, choisi le 8 décembre), le miroir de la calamité : le scroll a son orage
-// rejoué, le focus a sa fête. Pendant que Godot fait monter les lanternes et partir les fusées (playFete),
+// rejoué, le focus a sa fête. Pendant que Godot allume les fontaines d'étincelles et fait partir les fusées (playFete),
 // une phrase dit ce qui se passe, une barre fine montre le temps qui reste, et « Passer » mène au bilan.
 // Rien d'autre à l'écran : pas de pilule du haut, pas de bouton Bâtir. À la fin, le fil de temps se referme en anneau
 // autour de l'icône du bilan.
