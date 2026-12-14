@@ -52,7 +52,7 @@ créneaux.
 **Branché dans `game/` le 14 décembre**, à la demande de Steven (« un sur trois, branche dans le jeu maintenant ») :
 les 24 modèles `game/models/famille-*.glb` et leurs textures, `game/textures/babylone_frise.png`, la ceinture dans
 `scripts/models.gd` (un étage sur trois, son choix) et les merlons dans `scripts/kingdom/rampart.gd`, par-dessus le plan
-en éventail. L'export du paquet passe, le jeu tourne sans erreur de script. Pas encore commité.
+en éventail. L'export du paquet passe, le jeu tourne sans erreur de script. Commité le même jour (c73c0a6).
 Pour refaire : `babylone.py --out game/models`, la tuile dans `game/textures/`, `brancher_babylone.py game`, un import
 Godot. Écrire dans `game/` renvoie la cité sur le téléphone si `npm run mobile` tourne : tout poser d'un coup.
 La tour a changé le même jour (une autre session, commit 76651ca) : un maillage par étage, `tower_floors`, et la
