@@ -27,10 +27,20 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-dev-client",
+        {
+          "addGeneratedScheme": false,
+          "toolsButton": false,
+          "skipOnboarding": true,
+          "showMenuAtLaunch": false
+        }
+      ],
       "@preeternal/react-native-godot",
       "./plugins/withGodotAssets",
       "./plugins/withCmake",
       "./plugins/withReleaseSigning",
+      "./plugins/withDevSuffix",
       "expo-font",
       [
         "expo-splash-screen",
@@ -42,7 +52,8 @@
       ],
       "expo-localization",
       "@react-native-firebase/app",
-      "@react-native-firebase/crashlytics"
+      "@react-native-firebase/crashlytics",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
