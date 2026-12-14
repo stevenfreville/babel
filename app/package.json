@@ -10,6 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sync-godot": "bash scripts/sync-godot.sh",
+    "sync-godot:ios": "bash scripts/sync-godot.sh ios",
+    "release:ios": "bash scripts/release-ios.sh",
     "phone": "node scripts/phone.mjs",
     "phone:install": "node scripts/phone.mjs install",
     "pc": "node scripts/pc.mjs",

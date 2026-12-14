@@ -10,7 +10,28 @@
     "backgroundColor": "#141A33",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.calamity"
+      "bundleIdentifier": "app.calamity",
+      "appleTeamId": "8ZQMS8B2G4",
+      "buildNumber": "1",
+      "deploymentTarget": "16.4",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSFamilyControlsUsageDescription": "Calamity uses Screen Time to count your time on the apps you pick and to block them while you build. Your app usage never leaves your iPhone."
+      },
+      "entitlements": {
+        "com.apple.developer.family-controls": true,
+        "com.apple.security.application-groups": ["group.app.calamity"]
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          }
+        ]
+      }
     },
     "android": {
       "package": "app.calamity",
@@ -36,7 +57,12 @@
           "showMenuAtLaunch": false
         }
       ],
-      "@preeternal/react-native-godot",
+      [
+        "@preeternal/react-native-godot",
+        {
+          "iosPacks": ["../godot-export/main.pck"]
+        }
+      ],
       "./plugins/withGodotAssets",
       "./plugins/withCmake",
       "./plugins/withReleaseSigning",
@@ -51,9 +77,11 @@
         }
       ],
       "expo-localization",
-      "@react-native-firebase/app",
+      "./plugins/withFirebaseIfConfigured",
       "@react-native-firebase/crashlytics",
-      "expo-status-bar"
+      "expo-status-bar",
+      "./plugins/withPodDeploymentTarget",
+      "./plugins/withCleanInfoPlist"
     ],
     "experiments": {
       "typedRoutes": true
