@@ -49,13 +49,15 @@ FAIL=0
 
 # Every embedded extension, wherever it lives: PlugIns/ (NSExtension) and
 # Extensions/ (ExtensionKit).
+# Calamity has no extension yet: with `set -u`, macOS bash 3.2 calls an empty "${APPEX_DIRS[@]}" unbound,
+# hence the ${APPEX_DIRS[@]+...} form in the loops below.
 APPEX_DIRS=()
 for d in "$APP/PlugIns/"*.appex "$APP/Extensions/"*.appex; do
   [ -d "$d" ] && APPEX_DIRS+=("$d")
 done
 
 PLISTS=("$APP/Info.plist")
-for ext in "${APPEX_DIRS[@]}"; do
+for ext in ${APPEX_DIRS[@]+"${APPEX_DIRS[@]}"}; do
   PLISTS+=("$ext/Info.plist")
 done
 
@@ -78,7 +80,7 @@ echo
 
 # ---- Check 2: UIDeviceFamily = [1] in every extension (iPhone-only) ----
 echo "[2/3] Extension UIDeviceFamily MUST equal [1] (iPhone-only, matches host)"
-for ext in "${APPEX_DIRS[@]}"; do
+for ext in ${APPEX_DIRS[@]+"${APPEX_DIRS[@]}"}; do
   p="$ext/Info.plist"
   rel="${p#$APP/}"
   RAW="$($PLISTBUDDY -c "Print :UIDeviceFamily" "$p" 2>&1)"
