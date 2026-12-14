@@ -1,7 +1,9 @@
 // Calamity sur le téléphone branché en USB, avec les modifications en direct.
+// Toujours dans un Expo Development Build (expo-dev-client), jamais dans Expo Go : la cité Godot,
+// Firebase et modules/ sont du code natif qu'Expo Go n'a pas.
 //
 //   npm run phone:install   une fois, puis après un changement natif (paquet, app.json, plugins, modules/) :
-//                           compile la version dev dans C:\dev\calamity et l'installe.
+//                           compile le development build dans C:\dev\calamity et l'installe.
 //   node scripts/phone.mjs build   la même compilation, sans toucher au téléphone (il est à quelqu'un d'autre).
 //   node scripts/phone.mjs release la version du Play Store (lot 7) : la cité exportée et le code embarqués,
 //                           signée avec la clé d'envoi (~/.gradle/gradle.properties), en .aab pour le
@@ -23,9 +25,14 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAME = path.resolve(process.env.GAME_DIR ?? path.join(APP, '..', 'game'));
 // La compilation se fait dans une copie hors du dépôt : les chemins du dépôt sont trop longs pour CMake.
 const BUILD = path.resolve(process.env.BUILD_DIR ?? 'C:/dev/calamity');
-const PKG = 'app.calamity';
+// La version de dev, à côté de celle du Play Store (app.calamity) : plugins/withDevSuffix.js.
+const PKG = 'app.calamity.dev';
 const DEV_PACK = 'dev-main.pck'; // le même nom que dans src/city/godot.ts
 const PORT = 8081;
+// Ouvre le development build droit sur ce Metro, sans son écran d'accueil ni le menu de dev par-dessus la cité.
+// Le menu reste là : touche m dans Metro, ou secouer le téléphone.
+const DEV_URL = `calamity://?__expo_url=${encodeURIComponent(`http://localhost:${PORT}`)}`
+  + '&__expo_disable_onboarding=1&__expo_disable_fab=1&__expo_disable_auto_launch=1';
 const WIN = process.platform === 'win32';
 const LOCAL = process.env.LOCALAPPDATA ?? '';
 const SDK = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? path.join(LOCAL, 'Android', 'Sdk');
@@ -65,6 +72,13 @@ function pickDevice() {
 /** run-as ne marche que sur une appli compilée en dev. */
 function devInstalled() {
   return adb(['shell', 'run-as', PKG, 'true']).status === 0;
+}
+
+/** Le development build répond au lien expo-dev-launcher:// ; une ancienne version dev, sans expo-dev-client, non. */
+function devClientInstalled() {
+  const r = adb(['shell', 'cmd', 'package', 'resolve-activity', '--brief',
+    '-a', 'android.intent.action.VIEW', '-d', 'expo-dev-launcher://', PKG]);
+  return r.stdout.includes(`${PKG}/`);
 }
 
 function run(cmd, args, cwd, env = process.env) {
@@ -128,11 +142,11 @@ function syncNative() {
   run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], BUILD);
 }
 
-/** Compile la version dev dans la copie de compilation, sans toucher au téléphone. Rend le chemin de l'APK. */
+/** Compile le development build dans la copie de compilation, sans toucher au téléphone. Rend le chemin de l'APK. */
 function build() {
   if (!fs.existsSync(path.join(BUILD, 'android'))) fail(`Pas de projet Android dans ${BUILD} (variable BUILD_DIR).`);
   syncNative();
-  log('Compilation de la version dev (plusieurs minutes la première fois)...');
+  log('Compilation du development build (plusieurs minutes la première fois)...');
   const android = path.join(BUILD, 'android');
   run(`"${path.join(android, WIN ? 'gradlew.bat' : 'gradlew')}"`, ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a'], android);
   return path.join(BUILD, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
@@ -196,7 +210,7 @@ function install() {
     }
     fail(`Installation ratée :\n${out}`);
   }
-  log('Version dev installée. Lance maintenant : npm run phone');
+  log('Development build installé. Lance maintenant : npm run phone');
 }
 
 // ---------------------------------------------------------------- cité Godot
@@ -239,7 +253,8 @@ function pushCity(pack) {
 function restartApp() {
   adb(['reverse', `tcp:${PORT}`, `tcp:${PORT}`]);
   adb(['shell', 'am', 'force-stop', PKG]);
-  adb(['shell', 'am', 'start', '-n', `${PKG}/.MainActivity`]);
+  const r = adb(['shell', `am start -a android.intent.action.VIEW -d '${DEV_URL}' ${PKG}`]);
+  if (r.status !== 0 || /Error/.test(`${r.stdout}${r.stderr}`)) warn(`L'appli ne s'ouvre pas : ${r.stderr || r.stdout}`);
 }
 
 function updateCity(restart) {
@@ -280,11 +295,13 @@ async function metroStatus() {
 
 async function live() {
   pickDevice();
-  if (!devInstalled()) fail('La version dev n\'est pas sur le téléphone : lance d\'abord npm run phone:install');
+  if (!devInstalled() || !devClientInstalled()) {
+    fail(`Le development build (${PKG}) n'est pas sur le téléphone : lance d'abord npm run phone:install`);
+  }
   if (await metroStatus()) fail(`Le port ${PORT} est déjà pris (un autre Metro tourne ?). Ferme-le puis relance.`);
 
   updateCity(false);
-  const metro = spawn(`npx expo start --port ${PORT}`, { cwd: APP, stdio: 'inherit', shell: true });
+  const metro = spawn(`npx expo start --dev-client --port ${PORT}`, { cwd: APP, stdio: 'inherit', shell: true });
   metro.on('exit', (code) => process.exit(code ?? 0));
 
   for (let i = 0; i < 120 && !(await metroStatus())?.includes('running'); i++) {
