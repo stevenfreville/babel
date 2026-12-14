@@ -92,28 +92,28 @@ WHAT'S IN THIS KIT
 
 screenshots/: The eight Google Play screenshots with their captions, 1080 x 1920, in story order.
 - calamity-screenshot-01-build.png
-- calamity-screenshot-02-focus.png
-- calamity-screenshot-03-calamity-coming.png
-- calamity-screenshot-04-strike.png
-- calamity-screenshot-05-repair.png
-- calamity-screenshot-06-place.png
-- calamity-screenshot-07-tiers.png
+- calamity-screenshot-02-brick-by-brick.png
+- calamity-screenshot-03-tower.png
+- calamity-screenshot-04-decorate.png
+- calamity-screenshot-05-calamity-coming.png
+- calamity-screenshot-06-calamity.png
+- calamity-screenshot-07-rebuild.png
 - calamity-screenshot-08-lock-widget.png
 
 screens/: The app without captions, on an Android phone (status bar removed), plus the home screen widget.
 - calamity-screen-after-a-calamity.jpg
-- calamity-screen-focus.jpg
+- calamity-screen-blocking.jpg
+- calamity-screen-calamity-coming.jpg
 - calamity-screen-lock-screen.png
-- calamity-screen-place.jpg
-- calamity-screen-tiers.jpg
+- calamity-screen-tower.jpg
 - calamity-screen-widget.png
 
 artwork/: The Google Play banner (1024 x 500) and renders of the city from the game, with no interface.
-- calamity-city-day.jpg
+- calamity-city-morning.jpg
 - calamity-city-wide.jpg
 - calamity-feature-graphic-1024x500.png
 - calamity-rain-of-fire.jpg
-- calamity-tower-focus.jpg
+- calamity-tower-top.jpg
 
 logo/: The logo and the tower on its own, for dark and for light backgrounds, PNG (transparent) and SVG.
 - calamity-logo-for-dark-backgrounds.png

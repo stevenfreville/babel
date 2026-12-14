@@ -422,4 +422,20 @@ versions de la chaîne, toujours dans l'ordre de l'histoire, sur la page (`SERIE
   toujours plus belle. · Mais si tu scrolles / un peu trop… · …la calamité frappe. · Alors tu bloques, / tu rebâtis, ·
   et ta cité ne quitte / plus ton écran.
 
-En attente de son choix.
+**La série finale (14 décembre) : « la chaîne, déliée ».** Posée sur `fr/` et `en/` (104 px), dans l'ordre de
+l'histoire. Les fichiers suivent cet ordre :
+
+| | Fichier | Français | Anglais (écrit à part) |
+| --- | --- | --- | --- |
+| 1 | `phone-01-bloque` | Bloque tes applis / pour bâtir ta cité. | Block your apps / to build your city. |
+| 2 | `phone-02-blocage` | Elle se bâtit / brique après brique. | It goes up / brick by brick. |
+| 3 | `phone-03-tour` | Chaque brique / élève ta tour. | Every brick / raises your tower. |
+| 4 | `phone-04-embellir` | Plus ta tour monte, / plus ta cité s'embellit. | The taller your tower, / the grander your city. |
+| 5 | `phone-05-presage` | Mais elle craint / le scroll. | But it fears / scrolling. |
+| 6 | `phone-06-calamite` | Le scroll provoque / la calamité. | Scrolling summons / the calamity. |
+| 7 | `phone-07-relever` | Quand elle a frappé, / bloque et rebâtis. | After it strikes, / block and rebuild. |
+| 8 | `phone-08-verrou` | Et garde ta cité / en fond d'écran. | And keep your city / as your wallpaper. |
+
+La bannière garde ses deux phrases. Le kit presse (`art/press`) et la page presse du site reprennent cette série,
+reconstruits en local. Rien n'est sur la fiche Play, la page presse n'est pas en ligne. La série à huit légendes
+indépendantes du § 12 est abandonnée.

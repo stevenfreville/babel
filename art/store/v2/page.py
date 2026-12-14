@@ -26,9 +26,11 @@ OPTIONS = {
     8: ['Sur l’écran verrouillé, / ta cité t’attend.', 'Ta cité, sans / ouvrir l’appli.',
         'Chaque soir, un défi : / garder ta cité en vie.'],
 }
-ORIGINE = {1: 'ta phrase', 2: 'ta phrase', 4: 'ta phrase'}
-IMAGE = ['la cité au matin', 'la pluie de feu', 'l’écran du blocage', 'le sommet en chantier', 'la fiche de la tour',
-         'l’écran « Une calamité approche »', 'la carte du lendemain', 'l’écran verrouillé et le widget']
+ORIGINE = {1: 'ta phrase', 2: 'la chaîne', 3: 'la chaîne', 4: 'la chaîne', 5: 'la chaîne', 6: 'ta phrase', 7: 'la chaîne', 8: 'la chaîne'}
+# Ce que chaque légende à l'essai cherche à faire (gen.ESSAIS, dans le même ordre).
+PISTE = {}
+IMAGE = ['la cité au matin', 'l’écran du blocage', 'le sommet en chantier', 'la fiche de la tour et ses embellissements',
+         'l’écran « Une calamité approche »', 'la pluie de feu', 'la carte du lendemain', 'l’écran verrouillé et le widget']
 
 
 def jpg(src, nom, w):
@@ -66,13 +68,57 @@ def legendes():
             note = f'<span class="toi">{ORIGINE[n]}</span>'
             autres = ''
         else:
-            note = '<span class="moi">mon choix</span>'
-            autres = ''.join(f'<li>{plat(t)}</li>' for t in OPTIONS[n][1:])
-            autres = f'<ul>{autres}</ul>'
+            revoir = n in gen.ESSAIS
+            note = '<span class="moi">à revoir, voir en haut</span>' if revoir else '<span class="moi">mon choix</span>'
+            autres = '' if revoir else '<ul>' + ''.join(f'<li>{plat(t)}</li>' for t in OPTIONS[n][1:]) + '</ul>'
         rows += (f'<div class="leg"><div class="num">{n}</div><div><p class="fr">{fr} {note}</p>'
                  f'<p class="en">{plat(gen.TITRES["en"][n - 1])}</p>{autres}'
                  f'<p class="quoi">Image : {IMAGE[n - 1]}</p></div></div>')
     return rows
+
+
+def essais():
+    """Les légendes à l'essai, chacune posée sur sa capture (gen.py essais)."""
+    if not gen.ESSAIS:
+        return ''
+    blocs = ''
+    for n, textes in gen.ESSAIS.items():
+        figs = ''
+        for k, texte in enumerate(textes, 1):
+            src, (w, h) = jpg(ICI / 'essais' / f'{n}-{k}.png', f'essai-{n}-{k}.jpg', 540)
+            choix = ' <span class="moi">mon choix</span>' if k == 1 else ''
+            px, base = gen.taille(texte), gen.taille()
+            piste = PISTE.get(n, ['', '', ''])[k - 1] + (f' · toutes les légendes passent de {base} à {px} px' if px != base else '')
+            figs += (f'<figure><img src="{src}" width="{w}" height="{h}" alt="{plat(texte)}" loading="lazy">'
+                     f'<figcaption><b>{n}.{k}</b> {plat(texte)}{choix}<br><span>{piste}</span></figcaption></figure>')
+        blocs += f'<h3>La {n} : {IMAGE[n - 1]}</h3><p class="note">Aujourd’hui : « {plat(gen.TITRES["fr"][n - 1])} »</p><div class="trio">{figs}</div>'
+    return ('<section><h2>Légendes à choisir</h2><p class="note">Trois phrases par capture, posées sur l’image. La première est mon choix.</p>'
+            f'{blocs}</section>')
+
+
+CHOIX_SERIE = 'chaine'   # ma préférée des séries à l'essai
+
+
+def series():
+    """Les séries à l'essai (gen.SERIES) : huit captures dans l'ordre de la série, puis les phrases à la suite."""
+    if not gen.SERIES:
+        return ''
+    blocs = ''
+    for cle, (nom, fil, suite) in gen.SERIES.items():
+        figs = ''
+        for k, (n, texte) in enumerate(suite, 1):
+            src, (w, h) = jpg(ICI / 'series' / cle / f'{k}.png', f'serie-{cle}-{k}.jpg', 540)
+            figs += (f'<figure><img src="{src}" width="{w}" height="{h}" alt="{plat(texte)}" loading="lazy">'
+                     f'<figcaption>{k}</figcaption></figure>')
+        choix = ' <span class="moi">mon choix</span>' if cle == CHOIX_SERIE else ''
+        phrases = ' '.join(plat(t) for _, t in suite)
+        blocs += (f'<h3>{nom}{choix}</h3><p class="note">{fil}</p><div class="strip">{figs}</div>'
+                  f'<p class="suite">{phrases}</p>')
+    return ('<section><h2>La série 1, en plus fluide : trois versions</h2>'
+            '<p class="note">Tu as retenu « la chaîne », à rendre plus coulante : on lit les captures de gauche à droite, une par une, '
+            'donc chaque phrase peut s’appuyer sur la précédente. Sous chaque série, ses phrases bout à bout. Les captures suivent '
+            'l’histoire : la pluie de feu est à la 6e place. La série d’aujourd’hui reste plus bas pour comparer.</p>'
+            f'{blocs}</section>')
 
 
 def site():
@@ -113,6 +159,10 @@ img{{max-width:100%;height:auto;display:block}}figure{{margin:0}}
 .strip img,.tel img{{border-radius:10px;width:100%}}
 figcaption{{font-size:13px;color:var(--dim);margin-top:5px;text-align:center}}
 .ban{{border-radius:10px;width:100%;max-width:720px}}
+.trio{{display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:14px}}.trio img{{border-radius:10px;width:100%}}
+.trio figcaption{{text-align:left;font-size:15px;color:var(--ink);margin-top:8px}}.trio figcaption b{{font-weight:500;color:var(--or)}}.trio figcaption span{{color:var(--dim);font-size:13px}}
+.trio .moi{{margin-left:4px}}
+.suite{{margin:12px 0 26px;max-width:92ch;font-size:18px}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
 .tel{{display:grid;grid-template-columns:repeat(4,minmax(0,220px));gap:12px}}
 .ordi{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}.ordi img{{border-radius:8px;width:100%}}
@@ -124,7 +174,8 @@ figcaption{{font-size:13px;color:var(--dim);margin-top:5px;text-align:center}}
 .toi{{background:var(--or);color:var(--bg)}}.moi{{border:1px solid var(--or);color:var(--or)}}
 .dire{{background:var(--carte);border:1px solid var(--line);border-radius:14px;padding:6px 20px}}
 .dire li{{margin:10px 0}}strong{{font-weight:500}}
-@media(max-width:900px){{.strip{{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:8px}}
+@media(max-width:900px){{.trio{{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:8px}}.trio figure{{flex:0 0 66%;max-width:300px;scroll-snap-align:start}}
+.strip{{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:8px}}
 .strip figure{{flex:0 0 62%;max-width:300px;scroll-snap-align:start}}.duo,.ordi{{grid-template-columns:minmax(0,1fr)}}
 .tel{{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}}.tel figure{{flex:0 0 60%;max-width:260px;scroll-snap-align:start}}}}
 </style></head><body><main>
@@ -132,8 +183,12 @@ figcaption{{font-size:13px;color:var(--dim);margin-top:5px;text-align:center}}
 <p class="intro">La fiche du store en français et en anglais, la bannière, et les images du site. Tout montre la cité d’aujourd’hui : tour à frises de lions, maisons de la nouvelle famille, plan en éventail.</p>
 <p class="note">Le site est en ligne sur calamityapp.com avec ces images depuis le 14 décembre. La fiche Play n’a pas bougé.</p>
 
+{series()}
+
+{essais()}
+
 <section><h2>Fiche du store, en français</h2>
-<p class="note">Huit captures 1080 × 1920. Les écrans de l’appli sont de vraies captures, prises sur l’émulateur avec les mots « blocage ».</p>
+<p class="note">Huit captures 1080 × 1920, dans l’ordre de l’histoire : elles se lisent de gauche à droite comme un seul texte. Les écrans de l’appli sont de vraies captures, prises sur l’émulateur avec les mots « blocage ».</p>
 {serie('fr')}</section>
 
 <section><h2>Fiche du store, en anglais</h2>
@@ -145,7 +200,7 @@ figcaption{{font-size:13px;color:var(--dim);margin-top:5px;text-align:center}}
 <div class="duo">{banniere('fr')}{banniere('en')}</div></section>
 
 <section><h2>Les légendes</h2>
-<p class="note">Les 1, 2 et 4 sont tes phrases. Pour les cinq autres, j’ai posé mon choix sur l’image ; les deux autres options sont dessous.</p>
+<p class="note">La série « la chaîne, déliée », choisie le 14 décembre : chaque phrase repart de la précédente. La 1 et la 6 sont tes phrases. L’anglais est écrit à part.</p>
 {legendes()}</section>
 
 <section><h2>Le site</h2>
@@ -154,7 +209,7 @@ figcaption{{font-size:13px;color:var(--dim);margin-top:5px;text-align:center}}
 
 <section><h2>À toi de dire</h2>
 <div class="dire"><ul>
-<li><strong>Les légendes 3, 5, 6, 7 et 8.</strong> Tu gardes mes choix ou tu en prends d’autres.</li>
+<li><strong>Les légendes.</strong> Fait : « la chaîne, déliée » est posée sur les deux séries. L’anglais est de moi, dis-moi si une ligne te gêne.</li>
 <li><strong>Le site.</strong> Fait : il est en ligne sur calamityapp.com.</li>
 <li><strong>La fiche Play.</strong> Les 16 captures et les 2 bannières sont prêtes à déposer dans la Play Console, avec ton accord.</li>
 <li><strong>Les ateliers.</strong> Les niveaux 2 et 3 (scierie, briqueterie, carrière) sont dans le jeu depuis cet après-midi. Dans une cité de 30 jours jouée normalement, aucun atelier n’a encore monté de niveau : ils n’apparaissent donc sur aucune image. Si tu veux en montrer un, dis-le.</li>

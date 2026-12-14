@@ -3,9 +3,9 @@
 # Ensuite `python site/build.py` recopie le kit dans site/public/press/, dont la page /press se sert.
 #
 # Rien n'est dessiné ici à la main :
-# - captures et bannière : art/store/final/ (T3), copiées telles quelles ;
-# - écrans sans légende : les captures brutes de l'émulateur (art/store/final/src/), barre d'état coupée ;
-# - rendus de la cité sans interface : art/store/propositions/img/ (Godot) ;
+# - captures et bannière : art/store/v2/en/ (la série du 14 décembre 2026, nouveaux modèles), copiées telles quelles ;
+# - écrans sans légende : les captures brutes de l'émulateur (art/store/v2/src/en/), barre d'état coupée ;
+# - rendus de la cité sans interface : art/store/v2/src/ (Godot, tools/rendus/store.py) ;
 # - icône : app/assets/icon.png, art/store/final/icon-512x512.png et sa source art/ui/icone-logo/svg/appli-icon.svg ;
 # - logo : la composition du canevas choisi le 9 décembre (Néon A, art/ui/icone-logo/project/Neon-A.dc.html) :
 #   la tour de art/ui/icone-logo/gen.py (p1_tour, sa lueur GLOW) au-dessus du mot CALAMITY en Jost 300, espacé de
@@ -38,34 +38,34 @@ RACINE_ZIP = 'calamity-press-kit'
 CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 JOST = RACINE / 'site' / 'src' / 'fonts' / 'Jost_300Light.ttf'
 STORE = RACINE / 'art' / 'store' / 'final'
-RENDUS = RACINE / 'art' / 'store' / 'propositions' / 'img'
+V2 = RACINE / 'art' / 'store' / 'v2'
 PRESSE_HTML = RACINE / 'site' / 'src' / 'press.html'
 BUILD = RACINE / 'site' / 'build.py'
 PLAY_URL = 'https://play.google.com/store/apps/details?id=app.calamity'
 
 # (dossier du kit, nom, source, ce qu'on en fait)
 FICHIERS = [
-    ('screenshots', 'calamity-screenshot-01-build.png', STORE / 'phone-01-build.png', None),
-    ('screenshots', 'calamity-screenshot-02-focus.png', STORE / 'phone-02-focus.png', None),
-    ('screenshots', 'calamity-screenshot-03-calamity-coming.png', STORE / 'phone-03-calamity-coming.png', None),
-    ('screenshots', 'calamity-screenshot-04-strike.png', STORE / 'phone-04-strike.png', None),
-    ('screenshots', 'calamity-screenshot-05-repair.png', STORE / 'phone-05-repair.png', None),
-    ('screenshots', 'calamity-screenshot-06-place.png', STORE / 'phone-06-place.png', None),
-    ('screenshots', 'calamity-screenshot-07-tiers.png', STORE / 'phone-07-tiers.png', None),
-    ('screenshots', 'calamity-screenshot-08-lock-widget.png', STORE / 'phone-08-lock-widget.png', None),
+    ('screenshots', 'calamity-screenshot-01-build.png', V2 / 'en' / 'phone-01-bloque.png', None),
+    ('screenshots', 'calamity-screenshot-02-brick-by-brick.png', V2 / 'en' / 'phone-02-blocage.png', None),
+    ('screenshots', 'calamity-screenshot-03-tower.png', V2 / 'en' / 'phone-03-tour.png', None),
+    ('screenshots', 'calamity-screenshot-04-decorate.png', V2 / 'en' / 'phone-04-embellir.png', None),
+    ('screenshots', 'calamity-screenshot-05-calamity-coming.png', V2 / 'en' / 'phone-05-presage.png', None),
+    ('screenshots', 'calamity-screenshot-06-calamity.png', V2 / 'en' / 'phone-06-calamite.png', None),
+    ('screenshots', 'calamity-screenshot-07-rebuild.png', V2 / 'en' / 'phone-07-relever.png', None),
+    ('screenshots', 'calamity-screenshot-08-lock-widget.png', V2 / 'en' / 'phone-08-verrou.png', None),
     # les écrans 1080 x 2400 de l'émulateur : la barre d'état (heure, icônes de l'émulateur) tient dans les 64
     # premières lignes ; l'interface commence en dessous.
-    ('screens', 'calamity-screen-focus.jpg', STORE / 'src' / 'focus.jpg', 'barre'),
-    ('screens', 'calamity-screen-after-a-calamity.jpg', STORE / 'src' / 'morning-card.jpg', 'barre'),
-    ('screens', 'calamity-screen-place.jpg', STORE / 'src' / 'place.jpg', 'barre'),
-    ('screens', 'calamity-screen-tiers.jpg', STORE / 'src' / 'tiers.jpg', 'barre'),
-    ('screens', 'calamity-screen-lock-screen.png', STORE / 'src' / 'lock-screen.png', None),
-    ('screens', 'calamity-screen-widget.png', STORE / 'src' / 'widget.png', None),
-    ('artwork', 'calamity-feature-graphic-1024x500.png', STORE / 'feature-graphic-1024x500.png', None),
-    ('artwork', 'calamity-city-wide.jpg', RENDUS / 'wide-day.jpg', None),
-    ('artwork', 'calamity-city-day.jpg', RENDUS / 'city-day.jpg', None),
-    ('artwork', 'calamity-tower-focus.jpg', RENDUS / 'focus-day.jpg', None),
-    ('artwork', 'calamity-rain-of-fire.jpg', RENDUS / 'calamity-night.jpg', None),
+    ('screens', 'calamity-screen-blocking.jpg', V2 / 'src' / 'en' / 'blocage.jpg', 'barre'),
+    ('screens', 'calamity-screen-calamity-coming.jpg', V2 / 'src' / 'en' / 'presage.jpg', 'barre'),
+    ('screens', 'calamity-screen-after-a-calamity.jpg', V2 / 'src' / 'en' / 'matin.jpg', 'barre'),
+    ('screens', 'calamity-screen-tower.jpg', V2 / 'src' / 'en' / 'tour.jpg', 'barre'),
+    ('screens', 'calamity-screen-lock-screen.png', V2 / 'src' / 'en' / 'verrou.png', None),
+    ('screens', 'calamity-screen-widget.png', V2 / 'src' / 'widget.png', None),
+    ('artwork', 'calamity-feature-graphic-1024x500.png', V2 / 'en' / 'feature-graphic-1024x500.png', None),
+    ('artwork', 'calamity-city-wide.jpg', V2 / 'src' / 'large-matin.jpg', None),
+    ('artwork', 'calamity-city-morning.jpg', V2 / 'src' / 'cite-matin.jpg', None),
+    ('artwork', 'calamity-tower-top.jpg', V2 / 'src' / 'sommet.jpg', None),
+    ('artwork', 'calamity-rain-of-fire.jpg', V2 / 'src' / 'pluie-de-feu.jpg', None),
     ('icon', 'calamity-icon-1024.png', RACINE / 'app' / 'assets' / 'icon.png', None),
     ('icon', 'calamity-icon-512.png', STORE / 'icon-512x512.png', None),
     ('icon', 'calamity-icon.svg', RACINE / 'art' / 'ui' / 'icone-logo' / 'svg' / 'appli-icon.svg', None),
