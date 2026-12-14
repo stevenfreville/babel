@@ -81,7 +81,9 @@
       "@react-native-firebase/crashlytics",
       "expo-status-bar",
       "./plugins/withPodDeploymentTarget",
-      "./plugins/withCleanInfoPlist"
+      "./plugins/withCleanInfoPlist",
+      "@bacons/apple-targets",
+      "./plugins/withIphoneOnlyExtensions"
     ],
     "experiments": {
       "typedRoutes": true
