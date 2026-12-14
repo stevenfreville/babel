@@ -61,7 +61,7 @@ description à vérifier sur le vrai téléphone (section 11).
 | Version | | `1.1.0` | saisi : la fiche est renommée de « 1.0 » en « 1.1.0 », comme la compilation et Android |
 | Copyright | 200 | `2026 Steven Freville` | saisi ; le vendeur affiché par Apple est « Steven Freville », comme pour Unfried |
 | Captures d'écran | 10 par taille | section 10 | en attente |
-| Build | | la 1.0.0 (1) est sur TestFlight, la 1.1.0 (2) est demandée au Mac | à choisir à l'envoi |
+| Build | | la 1.1.0 (2) est sur TestFlight depuis le 14 décembre, 16 h 41 (commit fcf0701, sans statistiques, testeurs internes seulement), avec la 1.0.0 (1) | à choisir à l'envoi |
 | Connexion requise (vérification) | | décochée : pas de compte | saisi |
 | Coordonnées (vérification) | | prénom, nom, téléphone, e-mail de Steven | à saisir par Steven |
 | Remarques (vérification) | 4 000 | section 9 (1 375) | brouillon, pas saisi : à relire sur l'iPhone d'abord |
