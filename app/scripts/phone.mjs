@@ -14,10 +14,12 @@
 //                           relancée (une quinzaine de secondes).
 //
 // La version dev lit la cité poussée dans files/dev-main.pck avant celle de l'APK (src/city/godot.ts).
-// Variables utiles : ANDROID_SERIAL (quel appareil), BUILD_DIR, GODOT_EDITOR, GAME_DIR.
+// Metro prend le port 8081, ou le premier libre après lui (une autre appli, un Metro resté ouvert).
+// Variables utiles : ANDROID_SERIAL (quel appareil), PHONE_PORT (le port voulu), BUILD_DIR, GODOT_EDITOR, GAME_DIR.
 
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,10 +30,11 @@ const BUILD = path.resolve(process.env.BUILD_DIR ?? 'C:/dev/calamity');
 // La version de dev, à côté de celle du Play Store (app.calamity) : plugins/withDevSuffix.js.
 const PKG = 'app.calamity.dev';
 const DEV_PACK = 'dev-main.pck'; // le même nom que dans src/city/godot.ts
-const PORT = 8081;
+const FIRST_PORT = Number(process.env.PHONE_PORT) || 8081;
+let port = FIRST_PORT; // celui de ce Metro, choisi par freePort() au lancement
 // Ouvre le development build droit sur ce Metro, sans son écran d'accueil ni le menu de dev par-dessus la cité.
 // Le menu reste là : touche m dans Metro, ou secouer le téléphone.
-const DEV_URL = `calamity://?__expo_url=${encodeURIComponent(`http://localhost:${PORT}`)}`
+const devUrl = () => `calamity://?__expo_url=${encodeURIComponent(`http://localhost:${port}`)}`
   + '&__expo_disable_onboarding=1&__expo_disable_fab=1&__expo_disable_auto_launch=1';
 const WIN = process.platform === 'win32';
 const LOCAL = process.env.LOCALAPPDATA ?? '';
@@ -251,9 +254,9 @@ function pushCity(pack) {
 }
 
 function restartApp() {
-  adb(['reverse', `tcp:${PORT}`, `tcp:${PORT}`]);
+  adb(['reverse', `tcp:${port}`, `tcp:${port}`]);
   adb(['shell', 'am', 'force-stop', PKG]);
-  const r = adb(['shell', `am start -a android.intent.action.VIEW -d '${DEV_URL}' ${PKG}`]);
+  const r = adb(['shell', `am start -a android.intent.action.VIEW -d '${devUrl()}' ${PKG}`]);
   if (r.status !== 0 || /Error/.test(`${r.stdout}${r.stderr}`)) warn(`L'appli ne s'ouvre pas : ${r.stderr || r.stdout}`);
 }
 
@@ -284,9 +287,37 @@ function watchGame() {
 
 // ---------------------------------------------------------------- en direct
 
+/** Quelqu'un répond sur ce port ? Sous Windows, pouvoir l'ouvrir ne suffit pas à dire qu'il est libre. */
+function answers(p, host) {
+  return new Promise((done) => {
+    const s = net.connect({ port: p, host, timeout: 1000 });
+    const end = (yes) => { s.destroy(); done(yes); };
+    s.once('connect', () => end(true));
+    s.once('error', () => end(false));
+    s.once('timeout', () => end(false));
+  });
+}
+
+/** Le port s'ouvre ? Non s'il est pris, ou réservé par Windows. */
+function opens(p) {
+  return new Promise((done) => {
+    const s = net.createServer();
+    s.once('error', () => done(false));
+    s.listen(p, () => s.close(() => done(true)));
+  });
+}
+
+/** Le premier port libre à partir de celui voulu. */
+async function freePort() {
+  for (let p = FIRST_PORT; p < FIRST_PORT + 20; p++) {
+    if (!(await answers(p, '127.0.0.1')) && !(await answers(p, '::1')) && (await opens(p))) return p;
+  }
+  return fail(`Aucun port libre entre ${FIRST_PORT} et ${FIRST_PORT + 19}.`);
+}
+
 async function metroStatus() {
   try {
-    const res = await fetch(`http://localhost:${PORT}/status`);
+    const res = await fetch(`http://localhost:${port}/status`);
     return await res.text();
   } catch {
     return null;
@@ -298,10 +329,11 @@ async function live() {
   if (!devInstalled() || !devClientInstalled()) {
     fail(`Le development build (${PKG}) n'est pas sur le téléphone : lance d'abord npm run phone:install`);
   }
-  if (await metroStatus()) fail(`Le port ${PORT} est déjà pris (un autre Metro tourne ?). Ferme-le puis relance.`);
+  port = await freePort();
+  if (port !== FIRST_PORT) warn(`Le port ${FIRST_PORT} est déjà pris : Metro tourne sur le ${port}.`);
 
   updateCity(false);
-  const metro = spawn(`npx expo start --dev-client --port ${PORT}`, { cwd: APP, stdio: 'inherit', shell: true });
+  const metro = spawn(`npx expo start --dev-client --port ${port}`, { cwd: APP, stdio: 'inherit', shell: true });
   metro.on('exit', (code) => process.exit(code ?? 0));
 
   for (let i = 0; i < 120 && !(await metroStatus())?.includes('running'); i++) {
@@ -309,7 +341,7 @@ async function live() {
   }
   restartApp();
   // Un autre outil peut relancer le serveur adb, ce qui coupe le lien vers Metro : on le remet souvent.
-  setInterval(() => adb(['reverse', `tcp:${PORT}`, `tcp:${PORT}`]), 10000);
+  setInterval(() => adb(['reverse', `tcp:${port}`, `tcp:${port}`]), 10000);
   watchGame();
   log('En direct. Sauvegarder dans src/ recharge l\'appli ; dans game/, la cité est renvoyée.');
   log('Touche r ici pour recharger l\'appli à la main, Ctrl+C pour arrêter.');

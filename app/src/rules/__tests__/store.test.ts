@@ -2,8 +2,7 @@
 // s'arrête quand ils sont pleins, et un prix plus gros que leur réserve demande un atelier de plus.
 import { describe, expect, it } from 'vitest';
 import {
-  STORE, applyFocus, collect, floorSpec, levelOf, newKingdom, ratesPerHour, startBuild, startFloor, storeCap, upgradeSpec,
-  workshopsNeeded,
+  BUILDINGS, STORE, applyFocus, collect, floorSpec, levelOf, nearestFree, newKingdom, ratesPerHour, startBuild, startFloor, storeCap, workshopsNeeded,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -42,7 +41,8 @@ describe('les ateliers stockent', () => {
   it('un atelier de plus, une réserve de plus, une fois debout', () => {
     const k = newKingdom(T0, 1);
     k.res.wood = 200;
-    expect(startBuild(k, 'brickworks', 1, 0).ok).toBe(true);
+    const at = nearestFree(k, 'brickworks')!;
+    expect(startBuild(k, 'brickworks', at.i, at.j).ok).toBe(true);
     expect(storeCap(k).brick).toBe(100);
     applyFocus(k, 45);
     expect(storeCap(k).brick).toBe(200);
@@ -59,7 +59,7 @@ describe('les ateliers stockent', () => {
     expect(storeCap(k).brick).toBe(0);
   });
 
-  it('un niveau de plus sur un atelier : la réserve et la production d’un atelier de plus, sur la même parcelle', () => {
+  it('un niveau de plus sur un atelier : la réserve et la production d’un atelier de plus, à la même place', () => {
     const k = newKingdom(T0, 1);
     const works = k.buildings.find((b) => b.type === 'brickworks')!;
     expect(levelOf(works)).toBe(1);
@@ -94,15 +94,17 @@ describe('les ateliers stockent', () => {
     k.res.brick = 500;
     expect(workshopsNeeded(k, floorSpec(30).cost)).toEqual({});
     k.floors = 29;
+    // Un étage déjà atteint : il ne demande pas de jardins (floorNeed).
+    k.floorsBest = 30;
     expect(startFloor(k).ok).toBe(true);
     expect(k.res.brick).toBe(180);
     // La suite, elle, demande des briqueteries : 330 briques, une seule de 100.
     expect(workshopsNeeded(k, floorSpec(31).cost)).toEqual({ brick: 3 });
   });
 
-  it('sans carrière, le palais demande une carrière ; le bois ne demande jamais rien', () => {
+  it('sans carrière, la statue demande une carrière ; le bois ne demande jamais rien', () => {
     const k = newKingdom(T0, 1);
-    expect(workshopsNeeded(k, upgradeSpec('villa')!.cost)).toEqual({ marble: 1 });
+    expect(workshopsNeeded(k, BUILDINGS.statue.cost)).toEqual({ marble: 1 });
     expect(workshopsNeeded(k, { wood: 100 })).toEqual({});
   });
 });

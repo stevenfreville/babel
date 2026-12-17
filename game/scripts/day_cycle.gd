@@ -62,6 +62,16 @@ const STORM_ZENITH_NIGHT := Color("#060a1a")
 const STORM_CLOUD_TOP := Color("#c6c2c8")
 const STORM_CLOUD_LOW := Color("#9d97a2")
 const STORM_AMBIENT := Color("#a7a5b1")
+## La verdure (Greening) change l'air du désert, le jour : un ciel terne et blanchi sur la terre morte, puis clair et
+## de plus en plus frais. De 0 (sec) à 1 (printemps) ; négatif : le ciel doré de la scène, sans verdure.
+var fresh := -1.0
+const AIR := {   ## [terre morte, premières pousses, printemps]
+	"horizon": [Color("#e6cfae"), Color("#f6e3c2"), Color("#ecead8")],
+	"middle": [Color("#dccbb0"), Color("#f1e0bf"), Color("#dde3dc")],
+	"zenith": [Color("#cfc0a8"), Color("#dfd6bd"), Color("#b4cbd4")],
+}
+const SPRING_SUN := Color("#ffeacb")
+var _sky_gold := {}   ## le ciel doré de la scène (KingdomCity._desert_look), qui reste celui du matin et du soir
 var _sky_base := {}   ## les couleurs du ciel sans orage, lues une fois dans le matériau
 
 var _sky := Gradient.new()
@@ -145,17 +155,30 @@ func apply() -> void:
 	var sun_day := (lerpf(desert_sun, 0.95, storm) if desert else 0.95) if sky_mat else 0.7
 	sun.light_energy = (sun_e * sun_day + moon_e * (0.6 if desert else 0.35)) * (1.0 - storm * 0.45)
 	sun.light_color = _sand_light.sample(t) if desert else _light.sample(t)
+	var airy := smoothstep(0.35, 0.95, day) if desert and fresh >= 0.0 else 0.0
+	if airy > 0.0:
+		sun.light_color = sun.light_color.lerp(SPRING_SUN, fresh * 0.7 * airy)
 	var sky := _sky.sample(t)
 	if sky_mat:
 		# Ciel pastel de l'île : la brume et le lointain de la mer de nuages prennent la couleur de l'horizon.
 		# Au désert, la brume fond les dunes lointaines dans l'horizon.
 		sky = _sand.sample(t) if desert else _pastel.sample(t)
+		if airy > 0.0:
+			sky = sky.lerp(_air("horizon"), airy)
 		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)
 		sky_mat.set_shader_parameter("horizon", sky)
 		sky_mat.set_shader_parameter("below", sky)
 		if desert:
-			sky_mat.set_shader_parameter("sun_side", clear * clear)
+			sky_mat.set_shader_parameter("sun_side", clear * clear * (1.0 - (0.2 + 0.45 * maxf(fresh, 0.0)) * airy))
+			if _sky_gold.is_empty():
+				for key: String in ["middle", "zenith"]:
+					_sky_gold[key] = sky_mat.get_shader_parameter(key)
 		_storm_sky()
+		if desert and fresh >= 0.0:
+			# Le haut du ciel suit la verdure, sous le même voile que le reste quand l'orage vient.
+			for key: String in ["middle", "zenith"]:
+				var own := (_sky_gold[key] as Color).lerp(_air(key), airy)
+				sky_mat.set_shader_parameter(key, own.lerp(STORM_MIDDLE if key == "middle" else STORM_ZENITH, storm * 0.7))
 	else:
 		sky = _stormy(sky, STORM_SKY.lerp(STORM_SKY_NIGHT, night), 0.65)
 	if sea:
@@ -199,6 +222,12 @@ func apply() -> void:
 	if grade > 0.0 and GRADES.has(grade_kind):
 		unblue = float(GRADES[grade_kind][1].get("blue", 0.0)) * grade * night
 	RenderingServer.global_shader_parameter_set("night_blue", (1.0 - 0.6 * fire * night) * (1.0 - unblue) if desert else 0.0)
+
+
+## La couleur du ciel selon la verdure : la terre morte, les premières pousses (fresh 0,4), puis le printemps.
+func _air(key: String) -> Color:
+	var c: Array = AIR[key]
+	return (c[0] as Color).lerp(c[1], clampf(fresh * 2.5, 0.0, 1.0)).lerp(c[2], clampf(fresh, 0.0, 1.0))
 
 
 ## Une couleur voilée par l'orage : `amount` est la part prise par la teinte d'orage en plein orage.

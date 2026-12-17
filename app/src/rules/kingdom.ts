@@ -3,20 +3,21 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH, FLOOR_POP, MATERIALS,
-  Material, RAMPART_FLOORS, START, STORE, TIERS, WORKSHOP,
+  BUILDINGS, BuildingType, CHARMS, CHARM_REACH, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH,
+  EmbellishDef, FINE_HOME, FLOOR_POP, HOME_POP, MATERIALS, Material, Need, NeedKind, RAMPART_FLOORS, START, STORE, TIERS,
+  WORKSHOP, hasLevels,
 } from './defs';
+import { OldBuilding, OldPlan, fromOldPlan } from './oldPlans';
 import {
-  FanContext, FanError, MAX_RINGS, fanFootprint, fanFromGrid, fanLotAt, fanNearestFree, fanOccupied, fanPlaceError,
-  fanRings, fanSpotAt, fanStart,
-} from './fan';
+  TownContext, TownError, townCenter, townFrom, townNearestFree, townPick, townPlaceError, townPose, townRings, townStart,
+} from './streets';
 
 export type BuildingState = 'built' | 'site' | 'ruin';
 
 export interface Building {
   id: number;
   type: BuildingType;
-  /** sa parcelle d'origine dans l'éventail (fan.ts) : j le rang, i la place dans le rang */
+  /** son emplacement dans la ville (streets.ts) : la rue et son côté, puis l'endroit sur la rue */
   i: number;
   j: number;
   state: BuildingState;
@@ -26,7 +27,10 @@ export interface Building {
   struck?: CalamityKind;
   /** bâtiment du socle de départ : il ne tombe jamais */
   base?: true;
-  /** le niveau d'un atelier (absent : 1) : il produit et garde autant de fois plus (LEVEL_PRICE, defs.ts) */
+  /**
+   * Le niveau d'un atelier ou d'un jardin (absent : 1) : il vaut autant de fois plus (LEVEL_PRICE, defs.ts). Pour une
+   * maison : le niveau sous lequel elle ne descend pas, celui qu'elle avait gagné sur un ancien plan (settle).
+   */
   lvl?: number;
 }
 
@@ -35,6 +39,8 @@ export type QueueItem =
     kind: 'building'; id: number; minutesLeft: number; minutesTotal: number; rebuild: boolean; upgrade?: true;
     /** réparation d'un bâtiment abîmé, resté debout pendant les travaux */
     repair?: true;
+    /** les dégâts qu'avait le bâtiment en prenant ce niveau : il les retrouve si on arrête (closeSites) */
+    damage?: number;
   }
   | { kind: 'floor'; minutesLeft: number; minutesTotal: number };
 
@@ -56,16 +62,16 @@ export interface Kingdom {
   nextId: number;
   /** identifiants des faits déjà appliqués (les plus récents seulement) */
   doneFacts: string[];
-  /** la cité est sur les parcelles en éventail ; absent : une sauvegarde du quadrillage, à ranger (settle) */
-  plan?: 'fan';
+  /** le plan de la cité ; tout autre que les parcelles est une sauvegarde d'avant, à ranger une fois (settle) */
+  plan?: 'lots' | OldPlan;
 }
 
 export function newKingdom(now: number, seed: number): Kingdom {
   const k: Kingdom = {
     v: 1, seed, createdAt: now, clock: now, res: { ...START.res }, buildings: [],
-    floors: 0, tier: 0, queue: [], nextId: 1, doneFacts: [], plan: 'fan',
+    floors: 0, tier: 0, queue: [], nextId: 1, doneFacts: [], plan: 'lots',
   };
-  for (const b of fanStart()) {
+  for (const b of townStart(seed)) {
     k.buildings.push({ id: k.nextId++, type: b.type, i: b.i, j: b.j, state: 'built', base: true });
   }
   return k;
@@ -80,9 +86,9 @@ export function isDamaged(b: Building): boolean {
   return b.state === 'built' && (b.damage ?? 0) > 0;
 }
 
-/** Le niveau d'un atelier : 1 tant qu'on ne l'a pas amélioré. Les autres bâtiments n'en ont pas (toujours 1). */
+/** Le niveau d'un atelier ou d'un jardin : 1 tant qu'on ne l'a pas amélioré. Les autres n'en ont pas (une maison : homeLevel). */
 export function levelOf(b: Building): number {
-  return BUILDINGS[b.type].makes ? Math.max(1, b.lvl ?? 1) : 1;
+  return hasLevels(b.type) ? Math.max(1, b.lvl ?? 1) : 1;
 }
 
 /** Points de solidité qu'il lui reste. */
@@ -90,17 +96,80 @@ export function hpLeft(b: Building): number {
   return b.state === 'ruin' ? 0 : BUILDINGS[b.type].hp - (b.damage ?? 0);
 }
 
+// --- Les maisons évoluent seules --------------------------------------------------------------
+
+/** Une belle chose fait-elle évoluer les maisons autour d'elle ? Debout, même abîmée. */
+const standing = (b: Building) => b.state === 'built';
+
+/**
+ * Les belles choses différentes autour d'un point du sol (x, z), dans l'ordre de CHARMS. `counts` : celles qui comptent
+ * (d'office, celles qui sont debout).
+ */
+export function charmsNear(k: Kingdom, x: number, z: number, counts = standing): BuildingType[] {
+  const near = new Set<BuildingType>();
+  for (const b of k.buildings) {
+    if (near.has(b.type) || !CHARMS.includes(b.type) || !counts(b)) continue;
+    const c = townCenter(k.seed, b.type, b.i, b.j);
+    if (c && Math.hypot(c[0] - x, c[1] - z) < CHARM_REACH) near.add(b.type);
+  }
+  return CHARMS.filter((t) => near.has(t));
+}
+
+/** Les belles choses différentes autour de ce bâtiment : ce qui fait évoluer une maison. */
+export function charmsAround(k: Kingdom, b: Building, counts = standing): BuildingType[] {
+  const c = townCenter(k.seed, b.type, b.i, b.j);
+  return c ? charmsNear(k, c[0], c[1], counts) : [];
+}
+
+/** Le niveau d'une maison, de 1 à 5 : un de plus par belle chose différente autour d'elle. */
+export function homeLevel(k: Kingdom, b: Building, counts = standing): number {
+  return Math.min(HOME_POP.length, Math.max(b.lvl ?? 1, 1 + charmsAround(k, b, counts).length));
+}
+
+/**
+ * Les maisons qui gagneraient un niveau si une belle chose de ce type venait en (i, j) : celles qui n'en ont pas encore
+ * une autour d'elles. Aucune pour un bâtiment qui n'est pas une belle chose. `ignore` : le bâtiment qu'on déplace.
+ */
+export function homesRaised(k: Kingdom, type: BuildingType, i: number, j: number, ignore?: number): Building[] {
+  const at = CHARMS.includes(type) ? townCenter(k.seed, type, i, j) : undefined;
+  if (!at) return [];
+  const counts = (b: Building) => b.id !== ignore && standing(b);
+  return k.buildings.filter((b) => {
+    if (b.type !== 'house') return false;
+    const c = townCenter(k.seed, b.type, b.i, b.j);
+    if (!c || Math.hypot(c[0] - at[0], c[1] - at[1]) >= CHARM_REACH) return false;
+    const has = charmsNear(k, c[0], c[1], counts);
+    return !has.includes(type) && 2 + has.length > (b.lvl ?? 1);
+  });
+}
+
+/** Les maisons à portée d'une belle chose posée là : celles qu'elle embellit, ou qu'elle embellira une fois debout. */
+export function homesAround(k: Kingdom, b: Building): Building[] {
+  const at = CHARMS.includes(b.type) ? townCenter(k.seed, b.type, b.i, b.j) : undefined;
+  if (!at) return [];
+  return k.buildings.filter((x) => {
+    const c = x.type === 'house' ? townCenter(k.seed, x.type, x.i, x.j) : undefined;
+    return c != null && Math.hypot(c[0] - at[0], c[1] - at[1]) < CHARM_REACH;
+  });
+}
+
+/** Le niveau qu'aurait une maison posée en (i, j) ; `moving` : celle qu'on déplace, qui garde ce qu'elle avait gagné. */
+export function homeLevelAt(k: Kingdom, i: number, j: number, moving?: number): number {
+  const kept = moving == null ? undefined : building(k, moving);
+  return homeLevel(k, { id: -1, type: 'house', state: 'built', lvl: kept?.lvl, i, j });
+}
+
 /** Habitants logés par ce bâtiment (aucun s'il est en ruines ou en chantier, moitié moins s'il est abîmé). */
-export function popOf(b: Building): number {
-  if (b.state !== 'built') return 0;
-  const pop = BUILDINGS[b.type].pop;
+export function popOf(k: Kingdom, b: Building): number {
+  if (b.state !== 'built' || b.type !== 'house') return 0;
+  const pop = HOME_POP[homeLevel(k, b) - 1]!;
   return isDamaged(b) ? Math.floor(pop * DAMAGED_SHARE) : pop;
 }
 
 /** Habitants : les bâtiments debout et les étages de la tour. */
 export function population(k: Kingdom): number {
   let pop = FLOOR_POP * k.floors;
-  for (const b of k.buildings) pop += popOf(b);
+  for (const b of k.buildings) pop += popOf(k, b);
   return pop;
 }
 
@@ -116,8 +185,96 @@ export function embellishLevel(k: Kingdom): number {
 }
 
 /** La prochaine marche d'EMBELLISH, ou rien quand la cité les a toutes. */
-export function nextEmbellish(k: Kingdom): (typeof EMBELLISH)[number] | undefined {
+export function nextEmbellish(k: Kingdom): EmbellishDef | undefined {
   return EMBELLISH[embellishLevel(k)];
+}
+
+// --- Ce qu'un étage demande ------------------------------------------------------------------
+
+/**
+ * Où en est la cité pour une condition. `have` : ce qui est bâti, ruines comprises (une calamité ne reprend rien).
+ * `soon` : ce que les chantiers en file y ajouteront.
+ */
+export function needCount(k: Kingdom, kind: NeedKind): { have: number; soon: number } {
+  const out = { have: 0, soon: 0 };
+  // Un chantier ne compte pas encore, sauf ce qui y était déjà : une ruine qu'on relève, un bâtiment qui prend un niveau.
+  const item = (b: Building) => (b.state === 'site' ? k.queue.find((x) => x.kind === 'building' && x.id === b.id) : undefined);
+  const fresh = (b: Building) => {
+    const q = item(b);
+    return q?.kind === 'building' && !q.rebuild && !q.upgrade;
+  };
+  for (const b of k.buildings) {
+    if (b.type !== (kind === 'garden' ? 'garden' : 'house')) continue;
+    let now = 0, then = 1;
+    if (kind === 'garden') {
+      const q = item(b);
+      then = levelOf(b);
+      now = fresh(b) ? 0 : q?.kind === 'building' && q.upgrade ? then - 1 : then;
+    } else if (kind === 'home') now = fresh(b) ? 0 : 1;
+    else {
+      now = !fresh(b) && homeLevel(k, b, (c) => !fresh(c)) >= FINE_HOME ? 1 : 0;
+      then = homeLevel(k, b, () => true) >= FINE_HOME ? 1 : 0;
+    }
+    out.have += now;
+    out.soon += then - now;
+  }
+  return out;
+}
+
+/** Ce qui fait avancer une condition : bâtir ce type, ou donner un niveau au bâtiment `id`. */
+export interface NeedHelp { type: BuildingType; id?: number }
+
+/**
+ * Quoi faire pour une condition, ou null quand plus rien ne le permet : pas de place libre et rien à améliorer.
+ * Une maison ne s'améliore pas : pour de belles maisons, il faut la belle chose qui manque au plus grand nombre.
+ */
+export function needHelp(k: Kingdom, kind: NeedKind): NeedHelp | null {
+  const room = (type: BuildingType): NeedHelp | null => (BUILDINGS[type].tier <= k.tier && nearestFree(k, type) ? { type } : null);
+  switch (kind) {
+    case 'garden': {
+      const spot = room('garden');
+      if (spot) return spot;
+      const b = k.buildings
+        .filter((x) => x.type === 'garden' && x.state === 'built')
+        .sort((x, y) => levelOf(x) - levelOf(y) || x.id - y.id)[0];
+      return b ? { type: 'garden', id: b.id } : null;
+    }
+    case 'home':
+      return room('house');
+    case 'fineHome': {
+      const plain = k.buildings
+        .filter((b) => b.type === 'house' && homeLevel(k, b, () => true) < FINE_HOME)
+        .map((b) => charmsAround(k, b, () => true));
+      const best = CHARMS
+        .map((type) => ({ type, lack: plain.filter((has) => !has.includes(type)).length }))
+        .filter((c) => c.lack > 0 && room(c.type))
+        .sort((a, b) => b.lack - a.lack)[0];
+      return best ? { type: best.type } : room('house');
+    }
+  }
+}
+
+export interface FloorNeed extends Need {
+  have: number;
+  /** ce que les chantiers en file y ajouteront */
+  soon: number;
+  /** rien ne manque : l'étage peut se bâtir */
+  met: boolean;
+}
+
+/**
+ * Ce que l'étage n demande à la cité et où elle en est, ou null s'il est libre : pas de condition, un étage que la
+ * tour a déjà eu (une calamité l'a pris), ou une condition que plus rien ne permet de remplir. La tour n'est donc
+ * jamais bloquée pour de bon.
+ */
+export function floorNeed(k: Kingdom, n: number): FloorNeed | null {
+  if (n <= floorRecord(k)) return null;
+  const need = (EMBELLISH as readonly EmbellishDef[]).find((e) => e.floor === n)?.need;
+  if (!need) return null;
+  const at = needCount(k, need.kind);
+  const met = at.have >= need.count;
+  if (!met && at.soon === 0 && !needHelp(k, need.kind)) return null;
+  return { ...need, ...at, met };
 }
 
 /** Une marche d'EMBELLISH vue depuis la cité : acquise, la prochaine (le but), ou plus tard. */
@@ -128,18 +285,25 @@ export interface EmbellishStep {
   name: string;
   /** done : acquise. next : la prochaine. soon : celle d'après. hidden : les suivantes. */
   state: 'done' | 'next' | 'soon' | 'hidden';
+  /** ce que son étage demande à la cité, pour la prochaine et celle d'après */
+  need?: FloorNeed;
 }
 
 /**
  * Toutes les marches d'EMBELLISH, de la première à la dernière : la fiche de la tour les montre.
  * Pour la curiosité (Steven, 14 décembre), on ne dévoile pas tout : seule la prochaine se voit dans la cité, celle
- * d'après (soon) ne donne que son nom, les suivantes (hidden) restent des points d'interrogation.
+ * d'après (soon) ne donne que son nom et sa condition, les suivantes (hidden) restent des points d'interrogation.
  */
 export function embellishSteps(k: Kingdom): EmbellishStep[] {
   const got = embellishLevel(k);
-  return EMBELLISH.map((e, n) => ({
-    level: n + 1, floor: e.floor, name: e.name, state: n < got ? 'done' : n === got ? 'next' : n === got + 1 ? 'soon' : 'hidden',
-  }));
+  return EMBELLISH.map((e, n) => {
+    const step: EmbellishStep = {
+      level: n + 1, floor: e.floor, name: e.name, state: n < got ? 'done' : n === got ? 'next' : n === got + 1 ? 'soon' : 'hidden',
+    };
+    const need = step.state === 'next' || step.state === 'soon' ? floorNeed(k, e.floor) : null;
+    if (need) step.need = need;
+    return step;
+  });
 }
 
 /**
@@ -217,35 +381,31 @@ export function hitsFor(k: Kingdom, level: number): number {
 }
 
 // --- La carte -------------------------------------------------------------------------------
-// La cité est en éventail (fan.ts) : des anneaux de parcelles autour de la tour, deux rangs dos à dos entre deux
-// rues rondes. La « case » (i, j) d'un bâtiment est sa parcelle d'origine : j son rang (0 et 1 pour le premier
-// anneau), i sa place dans le rang.
+// La ville est en rues rondes bordées de parcelles (streets.ts), autour de la tour. L'emplacement (i, j) d'un bâtiment dit
+// sa rue, le côté et sa parcelle : il se lit et se compare, il ne se calcule pas.
 
-/** Les parcelles d'un bâtiment de ce type posé en (i, j) : w le long du rang, d rangs de fond. */
-export function footprint(type: BuildingType, i: number, j: number): [number, number][] {
-  return fanFootprint(type, i, j);
-}
-
-/** Parcelles prises par les bâtiments, chantiers et ruines compris. */
-export function occupied(k: Kingdom): Set<string> {
-  return fanOccupied(k.buildings);
-}
-
-/** Le bâtiment (ou le chantier, ou la ruine) qui couvre la parcelle (i, j), s'il y en a un. */
+/** Le bâtiment (ou le chantier, ou la ruine) posé en (i, j), tel que Godot le renvoie quand on le touche. */
 export function buildingAt(k: Kingdom, i: number, j: number): Building | undefined {
-  return k.buildings.find((b) => {
-    const { w, d } = BUILDINGS[b.type];
-    return i >= b.i && i < b.i + w && j >= b.j && j < b.j + d;
-  });
+  return k.buildings.find((b) => b.i === i && b.j === j);
 }
 
-/** Le bâtiment dont la parcelle est sous le point (x, z) du sol, en mètres (sur une rue : celle d'à côté). */
+/** Le bâtiment dont l'emprise est sous le point (x, z) du sol, en mètres, à un doigt près. */
 export function buildingOn(k: Kingdom, x: number, z: number): Building | undefined {
-  const lot = fanLotAt(x, z);
-  return lot && buildingAt(k, lot.i, lot.j);
+  let best: Building | undefined;
+  let near = 0.6;
+  for (const b of k.buildings) {
+    if (!townCenter(k.seed, b.type, b.i, b.j)) continue;
+    const [cx, cz, yaw, w, d] = townPose(k.seed, b.type, b.i, b.j).rect;
+    const dx = x - cx, dz = z - cz;
+    const along = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) - w / 2;
+    const deep = Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw)) - d / 2;
+    const out = Math.hypot(Math.max(along, 0), Math.max(deep, 0));
+    if (out < near) [best, near] = [b, out];
+  }
+  return best;
 }
 
-/** La tour, telle que Godot la renvoie quand on la touche : (-1, -1), qui n'est la parcelle de personne. */
+/** La tour, telle que Godot la renvoie quand on la touche : (-1, -1), où rien ne se pose. */
 export function isTower(i: number, j: number): boolean {
   return i === -1 && j === -1;
 }
@@ -253,98 +413,89 @@ export function isTower(i: number, j: number): boolean {
 let lastZone: { sig: string; rings: number } | undefined;
 
 /**
- * Le nombre d'anneaux ouverts : le rempart est juste derrière le dernier. C'est la tour qui le pousse (fanRings) :
- * un anneau au départ, un de plus à chaque étage de RAMPART_FLOORS qu'elle a atteint (son record). Aucun bâtiment
- * ne reste dehors.
+ * Combien de fois le rempart a reculé, plus un (townRings) : la tour le pousse à chaque étage de RAMPART_FLOORS qu'elle a
+ * atteint (son record). Aucun bâtiment ne reste dehors.
  */
 export function zoneRings(k: Kingdom): number {
   const best = floorRecord(k);
-  const sig = `${best}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
+  const sig = `${k.seed}|${best}|${k.buildings.map((b) => `${b.type}${b.i},${b.j}`).join(' ')}`;
   if (lastZone?.sig === sig) return lastZone.rings;
-  const rings = fanRings(best, k.buildings);
+  const rings = townRings(k.seed, best, k.buildings);
   lastZone = { sig, rings };
   return rings;
 }
 
 /**
- * Le prochain étage qui fait reculer le rempart, ou rien quand tout le plan est ouvert. Une cité rangée depuis le
- * quadrillage peut avoir plus d'anneaux que sa tour n'en donne : c'est l'étage qui en ouvrira vraiment un de plus.
+ * Le prochain étage qui fait reculer le rempart, ou rien quand tout le plan est ouvert. Une cité rangée depuis un ancien
+ * plan peut avoir plus de place que sa tour n'en donne : c'est l'étage qui en ouvrira vraiment davantage.
  */
 export function nextRampart(k: Kingdom): number | undefined {
   return RAMPART_FLOORS[zoneRings(k) - 1];
 }
 
-/**
- * outside : au-delà du dernier anneau ouvert ; street : à cheval sur un rayon ; tower : la place, qui reste libre
- * (elle n'a pas de parcelle : c'est le toucher qui le dit, pickAt).
- */
-export type PlaceError = FanError | 'tower';
+/** outside : au-delà du rempart ; street : pas de parcelle à cet endroit ; tower : la place, qui reste libre. */
+export type PlaceError = TownError | 'tower';
 
 /**
- * Ce qu'il faut savoir pour tester une parcelle : à calculer une fois quand on en teste beaucoup.
- * `ignore` : le bâtiment qu'on déplace, dont les parcelles comptent comme libres (on peut le décaler d'un cran).
+ * Ce qu'il faut savoir pour tester un emplacement : à calculer une fois quand on en teste beaucoup.
+ * `ignore` : le bâtiment qu'on déplace, dont la place compte comme libre.
  */
-export function placeContext(k: Kingdom, ignore?: number): FanContext {
-  const occ = occupied(k);
-  const lifted = ignore == null ? undefined : building(k, ignore);
-  if (lifted) for (const [ci, cj] of footprint(lifted.type, lifted.i, lifted.j)) occ.delete(`${ci},${cj}`);
-  return { occ, rings: zoneRings(k) };
+export function placeContext(k: Kingdom, ignore?: number): TownContext {
+  return { seed: k.seed, placed: k.buildings.filter((b) => b.id !== ignore), rings: zoneRings(k) };
 }
 
-/** Peut-on poser un bâtiment de ce type sur la parcelle (i, j) ? null si oui, sinon la raison. */
+/** Peut-on poser un bâtiment de ce type en (i, j) ? null si oui, sinon la raison. */
 export function placeError(k: Kingdom, type: BuildingType, i: number, j: number, ctx = placeContext(k)): PlaceError | null {
-  return fanPlaceError(type, i, j, ctx);
+  return townPlaceError(type, i, j, ctx);
 }
 
 /**
- * Ce que désigne un toucher du sol au point (x, z), en mètres, pour ce type : sa parcelle d'origine, et pourquoi il
- * ne peut pas y aller (null s'il le peut). La place de la tour et le dehors du plan n'ont pas de parcelle : (-1, -1).
+ * Ce que désigne un toucher du sol au point (x, z), en mètres, pour ce type : la parcelle libre qu'on touche, ou pourquoi
+ * il n'y en a pas (townPick).
  */
 export function pickAt(
   k: Kingdom, type: BuildingType, x: number, z: number, ctx = placeContext(k),
 ): { i: number; j: number; err: PlaceError | null } {
-  const spot = fanSpotAt(x, z, type);
-  if (typeof spot === 'string') return { i: -1, j: -1, err: spot };
-  return { ...spot, err: fanPlaceError(type, spot.i, spot.j, ctx) };
+  return townPick(type, x, z, ctx);
 }
 
 /**
- * Range la cité à l'ouverture d'une sauvegarde. Une cité du quadrillage (avant le 14 décembre, sans `plan`) passe
- * sur les parcelles, une fois pour toutes : chaque bâtiment va sur l'emplacement libre le plus proche de là où il
- * était (fanFromGrid). Une cité déjà sur les parcelles ne bouge pas, sauf un bâtiment qui n'y tiendrait plus : il
- * va sur la place libre la plus proche de la tour. Vrai si quelque chose a changé.
+ * Range la cité à l'ouverture d'une sauvegarde d'avant les parcelles (au pas près, en quartiers, en éventail, ou sur le
+ * quadrillage), une fois pour toutes : chaque bâtiment va sur la parcelle libre la plus proche de là où il était (townFrom), et les
+ * logements d'avant deviennent des maisons qui gardent leur niveau (oldPlans.ts). Une maison que le rangement éloigne de
+ * son jardin ou de sa fontaine garde aussi le sien : personne ne perd ce qu'il a bâti. Vrai si quelque chose a changé.
  */
 export function settle(k: Kingdom): boolean {
-  if (k.plan !== 'fan') {
-    const to = fanFromGrid(k.buildings);
-    for (const b of k.buildings) {
-      const lot = to.get(b.id);
-      if (lot) [b.i, b.j] = [lot.i, lot.j];
-    }
-    k.plan = 'fan';
-    return true;
+  if (k.plan === 'lots') return false;
+  const old = k.buildings as (Building & OldBuilding)[];
+  const was = old.map((b) => ({ id: b.id, ...fromOldPlan(k.seed, k.plan as OldPlan | undefined, b) }));
+  // Le niveau qu'avaient les maisons, sur les deux derniers plans : elles évoluaient déjà avec ce qui les entourait.
+  const charms = was.filter((b, n) => CHARMS.includes(b.type) && standing(old[n]!));
+  const earned = (b: (typeof was)[number]) => 1 + CHARMS.filter((type) => (
+    charms.some((c) => c.type === type && Math.hypot(c.at[0] - b.at[0], c.at[1] - b.at[1]) < CHARM_REACH)
+  )).length;
+  const had = k.plan === 'quarters' || k.plan === 'streets' ? new Map(was.filter((b) => b.type === 'house').map((b) => [b.id, earned(b)])) : undefined;
+  const to = townFrom(k.seed, floorRecord(k), was);
+  k.buildings = old.flatMap((b, n) => {
+    const spot = to.get(b.id);
+    if (!spot) return [];
+    const { type, lvl } = was[n]!;
+    const moved: Building = { ...b, type, i: spot.i, j: spot.j };
+    if (lvl != null) moved.lvl = lvl;
+    // Moins solide qu'avant : il reste debout, à un point de la ruine.
+    if (moved.state === 'built' && moved.damage) moved.damage = Math.min(moved.damage, Math.max(1, BUILDINGS[type].hp - 1));
+    return [moved];
+  });
+  k.queue = k.queue.filter((q) => q.kind === 'floor' || to.has(q.id));
+  k.plan = 'lots';
+  for (const b of k.buildings) {
+    const level = Math.min(HOME_POP.length, had?.get(b.id) ?? 0);
+    if (level > homeLevel(k, b)) b.lvl = level;
   }
-  const occ = new Set<string>();
-  const ctx: FanContext = { occ, rings: MAX_RINGS };
-  const take = (b: Building) => { for (const [ci, cj] of footprint(b.type, b.i, b.j)) occ.add(`${ci},${cj}`); };
-  // Les bâtiments bien placés gardent leur place, du plus ancien au plus récent ; les autres se casent ensuite.
-  const lost: Building[] = [];
-  for (const b of [...k.buildings].sort((x, y) => x.id - y.id)) {
-    if (fanPlaceError(b.type, b.i, b.j, ctx) === null) take(b);
-    else lost.push(b);
-  }
-  let moved = false;
-  for (const b of lost) {
-    const spot = fanNearestFree(b.type, ctx);
-    if (!spot) continue;
-    [b.i, b.j] = [spot.i, spot.j];
-    take(b);
-    moved = true;
-  }
-  return moved;
+  return true;
 }
 
-/** L'emplacement libre le plus proche de la tour pour ce type (le joueur place lui-même ; ceci sert aux tests et au debug). */
+/** L'emplacement libre le plus proche de la tour pour ce type (le joueur place lui-même ; ceci dit s'il reste de la place, et sert aux tests). */
 export function nearestFree(k: Kingdom, type: BuildingType): { i: number; j: number } | null {
-  return fanNearestFree(type, placeContext(k));
+  return townNearestFree(type, placeContext(k));
 }

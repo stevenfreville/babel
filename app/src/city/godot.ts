@@ -9,11 +9,11 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  BUILDINGS, Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, fanCenter, fanFits,
-  fanPose, fanRuns, placeContext,
+  Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, charmsNear, homeLevelAt, placeContext,
+  townCenter, townLot, townOutline, townPose,
 } from '@/rules';
 import { MS } from '@/ui/kit/ms';
-import { citySnapshot } from './snapshot';
+import { charmBits, cityModel, citySnapshot } from './snapshot';
 
 /** La scène de l'appli est kingdom.tscn ; la scène principale du projet reste l'ancien jeu (captures, démo). */
 const OPTIONS = [
@@ -93,6 +93,14 @@ export function showKingdom(
   return call('rn_show', [JSON.stringify(citySnapshot(k, tags, lift, late, palms, embellish))]);
 }
 
+/**
+ * Une petite pastille dorée au marteau au-dessus des bâtiments à réparer (toFix), les plus urgents d'abord : si deux se
+ * touchent à l'écran, la première reste. La toucher, c'est toucher son bâtiment. Une liste vide les efface.
+ */
+export function cityMarks(list: readonly Building[]): Promise<boolean> {
+  return call('rn_marks', [JSON.stringify(list.map(({ id, i, j }) => ({ id, i, j })))]);
+}
+
 /** Ce que l'interface cache de la cité pendant la pose, en dp : la barre du haut et le panneau du bas. */
 export interface Band {
   top: number;
@@ -100,42 +108,41 @@ export interface Band {
 }
 
 /**
- * Montre où poser un bâtiment : de fins pointillés dorés sur les parcelles où il tient (règle placeError), rien
- * ailleurs. La caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
- * null (ou 'floor') cache les parcelles et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
+ * Montre où poser un bâtiment : de fins pointillés dorés autour de chaque parcelle libre (townOutline), rien ailleurs. La
+ * caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
+ * null (ou 'floor') cache les pointillés et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
  * ensuite où aller, d'une seule glisse.
- * `moving` : le bâtiment qu'on déplace ; ses propres parcelles comptent comme libres, et la vue se cadre sur lui.
+ * `moving` : le bâtiment qu'on déplace ; sa propre place compte comme libre, et la vue se cadre sur lui.
  */
 export function showPlacement(
   type: BuildingType | 'floor' | null, k: Kingdom, band: Band = { top: 70, bottom: 350 }, moving?: number,
 ): Promise<boolean> {
-  if (type === null || type === 'floor') return call('rn_place_fan', [0, 0, '', 0, 0]);
+  if (type === null || type === 'floor') return call('rn_place_free', ['', 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
-  const { w, d } = BUILDINGS[type];
-  // Les suites de parcelles qui font partie d'un emplacement possible, rang par rang (fanRuns).
-  const runs = JSON.stringify(fanRuns(type, placeContext(k, moving)));
+  const lines = JSON.stringify(townOutline(type, placeContext(k, moving)));
   const lifted = moving == null ? undefined : building(k, moving);
-  const aim = lifted && fanFits(lifted.type, lifted.i, lifted.j) ? [true, ...fanCenter(lifted.type, lifted.i, lifted.j)] : [];
-  return call('rn_place_fan', [w, d, runs, band.top / h, band.bottom / h, ...aim]);
+  const center = lifted && townCenter(k.seed, lifted.type, lifted.i, lifted.j);
+  return call('rn_place_free', [lines, band.top / h, band.bottom / h, ...(center ? [true, ...center] : [])]);
 }
 
 /**
- * L'emprise du bâtiment posé sur la parcelle (i, j) : sa part d'anneau en doré et le bâtiment fantôme s'il tient,
- * braise sinon. Rien quand le doigt ne désigne aucune parcelle (la place de la tour, le dehors du plan).
- * `id` : le numéro qu'il a ou qu'il aura ; la cour d'un atelier est d'un côté ou de l'autre selon lui (fanPose),
- * et le fantôme montre le bâtiment tel qu'il sera.
+ * La parcelle (i, j) : en doré et avec le fantôme du bâtiment s'il peut y aller, braise sinon. Rien quand le doigt ne
+ * désigne aucun emplacement (la place de la tour, une rue, le dehors). Le fantôme montre le bâtiment tel qu'il sera :
+ * une maison, au niveau que lui donnent les belles choses d'à côté. `moving` : celle qu'on déplace.
  */
-export function showCursor(type: BuildingType, i: number, j: number, ok: boolean, id = 0): Promise<boolean> {
-  const { w, d } = BUILDINGS[type];
-  if (!fanFits(type, i, j)) return call('rn_cursor_fan', [0, 0, 0, 0, 0, 0, false]);
-  const { arc, pol } = fanPose(type, i, j, id);
-  return call('rn_cursor_fan', [...arc, w, d, ok, type, pol[0], pol[1], pol[2]]);
+export function showCursor(k: Kingdom, type: BuildingType, i: number, j: number, ok: boolean, moving?: number): Promise<boolean> {
+  const at = i < 0 ? undefined : townCenter(k.seed, type, i, j);
+  if (!at) return call('rn_cursor_free', ['', false]);
+  const { pol } = townPose(k.seed, type, i, j);
+  // La forme d'une maison vient de son id : le fantôme a déjà celui qu'elle aura.
+  const home = type === 'house' ? [moving ?? k.nextId, homeLevelAt(k, i, j, moving), charmBits(charmsNear(k, at[0], at[1]))] : [];
+  return call('rn_cursor_free', [JSON.stringify(townLot(k.seed, type, i, j)), ok, type, pol[0], pol[1], pol[2], cityModel(type).fit, ...home]);
 }
 
 /**
- * Les touchers sur la cité remontent à l'appli. Sur un bâtiment, une flèche ou la tour : sa parcelle (i, j), la
- * tour étant (-1, -1). Sur le sol : le point touché, `gx` et `gz` en mètres, que les règles traduisent en
- * parcelle (pickAt, buildingOn) ; i et j ne veulent alors rien dire. `x`, `y` : le doigt à l'écran, de 0 à 1
+ * Les touchers sur la cité remontent à l'appli. Sur un bâtiment ou la tour : son emplacement (i, j), la tour étant
+ * (-1, -1). Sur le sol : le point touché, `gx` et `gz` en mètres, que les règles traduisent en emplacement (pickAt,
+ * buildingOn) ; i et j ne veulent alors rien dire. `x`, `y` : le doigt à l'écran, de 0 à 1
  * (l'anneau de la fiche part de là). Renvoie false si la cité n'est pas encore prête.
  */
 export function listenTaps(
@@ -171,24 +178,14 @@ export function listenCamera(onMoved: (moved: boolean) => void): Promise<boolean
 }
 
 /**
- * Les flèches dorées au-dessus des bâtiments qu'on peut améliorer (rules : upgradable).
- * Toucher une flèche renvoie la case de son bâtiment par listenTaps. [] les cache.
+ * La caméra glisse vers un bâtiment et le cadre dans la bande que l'interface laisse visible, son emprise cerclée d'or.
+ * null enlève le cadre ; cityHome ramène ensuite la vue d'accueil.
  */
-export function showMarks(list: readonly Building[]): Promise<boolean> {
-  const marks = list.map((b) => ({ id: b.id, i: b.i, j: b.j, w: BUILDINGS[b.type].w, d: BUILDINGS[b.type].d }));
-  return call('rn_marks', [JSON.stringify(marks)]);
-}
-
-/**
- * La caméra glisse vers un bâtiment et le cadre dans la bande que l'interface laisse visible, son emprise
- * cerclée d'or et, avec `ghost`, ce qu'il va devenir en transparence. null enlève le cadre ; cityHome
- * ramène ensuite la vue d'accueil.
- */
-export function showBuilding(b: Building | null, band: Band = { top: 80, bottom: 420 }, ghost?: BuildingType): Promise<boolean> {
+export function showBuilding(b: Building | null, band: Band = { top: 80, bottom: 420 }): Promise<boolean> {
   if (!b) return call('rn_focus', [0, 0, 0]);
   const h = Math.max(1, Dimensions.get('window').height);
-  const { w, d } = BUILDINGS[b.type];
-  return call('rn_focus', [b.i, b.j, w, band.top / h, band.bottom / h, ghost ?? '', d]);
+  const { w, d } = cityModel(b.type);
+  return call('rn_focus', [b.i, b.j, w, band.top / h, band.bottom / h, '', d]);
 }
 
 /**
@@ -218,7 +215,7 @@ export function playFete(): Promise<boolean> {
 export function stageFinish(k: Kingdom, d: Done, small: boolean, auto: boolean, band: Band): Promise<boolean> {
   const h = Dimensions.get('window').height;
   const b = d.kind === 'building' ? building(k, d.id) : undefined;
-  const dims = b ? BUILDINGS[b.type] : { w: 0, d: 0 };
+  const dims = b ? cityModel(b.type) : { w: 0, d: 0 };
   return call('rn_finish', [b ? b.id : -1, b?.i ?? 0, b?.j ?? 0, dims.w, dims.d, small, auto, band.top / h, band.bottom / h]);
 }
 
@@ -268,10 +265,20 @@ export function cityFlyHome(band: Band, ms: number): Promise<boolean> {
  * Pendant le focus : gros plan sur le chantier en tête de file, `'floor'` pour l'étage de la tour,
  * centré dans la bande que l'interface laisse visible (en px). cityHome ramène la vue d'accueil.
  */
-export function citySite(site: 'floor' | { i: number; j: number; w: number; d: number }, band: Band): Promise<boolean> {
+export function citySite(site: 'floor' | Pick<Building, 'type' | 'i' | 'j'>, band: Band): Promise<boolean> {
   const h = Dimensions.get('window').height;
-  const b = site === 'floor' ? { i: 0, j: 0, w: 0, d: 0 } : site;
+  const b = site === 'floor' ? { i: 0, j: 0, w: 0, d: 0 } : { i: site.i, j: site.j, ...cityModel(site.type) };
   return call('rn_site', [site === 'floor', b.i, b.j, b.w, band.top / h, band.bottom / h, b.d]);
+}
+
+/**
+ * La fiche de la tour est ouverte : la caméra monte jusqu'au sommet et s'en approche un peu, cadré dans la bande que
+ * la fiche laisse visible (en px). Elle prend le temps qu'il faut pour sa hauteur (_climb_time, kingdom_city.gd), et
+ * autant pour redescendre quand cityHome la rappelle.
+ */
+export function cityTower(band: Band): Promise<boolean> {
+  const h = Math.max(1, Dimensions.get('window').height);
+  return call('rn_tower', [band.top / h, band.bottom / h]);
 }
 
 /**
@@ -319,10 +326,18 @@ export function citySound(name: CitySound, db = 0): Promise<boolean> {
 
 /**
  * Les sons de la cité, allumés ou coupés (Réglages). À dire à chaque démarrage : la cité se tait tant qu'on ne lui
- * a rien dit. Allumés, le vent de fond tourne aussi.
+ * a rien dit. Allumés, un vent passe aussi de temps en temps.
  */
 export function citySounds(on: boolean): Promise<boolean> {
   return call('rn_sound_set', [!on]);
+}
+
+/**
+ * La musique de fond, des tambours (MUSIC, dans game/scripts/sound.gd), allumée ou non. Elle s'efface toute seule
+ * quand la calamité approche. Coupée tant qu'on n'a rien dit, comme les sons.
+ */
+export function cityMusic(on: boolean): Promise<boolean> {
+  return call('rn_music_set', [on]);
 }
 
 const hushed = () => {};

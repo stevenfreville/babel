@@ -73,6 +73,7 @@ interface Native {
   setLockCity(on: boolean): Promise<boolean>;
   refreshWidget(): Promise<void>;
   widgetPreview(w: number, h: number): Promise<string>;
+  otherMusic?(): Promise<boolean>;
   takeBlocked(): Promise<Blocked | null>;
   addListener(event: 'onBlocked', listener: (b: Blocked) => void): { remove(): void };
   setWatch(json: string): Promise<void>;
@@ -161,6 +162,11 @@ export function refreshWidget(): Promise<void> {
 /** Outils de test : le widget dessiné dans une image, `w` × `h` dp ; renvoie son chemin. */
 export function widgetPreview(w: number, h: number): Promise<string> {
   return photoAvailable && native ? native.widgetPreview(w, h) : Promise.resolve('');
+}
+
+/** Une autre appli joue-t-elle de la musique, un podcast, une vidéo ? Faux avec une version installée avant lui. */
+export function otherMusic(): Promise<boolean> {
+  return native?.otherMusic ? native.otherMusic() : Promise.resolve(false);
 }
 
 /** La dernière appli bloquée pas encore montrée, et le natif l'oublie. */

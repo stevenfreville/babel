@@ -16,7 +16,7 @@ import { space } from './theme';
 /** Le temps de regarder la cité, avant que la fiche revienne. */
 export const SEE_MS = 6000;
 
-/** `level` : le rang de l'embellissement dans EMBELLISH, de 1 à 10. */
+/** `level` : le rang de l'embellissement dans EMBELLISH, à partir de 1. */
 export function TowerPreview({ level, onDone }: { level: number; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const rings = useRings();

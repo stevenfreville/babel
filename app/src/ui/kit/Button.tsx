@@ -1,13 +1,13 @@
 // Les boutons. Une seule action principale par écran, le reste en secondaire. Tout est à plat : ni dégradé
 // ni halo autour d'un bouton (Steven, 8 décembre) ; seule l'icône garde sa lueur fine.
-// - PrimaryButton : la pilule dorée, libellé en capitales espacées (« Reprendre », « Lancer le focus »).
+// - PrimaryButton : la pilule dorée, libellé en capitales espacées (« Bâtir », « Bloquer mes applis »).
 // - SecondaryButton : sur la cité, un filet fin et un aplat léger comme les anneaux ; dans un panneau, une pilule
 //   de carte (« Plus tard »).
 // - IconButton : un anneau (retour, réglages, déplacer), jamais une icône seule.
 // - RingButton : un grand anneau avec son nom dessous (« Bâtir » sur l'accueil, les choix de Bâtir).
 // - Ring : le même anneau, qu'on ne touche pas (en tête d'un panneau : le chantier, le bâtiment, la calamité).
 // - Gauge : le cadran de la Menace, un anneau fin et son arc doré.
-// - UpMark : la marque des bâtiments qu'on peut améliorer, une petite flèche sur un point de lumière.
+// - UpMark : une petite flèche sur un point de lumière, pour ce qu'on peut améliorer.
 // - Choices : une rangée de choix (durées du focus), un seul choisi, bord doré.
 // - Progress : la barre d'avancée, fine et dorée (couchée, ou debout entre deux jalons).
 // - StepDisc : un jalon du chemin des paliers (franchi, atteint, à venir).
@@ -18,8 +18,7 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { StyleProp, StyleSheet, View, type ViewInstance, ViewStyle } from 'react-native';
 import Animated, {
-  cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence,
-  withTiming,
+  Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { iconSize, size, space, themed, useColors, veil } from '../theme';
@@ -181,20 +180,17 @@ export interface RingPlace {
 
 /**
  * Un grand anneau, son icône, et son nom dessous en capitales espacées (« BÂTIR »). `tone` : voir RingTone.
- * `count` : un petit nombre doré en haut à droite (les chantiers en file).
+ * `count` : un petit nombre doré en haut à droite (les bâtiments à réparer).
  * `d` : le diamètre (size.ring par défaut). Sans `label`, l'anneau seul.
  */
 export function RingButton({
-  icon, label, tone = 'primary', count, d = size.ring, iconPx, off, breathe, onPress, accessibilityLabel, style, ...place
+  icon, label, tone = 'primary', count, d = size.ring, iconPx, off, onPress, accessibilityLabel, style, ...place
 }: RingPlace & {
   icon: IconName; label?: string; tone?: RingTone; count?: number; d?: number; iconPx?: number;
   off?: boolean;
-  /** respire doucement : quelque chose l'attend (Bâtir, quand un chantier est en file) */
-  breathe?: boolean;
   onPress?: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
 }) {
   const s = useStyles();
-  const breath = useBreath(!!breathe);
   return (
     <Press
       onPress={onPress}
@@ -204,34 +200,10 @@ export function RingButton({
       accessibilityLabel={accessibilityLabel}
       style={[s.ringWrap, style]}
     >
-      <Animated.View style={breath}>
-        <Ring icon={icon} tone={tone} d={d} iconPx={iconPx} off={off} count={count} {...place} />
-      </Animated.View>
+      <Ring icon={icon} tone={tone} d={d} iconPx={iconPx} off={off} count={count} {...place} />
       {label && <T v="label" tone={tone === 'primary' ? 'accent' : 'dim'} onCity style={s.ringLabel}>{label.toUpperCase()}</T>}
     </Press>
   );
-}
-
-/** Une respiration lente (lot 5) : l'anneau grossit à peine et revient, toutes les 2,6 s, tant que `on`. */
-const BREATH_MS = 1300;
-const BREATH_SCALE = 1.05;
-
-function useBreath(on: boolean) {
-  const k = useSharedValue(1);
-  useEffect(() => {
-    if (on) {
-      const ease = Easing.inOut(Easing.sin);
-      // Après l'arrivée de l'anneau : il se pose d'abord, il respire ensuite.
-      k.set(withDelay(MS.ringFar, withRepeat(
-        withSequence(withTiming(BREATH_SCALE, { duration: BREATH_MS, easing: ease }), withTiming(1, { duration: BREATH_MS, easing: ease })),
-        -1,
-      )));
-    } else {
-      cancelAnimation(k);
-      k.set(withTiming(1, { duration: 300 }));
-    }
-  }, [on, k]);
-  return useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
 }
 
 /**
@@ -431,8 +403,7 @@ export function Check({ on }: { on: boolean }) {
 }
 
 /**
- * La marque des bâtiments qu'on peut améliorer, comme dans la cité (game/ui/fleche-amelioration.png) :
- * une petite flèche dorée sur un point de lumière.
+ * Ce qu'on peut améliorer : une petite flèche dorée sur un point de lumière.
  */
 export function UpMark({ size: d = 24 }: { size?: number }) {
   const s = useStyles();

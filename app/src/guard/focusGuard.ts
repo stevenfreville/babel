@@ -41,7 +41,7 @@ function syncGuard(force = false): void {
     setShieldWords({
       title: t('focus.wait', '{app}'),
       titleAny: t('focus.waitAny'),
-      sub: t('focus.reopens', hour(end)),
+      sub: `${t('focus.reopens', hour(end))} ${t('focus.stopZero')}`,
       back: t('action.back'),
       stop: t('action.stopBuilding'),
     })
@@ -80,7 +80,7 @@ function fetchBlocked(): void {
     .catch((e) => console.warn('Appli bloquée illisible', e));
 }
 
-/** iPhone : « Arrêter le chantier » touché sur l'écran de blocage, appli fermée. Le temps fait jusque-là compte. */
+/** iPhone : « Arrêter le chantier » touché sur l'écran de blocage, appli fermée. Le chantier en cours repart de zéro. */
 function fetchStopped(): Promise<void> {
   return takeStopped()
     .then((at) => {

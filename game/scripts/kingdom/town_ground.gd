@@ -6,7 +6,7 @@ extends Node3D
 ## entre les bâtiments, un petit jardin clos ; un palmier aux carrefours ; des lanternes le long des rues ;
 ## à partir de la Ville, des champs et des palmeraies entre la ville et le rempart (Rampart).
 ## Rien ne se chevauche : chaque objet réserve sa place (_claim) et renonce si elle est prise.
-## Elle s'embellit avec la tour (embellish, KingdomView.EMB_*) : une fontaine sur la place, des braseros à la
+## Elle s'embellit avec la tour (embellish, KingdomView.EMB_*) : une fontaine sur la place (Ages), des braseros à la
 ## place des lanternes, des avenues plus larges bordées de cyprès. Le pavage des rues est peint par le sable
 ## (KingdomView._street_map), le rempart a les siens (Rampart).
 ## Tout est refait quand les bâtiments ou la zone changent (rebuild) : un maillage, un MultiMesh fixe de
@@ -20,9 +20,9 @@ const LANTERN_STEP := 4.0    ## une lanterne tous les tant de mètres le long d'
 const LANTERN_MAX := 36
 const PALM_MAX := 14         ## palmiers des carrefours et des jardins
 const PX := 0.25             ## pas de la grille des chemins pour les réservations, en mètres
-const AVENUE_WIDEN := 1.35   ## les avenues (EMB_AVENUES) : les rues s'élargissent d'autant
+const AVENUE_WIDEN := 1.35   ## les avenues (EMB_LAPIS) : les rues s'élargissent d'autant
 const EXIT_W := 0.55         ## demi-largeur des pistes qui sortent de la ville (celle de _trail_map)
-const FOUNTAIN_R := 7.6      ## la fontaine (EMB_FOUNTAIN), à cette distance de la tour, sur la place
+const FOUNTAIN_R := 7.75     ## la fontaine (EMB_COPPER), à cette distance de la tour, sur la place, face à la porte
 const CYPRESS_STEP := 2.3    ## un cyprès de chaque côté des avenues tous les tant de mètres
 const CYPRESS_MAX := 90
 
@@ -61,6 +61,7 @@ var _palm: Mesh
 var _mesh: MeshInstance3D
 var _palms: MultiMeshInstance3D
 var _radius := -1
+var _seed := -1                          ## la carte du dernier rempart
 var _rects: Array[Rect2] = []            ## l'emprise des bâtiments
 var _claimed: Array[Rect2] = []
 var _path_px := {}                       ## Vector2i -> true : les petits carrés que couvre un chemin
@@ -86,7 +87,7 @@ func setup(mat: Material, palm: Mesh) -> void:
 ## (+x et +z, HOME_YAW), celle qui regarde le plus la place. Ne dépend que de sa case : une maison ne se
 ## retourne pas quand on bâtit à côté. Les modèles ont leur porte sur +z (tools/blender, Meshy).
 static func door_dir(b: Dictionary) -> Vector2i:
-	# Sur l'ancien quadrillage, l'état disait vers quelle rue il regarde. Sur les parcelles, c'est door_way.
+	# Sur l'ancien quadrillage, l'état disait vers quelle rue il regarde. Dans les quartiers, c'est door_way.
 	if b.has("door"):
 		return Vector2i(int(b["door"][0]), int(b["door"][1]))
 	var dm := KingdomMap.dims(b)
@@ -114,7 +115,7 @@ static func _door_point(b: Dictionary, d: Vector2i) -> Vector3:
 	return c + Vector3(d.x * (dm.x * CELL * 0.5 - 0.1), 0, d.y * (dm.y * CELL * 0.5 - 0.1))
 
 
-## Le sens de la porte, en mètres : celui de la façade du modèle sur une parcelle en éventail.
+## Le sens de la porte, en mètres : celui de la façade du modèle dans un quartier.
 static func door_way(b: Dictionary) -> Vector3:
 	if b.has("pol"):
 		var yaw := float(b["pol"][2])
@@ -123,11 +124,13 @@ static func door_way(b: Dictionary) -> Vector3:
 	return Vector3(d.x, 0, d.y)
 
 
-## Le seuil, en mètres : sur une parcelle en éventail, au milieu de la façade du modèle.
+## Le seuil, en mètres : dans un quartier, au milieu de la façade du modèle.
 static func door_at(b: Dictionary) -> Vector3:
+	if Homes.is_home(b):
+		return KingdomMap.frame_of(b) * (Homes.of(b)["door"] as Vector3)   # le bout de son allée, sur la rue
 	if b.has("pol"):
 		var dm := KingdomMap.dims(b)
-		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1])) + door_way(b) * (mini(dm.x, dm.y) * CELL * 0.5 - 0.1)
+		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1])) + door_way(b) * (mini(dm.x, dm.y) * CELL * 0.5 * KingdomMap.fit_of(b) - 0.1)
 	return _door_point(b, door_dir(b))
 
 
@@ -184,7 +187,7 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 	else:
 		net = _plan_paths(map)
 	var used: Dictionary = net["used"]
-	if embellish >= KingdomView.EMB_FOUNTAIN:
+	if embellish >= KingdomView.EMB_COPPER:
 		_plaza_fountain(st, map, built_r)
 	# Les plus beaux d'abord : le jardin d'un palais passe avant le pot d'une maison.
 	var order := list.duplicate()
@@ -193,11 +196,11 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 		return rank.get(a["type"], 9) < rank.get(b["type"], 9))
 	for b: Dictionary in order:
 		if b["state"] == "built" and _lives(b["type"]):
-			if xforms.has(int(b["id"])) and KingdomView.hurt_level(b) == 0:
+			if xforms.has(int(b["id"])) and KingdomView.hurt_level(b) == 0 and not Homes.is_home(b):
 				_details(st, b, xforms[int(b["id"])], rng)
 			if b.has("pol"):
 				if KingdomView.hurt_level(b) < 2:
-					doors.append(door_at(b) + door_way(b) * 0.35)
+					doors.append(KingdomMap.frame_of(b) * (Homes.of(b)["step"] as Vector3) if Homes.is_home(b) else door_at(b) + door_way(b) * 0.35)
 				continue
 			_front(st, b, occ, rng)
 			if KingdomView.hurt_level(b) < 2:
@@ -217,24 +220,29 @@ func rebuild(list: Array, map: KingdomMap, island, built_r: float, xforms := {})
 						_add_palm(at + turn_g * Vector3(q.x, 0.06, q.y), q.z, rng)
 	if not map.plan.is_empty():
 		_block_walls(st, list, occ)
-		_fan_walls(st, map)
 	_holes(st, map, occ, used, rng)
-	_junction_palms(net["degree"], rng)
+	_junction_palms(net["degree"], float(net.get("unit", CELL)), rng)
 	_street_lanterns(st)
 	if map.plan.has("fields"):
-		_fan_fields(st, map, island, built_r, rng)
+		# Rien ne pousse dans les murs avant la marche des champs : au départ, la terre est morte.
+		if embellish >= KingdomView.EMB_FIELDS:
+			_plan_fields(st, map, island, built_r, rng)
 	elif map.radius >= FIELDS_FROM:
 		_fields(st, map, island, occ, used, built_r, rng)
-	if embellish >= KingdomView.EMB_AVENUES:
+	if embellish >= KingdomView.EMB_LAPIS:
 		_avenue_trees(st)
 	_mesh.mesh = st.commit()
 	_set_palms()
 	taken.append_array(_claimed)
-	if map.radius != _radius or embellish != rampart.built_emb:
-		var grew := _radius > 0 and map.radius > _radius
+	var age := Ages.of(embellish)
+	if map.radius != _radius or age != rampart.age or map.seed_value != _seed:
+		# Il monte du sable quand la cité grandit ou change d'âge ; jamais à l'ouverture de l'appli (une autre carte) ni en
+		# revenant d'un aperçu.
+		var rises := map.seed_value == _seed and (map.radius > _radius or map.radius == _radius and age > rampart.age)
 		_radius = map.radius
-		rampart.build(map, island, exits, built_r, embellish)
-		if grew:
+		_seed = map.seed_value
+		rampart.build(map, island, exits, built_r, age)
+		if rises:
 			rampart.rise()
 
 
@@ -343,8 +351,9 @@ func _plan_paths(map: KingdomMap) -> Dictionary:
 		var w := float(e[4])
 		segs.append([a, b, w, 0.9])
 		_mark_path(a, b, street_w(w) + 0.12)
-		var ca := Vector2i(roundi(a.x / CELL), roundi(a.y / CELL))
-		var cb := Vector2i(roundi(b.x / CELL), roundi(b.y / CELL))
+		# Les coins de rue, au décimètre : deux bouts de rue s'y touchent exactement.
+		var ca := Vector2i(roundi(a.x * 10.0), roundi(a.y * 10.0))
+		var cb := Vector2i(roundi(b.x * 10.0), roundi(b.y * 10.0))
 		if ca != cb:
 			if not degree.has(ca):
 				degree[ca] = {}
@@ -352,7 +361,7 @@ func _plan_paths(map: KingdomMap) -> Dictionary:
 				degree[cb] = {}
 			degree[ca][cb] = true
 			degree[cb][ca] = true
-	return {"used": used, "degree": degree}
+	return {"used": used, "degree": degree, "unit": 0.1}
 
 
 ## Une case libre de la place, du côté de `from` (vu de la tour) ; sinon celle droit devant, même prise.
@@ -469,6 +478,14 @@ func _claim(r: Rect2, paths := true) -> bool:
 					return false
 	_claimed.append(r)
 	return true
+
+
+## Le point est-il sur une rue, ou à moins de `gap` mètres d'elle ? (le petit décor du désert)
+func walked(p: Vector3, gap: float) -> bool:
+	for o: Vector2 in [Vector2.ZERO, Vector2(gap, 0), Vector2(-gap, 0), Vector2(0, gap), Vector2(0, -gap)]:
+		if _path_px.has(Vector2i(floori((p.x + o.x) / PX), floori((p.z + o.y) / PX))):
+			return true
+	return false
 
 
 static func _box_at(c: Vector3, half: Vector2) -> Rect2:
@@ -685,14 +702,15 @@ func _holes(st: SurfaceTool, map: KingdomMap, occ: Dictionary, used: Dictionary,
 			_add_palm(at, 0.5, rng)
 
 
-func _junction_palms(degree: Dictionary, rng: RandomNumberGenerator) -> void:
+## Un palmier au coin des rues qui se croisent. `degree` : chaque coin et ses voisins, en pas de `unit` mètres.
+func _junction_palms(degree: Dictionary, unit: float, rng: RandomNumberGenerator) -> void:
 	for c: Vector2i in degree:
 		if _palm_xf.size() >= PALM_MAX:
 			return
-		if (degree[c] as Dictionary).size() < 3 or Vector2(c).length() * CELL < KingdomView.PLAZA_R + 1.5:
+		if (degree[c] as Dictionary).size() < 3 or Vector2(c).length() * unit < KingdomView.PLAZA_R + 1.5:
 			continue
 		for corner: Vector2 in [Vector2(0.85, 0.85), Vector2(-0.85, 0.85), Vector2(0.85, -0.85), Vector2(-0.85, -0.85)]:
-			var p := Vector3(c.x * CELL + corner.x, 0, c.y * CELL + corner.y)
+			var p := Vector3(c.x * unit + corner.x, 0, c.y * unit + corner.y)
 			if _claim(_box_at(p, Vector2(0.3, 0.3))):
 				_add_palm(p, rng.randf_range(0.5, 0.62), rng)
 				break
@@ -725,7 +743,7 @@ func _street_lanterns(st: SurfaceTool) -> void:
 				near = near or Vector2(l.x, l.z).distance_to(q) < 2.6
 			if near or not _claim(_box_at(p, Vector2(0.12, 0.12))):
 				continue
-			if embellish >= KingdomView.EMB_BRAZIERS:
+			if embellish >= KingdomView.EMB_LAPIS:
 				_brazier(st, p)
 				lanterns.append(p + Vector3(0, 0.82, 0))
 			else:
@@ -738,7 +756,7 @@ func _street_lanterns(st: SurfaceTool) -> void:
 
 ## La demi-largeur pavée d'une rue de demi-largeur w : plus large une fois les avenues venues.
 func street_w(w: float) -> float:
-	return w * (AVENUE_WIDEN if embellish >= KingdomView.EMB_AVENUES else 1.0)
+	return w * (AVENUE_WIDEN if embellish >= KingdomView.EMB_LAPIS else 1.0)
 
 
 ## Les pistes de sortie, du bord de la place jusqu'aux portes du rempart (un peu au-delà, sous la porte) :
@@ -756,16 +774,15 @@ func _exit_avenues(map: KingdomMap, built_r: float) -> void:
 			prev = q
 
 
-## La fontaine (EMB_FOUNTAIN), là où la vue d'accueil la voit : sur la place devant la porte de la tour ; si
+## La fontaine (EMB_COPPER), là où la vue d'accueil la voit : sur la place devant la porte de la tour ; si
 ## des bâtiments la couvrent (une ville dense entoure la place), la place libre la plus proche de l'entrée de
 ## la grande rue, du côté de la vue d'accueil : un petit square, hors des rues.
 func _plaza_fountain(st: SurfaceTool, map: KingdomMap, built_r: float) -> void:
 	var main: float = exits[0] if exits.size() > 0 else PI * 0.5 - KingdomView.HOME_YAW
 	for k in 7:
 		var a := main + (k / 2 + (k % 2)) * 0.26 * (1.0 if k % 2 == 0 else -1.0)
-		for r: float in [FOUNTAIN_R, FOUNTAIN_R - 0.6]:
-			if _try_fountain(st, Vector3(cos(a), 0, sin(a)) * r):
-				return
+		if _try_fountain(st, Vector3(cos(a), 0, sin(a)) * FOUNTAIN_R, main):
+			return
 	# Les places libres de la zone, de la plus proche de l'entrée de la grande rue à la plus loin.
 	var r_max := map.wall_r() - 1.9
 	var aim := trail_point(main, KingdomView.PLAZA_R + 2.5, built_r)
@@ -779,30 +796,26 @@ func _plaza_fountain(st: SurfaceTool, map: KingdomMap, built_r: float) -> void:
 				spots.append(q)
 	spots.sort_custom(func(u: Vector2, v: Vector2) -> bool: return u.distance_squared_to(aim) < v.distance_squared_to(aim))
 	for q in spots:
-		if _try_fountain(st, Vector3(q.x, 0, q.y)):
+		if _try_fountain(st, Vector3(q.x, 0, q.y), main):
 			return
 
 
-func _try_fountain(st: SurfaceTool, c: Vector3) -> bool:
-	if not _claim(_box_at(c, Vector2(1.1, 1.1)), Vector2(c.x, c.z).length() > KingdomView.PLAZA_R):
+func _try_fountain(st: SurfaceTool, c: Vector3, main: float) -> bool:
+	var age := Ages.of(embellish)
+	var half: float = Ages.POOL[age] + 0.1
+	if not _claim(_box_at(c, Vector2(half, half)), Vector2(c.x, c.z).length() > KingdomView.PLAZA_R):
 		return false
-	_big_fountain(st, c)
+	Ages.fountain(st, c, -main, age)
 	fountain = c
 	return true
 
 
-## Un bassin rond à margelle, une colonne, une vasque et son petit jet. Ivoire une fois la place en marbre.
-func _big_fountain(st: SurfaceTool, c: Vector3) -> void:
-	var stone := Geo.col("#efe6d8" if embellish >= KingdomView.EMB_MARBLE else STONE)
-	var water := Geo.col(WATER)
-	Geo.cylinder(st, c + Vector3(0, -0.02, 0), 1.05, 1.05, 0.26, 24, stone.darkened(0.04), true, false, water)
-	Geo.arc_wall(st, c + Vector3(0, -0.02, 0), 0.9, 1.05, 0.36, 0.0, TAU, 24, stone)
-	Geo.cylinder(st, c + Vector3(0, 0.22, 0), 0.14, 0.11, 0.56, 10, stone)
-	Geo.cylinder(st, c + Vector3(0, 0.76, 0), 0.09, 0.42, 0.11, 14, stone, true, false, water)
-	Geo.cylinder(st, c + Vector3(0, 0.87, 0), 0.05, 0.02, 0.3, 6, Geo.col("#c8d2d2"))
+## Le point est-il dans la fontaine, ou à moins de `gap` mètres d'elle ? (les passants de la place en font le tour)
+func in_fountain(x: float, z: float, gap: float) -> bool:
+	return fountain != Vector3.INF and Vector2(x - fountain.x, z - fountain.z).length() < float(Ages.POOL[Ages.of(embellish)]) + gap
 
 
-## Un brasero de rue (EMB_BRAZIERS) : un socle de pierre carré, une coupe, une braise qui s'allume la nuit.
+## Un brasero de rue (EMB_LAPIS) : un socle de pierre carré, une coupe, une braise qui s'allume la nuit.
 static func _brazier(st: SurfaceTool, p: Vector3) -> void:
 	var stone := Geo.col(STONE).darkened(0.06)
 	Geo.box(st, p + Vector3(0, 0.27, 0), Vector3(0.26, 0.54, 0.26), stone, 0.03, 0.0, Geo.col(STONE))
@@ -812,7 +825,7 @@ static func _brazier(st: SurfaceTool, p: Vector3) -> void:
 	Geo.cylinder(st, p + Vector3(0, 0.69, 0), 0.1, 0.0, 0.22, 6, Geo.lamp("#f2a65a", 0.0), false)
 
 
-## Les avenues (EMB_AVENUES) : un cyprès de chaque côté des rues, à pas réguliers, hors de la place.
+## Les avenues (EMB_LAPIS) : un cyprès de chaque côté des rues, à pas réguliers, hors de la place.
 func _avenue_trees(st: SurfaceTool) -> void:
 	var count := 0
 	for sg: Array in segs + avenues:
@@ -877,25 +890,13 @@ func _fields(st: SurfaceTool, map: KingdomMap, island, occ: Dictionary, used: Di
 			# Les champs vont par parcelles de deux cases sur deux : même culture, mêmes sillons.
 			var plot := absi((floori(i / 2.0) * 73856093) ^ (floori(j / 2.0) * 19349663))
 			if plot % 7 == 0:
-				_grove(st, at, rng)
+				_grove(at, rng)
 			else:
 				_field(st, at, plot % 2 == 0, CROP[(plot / 7) % CROP.size()], rng)
 
 
-## Parcelles en éventail : les murs entre deux maisons voisines, donnés par le plan (le point entre elles, puis
-## la direction de leurs façades).
-func _fan_walls(st: SurfaceTool, map: KingdomMap) -> void:
-	var clay := Geo.col(CLAY)
-	for w: Array in map.plan.get("walls", []):
-		var c := Vector3(float(w[0]), 0, float(w[1]))
-		var f := Vector3(float(w[2]), 0, float(w[3]))
-		var turn := atan2(f.x, f.z)
-		Geo.box(st, c + f * 0.14 + Vector3(0, 0.5, 0), Vector3(0.78, 1.0, 0.15), clay, 0.03, turn, clay.lightened(0.08))
-		Geo.box(st, c + f * 1.0 + Vector3(0, 0.19, 0), Vector3(0.78, 0.46, 0.15), clay, 0.03, turn, clay.lightened(0.08))
-
-
-## Parcelles en éventail : les champs, sur les parcelles libres que donne le plan (x, z, lacet, lot de culture, largeur).
-func _fan_fields(st: SurfaceTool, map: KingdomMap, island, built_r: float, rng: RandomNumberGenerator) -> void:
+## Les champs que donne le plan, sur le sol libre au bord du rempart (x, z, lacet, lot de culture, côté).
+func _plan_fields(st: SurfaceTool, map: KingdomMap, island, built_r: float, rng: RandomNumberGenerator) -> void:
 	for f: Array in map.plan.get("fields", []):
 		var at := Vector3(float(f[0]), 0, float(f[1]))
 		var q := Vector2(at.x, at.z)
@@ -904,23 +905,25 @@ func _fan_fields(st: SurfaceTool, map: KingdomMap, island, built_r: float, rng: 
 		var on_trail := false
 		for e in exits:
 			on_trail = on_trail or trail_point(e, q.length(), built_r).distance_to(q) < 2.4
-		if on_trail or not _claim(_box_at(at, Vector2(1.15, 1.15))):
+		# Un peu moins que le carré : deux carrés voisins d'un champ en biais ne se gênent pas.
+		if on_trail or not _claim(_box_at(at, Vector2(0.8, 0.8))):
 			continue
 		var plot := int(f[3])
 		var turn := float(f[2])
 		var w := float(f[4])
 		if plot % 7 == 0:
-			_grove(st, at, rng)
+			_grove(at, rng)
 			continue
 		var basis := Basis(Vector3.UP, turn)
-		Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(w, 0.02, 2.5), Geo.col(FIELD_SOIL), 0.0, turn)
+		Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(w, 0.02, w), Geo.col(FIELD_SOIL), 0.0, turn)
 		var rows := 5
 		for k in rows:
 			var tone := Geo.col(CROP[(plot / 7) % CROP.size()]).darkened(rng.randf_range(0.0, 0.05))
+			var off := (k - (rows - 1) * 0.5) * w / rows
 			if plot % 2 == 0:
-				Geo.box(st, at + basis * Vector3(0, 0.06, (k - (rows - 1) * 0.5) * 0.5), Vector3(w - 0.06, 0.1, 0.3), tone, 0.04, turn)
+				Geo.box(st, at + basis * Vector3(0, 0.06, off), Vector3(w - 0.06, 0.1, 0.3), tone, 0.04, turn)
 			else:
-				Geo.box(st, at + basis * Vector3((k - (rows - 1) * 0.5) * w / 5.0, 0.06, 0), Vector3(0.3, 0.1, 2.44), tone, 0.04, turn)
+				Geo.box(st, at + basis * Vector3(off, 0.06, 0), Vector3(0.3, 0.1, w - 0.06), tone, 0.04, turn)
 
 
 func _field(st: SurfaceTool, at: Vector3, along_x: bool, crop: String, rng: RandomNumberGenerator) -> void:
@@ -933,8 +936,9 @@ func _field(st: SurfaceTool, at: Vector3, along_x: bool, crop: String, rng: Rand
 		Geo.box(st, p, Vector3(2.44, 0.1, 0.3) if along_x else Vector3(0.3, 0.1, 2.44), tone, 0.04)
 
 
-func _grove(st: SurfaceTool, at: Vector3, rng: RandomNumberGenerator) -> void:
-	Geo.box(st, at + Vector3(0, 0.01, 0), Vector3(2.2, 0.02, 2.2), Geo.col("#cdb38a"), 0.3)
+## Trois palmiers à même le sable, comme ceux du fleuve : une parcelle de terre dessous se voyait comme un
+## carré d'une autre couleur.
+func _grove(at: Vector3, rng: RandomNumberGenerator) -> void:
 	for k in 3:
 		var a := TAU * k / 3.0 + rng.randf() * 0.8
 		_add_palm(at + Vector3(cos(a), 0, sin(a)) * 0.62, rng.randf_range(0.62, 0.78), rng)

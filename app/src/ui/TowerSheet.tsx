@@ -4,14 +4,19 @@
 // Pour la curiosité (Steven, 14 décembre), tout n'est pas dévoilé : seul le prochain se touche et se montre dans la
 // cité quelques secondes (TowerPreview), puis la fiche revient. Celui d'après ne donne que son nom, les suivants
 // restent des points d'interrogation. Une seule carte dans la liste : ce qu'on peut toucher.
-// La liste se lit en descendant, du premier au dernier. Dix lignes ne tiennent pas sur tous les téléphones : la fiche
-// monte jusqu'en haut (comme Mes applis), la liste défile entre le titre et le bouton, qui ne bougent pas.
-// La caméra ne bouge pas : la fiche couvre la cité, l'aperçu la rend telle qu'on la regardait.
+// Un étage peut demander quelque chose à la cité (16 décembre) : des jardins pour la verdure, des maisons pour les
+// âges. Le prochain dit où on en est, avec sa jauge ; celui d'après, seulement ce qu'il faudra.
+// La liste se lit en descendant, du premier au dernier. Onze lignes ne tiennent pas : la liste défile entre le titre et
+// le bouton, qui ne bougent pas.
+// Pendant ce temps, la caméra monte jusqu'au sommet de la tour (cityTower, Steven, 17 décembre) : quand elle est haute,
+// l'accueil n'en montre que le bas. La fiche commence sous lui (towerTop) et se fond dans la cité par un long dégradé.
 
 import { useRef, useState } from 'react';
-import { LayoutChangeEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type EmbellishStep, Kingdom, embellishProgress, embellishSteps, nextEmbellish, nextFloor } from '@/rules';
+import {
+  type EmbellishStep, Kingdom, embellishProgress, embellishSteps, floorNeed, needHelp, nextEmbellish, nextFloor,
+} from '@/rules';
 import { t } from '@/i18n';
 import { Amount, Card, Fade, Icon, PrimaryButton, Progress, STEP, Sheet, SheetHead, StepDisc, T } from './kit';
 import { iconSize, size, space, useColors, veil } from './theme';
@@ -24,32 +29,47 @@ const RAIL = STEP.here;
 const EDGE = 3;
 /** Le nom d'un embellissement qu'on ne dévoile pas encore. */
 const HIDDEN = '? ? ?';
-/** La hauteur d'une rangée : une ligne déjà acquise est plus basse, son jalon est plus petit. */
-const rowH = (s: EmbellishStep) => (s.state === 'done' ? STEP.next : size.secondary);
+/**
+ * La hauteur d'une rangée : une ligne déjà acquise est plus basse, son jalon est plus petit ; celle qui dit ce que
+ * demande son étage est plus haute (le prochain a aussi sa jauge).
+ */
+const rowH = (s: EmbellishStep) => (s.state === 'done' ? STEP.next
+  : size.secondary + (s.need ? (s.state === 'next' ? space.xxl + space.sm : space.md) : 0));
 const discD = (s: EmbellishStep) => (s.state === 'done' ? STEP.done : STEP.next);
 /** La colonne des étages : assez large pour « 100 », les icônes restent l'une sous l'autre. */
 const FLOOR_W = size.secondary;
 /** La hauteur du fondu, là où la liste continue (en haut ou en bas). */
 const FADE = space.xxl * 2;
 
-export function TowerSheet({ kingdom, onSee, onBuild, onBack }: {
+/** Ce qu'il faut à la fiche pour montrer au moins trois marches entre son titre et son bouton. */
+const SHEET_MIN = 440;
+/** Où commence la fiche, en dp depuis le haut d'un écran de `height` dp : au-dessus, le sommet de la tour. */
+const towerTop = (height: number) => Math.round(Math.max(0, Math.min(height * 0.4, height - SHEET_MIN)));
+
+export function TowerSheet({ kingdom, onSee, onBuild, onBack, onHeight }: {
   kingdom: Kingdom;
-  /** montrer la cité à la prochaine marche (son rang dans EMBELLISH, de 1 à 10) */
+  /** montrer la cité à la prochaine marche (son rang dans EMBELLISH, à partir de 1) */
   onSee: (level: number) => void;
-  /** ouvrir Bâtir sur le prochain étage */
-  onBuild: () => void;
+  /** ouvrir Bâtir sur ce choix : le prochain étage, ou ce qu'il demande encore à la cité */
+  onBuild: (start: string) => void;
   onBack: () => void;
+  /** la hauteur de la fiche : la caméra cadre le sommet de la tour au-dessus */
+  onHeight: (h: number) => void;
 }) {
   const steps = embellishSteps(kingdom);
   const next = nextEmbellish(kingdom);
   const toNext = embellishProgress(kingdom);
   const floor = nextFloor(kingdom);
+  // L'étage attend autre chose que lui (floorNeed) : le bouton mène à ce qui manque, sauf si c'est déjà en chantier.
+  const need = floorNeed(kingdom, floor.n);
+  const help = need && need.have + need.soon < need.count ? needHelp(kingdom, need.kind) : null;
   // La tour a perdu un étage sous une calamité : un embellissement acquis est alors plus haut qu'elle.
   const kept = steps.some((s) => s.state === 'done' && s.floor > kingdom.floors);
   const c = useColors();
+  const win = useWindowDimensions();
 
-  // Sur la plupart des téléphones, tout tient. Sinon la liste défile : elle s'ouvre sur le prochain embellissement
-  // (celui d'avant encore visible au-dessus), et se fond dans le voile du côté où elle continue.
+  // La liste s'ouvre sur le prochain embellissement (celui d'avant encore visible au-dessus), et se fond dans le voile
+  // du côté où elle continue.
   const list = useRef<ScrollViewInstance>(null);
   const at = useRef({ y: 0, box: 0, inner: 0, placed: false });
   const [above, setAbove] = useState(false);
@@ -79,7 +99,7 @@ export function TowerSheet({ kingdom, onSee, onBuild, onBack }: {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Sheet tall>
+      <Sheet tall top={towerTop(win.height)} onHeight={onHeight}>
         <SheetHead
           onBack={onBack}
           icon="tour"
@@ -109,7 +129,10 @@ export function TowerSheet({ kingdom, onSee, onBuild, onBack }: {
               const h = rowH(step);
               const d = discD(step);
               const name = t('name.embellish', step.name);
-              const said = t('tower.stepSaid', name, step.floor, step.state);
+              const ask = step.need;
+              const asks = !ask ? undefined : step.state === 'next'
+                ? t('need.progress', ask.kind, Math.min(ask.have, ask.count), ask.count) : t('need.what', ask.kind, ask.count);
+              const said = `${t('tower.stepSaid', name, step.floor, step.state)}${asks ? `. ${asks}` : ''}`;
               // Le trait qui descend vers l'embellissement suivant : plein s'il est acquis, à mesure de la tour
               // jusqu'au prochain, vide au-delà.
               const fill = !below ? 0 : below.state === 'done' ? 1 : below.state === 'next' ? toNext : 0;
@@ -124,15 +147,26 @@ export function TowerSheet({ kingdom, onSee, onBuild, onBack }: {
                   </View>
                   {step.state === 'next' ? (
                     <Card selected onPress={() => onSee(step.level)} style={s.body} accessibilityLabel={said}>
-                      <T v="heading" numberOfLines={1} style={s.name}>{name}</T>
+                      <View style={s.name}>
+                        <T v="heading" numberOfLines={1}>{name}</T>
+                        {ask && (
+                          <>
+                            <T v="caption" tone="dim" numberOfLines={1}>{asks}</T>
+                            <Progress value={Math.min(1, ask.have / ask.count)} style={s.gauge} />
+                          </>
+                        )}
+                      </View>
                       <View style={s.floor}><Amount icon="etage" text={step.floor} /></View>
                       <Icon name="fleche" size={iconSize.badge} />
                     </Card>
                   ) : (
                     <View style={[s.body, s.plain]} accessible accessibilityLabel={said}>
-                      <T v="heading" tone={step.state === 'done' ? 'text' : 'dim'} numberOfLines={1} style={s.name}>
-                        {step.state === 'hidden' ? HIDDEN : name}
-                      </T>
+                      <View style={s.name}>
+                        <T v="heading" tone={step.state === 'done' ? 'text' : 'dim'} numberOfLines={1}>
+                          {step.state === 'hidden' ? HIDDEN : name}
+                        </T>
+                        {asks && <T v="caption" tone="dim" numberOfLines={1}>{asks}</T>}
+                      </View>
                       <View style={s.floor}><Amount icon="etage" text={step.floor} /></View>
                     </View>
                   )}
@@ -142,14 +176,22 @@ export function TowerSheet({ kingdom, onSee, onBuild, onBack }: {
           </ScrollView>
           {/* Là où la liste continue, elle se fond dans le voile : pas de ligne coupée net. */}
           <Fade on={above} pointerEvents="none" style={[s.fade, s.top]}>
-            <LinearGradient colors={[veil(c, 0.95), veil(c, 0)]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[veil(c, 1), veil(c, 0)]} style={StyleSheet.absoluteFill} />
           </Fade>
           <Fade on={below} pointerEvents="none" style={[s.fade, s.bottom]}>
-            <LinearGradient colors={[veil(c, 0), veil(c, 0.95)]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[veil(c, 0), veil(c, 1)]} style={StyleSheet.absoluteFill} />
           </Fade>
         </View>
 
-        <PrimaryButton label={t('action.build')} sub={t('name.floor', floor.n)} onPress={onBuild} />
+        {help ? (
+          <PrimaryButton
+            label={t('need.do', help.type, help.id != null)}
+            sub={t('build.needFor', floor.n)}
+            onPress={() => onBuild(help.type)}
+          />
+        ) : (
+          <PrimaryButton label={t('action.build')} sub={t('name.floor', floor.n)} onPress={() => onBuild('floor')} />
+        )}
       </Sheet>
     </View>
   );
@@ -171,5 +213,6 @@ const s = StyleSheet.create({
   // Sans carte autour : la même marge qu'elle (son bord compris), et la place de sa flèche à droite.
   plain: { paddingLeft: space.md + 1, paddingRight: space.md + 1 + iconSize.badge + space.md },
   name: { flex: 1 },
+  gauge: { marginTop: space.xs },
   floor: { width: FLOOR_W },
 });

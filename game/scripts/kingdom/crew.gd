@@ -67,6 +67,10 @@ var _w_pause := PackedFloat32Array()   ## secondes d'arrêt qui restent
 var _w_next := PackedFloat32Array()    ## secondes avant le prochain arrêt
 var _w_thr := PackedFloat32Array()     ## nuit à partir de laquelle il rentre
 var _blockers := KingdomMap.Footprints.new()
+## Dans les rues rondes, deux passants sur trois vont de rue en rue : chaque coin de rue et ses voisins (_streets), et
+## pour chaque passant, le bout de rue où il marche, de `from` vers `to`, `at` mètres parcourus.
+var _ways := {}
+var _legs: Array[Dictionary] = []
 var _list: Array = []
 
 # Les bâtisseurs.
@@ -116,6 +120,7 @@ func setup(p_view: KingdomView, p_mat: Material) -> void:
 		_w_pause.append(0.0)
 		_w_next.append(rng.randf_range(3.0, 9.0))
 		_w_thr.append(2.0 if k < STAY_OUT else rng.randf_range(0.25, 0.7))
+		_legs.append({})
 	_rings()   # avant le premier royaume reçu : la place et un tour par défaut
 
 
@@ -174,30 +179,68 @@ func _rings() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
 	var outer := maxf(view.built_r, KingdomView.PLAZA_R) + 0.9
-	# Sur les parcelles en éventail, les rues font le tour de la tour : les passants les suivent, du côté de
-	# la caméra. Le plan (rules/fan.ts) donne les bouts de rue ronde tracés : x, z, x, z, demi-largeur, classe 1.
-	var streets: Array[float] = []
-	if view.map.is_fan():
-		for e: Array in view.map.plan.get("edges", []):
-			var m := Vector2(float(e[0]) + float(e[2]), float(e[1]) + float(e[3])) * 0.5
-			var at := snappedf(Vector2(float(e[0]), float(e[1])).length(), 0.1)
-			if int(e[5]) == 1 and at > KingdomView.PLAZA_R + 1.0 and not streets.has(at) \
-					and absf(wrapf(atan2(m.y, m.x) - _front(), -PI, PI)) < FRONT_ARC:
-				streets.append(at)
-		streets.sort()
-	var n := 0
+	_streets()
 	for k in _walkers.size():
 		if k % 3 == 0:
 			_w_r[k] = r.randf_range(KingdomView.PLAZA_IN + 0.5, KingdomView.PLAZA_R - 0.6)
 		else:
-			if streets.is_empty():
-				_w_r[k] = outer + r.randf_range(0.0, 1.4)
-			else:
-				_w_r[k] = streets[n % streets.size()] + r.randf_range(-0.45, 0.45)
-				n += 1
+			_w_r[k] = outer + r.randf_range(0.0, 1.4)
 			# rn_show revient souvent : on ne déplace que celui qui n'est pas encore de son côté.
 			if _outside_arc(k, _w_ang[k]):
 				_w_ang[k] = _front() + rng.randf_range(-FRONT_ARC, FRONT_ARC)
+
+
+## Les rues que donne le plan (rules/streets.ts), du côté de la caméra : chaque coin, au décimètre, et ceux où il mène.
+## Un passant dont la rue est toujours là continue ; les autres repartent d'un coin au hasard.
+func _streets() -> void:
+	_ways.clear()
+	for e: Array in view.map.plan.get("edges", []):
+		var ends: Array[Vector2] = [Vector2(float(e[0]), float(e[1])).snappedf(0.1), Vector2(float(e[2]), float(e[3])).snappedf(0.1)]
+		if ends.any(_off_street):
+			continue
+		for s in 2:
+			(_ways.get_or_add(ends[s], []) as Array).append(ends[1 - s])
+	for k in _legs.size():
+		var leg := _legs[k]
+		if k % 3 == 0 or _ways.is_empty():
+			_legs[k] = {}
+		elif leg.is_empty() or not (_ways.get(leg["from"], []) as Array).has(leg["to"]):
+			var from: Vector2 = _ways.keys()[rng.randi() % _ways.size()]
+			_legs[k] = {"from": from, "to": (_ways[from] as Array).pick_random(), "at": 0.0, "lane": rng.randf_range(0.1, 0.26), "new": true}
+
+
+## Un coin où les passants ne vont pas : contre le rempart, derrière la tour, ou dans la fontaine de la place.
+func _off_street(q: Vector2) -> bool:
+	return q.length() > view.map.wall - 1.8 or absf(wrapf(q.angle() - _front(), -PI, PI)) > FRONT_ARC \
+			or (view.town != null and view.town.in_fountain(q.x, q.y, 0.3))
+
+
+## Un passant dans les rues : il va au bout de la sienne, prend une autre rue au coin, et revient sur ses pas dans une
+## impasse. Il tient sa droite, et tourne en marchant.
+func _stroll(k: int, delta: float, walking: bool) -> void:
+	var w := _walkers[k]
+	var leg := _legs[k]
+	var from: Vector2 = leg["from"]
+	var to: Vector2 = leg["to"]
+	var length := maxf(from.distance_to(to), 0.01)
+	if walking:
+		leg["at"] = float(leg["at"]) + _w_speed[k] * delta
+		if float(leg["at"]) >= length:
+			var next := (_ways.get(to, [from]) as Array).filter(func(q: Vector2) -> bool: return q != from)
+			leg["at"] = float(leg["at"]) - length
+			leg["from"] = to
+			leg["to"] = from if next.is_empty() else next.pick_random()
+			from = leg["from"]
+			to = leg["to"]
+			length = maxf(from.distance_to(to), 0.01)
+	var dir := (to - from) / length
+	var q := from + dir * minf(float(leg["at"]), length) + Vector2(-dir.y, dir.x) * float(leg["lane"])
+	var ease_in := 1.0 if leg.has("new") else 1.0 - exp(-7.0 * delta)
+	leg.erase("new")
+	var bob := absf(sin(t * 9.0 + k * 1.7)) * 0.04 if walking else 0.0
+	w.position = Vector3(lerpf(w.position.x, q.x, ease_in), bob, lerpf(w.position.z, q.y, ease_in))
+	w.rotation = Vector3(0, lerp_angle(w.rotation.y, atan2(dir.x, dir.y), ease_in), 0)
+	_arms(w, sin(t * 4.5 + k * 0.8) if walking else 0.0)
 
 
 ## L'angle, autour de la tour, du côté où se tient la caméra de l'accueil.
@@ -242,8 +285,7 @@ func _building_site(b: Dictionary, at: Vector3, toward: Vector3) -> void:
 	var id := int(b.get("id", -1))
 	var c: Vector3 = view.centers.get(id, at)
 	var cage := Basis(Vector3.UP, float(b["pol"][2]) if b.has("pol") else 0.0)
-	var dm := Vector2i.ONE if b.is_empty() else KingdomMap.dims(b)
-	var half := mini(dm.x, dm.y) * KingdomMap.CELL * 0.42   # la demi-cage (KingdomView._scaffold_at)
+	var halves := KingdomView.cage_of(b) * 0.5   # la demi-cage (KingdomView._scaffold_at)
 	# Où va la brique : le haut du mur d'aujourd'hui (fondations, murs à mi-hauteur, toit).
 	var top: float = view.tops.get(id, 1.6)
 	var wall: float = [0.24, top * KingdomView.WALLS_CUT, top][KingdomView.site_stage(float(b.get("progress", 0.0)))]
@@ -252,7 +294,7 @@ func _building_site(b: Dictionary, at: Vector3, toward: Vector3) -> void:
 		# La carrière creusée : la file s'arrête au bord de la fosse, la brique descend sur son premier gradin.
 		c = KingdomView._core(b)
 		cage = Basis(Vector3.UP, KingdomView._pit_turn(b) if b.has("pol") else 0.0)
-		half = KingdomView.PIT_HALF
+		halves = Vector2.ONE * KingdomView.PIT_HALF
 		wall = -KingdomView.PIT_STEP_H
 	elif not b.is_empty() and b["type"] == "garden":
 		wall = minf(wall, 0.3)   # ni murs ni échafaudage : la brique se pose au bord
@@ -262,6 +304,7 @@ func _building_site(b: Dictionary, at: Vector3, toward: Vector3) -> void:
 	var dst := c
 	for k in 4:
 		var n: Vector3 = [cage.z, cage.x, -cage.z, -cage.x][k]
+		var half := halves.y if k % 2 == 0 else halves.x
 		var l := Vector3.UP.cross(n)
 		for dir: float in [-1.0, 1.0]:
 			# Le dernier maillon au pied du mur, les autres en biais vers la rue.
@@ -273,7 +316,7 @@ func _building_site(b: Dictionary, at: Vector3, toward: Vector3) -> void:
 			var score := n.dot(toward) + (0.5 if k == 0 else 0.0) - (0.3 if k == 0 and dir > 0.0 else 0.0)
 			for p in line:
 				var r := Vector2(p.x, p.z).length()
-				if _in(walls, p) or r < Tower.R0 + 0.9 or (view.map.is_fan() and r > view.map.wall - 0.7):
+				if _in(walls, p) or r < Tower.R0 + 0.9 or (view.map.planned() and r > view.map.wall - 0.7):
 					score -= 10.0
 					break
 			if score > best:
@@ -382,7 +425,10 @@ func _walk(delta: float) -> void:
 			continue
 		if _w_pause[k] > 0.0:
 			_w_pause[k] -= delta
-			_place(w, _w_ang[k], _w_r[k], 0.0, false)
+			if _legs[k].is_empty():
+				_place(w, _w_ang[k], _w_r[k], 0.0, false)
+			else:
+				_stroll(k, delta, false)
 			continue
 		_w_next[k] -= delta
 		if _w_next[k] <= 0.0:
@@ -390,6 +436,9 @@ func _walk(delta: float) -> void:
 			_w_pause[k] = rng.randf_range(1.0, 3.5)
 			if rng.randf() < 0.35:
 				_w_dir[k] = -_w_dir[k]
+		if not _legs[k].is_empty():
+			_stroll(k, delta, true)
+			continue
 		var step := _w_dir[k] * _w_speed[k] * delta / _w_r[k]
 		if _blocked(_w_ang[k] + step * 6.0, _w_r[k]) or _outside_arc(k, _w_ang[k] + step * 6.0):
 			# Un bâtiment devant : un temps d'arrêt, puis demi-tour.
@@ -420,6 +469,8 @@ func _in(walls: KingdomMap.Footprints, p: Vector3) -> bool:
 
 
 func _blocked(a: float, r: float) -> bool:
+	if view.town and view.town.in_fountain(cos(a) * r, sin(a) * r, 0.35):
+		return true
 	return _blockers.has(Vector2(cos(a) * r, sin(a) * r))
 
 

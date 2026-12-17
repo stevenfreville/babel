@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { guardAvailable, photoAvailable, setLockCity } from '@/guard';
 import { grantedCount, usePermissions } from '@/guard/usePermissions';
-import { LIMITS, setLimit, setLockCityOn, setSoundsOn, showDevTools, useSettings } from '@/kingdom/settings';
+import { LIMITS, musicOn, setLimit, setLockCityOn, setMusicOn, setSoundsOn, showDevTools, useSettings } from '@/kingdom/settings';
 import { PLUS_FOR_SALE, openPlusManage, usePlus } from '@/plus';
 import { appVersion } from '@/stats';
 import { dayMonth, t } from '@/i18n';
@@ -54,6 +54,7 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
     const end = plus.cache?.trialEnd;
     plusSub = end ? t('settings.plusTrial', dayMonth(end)) : t('settings.plusOn');
   }
+  const music = musicOn(settings);
   const taps = useRef(0);
   const onVersion = () => {
     taps.current += 1;
@@ -100,6 +101,15 @@ export function SettingsSheet({ onApps, onPerms, onNotifs, onHow, onFeedback, on
           selected={!settings.mute}
           onPress={() => setSoundsOn(!!settings.mute)}
           accessibilityLabel={t('settings.soundsSaid', !settings.mute)}
+        />
+        <ListRow
+          icon="musique"
+          title={t('settings.music')}
+          sub={t('settings.musicSub')}
+          right={<Check on={music} />}
+          selected={music}
+          onPress={() => setMusicOn(!music)}
+          accessibilityLabel={t('settings.musicSaid', music)}
         />
         {photoAvailable && (
           <ListRow

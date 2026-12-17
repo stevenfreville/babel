@@ -3,6 +3,7 @@
 // des applis (iOS ne la donne pas) ; l'écran de blocage d'Apple à la place du retour forcé dans Calamity.
 // Pas encore ici : le compteur du jour et l'orage (les seuils), les widgets.
 
+import AVFAudio
 import DeviceActivity
 import ExpoModulesCore
 import FamilyControls
@@ -138,6 +139,9 @@ public final class CalamityGuardModule: Module {
       Guard.defaults.removeObject(forKey: Guard.Key.focusStopped)
       return at
     }
+
+    // Une autre appli joue de la musique ou un podcast : la musique de la cité se tait.
+    AsyncFunction("otherMusic") { () -> Bool in AVAudioSession.sharedInstance().isOtherAudioPlaying }
 
     // Sur iPhone, l'appli bloquée s'affiche sur l'écran d'Apple, pas dans Calamity.
     AsyncFunction("takeBlocked") { () -> [String: Any]? in nil }

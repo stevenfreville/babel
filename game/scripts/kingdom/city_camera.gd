@@ -32,6 +32,7 @@ const ZOOM_GO := 0.07         ## écart des doigts (log) qui lance le zoom
 const TURN_GO := 0.19         ## angle des doigts (11°) qui lance la rotation
 const SECOND := 3.0           ## une fois l'un lancé, l'autre demande trois fois plus
 const FRICTION := 4.0         ## la glisse après le lâcher s'éteint en un quart de seconde environ
+const GLIDE_STEP := 0.05      ## au plus, ce qu'une image fait avancer une glisse : la cité qu'on redessine n'en mange pas un bout
 const REACH := 2.5            ## un point visé plus loin que REACH × dist (vers l'horizon, le ciel) est ramené là
 const ORBIT_TURN := 2.4       ## autour d'un sujet : radians par largeur d'écran glissée
 
@@ -186,7 +187,7 @@ func apply() -> void:
 
 func _process(delta: float) -> void:
 	if not _glide.is_empty():
-		_glide_t += delta
+		_glide_t += minf(delta, GLIDE_STEP)
 		var k := clampf(_glide_t / float(_glide["time"]), 0.0, 1.0)
 		var e := fil(k) if float(_glide["time"]) <= FIL_MAX else 0.5 - 0.5 * cos(PI * k)
 		var f: Dictionary = _glide["from"]

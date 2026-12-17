@@ -68,7 +68,7 @@ func _draw(marked: Array) -> void:
 	var mounds := 0
 	var keep := {}
 	for b: Dictionary in marked:
-		# Le repère de la ruine : tourné avec sa parcelle sur un plan en éventail.
+		# Le repère de la ruine : tourné avec son quartier.
 		var f := KingdomMap.frame_of(b)
 		var c := f.origin
 		var w := KingdomMap.half_of(b).x * 2.0

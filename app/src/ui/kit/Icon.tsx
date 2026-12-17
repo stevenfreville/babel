@@ -22,6 +22,14 @@ export const ICON_PATHS = {
   briqueterie: 'M4 19a8 8 0 0 1 16 0zM10 19v-3a2 2 0 0 1 4 0v3M13 8c1-1.2 0-2.3 1-3.5',
   /** le jardin : un palmier derrière son muret */
   jardin: 'M3 20h18M4.5 20v-3h15v3M12 17c0-3 .4-5.6-.2-8M11.8 9C10 6.8 7.3 6.2 4.8 7.2M11.8 9c1.8-2.2 4.5-2.8 7-1.8M11.8 9C10.2 8.2 7.6 8.6 6 10.6M11.8 9c1.6-.8 4.2-.4 5.8 1.6M11.8 9c-.2-1.9.4-3.6 1.6-4.8',
+  /** le marché : un étal sous son auvent à festons */
+  marche: 'M5.5 4.5h13L21 9H3zM3 9a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0M5 11.3V20M19 11.3V20M3.5 20h17M5 15.5h14',
+  /** la fontaine : deux jets qui retombent dans le bassin */
+  fontaine: 'M3.5 20h17M4.5 15.5h15l-1.2 4.5H5.7zM12 15.5V6M12 6c-1-2.4-5-2.2-5.5 2M12 6c1-2.4 5-2.2 5.5 2M8 11.5v1.5M16 11.5v1.5',
+  /** la statue : un personnage debout, les bras au corps, sur son socle */
+  statue: `${O(12, 4.8, 1.8)}M9.6 16l.6-5.2c-.9-2.2.2-3.6 1.8-3.6s2.7 1.4 1.8 3.6l.6 5.2M7.5 16h9v4.5h-9zM5.5 20.5h13`,
+  /** une maison qui monte d'un niveau, parce qu'une belle chose est à côté d'elle */
+  evolution: 'M2.5 13l6-5 6 5M4.5 11.8V20h8v-8.2M19 18V6.5M16.2 9.3L19 6.5l2.8 2.8',
   etage: 'M7 20v-7h10v7M8.5 13V9h7v4M10 9V5h4v4M5 20h14',
   /** la tour de l'icône de l'appli (gradins et arcades, 9 déc.), réduite à trois gradins pour rester lisible en petit */
   tour: 'M3.5 20h17M5.5 20L5.9 15.5H18.1L18.5 20M7.3 15.5L7.6 11.5H16.4L16.7 15.5M8.9 11.5L9.1 8H14.9L15.1 11.5M10.7 8V5h2.6v3M8.6 20v-1.6a1 1 0 0 1 2 0V20M13.4 20v-1.6a1 1 0 0 1 2 0V20',
@@ -65,6 +73,8 @@ export const ICON_PATHS = {
   cloche: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
   /** un haut-parleur et ses deux ondes : « Sons », dans Réglages */
   son: 'M4.5 9.5h3l4.5-4v13l-4.5-4h-3zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a7.6 7.6 0 0 1 0 11',
+  /** un tambour et sa baguette : « Musique », dans Réglages */
+  musique: 'M4 11a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 11v6a8 3 0 0 0 16 0v-6M14 10.6L20.5 4',
   /** une case de la cité, posée sur une autre (« Touche une case libre ») */
   case: 'M12 5l9 5-9 5-9-5zM3 14l9 5 9-5',
   /** une mire : la vue revient sur la tour (« Recentrer ») */

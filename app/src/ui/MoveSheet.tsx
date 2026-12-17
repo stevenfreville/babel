@@ -1,6 +1,7 @@
-// Déplacer un bâtiment, depuis sa fiche : gratuit, et il garde tout (son état, ses dégâts, son chantier en file).
+// Déplacer un bâtiment, depuis sa fiche : gratuit, et il garde tout (son état, ses dégâts, sa réparation en cours).
 // Comme la pose d'un chantier : la petite pilule en haut, la grille dorée dans la cité. Le bâtiment est soulevé,
-// son fantôme part de sa place actuelle ; on touche une case libre, puis « Poser ici ».
+// son fantôme part de sa place actuelle ; on touche un endroit libre, puis « Poser ici ». Comme pour la pose, la ligne dit
+// ce que l'endroit change : les maisons embellies, ou le niveau de la maison.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,12 +12,12 @@ import { t } from '@/i18n';
 import { PrimaryButton, Sheet, SheetHead, T, TopBar } from './kit';
 import { space } from './theme';
 import type { Pick } from './PlaceSheet';
-import { buildingIcon, buildingName, placeErrorText } from './words';
+import { buildingIcon, buildingName, placeErrorText, spotText } from './words';
 
 export function MoveSheet({ kingdom, id, pick, onBack, onConfirm, onBand }: {
   kingdom: Kingdom;
   id: number;
-  /** la case touchée ; null tant qu'on n'a rien touché (le fantôme est encore à sa place) */
+  /** l'endroit touché ; null tant qu'on n'a rien touché (le fantôme est encore à sa place) */
   pick: Pick | null;
   onBack: () => void;
   onConfirm: () => void;
@@ -47,7 +48,7 @@ export function MoveSheet({ kingdom, id, pick, onBack, onConfirm, onBand }: {
       <Sheet onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)}>
         <SheetHead onBack={onBack} icon={buildingIcon(b.type)} title={buildingName(b.type)} />
         <T v="caption" tone={pick?.err ? 'loss' : 'dim'} center style={s.hint}>
-          {pick?.err ? placeErrorText(pick.err) : t('move.free')}
+          {pick?.err ? placeErrorText(pick.err) : (moved && spotText(kingdom, b.type, pick.i, pick.j, id)) || t('move.free')}
         </T>
         <PrimaryButton label={t('action.placeHere')} disabled={!canGo} onPress={onConfirm} />
       </Sheet>

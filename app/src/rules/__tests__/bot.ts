@@ -2,9 +2,10 @@
 // Il vérifie que l'appli suit le rythme validé par la simulation (docs/temps-ecran.md, « Rythme »).
 
 import {
-  BUILDINGS, BuildingType, Cost, Kingdom, MATERIALS, Material, MENACE, TIERS, UPGRADE,
-  applyCalamity, applyFocus, canPay, collect, nearestFree, newKingdom, nextFloor, population, rng,
-  ruins, startBuild, startFloor, startRebuild, startUpgrade, upgradeSpec, workshopToLevel,
+  BUILDINGS, Building, BuildingType, CHARMS, Cost, HOME_POP, Kingdom, MATERIALS, Material, MENACE, TIERS,
+  applyCalamity, applyFocus, canPay, collect, floorNeed, homeLevel, homeLevelAt, homesRaised, isUnlocked, nearestFree,
+  needHelp, newKingdom, nextFloor, placeContext, population, rng, ruins, startBuild, startFloor, startRebuild,
+  startUpgrade, townCenter, townFreeNear, upgradeSpec, workshopToLevel,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -20,6 +21,9 @@ export function calamityLevels(over: number): number[] {
   const n = 1 + Math.floor((over - MENACE.firstCalamityAfter) / MENACE.calamityEvery);
   return Array.from({ length: n }, (_, i) => i + 1);
 }
+
+/** Ce que demande l'étage est déjà en chantier : la tour attend, la ville continue. */
+const WAIT = { cost: {} as Cost, start: () => false };
 
 export class Bot {
   flip = false;
@@ -37,16 +41,58 @@ export class Bot {
     return out;
   }
 
-  private build(type: BuildingType): boolean {
-    const at = nearestFree(this.k, type);
+  private build(type: BuildingType, at = this.spotFor(type)?.at ?? nearestFree(this.k, type)): boolean {
     return !!at && startBuild(this.k, type, at.i, at.j).ok;
   }
 
-  /** Un atelier de plus ; faute de place, un niveau de plus sur un atelier debout (on ne démolit jamais). */
+  /**
+   * Le meilleur endroit pour une maison ou une belle chose, et les habitants qu'il donne : il essaie à côté de chaque
+   * maison (pour une belle chose), à côté de chaque belle chose (pour une maison).
+   */
+  private spotFor(type: BuildingType): { at: { i: number; j: number }; pop: number } | null {
+    const k = this.k;
+    if (type !== 'house' && !CHARMS.includes(type)) return null;
+    const ctx = placeContext(k);
+    const around = k.buildings.filter((b: Building) => (type === 'house' ? CHARMS.includes(b.type) : b.type === 'house'));
+    let best: { at: { i: number; j: number }; pop: number } | null = null;
+    for (const b of around) {
+      const c = townCenter(k.seed, b.type, b.i, b.j)!;
+      const at = townFreeNear(type, c[0], c[1], ctx, 9);
+      if (!at) continue;
+      const pop = type === 'house' ? HOME_POP[homeLevelAt(k, at.i, at.j) - 1]!
+        : homesRaised(k, type, at.i, at.j).reduce((sum, h) => {
+          const l = homeLevel(k, h);
+          return sum + HOME_POP[l]! - HOME_POP[l - 1]!;
+        }, 0);
+      if (!best || pop > best.pop) best = { at, pop };
+    }
+    if (type === 'house') {
+      const at = nearestFree(k, type);
+      if (at && (!best || best.pop <= HOME_POP[0]!)) best = { at, pop: HOME_POP[0]! };
+    }
+    return best && best.pop > 0 ? best : null;
+  }
+
+  /** Un atelier de plus ; faute de place, un niveau de plus sur un atelier debout (ce bot ne démolit jamais). */
   private produce(type: BuildingType): boolean {
     if (nearestFree(this.k, type)) return canPay(this.k, BUILDINGS[type].cost) && this.build(type);
     const b = workshopToLevel(this.k, type);
     return !!b && startUpgrade(this.k, b.id).ok;
+  }
+
+  /**
+   * Ce que le prochain étage demande encore à la cité (floorNeed), à la place de l'étage : un jardin, une maison. WAIT
+   * quand c'est déjà en chantier ; rien quand l'étage est libre.
+   */
+  private served(): { cost: Cost; start: () => boolean } | undefined {
+    const k = this.k;
+    const need = floorNeed(k, nextFloor(k).n);
+    if (!need || need.met) return undefined;
+    const help = need.have + need.soon < need.count ? needHelp(k, need.kind) : null;
+    if (!help) return WAIT;
+    if (help.id == null) return { cost: BUILDINGS[help.type].cost, start: () => this.build(help.type) };
+    const b = k.buildings.find((x) => x.id === help.id)!;
+    return { cost: upgradeSpec(b.type)!.cost, start: () => startUpgrade(k, b.id).ok };
   }
 
   /** Reconstruit d'abord, puis alterne tour et cité, et ajoute de la production si une ressource manque. */
@@ -55,28 +101,19 @@ export class Bot {
     const ruin = ruins(k)[0];
     if (ruin) return startRebuild(k, ruin.id).ok;
     const floor = nextFloor(k);
-    const house = (Object.keys(BUILDINGS) as BuildingType[])
-      .filter((t) => BUILDINGS[t].pop > 0 && BUILDINGS[t].tier <= k.tier)
-      .reduce((a, b) => (BUILDINGS[b].pop > BUILDINGS[a].pop ? b : a));
-    // Maison de brique, palais : on améliore un bâtiment debout (hors socle d'abord), sinon on bâtit celui d'avant.
-    const from = BUILDINGS[house].upgradeOf;
-    const target = from
-      ? k.buildings.filter((b) => b.type === from && b.state === 'built').sort((a, b) => Number(!!a.base) - Number(!!b.base))[0]
-      : undefined;
-    const first = from ?? house;
-    const room = !!nearestFree(k, first);
-    // Cité pleine jusqu'au rempart : il améliore ce qui peut l'être (une maison en maison de brique), sinon il ne
-    // reste que la tour, qui repoussera le rempart.
-    const up = target ?? (room ? undefined : k.buildings.find((b) => {
-      const to = UPGRADE[b.type];
-      return b.state === 'built' && to != null && BUILDINGS[to].tier <= k.tier;
-    }));
-    const city: { cost: Cost; start: () => boolean } | null = up
-      ? { cost: upgradeSpec(up.type)!.cost, start: () => startUpgrade(k, up.id).ok }
-      : room ? { cost: BUILDINGS[first].cost, start: () => this.build(first) } : null;
-    const tower = { cost: floor.cost, start: () => startFloor(k).ok };
+    // Pour la ville : d'abord une maison (c'est ce que demande l'accueil), puis ce qui loge le plus de monde par minute de
+    // blocage, une maison bien placée ou une belle chose.
+    const menu: readonly BuildingType[] = k.buildings.length === 4 ? ['house'] : ['house', ...CHARMS];
+    const pick = menu
+      .filter((type) => isUnlocked(k, type))
+      .map((type) => ({ type, spot: this.spotFor(type) }))
+      .filter((c) => c.spot)
+      .sort((a, b) => b.spot!.pop / BUILDINGS[b.type].focusMin - a.spot!.pop / BUILDINGS[a.type].focusMin)[0];
+    const city: { cost: Cost; start: () => boolean } | null = pick
+      ? { cost: BUILDINGS[pick.type].cost, start: () => this.build(pick.type, pick.spot!.at) } : null;
+    const tower = this.served() ?? { cost: floor.cost, start: () => startFloor(k).ok };
     this.flip = !this.flip;
-    const order = this.flip ? [city, tower] : [tower, city];
+    const order = (this.flip ? [city, tower] : [tower, city]).filter((what) => what !== WAIT);
     const queued = this.queuedTypes();
     for (const what of order) {
       if (!what) continue;
@@ -89,17 +126,19 @@ export class Bot {
     return false;
   }
 
-  fillQueue(): void {
-    while (this.k.queue.length < 3 && this.chooseAndStart()) {
-      // on remplit la file
-    }
+  /**
+   * Un chantier à la fois, une fois les réparations faites. Le bot compte en minutes de blocage, pas en sessions : un
+   * chantier plus long que sa session y garde son avancée, comme s'il le bâtissait d'un trait un jour où il a le temps.
+   */
+  startNext(): void {
+    if (this.k.queue.length === 0) this.chooseAndStart();
   }
 
   focus(minutes: number): void {
-    this.fillQueue();
+    this.startNext();
     let left = minutes;
     while (left > 0) {
-      if (this.k.queue.length === 0) this.fillQueue();
+      this.startNext();
       const q = this.k.queue[0];
       if (!q) {
         this.wasted += left;

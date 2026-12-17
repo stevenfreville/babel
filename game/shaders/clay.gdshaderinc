@@ -15,6 +15,7 @@ uniform vec3 lamp_color : source_color = vec3(1.0, 0.64, 0.3);
 uniform float lamp_energy = 1.8;
 
 varying float v_lamp;
+varying vec3 v_tint;   // la teinte d'une pièce de maison (Homes._tinted) ; blanc partout ailleurs
 
 #ifdef HURT
 /** 1 : abîmé ; 2 : très abîmé (plus de la moitié de sa solidité perdue) */
@@ -23,6 +24,7 @@ uniform vec3 soot : source_color = vec3(0.2, 0.15, 0.12);
 /** le morceau de toit arraché, dans le repère du modèle ; rayon 0 : aucun */
 uniform vec3 bite_at = vec3(0.0);
 uniform float bite_r = 0.0;
+uniform float clip_y = 100000.0;   // une ruine : rien ne tient au-dessus (repère du modèle), au bord irrégulier
 /** le bas et le haut du modèle, dans son repère : la suie monte vers le toit */
 uniform vec2 span_y = vec2(0.0, 2.0);
 
@@ -74,7 +76,9 @@ void vertex() {
 	v_tone = INSTANCE_CUSTOM.z;
 	v_cg_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_cg_nrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
+	// Les maisons d'un coin de ville ne font qu'un maillage : le pied de chacune est dans UV2 (0 ailleurs).
+	VERTEX = tremor_at(VERTEX, (MODEL_MATRIX * vec4(UV2.x, 0.0, UV2.y, 1.0)).xyz, TIME);
+	v_tint = COLOR.rgb;
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
 	float th = fract(COLOR.a * 2.0833 + INSTANCE_CUSTOM.x) * mix(1.8, 1.05, night_blue);
 	v_lamp = step(COLOR.a, 0.49) * smoothstep(th, th + 0.08, night);
@@ -88,6 +92,9 @@ void vertex() {
 
 void fragment() {
 #ifdef HURT
+	if (v_local.y > clip_y + hurt_noise(v_local * 3.5) * 0.4 - 0.2) {
+		discard;
+	}
 	if (bite_r > 0.0) {
 		// Un bord irrégulier, en grosses dents (un bruit fin laissait des trous en poivre autour).
 		float jag = hurt_noise(v_local * 3.5) * 0.5;
@@ -96,7 +103,7 @@ void fragment() {
 		}
 	}
 #endif
-	ALBEDO = texture(albedo_tex, UV).rgb;
+	ALBEDO = texture(albedo_tex, UV).rgb * v_tint;
 	if (v_paint > 0.0) {
 		vec3 c = ALBEDO;
 		float mx = max(c.r, max(c.g, c.b));

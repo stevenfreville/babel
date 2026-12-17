@@ -105,7 +105,7 @@ func stage(b: Dictionary, small: bool, auto: bool, yaw := KingdomView.HOME_YAW) 
 	else:
 		_c = KingdomView._core(b)
 		var dm := KingdomMap.dims(b)
-		_half = mini(dm.x, dm.y) * KingdomMap.CELL * 0.42
+		_half = KingdomView.cage_of(b).x * 0.5
 		var r := view.roof(b)
 		_spot = r["at"]
 		_split_cage()
@@ -116,7 +116,7 @@ func stage(b: Dictionary, small: bool, auto: bool, yaw := KingdomView.HOME_YAW) 
 				# Un maçon sur le toit, derrière la brique : il la reçoit, puis plante la palme.
 				var right := Vector3(cos(yaw), 0, -sin(yaw))
 				var aside := (eye * 0.3 + right * 0.2) * minf(float(r["room"]), 1.4)
-				_roofman = _man(0, _spot - aside - Vector3(0, 0.0 if b["type"] == "palace" else 0.13, 0), _spot + eye * 9.0, false)
+				_roofman = _man(0, _spot - aside - Vector3(0, 0.0 if b["type"] == "palace" or Homes.is_home(b) else 0.13, 0), _spot + eye * 9.0, false)
 				_roof_y = _roofman.position.y
 	for k in corners.size():
 		var m := _man(k + (1 if _roofman else 0), corners[k], _c + eye * 9.0 if _tower else _c, k == 1)
@@ -458,7 +458,7 @@ func _man(k: int, at: Vector3, look: Vector3, hammer: bool) -> Node3D:
 func _corners(b: Dictionary, dm: Vector2i) -> Array[Vector3]:
 	var f := KingdomMap.frame_of(b)
 	var half := KingdomMap.half_of(b)
-	# Sur une parcelle en éventail : le quart de tour de son repère dont les axes regardent le plus la caméra.
+	# Dans un quartier : le quart de tour de son repère dont les axes regardent le plus la caméra.
 	var eye := Vector3(sin(KingdomView.HOME_YAW), 0, cos(KingdomView.HOME_YAW))
 	var turn := f.basis
 	for k in range(1, 4):

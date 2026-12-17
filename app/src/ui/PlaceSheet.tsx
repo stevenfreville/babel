@@ -1,23 +1,24 @@
-// Placer et lancer : on touche une case libre dans la cité (aucune n'est choisie d'avance),
-// puis « Bloquer mes applis » ou « Plus tard » (le chantier attend dans la file). Pas de durée à choisir : le
-// blocage dure le temps du chantier, écrit sous le bouton (Steven, 14 décembre).
+// Placer et lancer : on touche un endroit libre dans la cité (aucun n'est choisi d'avance),
+// puis « Bloquer mes applis » : le chantier ne vit que pendant son blocage, il n'attend jamais (Steven, 17 décembre).
+// Pas de durée à choisir : le blocage dure le temps du chantier, écrit sous le bouton (Steven, 14 décembre).
 // Pour un étage, pas de case : il monte au sommet de la tour.
 // Comme la maquette : une petite pilule en haut, et le panneau du kit, qui reprend l'anneau doré du choix de Bâtir.
-// Le tout premier chantier : une bulle dit que le focus bâtit (useFirstTime).
+// Le tout premier chantier : une bulle dit que le focus bâtit (useFirstTime). La première belle chose (jardin, marché,
+// fontaine, statue) : une bulle dit qu'elle fait évoluer les maisons d'à côté. L'endroit touché, la ligne dit ce que ça
+// change : les maisons embellies, ou le niveau qu'aura la maison.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, Kingdom, PlaceError, floorsFirst, missing, nextFloor, sessionMinutes,
-  startBuild, startFloor,
+  BUILDINGS, BuildingType, CHARMS, Kingdom, PlaceError, homeLevelAt, missing, nextFloor, sessionMinutes, startBuild, startFloor,
 } from '@/rules';
 import type { Band } from '@/city/godot';
 import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
-import { ActionRow, CostLine, GainLine, Sheet, SheetHead, T, Tip, TopBar } from './kit';
+import { CostLine, GainLine, PrimaryButton, Sheet, SheetHead, T, Tip, TopBar } from './kit';
 import { space } from './theme';
-import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, storeHint, theName } from './words';
+import { buildGain, buildingIcon, buildingName, minutes, placeErrorText, spotText, storeHint, theName } from './words';
 
 export interface Pick {
   i: number;
@@ -30,13 +31,14 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   type: BuildingType | 'floor';
   pick: Pick | null;
   onBack: () => void;
-  /** vrai : le blocage part tout de suite, pour le temps du chantier ; faux : « Plus tard », il attend dans la file */
-  onConfirm: (now: boolean) => void;
+  /** le chantier se lance, et le blocage part avec lui, pour le même temps */
+  onConfirm: () => void;
   /** la bande de cité que l'interface laisse visible, en dp depuis le haut et le bas de l'écran */
   onBand: (band: Band) => void;
 }) {
   const insets = useSafeAreaInsets();
   const firstSite = useFirstTime('chantier');
+  const firstCharm = useFirstTime('evolution', !firstSite && type !== 'floor' && CHARMS.includes(type));
   // Mesures pour cadrer la zone dans la cité visible entre la barre du haut et le panneau.
   const [rootH, setRootH] = useState(0);
   const [barBottom, setBarBottom] = useState(0);
@@ -46,39 +48,35 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
   }, [rootH, barBottom, sheetTop, onBand]);
   const floor = nextFloor(kingdom);
   const isFloor = type === 'floor';
-  const gain = buildGain(type);
+  const ready = isFloor || (pick != null && pick.err === null);
+  const gain = buildGain(type, { home: type === 'house' && pick && ready ? homeLevelAt(kingdom, pick.i, pick.j) : 1 });
   const spec = isFloor
     ? { name: t('name.floor', floor.n), cost: floor.cost, focusMin: floor.focusMin }
     : { name: buildingName(type), cost: BUILDINGS[type].cost, focusMin: BUILDINGS[type].focusMin };
   const lack = missing(kingdom, spec.cost);
-  const ready = isFloor || (pick != null && pick.err === null);
 
-  // Le chantier lancé sur une copie du royaume (React Compiler mémorise) : s'il peut partir, et le temps du blocage.
-  // Il passe devant ceux qui attendent : le blocage dure ce qu'il lui faut, à lui (un étage attend ceux d'avant).
-  const launch = (() => {
+  // Le chantier lancé sur une copie du royaume (React Compiler mémorise) : s'il peut partir, sinon pourquoi.
+  const error = (() => {
     if (!ready) return null;
     const copy = structuredClone(kingdom);
     const r = isFloor ? startFloor(copy) : startBuild(copy, type, pick!.i, pick!.j);
-    if (!r.ok) return { error: r.error, left: 0 };
-    return { error: null, left: isFloor ? floorsFirst(copy) : spec.focusMin };
+    return r.ok ? null : r.error;
   })();
-  const length = sessionMinutes(launch && !launch.error ? launch.left : spec.focusMin);
 
   let hint: string;
   let hintLoss = false;
-  // Avant de toucher une case, la barre du haut dit déjà quoi faire : ici on parle du blocage.
+  // Avant de toucher un endroit, la barre du haut dit déjà quoi faire : ici on parle du blocage.
   if (!isFloor && pick?.err) {
     hint = placeErrorText(pick.err);
     hintLoss = true;
-  } else if (launch?.error) {
-    hint = launch.error === 'cost' ? storeHint(kingdom, spec.cost) ?? t('place.noMaterials') : t('place.cannot');
+  } else if (error) {
+    hint = error === 'cost' ? storeHint(kingdom, spec.cost) ?? t('place.noMaterials') : t('place.cannot');
     hintLoss = true;
   } else {
     // Une ligne, sans chiffre : la durée est sous le bouton.
-    hint = t('will.finish', theName(type, floor.n), type, 'finished');
+    hint = (isFloor || !pick ? null : spotText(kingdom, type, pick.i, pick.j)) ?? t('will.finish', theName(type, floor.n), type, 'finished');
   }
   const top = isFloor ? t('place.topFloor') : t('place.tapTile');
-  const canGo = ready && !launch?.error;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
@@ -102,16 +100,14 @@ export function PlaceSheet({ kingdom, type, pick, onBack, onConfirm, onBand }: {
           )}
         />
         {firstSite && <Tip icon="chantier" text={t('place.tip')} />}
+        {firstCharm && <Tip icon="evolution" text={t('place.charmTip')} />}
         <T v="caption" tone={hintLoss ? 'loss' : 'dim'} center style={s.hint}>{hint}</T>
-        <ActionRow
-          // « Plus tard » : le chantier attend dans la file. Pâle tant qu'aucune case n'est choisie, comme le bouton doré.
-          secondary={{ label: t('action.later'), disabled: !canGo, onPress: () => onConfirm(false) }}
-          primary={{
-            label: t('action.startFocus'),
-            sub: minutes(length),
-            disabled: !canGo,
-            onPress: () => onConfirm(true),
-          }}
+        {/* Pâle tant qu'aucun endroit n'est choisi. */}
+        <PrimaryButton
+          label={t('action.startFocus')}
+          sub={minutes(sessionMinutes(spec.focusMin))}
+          disabled={!ready || !!error}
+          onPress={onConfirm}
         />
       </Sheet>
     </View>

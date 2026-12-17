@@ -13,12 +13,12 @@ import { type Band, endFinish, holdBrick, layBrick, stageFinish } from '@/city/g
 import { getFinished, reveal } from '@/kingdom/finished';
 import { SCENES_MAX, isSmall, sameDone, sceneOrder, stillUp } from '@/kingdom/late';
 import { getKingdom } from '@/kingdom/store';
-import { BUILDINGS, Done, building } from '@/rules';
+import { CHARMS, Done, building, homeLevel } from '@/rules';
 import { t } from '@/i18n';
 import { HoldRing, Layer, Progress, Scrim, SecondaryButton, Stat, T } from './kit';
 import { size, space } from './theme';
 import { useBand } from './useBand';
-import { buildGain, doneHow, focusNum, theName } from './words';
+import { buildGain, doneHow, focusNum, ownGain, theName } from './words';
 
 /** En ms après l'impact : le nom, ce qu'il rapporte, puis le départ de la caméra. */
 const SOLO = { name: 900, gain: 1600, end: 4200 };
@@ -34,9 +34,16 @@ const SKIP = { glide: 700, hud: 350, count: 1100, end: 1900 };
 /** Ce que rapporte ce qui vient d'être fini ; rien pour une réparation. */
 function gainOf(d: Done) {
   if (d.kind === 'floor') return buildGain('floor');
-  const type = building(getKingdom(), d.id)?.type;
-  if (!type || d.repair) return null;
-  return buildGain(type, d.upgrade ? BUILDINGS[type].upgradeOf : undefined);
+  const k = getKingdom();
+  const b = building(k, d.id);
+  if (!b || d.repair) return null;
+  if (d.upgrade) return buildGain(b.type, { level: true });
+  // Une belle chose : les maisons qu'elle embellit. Une maison : le niveau que lui donne sa place.
+  if (CHARMS.includes(b.type)) {
+    const gain = ownGain(k, b);
+    return gain.text === '0' ? null : gain;
+  }
+  return buildGain(b.type, { home: b.type === 'house' ? homeLevel(k, b) : 1 });
 }
 
 function titleOf(d: Done): string {

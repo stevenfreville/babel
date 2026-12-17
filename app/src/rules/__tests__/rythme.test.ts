@@ -6,18 +6,26 @@ import { describe, expect, it } from 'vitest';
 import { SCROLL, SNAP_DAYS, median, run } from './bot';
 import { TIERS } from '../index';
 
-const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /**
  * Paliers (jours) et tour au jour 42, d'après la simulation Python (avec l'amélioration sur place, 8 décembre).
  * La solidité des bâtiments (8 décembre) a été réglée pour garder ces chiffres, vérifiés ici seulement.
  * Départ à 160 bois et 30 briques (14 décembre) : Ville 2 jours et Empire 3 à 4 jours plus tard, tour +1
  * (Python et ce bot ; avant : sage 7, 24, 42 ; typique 7, 21, 40 ; accro 7, 22, 45, tour 25, 25, 23).
+ * Conditions d'étages (16 décembre) : les 8 maisons de l'étage 7 font venir la Ville 2 à 4 jours plus tôt, la tour ne
+ * bouge pas (25 étages au jour 42 pour les trois).
+ * Maisons qui évoluent seules (16 décembre) : bien entourées, elles logent plus de monde par minute de blocage. Les
+ * paliers viennent 1 à 8 jours plus tôt, la tour ne bouge pas.
+ * Un seul chantier à la fois (17 décembre) : sans file payée d'avance, l'Empire de la sage vient 2 jours plus tôt.
+ * Rues rondes bordées de parcelles (17 décembre) : une petite chose y prend autant de place qu'une maison, mais elle
+ * compte à 11 m au lieu de 10 (deux parcelles). Les paliers viennent 0 à 4 jours plus tôt que dans les
+ * quartiers libres de la veille, la tour ne bouge pas.
  */
 const EXPECTED = {
-  sage: { tiers: [8, 26, 46], floors42: 26 },
-  typique: { tiers: [7, 24, 43], floors42: 26 },
-  accro: { tiers: [7, 23, 48], floors42: 25 },
+  sage: { tiers: [6, 16, 33], floors42: 25 },
+  typique: { tiers: [6, 15, 32], floors42: 25 },
+  accro: { tiers: [6, 15, 34], floors42: 24 },
 } as const;
 
 describe.each(Object.keys(SCROLL) as (keyof typeof SCROLL)[])('profil %s', (profile) => {

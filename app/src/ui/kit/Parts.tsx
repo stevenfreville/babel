@@ -21,7 +21,7 @@ import { useRings } from './Travel';
  *   loss une calamité ou un bâtiment abîmé, plain sinon) ;
  * - `title` : son nom (« La maison ») ; `sub` : une ligne dessous, un texte ou des pièces (prix, gain).
  * Sans titre ni icône, une ligne de pièces (`sub` qui n'est pas un texte) se range sous le nom du panneau,
- * comme les chantiers en file de Bâtir. Tout est facultatif sauf le reste du panneau.
+ * comme une durée. Tout est facultatif sauf le reste du panneau.
  * On sort d'un panneau par son coin gauche, partout (Steven, 14 décembre) : `onBack` y pose l'anneau à la flèche.
  * En face, dans le coin droit, `action` : un anneau pour ce qu'on fait rarement (« Déplacer » un bâtiment). Le bas
  * du panneau ne garde que ce qu'on lance. Les deux anneaux sont sur la ligne du nom du panneau ; sans nom, de part
@@ -113,9 +113,8 @@ export function TopBar({ text, icon, top, onLayout }: {
 }
 
 /**
- * Le bas d'un panneau où l'on lance quelque chose de deux façons : le bouton secondaire (« Plus tard », le chantier
- * attend dans la file) et, à côté, à la même hauteur, le bouton principal avec sa ligne dessous (« Tes applis se
- * bloquent »). Jamais pour sortir : la flèche est dans le coin du panneau (`SheetHead onBack`). Une seule action :
+ * Le bas d'un panneau qui demande un choix : le bouton secondaire (« Garder », « Arrêter ») et, à côté, à la même
+ * hauteur, le bouton principal avec sa ligne dessous (« encore 12:30 de chantier »). Jamais pour sortir : la flèche est dans le coin du panneau (`SheetHead onBack`). Une seule action :
  * le bouton principal seul, sur toute la largeur.
  */
 export function ActionRow({ secondary, primary }: {

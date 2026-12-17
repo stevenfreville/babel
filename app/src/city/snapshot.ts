@@ -1,32 +1,53 @@
 // Ce que Godot doit savoir pour dessiner le royaume : un petit objet JSON, envoyé à chaque changement.
 // Godot ne connaît pas les règles : il dessine ce qu'on lui donne (bâtiments, chantiers, ruines,
-// étages, ruisseau, taille de l'île) et renvoie les touchers. Il ne connaît pas non plus le plan en éventail
-// (rules/fan.ts) : chaque bâtiment arrive avec sa place en mètres et sa part d'anneau.
+// étages, ruisseau, taille de l'île) et renvoie les touchers. Il ne connaît pas non plus les rues de la ville
+// (rules/streets.ts) : chaque bâtiment arrive avec sa place et son emprise en mètres.
 
 import {
-  BUILDINGS, BuildingState, BuildingType, CELL_M, CalamityKind, Creek, Done, FanPlan, FanPose, Kingdom, creekOf,
-  embellishLevel, fanPlan, fanPose, fanWall, floorRecord, hpLeft, isDamaged, levelOf, zoneRings,
+  BUILDINGS, Building, BuildingState, BuildingType, CELL_M, CHARMS, CalamityKind, Creek, Done, Kingdom, STEP_M, TownPlan, TownPose,
+  charmsAround, creekOf, embellishLevel, floorRecord, homeLevel, hpLeft, isDamaged, levelOf, townPlan, townPose, wallAt, zoneRings,
 } from '../rules';
 import { focusNum } from '../ui/words';
+
+/**
+ * Le modèle d'un bâtiment : son échelle `fit` (1 : tel quel), et le côté du carré de 2,5 m qu'il occupe (`w`, `d`, pour son
+ * échafaudage ; un atelier y ajoute sa cour). Une maison n'a pas de modèle à elle : Godot l'assemble, toujours différente,
+ * avec son id, son niveau et ce qui l'entoure (homeLook, game/scripts/kingdom/homes.gd).
+ */
+export function cityModel(type: BuildingType): { fit: number; w: number; d: number } {
+  const { w, d, core } = BUILDINGS[type];
+  // Le jardin des images remplit son carré de 2,5 m : il en prend un plus grand.
+  if (!core) return { fit: type === 'garden' ? 1.36 : 1, w: 1, d: 1 };
+  const cells = (steps: number) => Math.round((steps * STEP_M) / CELL_M);
+  return { fit: 1, w: cells(w), d: cells(d) };
+}
+
+/** Ce qui embellit une maison, en bits (Homes.Near dans Godot) : 1 un jardin, 2 un marché, 4 une fontaine, 8 une statue. */
+export const charmBits = (near: readonly BuildingType[]) => near.reduce((bits, t) => bits | (1 << CHARMS.indexOf(t)), 0);
 
 export interface CityBuilding {
   id: number;
   type: BuildingType;
-  /** sa parcelle d'origine : Godot la renvoie quand on le touche */
+  /** son emplacement : Godot le renvoie quand on le touche, sans le lire */
   i: number;
   j: number;
-  /** emprise en parcelles, le long du rang et en profondeur */
+  /** la taille de son modèle, en carrés de 2,5 m, et son échelle (cityModel) */
   w: number;
   d: number;
+  fit: number;
   state: BuildingState;
-  /** où va son modèle : x, z (m), lacet, rayon de son rang, courbure, sens de la porte (fanPose) */
-  pol: FanPose['pol'];
+  /** où va son modèle : x, z (m), lacet, son rayon, 0, 1 (townPose) */
+  pol: TownPose['pol'];
   /** la cour d'un atelier, à côté du modèle : x, z, lacet, largeur, fond */
-  yard?: FanPose['yard'];
-  /** sa part d'anneau : du rayon r0 à r1, de l'angle a0 à a1 */
-  arc: FanPose['arc'];
-  /** la boîte droite qui tient cette part d'anneau : x0, z0, x1, z1 */
-  box: FanPose['box'];
+  yard?: TownPose['yard'];
+  /** son emprise au sol, un rectangle tourné : x, z, lacet, largeur le long de la façade, fond (m) */
+  rect: TownPose['rect'];
+  /** la boîte droite qui tient cette emprise : x0, z0, x1, z1 */
+  box: TownPose['box'];
+  /** le niveau d'une maison, de 1 à 5 : elle évolue seule, avec ce qui l'entoure (homeLevel) */
+  home?: number;
+  /** les belles choses autour d'une maison (charmBits) : Godot les montre sur elle, un étal, un bassin, des fleurs */
+  near?: number;
   /** le niveau d'un atelier, s'il dépasse 1 : Godot lui donne le modèle de ce niveau (KingdomView._level_mesh) */
   lvl?: number;
   /** avancée du chantier, de 0 à 1 (chantiers seulement) */
@@ -48,8 +69,8 @@ export interface CitySnapshot {
   radius: number;
   /** le fleuve, un simple fond : toujours derrière le rempart, il recule quand la cité grandit (creekOf) */
   creek: Creek;
-  /** le plan : les rues à tracer aujourd'hui, le rayon du rempart, les murs mitoyens et les champs (fanPlan) */
-  plan: FanPlan;
+  /** le plan : les rues à tracer aujourd'hui, le rayon du rempart, les murs mitoyens et les champs (townPlan) */
+  plan: TownPlan;
   floors: number;
   /** avancée de l'étage en chantier, de 0 à 1, ou null s'il n'y en a pas en file */
   floorSite: number | null;
@@ -96,20 +117,27 @@ export function citySnapshot(
   // Ce que l'étage donne à la cité attend sa dernière brique avec lui : l'embellissement, et le rempart qui recule.
   const shown = floorRecord(k) === k.floors ? { ...k, floors, floorsBest: floors } : k;
   const rings = zoneRings(shown);
+  const wall = wallAt(rings);
+  // Une belle chose qui attend sa dernière brique ne fait pas encore évoluer les maisons d'à côté.
+  const counts = (b: Building) => b.state === 'built' && (lateBuildings.get(b.id)?.repair ?? true);
   return {
     seed: k.seed,
-    radius: Math.round(fanWall(rings) / CELL_M - WALL_MARGIN),
+    radius: Math.round(wall / CELL_M - WALL_MARGIN),
     // Le fleuve reste un fond : il recule avec le rempart, qui ne le touche jamais.
-    creek: creekOf(k.seed, fanWall(rings)),
+    creek: creekOf(k.seed, wall),
     // Le bâtiment qu'on déplace garde sa rue : le plan ne change pas sous le doigt.
-    plan: fanPlan(k.buildings.map((b) => ({ id: b.id, type: b.type, i: b.i, j: b.j, sound: b.state === 'built' && !isDamaged(b) })), rings),
+    plan: townPlan(k.seed, k.buildings, rings),
     floors,
     floorSite,
     floorTag,
     embellish: embellish ?? embellishLevel(shown),
     buildings: k.buildings.filter((b) => b.id !== lift).map((b) => {
-      const { w, d } = BUILDINGS[b.type];
-      const out: CityBuilding = { id: b.id, type: b.type, i: b.i, j: b.j, w, d, state: b.state, ...fanPose(b.type, b.i, b.j, b.id) };
+      const home = b.type === 'house' ? homeLevel(k, b, counts) : undefined;
+      const out: CityBuilding = { id: b.id, i: b.i, j: b.j, type: b.type, state: b.state, ...cityModel(b.type), ...townPose(k.seed, b.type, b.i, b.j) };
+      if (home) {
+        out.home = home;
+        out.near = charmBits(charmsAround(k, b, counts));
+      }
       // Un atelier en chantier a déjà le niveau qu'il prend (startUpgrade) : Godot bâtit son nouveau modèle.
       if (levelOf(b) > 1) out.lvl = levelOf(b);
       if (b.state === 'site') out.progress = siteProgress.get(b.id) ?? 0;

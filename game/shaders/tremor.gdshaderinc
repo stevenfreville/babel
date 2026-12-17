@@ -5,11 +5,11 @@
 global uniform mat4 tremor_0;
 global uniform float tremor_sway;
 
-vec3 tremor(vec3 v, mat4 model, float time) {
+/** `o` : le pied du bâtiment, dans le monde. Les maisons fondues en un maillage l'ont dans UV2 (clay.gdshaderinc). */
+vec3 tremor_at(vec3 v, vec3 o, float time) {
 	if (tremor_sway <= 0.0 && tremor_0[0].w <= 0.0 && tremor_0[1].w <= 0.0) {
 		return v;
 	}
-	vec3 o = (model * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float ph = o.x * 1.3 + o.z * 0.7;
 	float hit = 0.0;
 	for (int i = 0; i < 4; i++) {
@@ -21,4 +21,8 @@ vec3 tremor(vec3 v, mat4 model, float time) {
 	v.x += (sin(time * 38.0 + ph) * hit + sin(time * 4.1 + ph) * tremor_sway) * h;
 	v.z += (cos(time * 33.0 + ph) * hit + cos(time * 3.3 + ph * 1.7) * tremor_sway * 0.6) * h;
 	return v;
+}
+
+vec3 tremor(vec3 v, mat4 model, float time) {
+	return tremor_at(v, (model * vec4(0.0, 0.0, 0.0, 1.0)).xyz, time);
 }

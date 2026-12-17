@@ -2,10 +2,16 @@
 // (déplacés, pas réécrits). C'est la table de référence : en.ts doit avoir les mêmes clés.
 // Un texte simple est une chaîne ; un texte qui dépend d'un nombre ou d'un nom est une fonction.
 
-import { BUILDINGS, BuildingType, CalamityKind, Material, TIERS } from '../rules';
+import { BUILDINGS, BuildingType, CalamityKind, FINE_HOME, Material, NeedKind, TIERS } from '../rules';
 import { shortNum } from './short';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+/** « 1 jardin », « 8 maisons », « 10 maisons de niveau 3 » : ce qu'un étage demande. */
+const needWhat = (kind: NeedKind, n: number) => `${n} ${{
+  garden: plural(n, 'jardin', 'jardins'),
+  home: plural(n, 'maison', 'maisons'),
+  fineHome: `${plural(n, 'maison', 'maisons')} de niveau ${FINE_HOME}`,
+}[kind]}`;
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const MAT: Record<Material, { one: string; many: string }> = {
@@ -26,21 +32,21 @@ function minutes(m: number): string {
   return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, '0')}`;
 }
 
-/** Avec l'article : « ta maison », « ton palais ». */
+/** Avec l'article : « ta maison », « ton marché ». */
 const OWN: Record<BuildingType, string> = {
   house: 'ta maison',
   sawmill: 'ta scierie',
   brickworks: 'ta briqueterie',
   garden: 'ton jardin',
-  brickHouse: 'ta maison de brique',
-  villa: 'ta villa',
+  market: 'ton marché',
+  fountain: 'ta fontaine',
   quarry: 'ta carrière',
-  palace: 'ton palais',
+  statue: 'ta statue',
 };
 
 const own = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `l'étage ${floor}` : OWN[type]);
 
-/** « La maison », « Le palais » : en début de phrase. */
+/** « La maison », « Le marché » : en début de phrase. */
 function the(type: BuildingType | 'floor', floor?: number): string {
   if (type === 'floor') return `L'étage ${floor}`;
   const o = OWN[type];
@@ -50,7 +56,7 @@ function the(type: BuildingType | 'floor', floor?: number): string {
 /** Les ateliers au pluriel, pour « 3 briqueteries de plus ». */
 const WORKSHOPS: Partial<Record<BuildingType, string>> = { sawmill: 'scieries', brickworks: 'briqueteries', quarry: 'carrières' };
 
-/** Avec un article indéfini : « une villa », « un palais ». */
+/** Avec un article indéfini : « une maison », « un marché ». */
 function a(type: BuildingType): string {
   const o = OWN[type];
   return o.startsWith('ton ') ? `un ${o.slice(4)}` : `une ${o.slice(3)}`;
@@ -78,8 +84,8 @@ function tierName(tier: number, article: 'un' | 'le'): string {
   return TIER_WORDS[name]?.[article] ?? name.toLowerCase();
 }
 
-/** Le palais (et l'étage) au masculin, les autres au féminin. */
-const masc = (type: BuildingType | 'floor') => type === 'palace' || type === 'floor';
+/** Le jardin, le marché et l'étage au masculin, les autres au féminin. */
+const masc = (type: BuildingType | 'floor') => type === 'floor' || OWN[type].startsWith('ton ');
 
 /** Ce qu'un focus finit : debout, prêt (amélioré), réparé, relevé. */
 export type DoneHow = 'built' | 'ready' | 'repaired' | 'rebuilt';
@@ -112,22 +118,24 @@ export const fr = {
   'name.calamity': (kind: CalamityKind) => CALAMITY_NAME[kind],
 
   // --- Gains, états -------------------------------------------------------------------------------
-  'gain.spared': 'les calamités ne le touchent jamais',
+  'gain.charm': 'les maisons à côté gagnent un niveau',
+  'gain.charmNow': (n: number) => `${n} ${plural(n, 'maison embellie', 'maisons embellies')} à côté`,
   'gain.residents': (n: number) => `+${n} habitants`,
   'gain.residentsNow': (n: number) => `${n} habitants`,
   'gain.rateSaid': (n: number, m: Material) => `${rate(n).replace('/h', '')} ${matName(m, n)} par heure`,
-  'gain.adorns': 'Embellit ta cité',
+  /** un jardin qui prend un niveau */
+  'gain.garden': 'compte comme un jardin de plus',
   'cost.free': 'gratuit',
   'state.ruin': 'En ruines',
   'state.site': 'En chantier',
-  'state.badly': (type: BuildingType) => `Très abîmé${type === 'palace' ? '' : 'e'}`,
-  'state.damaged': (type: BuildingType) => `Abîmé${type === 'palace' ? '' : 'e'}`,
+  'state.badly': (type: BuildingType) => `Très abîmé${masc(type) ? '' : 'e'}`,
+  'state.damaged': (type: BuildingType) => `Abîmé${masc(type) ? '' : 'e'}`,
   'state.ok': 'En bon état',
 
   // --- Ce qu'un focus a fini, ce qu'il finira -------------------------------------------------------
   'done.floor': (subject: string) => `${subject} est bâti`,
   'done.building': (subject: string, type: BuildingType, how: DoneHow) => {
-    const m = type === 'palace';
+    const m = masc(type);
     const what = how === 'ready' ? (m ? 'prêt' : 'prête')
       : how === 'repaired' ? (m ? 'réparé' : 'réparée')
         : how === 'rebuilt' ? (m ? 'relevé' : 'relevée')
@@ -161,11 +169,16 @@ export const fr = {
   'site.floor': (n: number) => `Étage ${n} en chantier`,
   'site.building': (name: string, how: 'repair' | 'rebuild' | 'site') =>
     `${name} ${how === 'repair' ? 'en réparation' : how === 'rebuild' ? 'se relève' : 'en chantier'}`,
-  'place.taken': 'Cette case est déjà prise.',
+  'place.taken': 'Cet endroit est déjà pris.',
   'place.tower': 'Cette place revient à la tour.',
   'place.outside': 'Hors de la zone où l’on bâtit.',
-  'place.street': 'C’est une rue : bâtis à côté.',
-  'place.tapTile': 'Touche une case libre',
+  'place.street': 'Pas de place ici : touche un des cadres.',
+  'place.tapTile': 'Touche un endroit libre',
+  /** l'endroit choisi pour un jardin, un marché, une fontaine, une statue : les maisons qui y gagnent un niveau */
+  'place.charm': (n: number) => (n > 0 ? `Embellit ${n} ${plural(n, 'maison', 'maisons')} à côté.` : 'Aucune maison à côté.'),
+  /** l'endroit choisi pour une maison : le niveau que lui donne ce qui l'entoure */
+  'place.home': (level: number) => `Ici, ta maison sera de niveau ${level}.`,
+  'place.charmTip': 'Une maison évolue seule quand un jardin, un marché, une fontaine ou une statue est à côté d’elle.',
   'place.topFloor': 'Au sommet de la tour',
   'place.noMaterials': 'Il manque des matériaux.',
   /** ce prix dépasse ce que les ateliers gardent (STORE) : il faut `more` ateliers de plus ; `has` : on en a déjà un */
@@ -174,7 +187,7 @@ export const fr = {
   /** pour l'oreille, après une matière dont les ateliers sont pleins */
   'store.full': 'plein',
   'place.cannot': 'Impossible de lancer ce chantier maintenant.',
-  'place.tip': 'Le blocage bâtit : ton chantier n’avance que quand tes applis sont bloquées, maintenant ou plus tard.',
+  'place.tip': 'Le blocage bâtit : ton chantier avance tant que tes applis sont bloquées. L’arrêter l’annule.',
   'move.free': 'Gratuit, rien ne se perd.',
 
   // --- Boutons qui reviennent ---------------------------------------------------------------------
@@ -190,7 +203,9 @@ export const fr = {
   'action.rebuild': 'Relever',
   'action.move': 'Déplacer',
   'action.placeHere': 'Poser ici',
-  'action.resume': 'Reprendre',
+  'action.demolish': 'Détruire',
+  'action.keep': 'Garder',
+  'demolish.hint': 'Rien n’est rendu, la place redevient libre.',
   /** dessous, la durée seule : celle du chantier (« 25 min ») */
   'action.startFocus': 'Bloquer mes applis',
   /** sous Améliorer, Réparer, Relever : ce que le bouton lance aussi, et pour combien de temps */
@@ -201,7 +216,6 @@ export const fr = {
   'action.backToSettings': 'Revenir aux réglages',
   'focus.leftSaid': (d: string) => `encore ${d} de blocage`,
   'focus.ofSaid': (d: string) => `${d} de blocage`,
-  'queue.full': 'File pleine : bloque tes applis pour la vider.',
   'a11y.onOff': (title: string, on: boolean) => `${title}, ${on ? 'allumées' : 'coupées'}`,
   'kit.clearSearch': 'Effacer la recherche',
   'kit.pillSaid': (text: string, d: string) => `${text}, elle frappe dans ${d} d'applis`,
@@ -210,63 +224,66 @@ export const fr = {
   'home.cityError': 'La cité ne démarre pas (voir adb logcat)',
   'home.focusDone': 'Blocage terminé.',
   'home.buildCannot': 'Ce chantier ne peut pas être lancé.',
-  'home.buildWaits': 'Le chantier attend ton prochain blocage.',
   'home.noFit': 'Il ne tient pas ici.',
   'home.upgradeCannot': 'Cette amélioration ne peut pas être lancée.',
-  'home.upgradeWaits': 'L’amélioration attend ton prochain blocage.',
-  'home.stopWhere': (the: string, d: string) => ` ${the} : encore ${d}.`,
-  'home.stopped': "Blocage arrêté, rien n'est perdu.",
+  /** un chantier arrêté en route est annulé, ses matériaux reviennent */
+  'home.stopRefund': ' Tes matériaux te reviennent.',
+  /** une réparation arrêtée en route */
+  'home.stopZero': (the: string) => ` ${the} repart de zéro.`,
+  'home.stopped': 'Blocage arrêté.',
   'hud.recapSaid': (threat: number, mats: string, open: boolean) =>
     `Menace ${threat} sur 100, ${mats}. ${open ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`,
   'hud.tierSaid': (name: string, pop: number, next?: number) =>
     `${name}, ${pop}${next != null ? `/${next}` : ''} habitants. Voir les paliers`,
   'hud.away': 'Pendant ton absence',
-  'hud.buildSaid': (n: number) => (n > 0 ? `Bâtir, ${n} ${plural(n, 'chantier', 'chantiers')} en file` : 'Bâtir'),
+  'hud.buildSaid': (n: number) => (n > 0 ? `Bâtir, ${n} ${plural(n, 'bâtiment', 'bâtiments')} à réparer` : 'Bâtir'),
   'hud.recenter': 'Recentrer sur la tour',
 
   // --- Bâtir ----------------------------------------------------------------------------------------
   'build.close': 'Fermer Bâtir',
-  'build.queueSaid': (n: number, d: string) => `${n} ${plural(n, 'chantier', 'chantiers')} en file, ${d} de blocage`,
-  'build.markHint': 'Touche un bâtiment marqué pour l’améliorer.',
   'build.center': (name: string) => `${name}, amener au centre`,
   'build.embellish': (now: boolean, floor: number, name: string) =>
-    `${now ? 'Embellit la cité' : `Étage ${floor}`} : ${name.toLowerCase()}`,
+    `${now ? 'Cet étage' : `Étage ${floor}`} : ${name.toLowerCase()}`,
+  /** sous l'étage, en braise : ce qu'il demande encore à la cité */
+  'build.need': (kind: NeedKind, have: number, n: number) => `Il faut ${needWhat(kind, n)}${have > 0 ? `, tu en as ${have}` : ''}`,
+  /** sous le bouton qui mène à ce qui manque, dans la fiche de la tour */
+  'build.needFor': (n: number) => `Pour l’étage ${n}`,
   /** sous l'étage, à la place de l'embellissement quand il vient avant : l'étage où le rempart recule (`now` : celui-ci) */
   'build.rampart': (now: boolean, floor: number) => (now ? 'Repousse le rempart' : `Étage ${floor} : le rempart recule`),
-  /** plus une parcelle pour ce bâtiment ; `floor` : l'étage où le rempart recule (absent : tout le plan est ouvert) */
+  /** plus de place pour ce bâtiment ; `floor` : l'étage où le rempart recule (absent : tout le plan est ouvert) */
   'build.noRoom': (floor?: number) => (floor != null ? `Plus de place avant l’étage ${floor}` : 'Plus de place'),
-  /** un atelier sans parcelle libre : à la place, celui qu'on a prend un niveau */
+  /** un atelier sans place libre : à la place, celui qu'on a prend un niveau */
   'build.levelSub': (n: number) => `Plus de place : niveau ${n}`,
   'build.floorSaid': (n: number, d: string, gain: string, emb?: string) =>
     `Étage ${n}, ${d} de blocage, ${gain}${emb ? `. ${emb}` : ''}`,
-  'build.upSub': (has: boolean, type: BuildingType) => `${has ? 'sur' : 'il faut'} ${a(type)}`,
   'build.upSaid': (name: string, sub: string, d: string, gain: string) => `${name}, ${sub}, ${d} de blocage, ${gain}`,
   'build.said': (name: string, d: string, gain: string) => `${name}, ${d} de blocage, ${gain}`,
-  'build.on': (type: BuildingType) => `sur ${a(type)}`,
-  'build.byUpgrading': (type: BuildingType) => `en améliorant ${a(type)}`,
   'build.atPop': (pop: number) => `à ${pop} habitants`,
   'build.lockedSaid': (name: string, tier: number, how: string) => `${name}, se débloque ${atTier(tier).toLowerCase()}, ${how}`,
   'build.lockedAt': (tier: number) => atTier(tier),
 
-  // --- La fiche d'un bâtiment, l'amélioration, Reprendre -------------------------------------------------
+  // --- La fiche d'un bâtiment, l'amélioration, Réparer la cité -------------------------------------------
   'building.durability': (hp: number, max: number) => `Solidité ${hp} sur ${max}`,
+  /** sous les quatre belles choses d'une maison : celle qui lui manque, et le niveau qu'elle donnera */
+  'building.homeNext': (type: BuildingType, level: number) => `Avec ${a(type)} à côté, elle passe au niveau ${level}.`,
+  'building.homeTop': 'Elle a tout ce qu’il lui faut.',
+  'building.charmSaid': (name: string, on: boolean) => `${name}, ${on ? 'à côté' : 'il en manque un à côté'}`,
   'upgrade.lockedTop': (tier: number, pop: number) => `${atTier(tier)}, à ${pop} habitants`,
   'upgrade.top': (type: BuildingType) => `Améliorer ${own(type)}`,
   'upgrade.noMaterials': 'Il manque des matériaux : tes ateliers les produisent.',
   'upgrade.needResidents': 'Il faut plus d’habitants : bâtis des maisons et des étages.',
   'upgrade.cannot': 'Ce bâtiment ne peut pas être amélioré maintenant.',
-  'upgrade.tip': 'Il s’améliore sur place : tu ne paies que la différence.',
   /** le premier niveau pris par un atelier */
-  'upgrade.levelTip': 'Chaque niveau vaut un atelier de plus, sans prendre de place.',
-  /** Reprendre, quand il n'y a que des réparations à lancer : toutes d'un coup */
-  'resume.repairs': 'Réparer la cité',
-  'resume.then': (n: number) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}`,
-  'resume.thenSaid': (n: number, d: string) => `Puis ${n} ${plural(n, 'autre chantier', 'autres chantiers')}, ${d} de blocage`,
+  'upgrade.levelTip': (type: BuildingType) =>
+    `Chaque niveau vaut un ${type === 'garden' ? 'jardin' : 'atelier'} de plus, sans prendre de place.`,
+  /** toutes les réparations d'un coup : un choix de Bâtir, et sa fiche */
+  'repair.city': 'Réparer la cité',
+  'repair.count': (n: number) => `${n} ${plural(n, 'bâtiment touché', 'bâtiments touchés')}`,
 
   // --- Le focus ------------------------------------------------------------------------------------
   'focus.live': 'Blocage en cours',
   'focus.until': (hour: string) => ` · jusqu’à ${hour}`,
-  'focus.noSite': 'Aucun chantier en file : ce blocage ne bâtit rien',
+  'focus.noSite': 'Aucun chantier : ce blocage ne bâtit rien',
   'focus.lockedOne': (app: string) => `${app} bloquée`,
   'focus.lockedTwo': (first: string, second: string) => `${first} et ${second} bloquées`,
   'focus.lockedMany': (n: number) => `${n} ${plural(n, 'appli bloquée', 'applis bloquées')}`,
@@ -277,6 +294,15 @@ export const fr = {
   'focus.wait': (app: string) => `${app} attendra`,
   'focus.waitAny': 'Cette appli attendra',
   'focus.reopens': (hour: string) => `Elle rouvre à ${hour}, à la fin du chantier.`,
+  /** sous l'écran de blocage de l'iPhone, qui arrête sans redemander */
+  'focus.stopZero': 'Arrêter, c’est repartir de zéro.',
+  'focus.stopAsk': 'Arrêter le chantier ?',
+  /** arrêter un chantier : il est annulé, rien n'est perdu que le temps */
+  'focus.stopRefund': (d: string) => `Tu perds ${d}, tes matériaux te reviennent.`,
+  /** arrêter une réparation */
+  'focus.stopCost': (the: string, d: string) => `Tu perds ${d}. ${the} repart de zéro.`,
+  'focus.stopYes': 'Arrêter',
+  'focus.stopNo': 'Continuer',
   'focus.backSub': (clock: string) => `encore ${clock} de chantier`,
   'focus.leftOf': (d: string) => `restantes sur ${d}`,
 
@@ -305,7 +331,6 @@ export const fr = {
   'tier.cardTitle': (tier: number) => `Ta cité devient ${tierName(tier, 'un')}`,
   'tier.new': 'Nouveau palier',
   'tier.buildA': (type: BuildingType) => `Bâtir ${a(type)}`,
-  'tier.upgradeA': (type: BuildingType) => `Améliorer ${a(type)}`,
   'tier.newBuilding': 'nouveau bâtiment',
   'tier.tip': 'Les paliers suivent tes habitants : loge-en plus pour atteindre le suivant.',
   'tier.next': (name: string) => `Prochain palier : ${name}`,
@@ -328,6 +353,14 @@ export const fr = {
   'tower.stepSaid': (name: string, floor: number, state: 'done' | 'next' | 'soon' | 'hidden') => (state === 'hidden'
     ? `Embellissement à découvrir, étage ${floor}`
     : `${name}, étage ${floor}${state === 'done' ? ', déjà dans ta cité' : state === 'next' ? ', le prochain. Voir dans ma cité' : ', celui d’après'}`),
+  /** ce que demande l'étage d'un embellissement : celui d'après, puis le prochain, avec où on en est */
+  'need.what': (kind: NeedKind, n: number) => needWhat(kind, n),
+  'need.progress': (kind: NeedKind, have: number, n: number) => `${needWhat(kind, have)} sur ${n}`,
+  /** le bouton doré quand l'étage attend autre chose que lui : bâtir ce type, ou (`up`) donner un niveau à celui qu'on a */
+  'need.do': (type: BuildingType, up: boolean) => {
+    if (type === 'garden') return up ? 'Améliorer un jardin' : 'Planter un jardin';
+    return `Bâtir ${a(type)}`;
+  },
   /** sous le nom de l'embellissement, pendant l'aperçu */
   'tower.atFloor': (n: number) => `À l’étage ${n}`,
 
@@ -375,8 +408,11 @@ export const fr = {
   'settings.limitTomorrow': (next: string, today: string) => `${next} dès demain. Aujourd’hui, ça reste ${today}.`,
   'settings.permsSub': (n: number) => `${n} sur 3 accordées`,
   'settings.sounds': 'Sons',
-  'settings.soundsSub': 'Le vent, le chantier, les calamités',
+  'settings.soundsSub': 'Tes gestes, le vent, les calamités',
   'settings.soundsSaid': (on: boolean) => `Les sons de la cité, ${on ? 'allumés' : 'coupés'}`,
+  'settings.music': 'Musique',
+  'settings.musicSub': 'Se tait quand tu écoutes la tienne',
+  'settings.musicSaid': (on: boolean) => `La musique de la cité, ${on ? 'allumée' : 'coupée'}`,
   'settings.lock': 'Écran verrouillé',
   'settings.lockSub': 'Ta cité en fond, à jour à chaque visite',
   'settings.lockSaid': (on: boolean) => `Ta cité sur l’écran verrouillé, ${on ? 'allumé' : 'coupé'}`,

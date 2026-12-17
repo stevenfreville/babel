@@ -8,7 +8,10 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import app.calamity.guard.usage.DefaultOracleClock
 import app.calamity.guard.usage.OracleHolder
@@ -184,6 +187,17 @@ class CalamityGuardModule : Module() {
       out.absolutePath
     }.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
 
+    /**
+     * Une autre appli joue-t-elle de la musique, un podcast, une vidéo ? La musique de la cité se tait alors.
+     * Android ne dit pas à qui est chaque lecture en cours : on les compte. La sortie de Godot en est une, toujours
+     * ouverte tant que la cité tourne (une seule, mesuré sur le Pixel), donc à partir de deux il y a quelqu'un d'autre.
+     */
+    AsyncFunction("otherMusic") {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) false
+      else (context().getSystemService(Context.AUDIO_SERVICE) as AudioManager).activePlaybackConfigurations
+        .count { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA } > GODOT_OUTPUTS
+    }
+
     /** Le focus est fini ou arrêté : plus rien n'est bloqué. */
     AsyncFunction("stopFocusGuard") {
       val ctx = context()
@@ -322,6 +336,8 @@ class CalamityGuardModule : Module() {
 
   companion object {
     private const val ICON_PX = 96
+    /** les sorties audio de Godot, ouvertes tant que la cité tourne (voir otherMusic) */
+    private const val GODOT_OUTPUTS = 1
 
     @Volatile
     private var instance: WeakReference<CalamityGuardModule>? = null

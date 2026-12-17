@@ -1,13 +1,12 @@
 // Ce qui fait avancer le royaume : le temps (revenu passif), le focus (chantiers), le scroll (calamités).
 // Le natif note des faits pendant que l'appli est fermée ; advance() les rejoue dans l'ordre à l'ouverture.
 
-import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, QUEUE_MAX } from './defs';
+import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, REPAIRS_AHEAD } from './defs';
 import { calamityOfDay } from './phases';
 import {
-  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, population, ratesPerHour, storeCap,
-  tierForPop,
+  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, ratesPerHour, storeCap,
 } from './kingdom';
-import { rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
+import { closeSites, raiseTier, rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
 import { hash, rng } from './rng';
 
 const HOUR = 3_600_000;
@@ -15,7 +14,7 @@ const KEEP_FACTS = 500;
 
 /** Un fait venu du natif (ou de l'appli elle-même). */
 export type Fact =
-  /** une session de focus, finie ou arrêtée ; « Bloquer 1 h » en est une aussi */
+  /** une session de focus, finie ou arrêtée (le chantier en cours est alors annulé) ; « Bloquer 1 h » en est une aussi */
   | { kind: 'focus'; id: string; start: number; end: number; stopped: boolean }
   /** une calamité, déclenchée par le scroll */
   | { kind: 'calamity'; id: string; at: number; level: number };
@@ -48,6 +47,10 @@ export interface Report {
   tierUps: number[];
   /** minutes de focus qui n'ont servi à rien (file vide) */
   wasted: number;
+  /** minutes perdues en arrêtant un focus en route (dropWork) */
+  lost?: number;
+  /** un chantier payé a été annulé, ses matériaux sont revenus (closeSites) */
+  refunded?: true;
 }
 
 export function emptyReport(): Report {
@@ -67,27 +70,20 @@ export function collect(k: Kingdom, now: number): void {
   k.clock = now;
 }
 
-function updateTier(k: Kingdom, report: Report): void {
-  const t = tierForPop(population(k));
-  while (k.tier < t) {
-    k.tier++;
-    report.tierUps.push(k.tier);
-  }
-}
-
 /**
  * Les ruines, puis les bâtiments abîmés, rejoignent d'eux-mêmes la file s'il y a de la place :
  * le focus les relève et les répare, même sans les avoir choisis.
  */
 function queueRepairs(k: Kingdom): void {
+  const full = () => k.queue.filter((q) => q.kind === 'building' && (q.rebuild || q.repair)).length >= REPAIRS_AHEAD;
   for (const b of ruins(k)) {
-    if (k.queue.length >= QUEUE_MAX) return;
+    if (full()) return;
     const minutes = rebuildMinutes(b.type);
     b.state = 'site';
     k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: true });
   }
   for (const b of toRepair(k)) {
-    if (k.queue.length >= QUEUE_MAX) return;
+    if (full()) return;
     const minutes = repairMinutes(b.type, b.damage ?? 0);
     k.queue.push({ kind: 'building', id: b.id, minutesLeft: minutes, minutesTotal: minutes, rebuild: false, repair: true });
   }
@@ -106,7 +102,7 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
     const step = Math.min(left, q.minutesLeft);
     q.minutesLeft -= step;
     left -= step;
-    if (q.minutesLeft <= 1e-9) {
+    if (q.minutesLeft <= 1e-6) {
       k.queue.shift();
       if (q.kind === 'floor') {
         k.floors++;
@@ -121,11 +117,23 @@ export function applyFocus(k: Kingdom, minutes: number, report = emptyReport()):
         }
         report.done.push({ kind: 'building', id: q.id, rebuild: q.rebuild, upgrade: q.upgrade === true, repair: q.repair === true });
       }
-      updateTier(k, report);
+      report.tierUps.push(...raiseTier(k));
       queueRepairs(k);
     }
   }
   return report;
+}
+
+/**
+ * Un focus arrêté en route : le travail en cours repart de zéro (Steven, 16 décembre), réparation comprise. Ce que la
+ * session a fini reste fini. Rend les minutes perdues.
+ */
+function dropWork(k: Kingdom): number {
+  const q = k.queue[0];
+  if (!q) return 0;
+  const lost = q.minutesTotal - q.minutesLeft;
+  q.minutesLeft = q.minutesTotal;
+  return lost;
 }
 
 /**
@@ -193,8 +201,12 @@ export function advance(k: Kingdom, facts: readonly Fact[], now: number): Report
     .sort((a, b) => factTime(a) - factTime(b) || a.id.localeCompare(b.id));
   for (const f of todo) {
     collect(k, factTime(f));
-    if (f.kind === 'focus') applyFocus(k, Math.max(0, (f.end - f.start) / 60_000), report);
-    else applyCalamity(k, f.level, f.id, f.at, report);
+    if (f.kind === 'focus') {
+      applyFocus(k, Math.max(0, (f.end - f.start) / 60_000), report);
+      if (f.stopped) report.lost = (report.lost ?? 0) + dropWork(k);
+      // Un chantier ne vit que pendant son blocage : fini, il est bâti ; arrêté, il est annulé et remboursé.
+      if (closeSites(k)) report.refunded = true;
+    } else applyCalamity(k, f.level, f.id, f.at, report);
     k.doneFacts.push(f.id);
   }
   if (k.doneFacts.length > KEEP_FACTS) k.doneFacts.splice(0, k.doneFacts.length - KEEP_FACTS);

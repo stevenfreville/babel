@@ -2,7 +2,8 @@
 export * from './defs';
 export * from './kingdom';
 export * from './creek';
-export * from './fan';
+export * from './streets';
+export type { OldPlan } from './oldPlans';
 export * from './actions';
 export * from './time';
 export * from './phases';

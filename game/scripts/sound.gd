@@ -1,13 +1,14 @@
 class_name Sound
 extends Node
-## Les sons de la cité : des gestes, des événements, et le fond de la cité (le vent, les artisans). Pas de musique
-## (choix de Steven, 14 décembre 2026). Les fichiers de res://audio sont calculés, en « argile et bois », par art/son/gen.py
-## (`python art/son/gen.py jeu`) : rien d'enregistré, rien à créditer.
+## Les sons de la cité : des gestes, des événements, une musique de tambours en fond, et un vent qui passe. Les fichiers
+## de res://audio sont calculés, en « argile et bois », par art/son/gen.py (`python art/son/gen.py jeu`) et, pour la
+## musique, art/son/musique.py (`python art/son/musique.py jeu`) : rien d'enregistré, rien à créditer.
 ##
 ## Les scènes posent leurs sons elles-mêmes, à l'instant où l'image les montre : Sound.play("debris"). Sans nœud Sound
 ## dans la scène (l'ancien jeu, les tournages hors de kingdom.tscn), ces appels ne font rien.
 ##
-## Deux règles : on ne joue rien tant que l'appli n'a pas dit que les sons sont allumés (rn_sound_set), et plus rien
+## Deux règles : on ne joue rien tant que l'appli n'a pas dit que les sons (rn_sound_set) ou la musique (rn_music_set,
+## les deux se règlent à part) sont allumés, et plus rien
 ## dès qu'elle passe derrière (rn_sound_live, et les avis de pause de Godot) : un vent qui souffle sur Instagram
 ## serait le pire des défauts pour une appli qui aide à lâcher son téléphone.
 
@@ -17,8 +18,6 @@ const NAMES: PackedStringArray = [
 	"eclat", "meteore", "meteore_gros", "brasier", "seisme_coup", "seisme", "fissure", "debris", "sable", "rafale",
 	"crue", "vague", "foudre", "presage",
 	"vent_1", "vent_2", "vent_dur", "souffle_1", "souffle_2", "gronde_1", "gronde_2",
-	"vie_pierre_1", "vie_pierre_2", "vie_bois_1", "vie_bois_2", "vie_scie_1", "vie_scie_2",
-	"vie_brique_1", "vie_brique_2", "vie_argile_1", "vie_argile_2",
 ]
 const VOICES := 16
 ## L'avance du son sur l'image, en secondes (les mêmes que dans art/son/gen.py) : le sifflement d'un météore, celui
@@ -30,16 +29,28 @@ const WIND_FADE := 1.5   ## secondes pour que le fond entre ou sorte
 const WIND_TURN := 3.0   ## secondes pour qu'il passe du calme à la menace
 const WIND_DB := -4.0
 
-## Le fond de la cité. Deux choses que Steven a entendues le 14 décembre 2026 le règlent :
-## - rien n'y tourne en boucle (« c'est le même qui tourne en boucle » : le fond était une boucle de 16 s avec ses
-##   bruits dedans). Tout est tiré au hasard : un artisan qui donne quelques coups (lequel, combien, à quel écart,
-##   à quelle hauteur et de quelle distance, tout change à chaque fois) ;
-## - le vent ne souffle pas tout le temps (« le vent tout le temps, c'est un peu gênant », même baissé deux fois).
-##   Il passe : il se lève, reste quelques secondes, retombe, ou ce n'est qu'un souffle. Puis plus de vent du tout
-##   pendant une demi-minute à une minute. Entre deux vents, on n'entend que les artisans.
-## Quand la calamité approche, les artisans se taisent, les vents reviennent plus souvent et plus durs, et le
-## tonnerre gronde au loin. Les mêmes nombres que FOND dans art/son/gen.py, qui rejoue ce tirage pour la page
-## d'écoute et pour mesurer l'équilibre.
+## La musique : des tambours, pas forts (choix de Steven, 17 décembre 2026 ; les coups d'artisans qui faisaient le fond
+## avant elle étaient « un peu chiants »). Quatre morceaux d'une minute et demie, tirés au hasard, jamais le même deux
+## fois de suite, avec un silence entre deux. Elle s'efface quand la calamité approche, et se fait toute petite sous
+## une frappe ou une fête.
+const MUSIC: PackedStringArray = ["musique_1", "musique_2", "musique_3", "musique_4"]
+const MUSIC_DB := -5.0                  ## les morceaux sont à -20 LUFS : -25 dans la cité
+const MUSIC_FIRST := 1.5                ## secondes avant le premier morceau, à l'ouverture
+const MUSIC_BACK := 0.6                 ## avant de reprendre le morceau laissé en route, au retour dans l'appli
+const MUSIC_GAP := Vector2(12.0, 25.0)  ## secondes de silence entre deux morceaux
+const MUSIC_FADE := 2.5                 ## secondes pour qu'elle entre ou s'efface
+const MUSIC_TAIL := 15.0                ## un morceau à moins de tant de secondes de sa fin ne se reprend pas
+const MUSIC_UNDER := -14.0              ## dB, sous un son de scène
+const LOUD: PackedStringArray = [       ## les sons de scène qui la font baisser, le temps qu'ils durent
+	"fete", "fontaine", "fontaine_courte", "eclat", "meteore", "meteore_gros", "brasier", "seisme_coup", "seisme",
+	"sable", "crue", "vague", "foudre", "presage",
+]
+
+## Le vent. Il ne souffle pas tout le temps (« le vent tout le temps, c'est un peu gênant », Steven, 14 décembre 2026,
+## même baissé deux fois) : il passe dans les silences de la musique. Il se lève, reste quelques secondes, retombe, ou
+## ce n'est qu'un souffle, puis plus de vent pendant une demi-minute à une minute. Quand la calamité approche, les
+## vents reviennent plus souvent et plus durs, et le tonnerre gronde au loin. Les mêmes nombres que FOND dans
+## art/son/gen.py.
 const BEDS: PackedStringArray = ["vent_1", "vent_2", "vent_dur"]   ## deux vents pour le calme, un dur pour la menace
 const WIND_FIRST := Vector2(4.0, 12.0)   ## secondes avant le premier vent, à l'ouverture
 const WIND_GAP := Vector2(25.0, 60.0)    ## secondes sans vent entre deux vents
@@ -49,18 +60,6 @@ const WIND_STAY := Vector2(3.0, 9.0)     ## reste,
 const WIND_FALL := Vector2(4.0, 8.0)     ## puis retombe
 const WIND_PEAK := Vector2(0.6, 1.0)     ## sa force au plus fort
 const GUST_ODDS := 0.4                   ## quatre fois sur dix, le vent n'est qu'un souffle de quelques secondes
-## Un métier : ses coups, combien au moins, combien au plus, les secondes entre deux coups, le jeu sur cet écart.
-const CRAFTS := [
-	[["vie_pierre_1", "vie_pierre_2"], 3, 6, 0.46, 0.03],   # le tailleur de pierre
-	[["vie_bois_1", "vie_bois_2"], 2, 5, 0.55, 0.04],       # le charpentier
-	[["vie_scie_1", "vie_scie_2"], 3, 6, 0.68, 0.02],       # la scie, un aller et retour par coup
-	[["vie_brique_1", "vie_brique_2"], 2, 4, 0.8, 0.25],    # des briques qu'on empile
-	[["vie_argile_1", "vie_argile_2"], 1, 3, 1.1, 0.4],     # un pot qu'on pose
-]
-const LIFE_GAP := Vector2(1.2, 4.5)     ## secondes entre deux artisans
-const LIFE_REST := Vector2(8.0, 15.0)   ## de temps en temps (LIFE_REST_ODDS), un long silence
-const LIFE_REST_ODDS := 0.15
-const LIFE_FAR := Vector2(-7.0, 0.0)    ## sa distance, en dB
 const GROWL_GAP := Vector2(7.0, 16.0)   ## secondes entre deux grondements, quand elle approche
 
 static var _me: Sound
@@ -77,9 +76,16 @@ var _pass_rise := 0.0
 var _pass_stay := 0.0
 var _pass_fall := 0.0
 var _pass_peak := 1.0
-var _life_in := 2.0     ## secondes avant le prochain artisan
 var _growl_in := 4.0    ## avant le prochain grondement
-var _last_craft := -1
+var _music: AudioStreamPlayer
+var _tunes: Array[AudioStream] = []
+var _music_on := false      ## la musique est demandée (Réglages, et personne n'écoute la sienne)
+var _music_in := MUSIC_FIRST   ## secondes avant le prochain morceau
+var _tune := -1             ## le morceau qui joue, ou le dernier joué
+var _tune_at := 0.0         ## où il en était quand l'appli est passée derrière
+var _music_gain := 0.0      ## son entrée et sa sortie, de 0 à 1
+var _under := 0.0           ## sous un son de scène, de 0 à 1
+var _under_left := 0.0      ## pour combien de secondes encore
 var _muted := true    ## coupé tant que l'appli (ou la scène, sur ordinateur) n'a pas dit le contraire
 var _live := true     ## l'appli est devant
 var _wind := false    ## le fond est demandé (la cité est à l'écran)
@@ -122,6 +128,7 @@ static func live(v: bool) -> void:
 		_me._live = v
 		if not v:
 			_me._silence(true)
+			_me._leave_music()
 		print("[calamity] son ", "devant" if v else "derrière : tout est coupé")
 
 
@@ -133,18 +140,32 @@ static func report() -> String:
 	for p in _me._voices:
 		if p.playing:
 			n += 1
-	return "%d voix, fond %.2f (menace %.2f, %s), %s, %s" % [n, _me._gain, _me._mix,
+	var tune := "pas de musique"
+	if _me._music.playing:
+		tune = "%s à %.0f s, volume %.2f%s" % [MUSIC[_me._tune], _me._music.get_playback_position(), _me._music_gain,
+				", baissée" if _me._under > 0.0 else ""]
+	elif _me._music_on:
+		tune = "silence, musique dans %.0f s" % _me._music_in
+	return "%s, %d voix, fond %.2f (menace %.2f, %s), %s, %s" % [tune, n, _me._gain, _me._mix,
 			"un vent passe" if _me._pass >= 0 else "pas de vent", "coupé" if _me._muted else "allumé",
 			"devant" if _me._live else "derrière"]
 
 
-## Le fond (les artisans, un vent de temps en temps) vit tant que la cité est à l'écran.
+## La musique, allumée ou coupée. À part des sons : on peut garder l'une sans les autres.
+static func music(on: bool) -> void:
+	if _me and _me._music_on != on:
+		_me._music_on = on
+		if on:
+			_me._music_in = MUSIC_FIRST
+
+
+## Le vent, de temps en temps, tant que la cité est à l'écran.
 static func wind(on: bool) -> void:
 	if _me:
 		_me._wind = on
 
 
-## La calamité approche, de 0 (rien à l'horizon) à 1 (elle est là) : les vents durcissent et se rapprochent.
+## La calamité approche, de 0 (rien à l'horizon) à 1 (elle est là) : la musique s'efface, les vents durcissent.
 static func menace(level: float) -> void:
 	if _me:
 		_me._menace = clampf(level, 0.0, 1.0)
@@ -167,6 +188,14 @@ func _ready() -> void:
 		_playing.append("")
 	for b in BEDS:
 		_beds.append(_loop(b))
+	for m in MUSIC:
+		if ResourceLoader.exists(DIR + m + ".ogg"):
+			_tunes.append(load(DIR + m + ".ogg"))
+		else:
+			_tunes.append(null)
+			push_warning("Sound : il manque " + m)
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
 
 
 func _exit_tree() -> void:
@@ -182,6 +211,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_live = false
 			_silence(true)
+			_leave_music()
 		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
 			_live = true
 
@@ -227,6 +257,8 @@ func _start(sound: String, db: float, speed: float, from: float, polite := false
 		return
 	var p := _voices[k]
 	p.stream = _streams[sound]
+	if not polite and sound in LOUD:
+		_under_left = maxf(_under_left, p.stream.get_length() / speed)
 	p.volume_db = db
 	p.pitch_scale = speed
 	p.play(from)
@@ -258,22 +290,68 @@ func _process(delta: float) -> void:
 			else:
 				rest.append(q)
 		_queue = rest
-	# Le fond : il entre doucement, et durcit quand la calamité approche.
+	_mix = move_toward(_mix, _menace, delta / WIND_TURN)
+	_sing(delta)
+	# Le vent et le tonnerre : ils entrent doucement, et durcissent quand la calamité approche.
 	var want := 1.0 if _wind and _live and not _muted else 0.0
 	_gain = move_toward(_gain, want, delta / WIND_FADE)
-	_mix = move_toward(_mix, _menace, delta / WIND_TURN)
 	if _gain <= 0.0:
 		_calm()
 		return
 	_blow(delta)
-	if _gain >= 1.0:
-		_life(delta)
+	if _gain >= 1.0 and _mix > 0.3:
+		_growl(delta)
 
 
-## Le vent ne souffle pas tout le temps : il passe, puis plus rien jusqu'au prochain.
+## La musique : un morceau, un silence, un autre morceau. Plus rien quand la calamité est proche.
+func _sing(delta: float) -> void:
+	var want := 1.0 - smoothstep(0.3, 0.7, _mix) if _music_on and _live else 0.0
+	_music_gain = move_toward(_music_gain, want, delta / MUSIC_FADE)
+	_under_left = maxf(_under_left - delta, 0.0)
+	_under = move_toward(_under, 1.0 if _under_left > 0.0 else 0.0, delta / (0.25 if _under_left > 0.0 else 2.5))
+	if _music.playing:
+		_music.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain, 0.0001)) + MUSIC_UNDER * _under
+		if _music_gain <= 0.0 and want <= 0.0:
+			_music.stop()
+			_tune_at = 0.0
+			_music_in = MUSIC_FIRST
+		return
+	if want < 0.5:
+		return
+	_music_in -= delta
+	if _music_in > 0.0:
+		return
+	# Le morceau laissé en route se reprend où il en était ; sinon un autre, jamais le même deux fois de suite.
+	if _tune < 0 or _tune_at <= 0.0 or not _tunes[_tune] or _tune_at > _tunes[_tune].get_length() - MUSIC_TAIL:
+		_tune_at = 0.0
+		_tune = (_tune + 1 + _rng.randi_range(0, MUSIC.size() - 2)) % MUSIC.size() if _tune >= 0 \
+				else _rng.randi_range(0, MUSIC.size() - 1)
+	if not _tunes[_tune]:
+		_music_in = MUSIC_GAP.x
+		return
+	_music.stream = _tunes[_tune]
+	_music_gain = 0.0
+	_music.volume_db = -80.0
+	_music.play(_tune_at)
+	# Le silence d'après, dès maintenant : il ne se décompte qu'une fois le morceau fini.
+	_tune_at = 0.0
+	_music_in = _rng.randf_range(MUSIC_GAP.x, MUSIC_GAP.y)
+
+
+## L'appli passe derrière : la musique s'arrête net, et se souvient d'où elle en était.
+func _leave_music() -> void:
+	if _music.playing:
+		_tune_at = _music.get_playback_position()
+		_music.stop()
+		_music_in = MUSIC_BACK
+	_music_gain = 0.0
+
+
+## Le vent ne souffle pas tout le temps : il passe, puis plus rien jusqu'au prochain. Au calme, il attend un silence
+## de la musique.
 func _blow(delta: float) -> void:
 	if _pass < 0:
-		if _gain < 1.0:
+		if _gain < 1.0 or (_music.playing and _mix < 0.3):
 			return
 		_wind_in -= delta
 		if _wind_in > 0.0:
@@ -309,35 +387,10 @@ func _blow(delta: float) -> void:
 		_calm()
 
 
-## Ce qui vit dans la cité, tiré au hasard : les artisans, et le tonnerre au loin quand elle approche.
-func _life(delta: float) -> void:
-	_life_in -= delta
-	if _life_in <= 0.0:
-		var rest := _rng.randf() < LIFE_REST_ODDS
-		_life_in = _rng.randf_range(LIFE_REST.x, LIFE_REST.y) if rest else _rng.randf_range(LIFE_GAP.x, LIFE_GAP.y)
-		# Plus elle approche, plus les artisans se taisent.
-		if _rng.randf() >= smoothstep(0.3, 0.7, _mix):
-			_craftsman()
-	if _mix > 0.3:
-		_growl_in -= delta
-		if _growl_in <= 0.0:
-			_growl_in = _rng.randf_range(GROWL_GAP.x, GROWL_GAP.y) * lerpf(1.3, 0.6, _mix)
-			_start("gronde_1" if _rng.randf() < 0.5 else "gronde_2",
-					WIND_DB + lerpf(-12.0, -2.0, _mix) + _rng.randf_range(-3.0, 0.0), _rng.randf_range(0.88, 1.08), 0.0, true)
-
-
-## Un artisan donne quelques coups : jamais le même métier deux fois de suite, et jamais deux fois la même série.
-func _craftsman() -> void:
-	var k := _rng.randi_range(0, CRAFTS.size() - 1)
-	if k == _last_craft:
-		k = (k + 1 + _rng.randi_range(0, CRAFTS.size() - 2)) % CRAFTS.size()
-	_last_craft = k
-	var craft: Array = CRAFTS[k]
-	var hits: Array = craft[0]
-	var db := WIND_DB + _rng.randf_range(LIFE_FAR.x, LIFE_FAR.y)
-	var speed := _rng.randf_range(0.93, 1.07)
-	var at := 0.0
-	for i in _rng.randi_range(int(craft[1]), int(craft[2])):
-		var hit: String = hits[_rng.randi_range(0, hits.size() - 1)]
-		_queue.append([at, hit, db + _rng.randf_range(-2.5, 0.5), speed * _rng.randf_range(0.985, 1.015), 0.0, true])
-		at += float(craft[3]) + _rng.randf_range(-float(craft[4]), float(craft[4]))
+## Le tonnerre au loin, quand elle approche.
+func _growl(delta: float) -> void:
+	_growl_in -= delta
+	if _growl_in <= 0.0:
+		_growl_in = _rng.randf_range(GROWL_GAP.x, GROWL_GAP.y) * lerpf(1.3, 0.6, _mix)
+		_start("gronde_1" if _rng.randf() < 0.5 else "gronde_2",
+				WIND_DB + lerpf(-12.0, -2.0, _mix) + _rng.randf_range(-3.0, 0.0), _rng.randf_range(0.88, 1.08), 0.0, true)

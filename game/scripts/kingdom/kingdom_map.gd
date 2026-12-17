@@ -10,13 +10,12 @@ const CREEK_HALF := 4.5    ## demi-largeur de l'eau, en mètres (CREEK_HALF dans
 
 var seed_value := 0
 var radius := 5            ## rayon de la zone constructible, en cases
-## Le plan de rues, calculé par l'appli (fanPlan, app/src/rules/fan.ts) : "edges", les bouts de rue à tracer
-## (ax, az, bx, bz, demi-largeur, classe) ; "exits", les angles des avenues ; "wall", le rayon du rempart ; "walls",
-## les murs mitoyens ; "fields", les champs. L'ancien quadrillage (sans "wall") donnait aussi "cells", ses cases
-## réservées : les états enregistrés avant le 14 décembre se dessinent encore.
+## Le plan de rues, calculé par l'appli (townPlan, app/src/rules/streets.ts) : "edges", les bouts de rue à tracer
+## (ax, az, bx, bz, demi-largeur, classe) ; "exits", les angles des avenues ; "wall", le rayon du rempart ;
+## "fields", les champs. L'ancien quadrillage (sans "wall") donnait aussi "cells", ses cases réservées.
 ## Vide dans un état d'avant tout plan : la ville trace alors ses chemins de porte en porte (TownGround._paths).
 var plan := {}
-var wall := 0.0            ## parcelles en éventail : le rayon du milieu du rempart, en mètres (0 sur le quadrillage)
+var wall := 0.0            ## le rayon du milieu du rempart, en mètres (0 sur l'ancien quadrillage)
 ## Le ruisseau (mêmes formules que creekOffset dans creek.ts).
 var r_p0 := Vector2(7.3, -5.3)
 var r_dir := Vector2(0.24, 0.97)
@@ -63,40 +62,37 @@ static func footprint_center(i: int, j: int, w: int, d := 0) -> Vector3:
 	return Vector3((i + (w - 1) * 0.5) * CELL, 0, (j + (d - 1) * 0.5) * CELL)
 
 
-## Le milieu de l'emprise d'un bâtiment reçu de l'appli. Sur les parcelles en éventail (app/src/rules/fan.ts), il
-## porte « arc », sa part d'anneau : [r0, r1, a0, a1], du rayon r0 à r1 et de l'angle a0 à a1.
+## Le milieu de l'emprise d'un bâtiment reçu de l'appli. Dans les rues rondes (app/src/rules/streets.ts), il porte
+## « rect », son emprise au sol : [x, z, lacet, largeur le long de sa façade, fond], en mètres.
 static func center_of(b: Dictionary) -> Vector3:
-	if b.has("arc"):
-		var q: Array = b["arc"]
-		var r := (float(q[0]) + float(q[1])) * 0.5
-		var a := (float(q[2]) + float(q[3])) * 0.5
-		return Vector3(cos(a) * r, 0, sin(a) * r)
+	if b.has("rect"):
+		return Vector3(float(b["rect"][0]), 0, float(b["rect"][1]))
 	var dm := dims(b)
 	return footprint_center(int(b["i"]), int(b["j"]), dm.x, dm.y)
 
 
-## Le repère d'un bâtiment, pour ce qui se pose autour de lui : au milieu de son emprise, x le long de sa rue,
-## z vers sa façade. Tourné avec sa parcelle en éventail (« pol » : x, z et l'angle du modèle, puis son rayon,
-## sa courbure et son sens, +1 quand il regarde le rempart) ; droit sur le quadrillage.
+## Le repère d'un bâtiment, pour ce qui se pose autour de lui : au milieu de son emprise, x le long de sa façade,
+## z devant elle. Tourné vers sa rue ; droit sur l'ancien quadrillage.
 static func frame_of(b: Dictionary) -> Transform3D:
-	var c := center_of(b)
-	if not (b.has("arc") and b.has("pol")):
-		return Transform3D(Basis(), c)
-	var out := float(b["pol"][5]) > 0.0
-	return Transform3D(Basis(Vector3.UP, PI * 0.5 - atan2(c.z, c.x) + (0.0 if out else PI)), c)
+	var turn := float(b["rect"][2]) if b.has("rect") else 0.0
+	return Transform3D(Basis(Vector3.UP, turn), center_of(b))
 
 
-## La demi-emprise d'un bâtiment dans son repère (frame_of) : x le long de sa rue, y en profondeur.
+## La demi-emprise d'un bâtiment dans son repère (frame_of) : x le long de sa façade, y en profondeur.
 static func half_of(b: Dictionary) -> Vector2:
-	if b.has("arc"):
-		var q: Array = b["arc"]
-		return Vector2((float(q[3]) - float(q[2])) * (float(q[0]) + float(q[1])) * 0.25, (float(q[1]) - float(q[0])) * 0.5)
+	if b.has("rect"):
+		return Vector2(float(b["rect"][3]), float(b["rect"][4])) * 0.5
 	var dm := dims(b)
 	return Vector2(dm.x, dm.y) * CELL * 0.5
 
 
-## La cité est-elle sur les parcelles en éventail ? Son plan donne alors le rayon du rempart, en mètres.
-func is_fan() -> bool:
+## L'échelle du modèle d'un bâtiment : une maison grandit avec son niveau (cityModel, app/src/city/snapshot.ts).
+static func fit_of(b: Dictionary) -> float:
+	return float(b.get("fit", 1.0))
+
+
+## La cité a-t-elle son plan de rues ? Il donne alors le rayon du rempart, en mètres.
+func planned() -> bool:
 	return wall > 0.0
 
 
@@ -111,7 +107,7 @@ func in_zone(i: int, j: int) -> bool:
 	return i * i + j * j <= radius * radius
 
 
-## Le rayon du milieu du rempart, en mètres : donné par le plan en éventail, sinon un peu au-delà de la zone.
+## Le rayon du milieu du rempart, en mètres : donné par le plan, sinon un peu au-delà de la zone.
 func wall_r() -> float:
 	return wall if wall > 0.0 else (radius + Rampart.MARGIN) * CELL
 
@@ -156,42 +152,27 @@ func river_line(half_len: float, step := 1.0) -> PackedVector3Array:
 	return pts
 
 
-## L'emprise au sol des bâtiments, chantiers et ruines, pour savoir si un point tombe dans l'un d'eux.
-## Sur le quadrillage, des rectangles droits. Sur les parcelles en éventail (app/src/rules/fan.ts), la part
-## d'anneau de chaque bâtiment, son « arc » : la boîte droite qui la contient déborderait sur les rues.
+## L'emprise au sol des bâtiments, chantiers et ruines, pour savoir si un point tombe dans l'un d'eux : des
+## rectangles tournés, chacun dans le repère de son bâtiment.
 class Footprints:
-	var rects: Array[Rect2] = []
-	var arcs: Array[Vector4] = []   ## r0, r1, a0 et l'angle couvert, déjà élargis
+	var backs: Array[Transform3D] = []   ## du monde au repère du bâtiment
+	var halves: Array[Vector2] = []      ## sa demi-emprise, déjà élargie
 
 
 	## L'emprise de chaque bâtiment de `list`, élargie de `grow` mètres.
 	static func of(list: Array, grow: float) -> Footprints:
 		var f := Footprints.new()
 		for b: Dictionary in list:
-			if b.has("arc"):
-				var q: Array = b["arc"]
-				var turn := grow / maxf((float(q[0]) + float(q[1])) * 0.5, 0.1)
-				f.arcs.append(Vector4(float(q[0]) - grow, float(q[1]) + grow, float(q[2]) - turn, float(q[3]) - float(q[2]) + turn * 2.0))
-			else:
-				var dm := KingdomMap.dims(b)
-				var c := KingdomMap.center_of(b)
-				var hx := dm.x * KingdomMap.CELL * 0.5 + grow
-				var hz := dm.y * KingdomMap.CELL * 0.5 + grow
-				f.rects.append(Rect2(c.x - hx, c.z - hz, hx * 2.0, hz * 2.0))
+			f.backs.append(KingdomMap.frame_of(b).affine_inverse())
+			f.halves.append(KingdomMap.half_of(b) + Vector2(grow, grow))
 		return f
 
 
 	## Le point (x, z) est-il dans un bâtiment ?
 	func has(p: Vector2) -> bool:
-		for rect in rects:
-			if rect.has_point(p):
-				return true
-		if arcs.is_empty():
-			return false
-		var r := p.length()
-		var a := atan2(p.y, p.x)
-		for q in arcs:
-			if r >= q.x and r <= q.y and fposmod(a - q.z, TAU) <= q.w:
+		for k in backs.size():
+			var q := backs[k] * Vector3(p.x, 0, p.y)
+			if absf(q.x) <= halves[k].x and absf(q.z) <= halves[k].y:
 				return true
 		return false
 

@@ -36,7 +36,7 @@ var _got_state := false
 var _flash := 0.0
 var _place_band := Vector3.ZERO   ## rayon, haut, bas de la dernière vue de pose
 var _place_aim := Vector3.ZERO    ## ce que la vue de pose cadre : la tour, ou le bâtiment qu'on déplace
-var _marks_json := "[]"             ## les flèches d'amélioration reçues, redessinées avec les bâtiments
+var _marks_json := "[]"             ## les bâtiments à réparer reçus, remarqués avec les bâtiments
 var _moved_cb := Callable()         ## rn_on_moved : la vue d'accueil a bougé sous le doigt, ou y est revenue
 var _home_moved := false            ## à l'accueil, le doigt a déplacé la vue : l'appli propose de recentrer
 var _site_args: Array = []          ## le dernier rn_site, pour suivre le haut de la tour quand elle monte
@@ -99,11 +99,8 @@ func _ready() -> void:
 	water_mat = ShaderMaterial.new()
 	water_mat.shader = load("res://shaders/water.gdshader")
 	if KingdomView.DESERT:
-		# Un fleuve pâle, presque gris, comme sur la maquette (#b6b7b9 mesuré, à peine bleu) : la lumière
-		# chaude et la brume y ajoutent du rouge et du vert, d'où un bleu un peu plus franc ici. La nuit,
-		# il garde le reflet de la lune.
-		water_mat.set_shader_parameter("deep", Color("#7d93ab"))
-		water_mat.set_shader_parameter("light", Color("#a3b5c8"))
+		# Un fleuve pâle, presque gris, comme sur la maquette (#b6b7b9 mesuré, à peine bleu) : sa couleur de jour
+		# suit la verdure (_air). La nuit, il garde le reflet de la lune.
 		water_mat.set_shader_parameter("deep_night", Color("#26365e"))
 		water_mat.set_shader_parameter("night_sheen", Color("#34507e"))
 		water_mat.set_shader_parameter("moon_dir", _moon_dir())
@@ -274,6 +271,7 @@ var _debug_hour := false   ## l'heure vient de DEBUG_FILE (hour=)
 var _debug_t := 0.0
 var _debug_fete := 0       ## relevés depuis le mot fete_loop (une fête tous les trois)
 var _sound_muted := true   ## ce que l'appli a dit (rn_sound_set) ; le mot no_son coupe par-dessus
+var _music_on := false     ## pareil pour la musique (rn_music_set) ; no_son la coupe aussi
 
 
 func _poll_debug() -> void:
@@ -300,6 +298,7 @@ func _poll_debug() -> void:
 	cycle.apply()
 	# no_son : les sons coupés le temps de mesurer ce qu'ils coûtent, quoi que dise Réglages.
 	rn_sound_set(_sound_muted)
+	rn_music_set(_music_on)
 	for w in f:
 		# strike=fire (quake, sand, flood ; « +foudre » ajoute la foudre) : la scène d'une frappe, sans toucher
 		# au royaume, sur des points au hasard de la cité. Rejouée à chaque changement du fichier.
@@ -448,6 +447,9 @@ func _home_camera_desert(glide := 0.0) -> void:
 	var rv := maxf(view.built_r + cell * 0.5, DESERT_MIN_R * cell)
 	if rv > DESERT_CROP_R * cell:
 		rv = DESERT_CROP_R * cell + (rv - DESERT_CROP_R * cell) * DESERT_CROP
+	# Le canal et les champs se gagnent : l'accueil recule pour les montrer devant la porte.
+	if view.embellish >= KingdomView.EMB_CANAL:
+		rv = maxf(rv, minf(view.map.wall_r() + HOME_CANAL, HOME_LAND_MAX) * HOME_LAND)
 	# Distance au pied de la tour : la ville tient en largeur, à sa profondeur dans l'image.
 	var slant := rv / (0.94 * th * cos(a - p))
 	var top_ok := _home_band.x + 0.03
@@ -478,6 +480,13 @@ func _drift(middle: float, moon := Vector2.INF) -> Callable:
 		_tilt_focus(lerpf(tilt0, middle, e))
 		if moon != Vector2.INF:
 			_set_moon(moon0.lerp(moon, e))
+
+
+## Le recul de l'accueil dès que le canal est là : jusqu'au canal (HOME_CANAL mètres derrière le rempart), au plus
+## HOME_LAND_MAX, et la part de cette largeur qu'on garde à l'écran.
+const HOME_CANAL := 5.0
+const HOME_LAND_MAX := 40.0
+const HOME_LAND := 0.62
 
 
 ## Au-delà de ce nombre d'étages, la vue d'accueil ne recule plus pour montrer le haut de la tour.
@@ -548,7 +557,7 @@ func _far_look(blur: bool) -> void:
 	var flat := Vector2(fwd.x, fwd.z).length()    # ce que la visée avance par mètre au sol
 	var far := mid + (maxf(view.built_r, KingdomView.PLAZA_R) + FAR_GAP) * flat
 	env.fog_depth_begin = far
-	env.fog_depth_end = far + mid * HAZE_SPAN
+	_air(far, mid)
 	depth_blur.visible = blur
 	if not blur:
 		return
@@ -557,6 +566,28 @@ func _far_look(blur: bool) -> void:
 	m.set_shader_parameter("far_full", far + mid * BLUR_RAMP)
 	m.set_shader_parameter("sky_z", c.far * 0.99)
 	m.set_shader_parameter("exposure", env.tonemap_exposure)
+
+
+## L'air suit la verdure (Greening) : plus le désert reverdit, plus l'horizon se dégage et plus l'eau est claire, le
+## ciel avec (DayCycle.fresh). Pas pendant une calamité : le voile du fond revient entier.
+var _shown_fresh := -1.0
+
+func _air(far: float, mid: float) -> void:
+	var fresh: float = view.look[Greening.FRESH]
+	var calm := 1.0 - cycle.storm
+	env.fog_density = HAZE_MAX * lerpf(1.0, view.look[Greening.HAZE], calm)
+	env.fog_depth_end = far + mid * HAZE_SPAN * lerpf(1.0, 2.6, fresh * calm)
+	# Tant de vert d'un coup : un peu moins de couleur dans toute l'image, le jour.
+	env.adjustment_saturation = lerpf(1.0, 0.92, smoothstep(0.4, 0.8, fresh) * cycle.day * calm)
+	if is_equal_approx(fresh, _shown_fresh):
+		return
+	_shown_fresh = fresh
+	cycle.fresh = fresh
+	water_mat.set_shader_parameter("deep", Color("#8a98a4").lerp(Color("#7c9aa8"), fresh))
+	water_mat.set_shader_parameter("light", Color("#aab8c4").lerp(Color("#b2c8cf"), fresh))
+	if mist:
+		# Les nappes du fleuve cacheraient les collines vertes.
+		mist.visible = fresh < 0.86
 
 
 ## La bande nette du flou tilt-shift suit la tour.
@@ -647,7 +678,7 @@ func _set_home_moved(moved: bool) -> void:
 func _on_tap(pos: Vector2) -> void:
 	if not _tap_cb.is_valid():
 		return
-	# Une flèche d'amélioration sous le doigt : c'est son bâtiment qu'on touche, même si elle flotte
+	# Une pastille « à réparer » sous le doigt : c'est son bâtiment qu'on touche, même si elle flotte
 	# au-dessus d'une autre case.
 	var m := view.mark_at(cam.cam, pos)
 	if m.x != -9999:
@@ -661,9 +692,9 @@ func _on_tap(pos: Vector2) -> void:
 			_tell_tap(b, pos)
 			return
 		# La tour aussi : toucher ses étages, c'est la toucher. L'appli reçoit sa case du milieu et ouvre sa fiche.
-		# Sur les parcelles en éventail, (0, 0) est une vraie parcelle : la tour est (-1, -1).
+		# Dans les rues rondes, (0, 0) est un vrai emplacement : la tour est (-1, -1).
 		if view.tower_at(cam.cam, pos):
-			_tell_tap(TOWER_LOT if view.map.is_fan() else Vector2i.ZERO, pos)
+			_tell_tap(TOWER_LOT if view.map.planned() else Vector2i.ZERO, pos)
 			return
 	var p := cam.ground_point(pos)
 	if p == Vector3.INF:
@@ -674,8 +705,8 @@ func _on_tap(pos: Vector2) -> void:
 const TOWER_LOT := Vector2i(-1, -1)
 
 ## La case touchée, et le doigt à l'écran (0 à 1) : l'anneau de l'appli part de là vers la fiche.
-## `ground` : le point du sol sous le doigt, en mètres, quand on vise le sol. Sur les parcelles en éventail, c'est
-## lui que l'appli lit pour trouver l'emplacement (fanSpotAt, app/src/rules/fan.ts) : la case n'y veut rien dire.
+## `ground` : le point du sol sous le doigt, en mètres, quand on vise le sol. Dans les rues rondes, c'est lui que
+## l'appli lit pour trouver l'emplacement (pickAt, app/src/rules/kingdom.ts) : la case n'y veut rien dire.
 func _tell_tap(cell: Vector2i, pos: Vector2, ground := Vector3.INF) -> void:
 	var at := pos / get_viewport().get_visible_rect().size
 	if ground == Vector3.INF:
@@ -689,6 +720,7 @@ func _load_sample() -> void:
 		# Sur ordinateur, personne n'allume les sons : on le fait ici, sauf pendant une prise d'images (elle reste
 		# muette, pour ne pas faire de bruit sur le PC). Dans l'appli, c'est rn_sound_set.
 		rn_sound_set(false)
+		rn_music_set(true)
 	if not _got_state and FileAccess.file_exists(sample):
 		rn_show(FileAccess.get_file_as_string(sample))
 	if grain_shots != "":
@@ -804,10 +836,10 @@ func rn_show(json: String) -> void:
 			ruin_marks.update(d.get("buildings", []))
 		_on_tower_changed()
 		if _marks_json != "[]":
-			_show_marks()   # les bâtiments ont pu bouger ou grandir : les flèches suivent leurs toits
+			_show_marks()   # les bâtiments ont pu bouger ou grandir : les pastilles suivent leurs toits
 
 
-## Les flèches dorées au-dessus des bâtiments qu'on peut améliorer (voir showMarks) : [{id, i, j, size}].
+## Les pastilles dorées au-dessus des bâtiments à réparer (cityMarks, app/src/city/godot.ts) : [{id, i, j}].
 ## "[]" les cache.
 func rn_marks(json: String) -> void:
 	if json == _marks_json:
@@ -817,8 +849,8 @@ func rn_marks(json: String) -> void:
 
 
 ## La photo de la cité pour l'écran verrouillé et le widget d'accueil (lot 6) : l'image de l'écran telle
-## quelle, sans l'interface (elle est dans l'appli, par-dessus), ni les étiquettes de temps et les flèches
-## dorées, qui ne bougeraient plus sur une image. L'appli ne la demande qu'à l'accueil, caméra au repos
+## quelle, sans l'interface (elle est dans l'appli, par-dessus), ni les étiquettes de temps et les pastilles
+## « à réparer », qui ne bougeraient plus sur une image. L'appli ne la demande qu'à l'accueil, caméra au repos
 ## (app/src/city/photo.ts). Écrite à côté puis renommée : le natif ne lit jamais une photo à moitié écrite.
 func rn_photo(path: String) -> void:
 	var hidden: Array[Node3D] = []
@@ -961,40 +993,37 @@ func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4,
 		_place_band = Vector3.ZERO
 
 
-## La pose sur les parcelles en éventail (app/src/rules/fan.ts). `runs` : le JSON des suites de parcelles où le
-## bâtiment peut aller (KingdomView.show_lots) ; "" la cache. Le bâtiment fait `w` parts le long du rang et `d` rangs
-## de fond. Le reste comme rn_place. `aim` : la vue vise le point (ax, az), en mètres.
-func rn_place_fan(w: int, d: int, runs: String, top := 0.08, bottom := 0.4, aim := false, ax := 0.0, az := 0.0) -> void:
+## La pose dans les rues rondes (app/src/rules/streets.ts). `lines` : le JSON du contour des endroits libres, des traits
+## [ax, az, bx, bz] en mètres (KingdomView.show_free) ; "" le cache. Le reste comme rn_place. `aim` : la vue vise le
+## point (ax, az), en mètres.
+func rn_place_free(lines: String, top := 0.08, bottom := 0.4, aim := false, ax := 0.0, az := 0.0) -> void:
 	crew.hide_site()
 	_focus_on = NO_CELL
 	var was_placing := view.placing_size > 0
-	var list: Array = []
-	if w > 0 and runs != "":
-		var parsed = JSON.parse_string(runs)
-		if parsed is Array:
-			list = parsed
-	view.show_lots(w, d, list)
+	var on := lines != ""
+	var list = JSON.parse_string(lines) if on else []
+	view.show_free(on, list if list is Array else [])
 	var radius := view.map.radius
 	var band := Vector3(radius, top, bottom)
-	var at := Vector3(ax, 0, az) if aim and w > 0 else Vector3.ZERO
-	if w > 0 and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
+	var at := Vector3(ax, 0, az) if aim and on else Vector3.ZERO
+	if on and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
 		_place_band = band
 		_place_aim = at
 		if not was_placing:
 			view.reveal(GLIDE * GRID_AT, GLIDE * MARK_AT)
 		_placing_camera(radius, top, bottom, at)
-	elif w == 0 and was_placing:
+	elif not on and was_placing:
 		_place_band = Vector3.ZERO
 
 
-## L'emprise posée sur la part d'anneau (r0, r1, a0, a1), de `w` parts sur `d` rangs ; son fantôme en (x, z),
-## tourné de `yaw`. w 0 : cache tout.
-func rn_cursor_fan(r0: float, r1: float, a0: float, a1: float, w: int, d: int, ok: bool, type := "",
-		x := 0.0, z := 0.0, yaw := 0.0) -> void:
-	if w <= 0:
+## L'emprise posée, le JSON de [x, z, lacet, largeur, fond] en mètres ; son fantôme en (x, z), tourné de `yaw`, à
+## l'échelle `fit`. Une maison : son id, son niveau et ce qui l'entoure (`near`), qui font sa forme (Homes). "" : cache tout.
+func rn_cursor_free(rect: String, ok: bool, type := "", x := 0.0, z := 0.0, yaw := 0.0, fit := 1.0, id := -1, home := 0, near := 0) -> void:
+	var r = JSON.parse_string(rect) if rect != "" else null
+	if r is Array and r.size() >= 5:
+		view.show_cursor_free(r, ok, type, [x, z, yaw], fit, {"id": id, "home": home, "near": near} if home > 0 else {})
+	else:
 		view.show_cursor(0, 0, 0, false)
-		return
-	view.show_cursor_fan([r0, r1, a0, a1], Vector2i(w, d), ok, type, [x, z, yaw])
 
 
 ## L'emprise posée en (i, j) : `size` cases le long de i, `depth` le long de j (0 : un carré).
@@ -1076,8 +1105,14 @@ func rn_sound(sound_name: String, db := 0.0) -> void:
 	Sound.play(sound_name, db)
 
 
+## La musique de fond, allumée ou non : Réglages (« Musique »), et l'appli la coupe si la personne écoute déjà la sienne.
+func rn_music_set(on: bool) -> void:
+	_music_on = on
+	Sound.music(on and not _debug.has("no_son"))
+
+
 ## Réglages de l'appli : les sons coupés (true) ou non. Tant que l'appli ne l'a pas appelée, la cité se tait.
-## Le vent de fond tourne dès que les sons sont allumés.
+## Le vent passe de temps en temps dès que les sons sont allumés.
 func rn_sound_set(muted: bool) -> void:
 	_sound_muted = muted
 	muted = muted or _debug.has("no_son")
@@ -1101,7 +1136,46 @@ func rn_home(top := -1.0, bottom := -1.0, glide := 0.0) -> void:
 			return   # elle y va déjà (la fin d'un chantier, plus lente) : elle finit son trajet
 		_home_band = Vector2(top, bottom)
 	_live = _live or glide > 0.0
+	if _on_summit and glide > 0.0:
+		glide = maxf(glide, _climb_time())
+	_on_summit = false
 	_home_camera(glide)
+
+
+## La fiche de la tour est ouverte (Steven, 17 décembre) : la caméra monte le long de la tour jusqu'à son sommet et le
+## cadre, d'un peu plus près, dans la bande laissée au-dessus de la fiche. L'accueil n'en montre que le bas dès
+## qu'elle est haute. Le doigt tourne autour. rn_home redescend, du même temps.
+const SUMMIT_SPAN := 14.0   ## mètres de tour montrés, du chantier du haut vers le bas
+const SUMMIT_MIN := 12.0    ## une petite tour : on la montre entière, sans venir plus près que ça
+const SUMMIT_AIR := 4.6     ## l'étage en chantier et son échafaudage, ou l'étendard, au-dessus du dernier étage
+const SUMMIT_PITCH := 13.0
+const SUMMIT_PITCH_LOW := 32.0   ## une tour qui sort de terre : d'assez haut pour passer au-dessus du rempart et de ses portes
+const SUMMIT_HIGH := 14          ## ... et à plat à partir de ce nombre d'étages, le sommet sur le ciel
+const SUMMIT_FOV := 46.0
+var _on_summit := false     ## la caméra est là-haut (ou y va)
+
+func rn_tower(top := 0.05, bottom := 0.6) -> void:
+	crew.hide_site()
+	_focus_on = NO_CELL
+	_site_args = []
+	_at_home = false
+	_live = true
+	_on_summit = true
+	var band := clampf(1.0 - top - bottom, 0.2, 1.0)
+	var middle := top + band * 0.5
+	var tv := tan(deg_to_rad(SUMMIT_FOV) * 0.5)
+	var hi := view.tower.top_y() + SUMMIT_AIR
+	var lo := maxf(hi - SUMMIT_SPAN, minf(-1.0, hi - SUMMIT_MIN))
+	var pitch := lerpf(SUMMIT_PITCH_LOW, SUMMIT_PITCH, clampf(view.tower.top_y() / (SUMMIT_HIGH * Tower.H), 0.0, 1.0))
+	var d := (hi - lo) * cos(deg_to_rad(pitch)) / (band * 2.0 * tv)
+	_orbit(d)
+	cam.show_view({"target": Vector3(0, (hi + lo) * 0.5, 0), "dist": d, "pitch": pitch, "fov": SUMMIT_FOV,
+			"shift": -(0.5 - middle) * 2.0 * tv, "yaw": HOME_YAW}, _climb_time(), _drift(middle))
+
+
+## Le temps de monter au sommet, ou d'en redescendre : plus long pour une haute tour, qu'on voie défiler ses étages.
+func _climb_time() -> float:
+	return clampf(0.6 + view.tower.top_y() * 0.009, GLIDE_FAR, 1.5)
 
 
 ## Appelé avec true quand le doigt déplace la vue d'accueil, false quand elle y revient.
@@ -1123,6 +1197,7 @@ var _shown_json := ""   ## le dernier royaume reçu (rn_show)
 
 func rn_site(is_floor: bool, i: int, j: int, size: int, top := 0.15, bottom := 0.3, depth := 0) -> void:
 	_at_home = false
+	_on_summit = false
 	_live = true
 	view.show_cursor(0, 0, 0, false)
 	var goal: Vector3
@@ -1450,7 +1525,7 @@ func _shots() -> void:
 	for k in 70:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-grille.png"))
-	# Les flèches d'amélioration sur les maisons, puis la caméra sur l'une d'elles (fiche ouverte en bas).
+	# Les pastilles « à réparer » sur les maisons, puis la caméra sur l'une d'elles (fiche ouverte en bas).
 	rn_place(0, r, "")
 	rn_home(0.19, 0.12)
 	var marks: Array = []
@@ -1461,7 +1536,7 @@ func _shots() -> void:
 	rn_marks(JSON.stringify(marks))
 	for k in 20:
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-fleches.png"))
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join("kingdom-pastilles.png"))
 	if not marks.is_empty():
 		var b: Dictionary = marks[0]
 		rn_marks("[]")

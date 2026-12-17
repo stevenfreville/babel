@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BuildingType, Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
   placeContext, ratesPerHour, hitsFor, startBuild, startFloor, startRebuild, zoneRings,
-  building, buildingAt, damageable, standingCount, startUpgrade, upgradable, upgradeError, upgradeSpec, tierUnlocks, settle, footprint,
-  putFirst, repairMinutes, rebuildMinutes, moveBuilding, moveError, EMBELLISH, embellishLevel, floorRecord, nextEmbellish,
-  embellishProgress, embellishSteps, BUILDINGS, buildingOn, fanCenter, fanFits, fanStart, isTower, pickAt,
+  building, buildingAt, damageable, standingCount, startUpgrade, upgradeError, upgradeSpec, tierUnlocks, settle,
+  closeSites, repairMinutes, rebuildMinutes, moveBuilding, moveError, EMBELLISH, embellishLevel, floorRecord, nextEmbellish,
+  embellishProgress, embellishSteps, BUILDINGS, buildingOn, isTower, pickAt, townCenter, townFree, townStart,
   LEVEL_PRICE, collect, nextFloor, nextRampart, storeCap, workshopToLevel, workshopsNeeded,
-  floorSpec, floorsFirst, queueFull, repairAll, repairsDue, repairsWork, sessionMinutes, siteFirst,
+  CHARM_REACH, HOME_POP, charmsAround, demolish, demolishError, homeLevel, homeLevelAt, homesAround, homesRaised, popOf, wallAt,
+  floorNeed, floorSpec, hasSite, levelOf, needCount, needHelp, repairAll, repairsWork, sessionMinutes, toFix,
 } from '../index';
 
 const HOUR = 3_600_000;
@@ -15,6 +16,27 @@ const T0 = Date.UTC(2026, 11, 8, 8);
 function rich(k: Kingdom): Kingdom {
   k.res = { wood: 10_000, brick: 10_000, marble: 10_000 };
   return k;
+}
+
+/** Lance un chantier de ce type à la place libre la plus proche de la tour. */
+function put(k: Kingdom, type: BuildingType) {
+  const at = nearestFree(k, type)!;
+  return startBuild(k, type, at.i, at.j);
+}
+
+/** Un bâtiment debout tout de suite, à la place libre la plus proche de la tour. */
+function stand(k: Kingdom, type: BuildingType, more: object = {}): number {
+  const at = nearestFree(k, type)!;
+  k.buildings.push({ id: k.nextId++, type, i: at.i, j: at.j, state: 'built', ...more });
+  return k.nextId - 1;
+}
+
+/** La place libre la plus proche d'un bâtiment, de milieu à milieu, au-delà de `beyond` mètres. */
+function beside(k: Kingdom, type: BuildingType, id: number, beyond = 0): { i: number; j: number } {
+  const b = building(k, id)!;
+  const [x, z] = townCenter(k.seed, b.type, b.i, b.j)!;
+  const far = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
+  return townFree(type, placeContext(k)).filter((p) => far(p) > beyond).sort((a, b2) => far(a) - far(b2))[0]!;
 }
 
 describe('le royaume de départ', () => {
@@ -34,17 +56,17 @@ describe('le récap de la cité', () => {
     k.buildings.push(
       { id: k.nextId++, type: 'sawmill', i: 4, j: 4, state: 'site' },
       { id: k.nextId++, type: 'house', i: 4, j: -4, state: 'ruin' },
-      { id: k.nextId++, type: 'villa', i: -4, j: 4, state: 'built' },
+      { id: k.nextId++, type: 'market', i: -4, j: 4, state: 'built' },
     );
     const n = standingCount(k);
-    expect(n).toMatchObject({ house: 2, sawmill: 1, brickworks: 1, villa: 1, brickHouse: 0, quarry: 0, palace: 0 });
+    expect(n).toMatchObject({ house: 2, sawmill: 1, brickworks: 1, market: 1, fountain: 0, quarry: 0, statue: 0 });
   });
 });
 
 describe('lancer un chantier', () => {
   it('paie tout de suite, et le bâtiment attend le focus', () => {
     const k = newKingdom(T0, 1);
-    const r = startBuild(k, 'house', 1, 0);
+    const r = put(k, 'house');
     expect(r.ok).toBe(true);
     expect(k.res.wood).toBe(120);
     expect(population(k)).toBe(10);
@@ -54,190 +76,347 @@ describe('lancer un chantier', () => {
     expect(population(k)).toBe(15);
   });
 
-  it('refuse ce qui manque, ce qui est verrouillé, une file pleine, une parcelle prise, un rayon ou hors zone', () => {
+  it('refuse ce qui manque, ce qui est verrouillé, une place prise ou hors du rempart', () => {
     const k = newKingdom(T0, 1);
-    expect(startBuild(k, 'sawmill', 1, 0)).toEqual({ ok: true, id: 5 });
+    const first = nearestFree(k, 'sawmill')!;
+    expect(startBuild(k, 'sawmill', first.i, first.j)).toEqual({ ok: true, id: 5 });
+    applyFocus(k, BUILDINGS.sawmill.focusMin);
     k.res.wood = 10;
-    expect(startBuild(k, 'house', 5, 0)).toEqual({ ok: false, error: 'cost' });
+    const at = nearestFree(k, 'house')!;
+    expect(startBuild(k, 'house', at.i, at.j)).toEqual({ ok: false, error: 'cost' });
     rich(k);
-    expect(startBuild(k, 'villa', 5, 0)).toEqual({ ok: false, error: 'locked' });
-    expect(startBuild(k, 'house', 2, 0)).toEqual({ ok: false, error: 'taken' });
-    // Un îlot fait cinq parcelles, de 5 à 9 : une scierie posée sur la dernière passerait sur le rayon.
-    expect(startBuild(k, 'sawmill', 9, 0)).toEqual({ ok: false, error: 'street' });
-    // Un seul anneau au départ : ses deux rangs, 0 et 1.
-    expect(startBuild(k, 'house', 0, 2)).toEqual({ ok: false, error: 'outside' });
-    expect(startBuild(k, 'house', 5, 0).ok).toBe(true);
-    expect(startFloor(k).ok).toBe(true);
-    expect(startBuild(k, 'house', 6, 0)).toEqual({ ok: false, error: 'queueFull' });
+    expect(startBuild(k, 'market', at.i, at.j)).toEqual({ ok: false, error: 'locked' });
+    expect(startBuild(k, 'sawmill', first.i, first.j)).toEqual({ ok: false, error: 'taken' });
+    // Un emplacement qui n'existe que derrière le rempart suivant.
+    const beyond = townFree('house', { ...placeContext(k), rings: 2 }).at(-1)!;
+    expect(startBuild(k, 'house', beyond.i, beyond.j)).toEqual({ ok: false, error: 'outside' });
+    expect(startBuild(k, 'house', -1, -1)).toEqual({ ok: false, error: 'street' });
+    expect(startBuild(k, 'house', at.i, at.j).ok).toBe(true);
   });
 
-  it('lit le doigt sur le sol : une parcelle, la place de la tour, ou le dehors du plan', () => {
+  it('lit le doigt sur le sol : la place libre la plus proche, la place de la tour, ou le dehors', () => {
     const k = newKingdom(T0, 1);
-    // Au milieu d'une parcelle libre : c'est elle. Sur une parcelle prise : elle aussi, avec la raison.
-    const [x, z] = fanCenter('house', 1, 0);
-    expect(pickAt(k, 'house', x, z)).toEqual({ i: 1, j: 0, err: null });
-    const [sx, sz] = fanCenter('house', 3, 0);
-    expect(pickAt(k, 'house', sx, sz)).toEqual({ i: 3, j: 0, err: 'taken' });
-    expect(buildingOn(k, sx, sz)?.type).toBe('sawmill');
-    expect(buildingOn(k, x, z)).toBeUndefined();
-    // La place reste libre, et rien ne se pose au-delà du dernier anneau ouvert ni du plan.
-    expect(pickAt(k, 'house', 0, 3)).toEqual({ i: -1, j: -1, err: 'tower' });
+    const at = nearestFree(k, 'house')!;
+    const [x, z] = townCenter(k.seed, 'house', at.i, at.j)!;
+    const pick = pickAt(k, 'house', x, z);
+    expect(pick.err).toBe(null);
+    expect(placeError(k, 'house', pick.i, pick.j)).toBe(null);
+    // La parcelle qu'on touche, pas une autre.
+    expect(pick).toEqual({ ...at, err: null });
+    const saw = k.buildings.find((b) => b.type === 'sawmill')!;
+    const [sx, sz] = townCenter(k.seed, 'sawmill', saw.i, saw.j)!;
+    expect(buildingOn(k, sx, sz)).toBe(saw);
     expect(buildingOn(k, 0, 3)).toBeUndefined();
-    const [fx, fz] = fanCenter('house', 0, 2);
-    expect(pickAt(k, 'house', fx, fz)).toEqual({ i: 0, j: 2, err: 'outside' });
+    // La place reste libre, et rien ne se pose au-delà du rempart.
+    expect(pickAt(k, 'house', 0, 3)).toEqual({ i: -1, j: -1, err: 'tower' });
     expect(pickAt(k, 'house', 500, 0)).toEqual({ i: -1, j: -1, err: 'outside' });
-    // La tour répond (-1, -1) quand on la touche : ce n'est la parcelle de personne.
+    // La tour répond (-1, -1) quand on la touche : ce n'est la place de personne.
     expect(isTower(-1, -1)).toBe(true);
-    expect(isTower(0, 0)).toBe(false);
+    expect(isTower(saw.i, saw.j)).toBe(false);
     expect(buildingAt(k, -1, -1)).toBeUndefined();
+    expect(buildingAt(k, saw.i, saw.j)).toBe(saw);
   });
 
   it("l'étage n coûte 20 + 10 n briques et 30 + 5 n minutes", () => {
     const k = rich(newKingdom(T0, 1));
-    startFloor(k);
-    startFloor(k);
+    for (const minutes of [35, 40]) {
+      startFloor(k);
+      expect(k.queue.map((q) => q.minutesTotal)).toEqual([minutes]);
+      applyFocus(k, minutes);
+    }
     expect(k.res.brick).toBe(10_000 - 30 - 40);
-    expect(k.queue.map((q) => q.minutesTotal)).toEqual([35, 40]);
-    applyFocus(k, 75);
     expect(k.floors).toBe(2);
     expect(population(k)).toBe(20);
   });
 
-  it('les grands bâtiments prennent deux parcelles sur toute la profondeur de l’îlot, depuis le rang du dedans', () => {
-    const k = rich(newKingdom(T0, 1));
-    k.tier = 2;
-    expect(placeError(k, 'villa', 5, 1)).toBe('street');
-    expect(startBuild(k, 'villa', 1, 0).ok).toBe(true);
-    expect(placeError(k, 'house', 2, 1)).toBe('taken');
-    expect(placeError(k, 'house', 0, 1)).toBe(null);
-  });
-
-  it('le socle de départ tient sur les parcelles, au bord de la place, et une carrière y garde sa place', () => {
-    const k = newKingdom(T0, 1);
-    expect(k.plan).toBe('fan');
-    expect(k.buildings.map((b) => ({ type: b.type, i: b.i, j: b.j }))).toEqual(fanStart());
-    expect(settle(k)).toBe(false);
-    for (const b of k.buildings) {
-      expect(b.j, b.type).toBe(0);
-      expect(placeError(k, b.type, b.i, b.j, placeContext(k, b.id)), b.type).toBe(null);
+  it('le socle de départ borde la place, et une carrière trouve sa place à côté', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const k = newKingdom(T0, seed);
+      expect(k.plan).toBe('lots');
+      expect(k.buildings.map((b) => ({ type: b.type, i: b.i, j: b.j }))).toEqual(townStart(seed));
+      expect(k.buildings).toHaveLength(4);
+      expect(settle(k)).toBe(false);
+      for (const b of k.buildings) {
+        const [x, z] = townCenter(seed, b.type, b.i, b.j)!;
+        expect(Math.hypot(x, z), `${b.type}, graine ${seed}`).toBeLessThan(19);
+        expect(placeError(k, b.type, b.i, b.j, placeContext(k, b.id)), b.type).toBe(null);
+      }
+      expect(nearestFree(k, 'quarry'), `graine ${seed}`).not.toBeNull();
     }
-    k.tier = 3;
-    expect(nearestFree(k, 'quarry')).toEqual({ i: 5, j: 0 });
   });
 });
 
-describe('améliorer sur place', () => {
-  it('maison → maison de brique, villa → palais, pour la différence de prix et de focus', () => {
-    expect(upgradeSpec('house')).toEqual({ to: 'brickHouse', cost: { brick: 30 }, focusMin: 20 });
-    expect(upgradeSpec('villa')).toEqual({ to: 'palace', cost: { brick: 20, marble: 60 }, focusMin: 30 });
-    expect(upgradeSpec('brickHouse')).toBe(null);
-    expect(upgradeSpec('garden')).toBe(null);
-  });
-
-  it('un atelier prend un niveau, au prix de deux ateliers neufs', () => {
-    expect(LEVEL_PRICE).toBe(2);
-    expect(upgradeSpec('sawmill')).toEqual({ to: 'sawmill', cost: { wood: 80 }, focusMin: 50, level: true });
-    expect(upgradeSpec('brickworks')).toEqual({ to: 'brickworks', cost: { wood: 120 }, focusMin: 90, level: true });
-    expect(upgradeSpec('quarry')).toEqual({ to: 'quarry', cost: { wood: 160, brick: 120 }, focusMin: 120, level: true });
-  });
-
-  it('les flèches ne marquent pas les ateliers, même quand leur niveau est payable', () => {
-    const k = rich(newKingdom(T0, 1));
-    expect(upgradeError(k, k.buildings.find((b) => b.type === 'sawmill')!.id)).toBe(null);
-    expect(upgradable(k)).toEqual([]);
-  });
-
-  it('la maison de brique et le palais ne se construisent pas directement', () => {
+describe('une maison évolue seule', () => {
+  /** Un royaume riche au dernier palier, et l'une de ses maisons de départ, là où il y a le plus de place autour d'elle. */
+  function town(): { k: Kingdom; home: number } {
     const k = rich(newKingdom(T0, 1));
     k.tier = 3;
-    expect(startBuild(k, 'brickHouse', 0, 3)).toEqual({ ok: false, error: 'upgradeOnly' });
-    expect(startBuild(k, 'palace', -5, 2)).toEqual({ ok: false, error: 'upgradeOnly' });
+    const home = k.buildings.find((b) => b.type === 'house')!;
+    const free = townFree('garden', placeContext(k));
+    const room = (p: { x: number; z: number }) => free.filter((o) => Math.hypot(o.x - p.x, o.z - p.z) < CHARM_REACH).length;
+    const best = free.reduce((a, b) => (room(b) > room(a) ? b : a));
+    Object.assign(home, { i: best.i, j: best.j });
+    return { k, home: home.id };
+  }
+  const next = (k: Kingdom, type: BuildingType, id: number) => {
+    const at = beside(k, type, id);
+    k.buildings.push({ id: k.nextId++, type, i: at.i, j: at.j, state: 'built' });
+    return k.buildings.at(-1)!;
+  };
+
+  it('un niveau de plus par belle chose différente à côté d’elle, jusqu’à cinq', () => {
+    const { k, home } = town();
+    const b = building(k, home)!;
+    expect([homeLevel(k, b), popOf(k, b)]).toEqual([1, 5]);
+    (['garden', 'market', 'fountain', 'statue'] as const).forEach((type, n) => {
+      next(k, type, home);
+      expect(charmsAround(k, b)).toHaveLength(n + 1);
+      expect([homeLevel(k, b), popOf(k, b)]).toEqual([n + 2, HOME_POP[n + 1]]);
+    });
+    expect(charmsAround(k, b)).toEqual(['garden', 'market', 'fountain', 'statue']);
   });
 
-  it('attend le Bourg, paie la différence, et la maison passe en chantier jusqu’à la fin du focus', () => {
-    const k = newKingdom(T0, 1);
-    const house = k.buildings.find((b) => b.type === 'house')!;
-    expect(upgradeError(k, house.id)).toBe('locked');
-    k.tier = 1;
-    k.res.brick = 29;
-    expect(upgradeError(k, house.id)).toBe('cost');
-    k.res.brick = 30;
-    expect(upgradeError(k, house.id)).toBe(null);
-    expect(startUpgrade(k, house.id)).toEqual({ ok: true, id: house.id });
-    expect(k.res.brick).toBe(0);
-    expect(house).toMatchObject({ type: 'brickHouse', state: 'site', base: true, i: 0, j: 0 });
-    // Pendant les travaux : elle ne loge personne et aucune calamité ne la touche.
-    expect(population(k)).toBe(5);
-    expect(damageable(k).some((b) => b.id === house.id)).toBe(false);
-    const report = applyFocus(k, 20);
-    expect(report.done).toEqual([{ kind: 'building', id: house.id, rebuild: false, upgrade: true, repair: false }]);
-    expect(house.state).toBe('built');
-    expect(population(k)).toBe(17);
-    expect(upgradeError(k, house.id)).toBe('top');
+  it('deux jardins ne comptent que pour un', () => {
+    const { k, home } = town();
+    next(k, 'garden', home);
+    next(k, 'garden', home);
+    expect(homeLevel(k, building(k, home)!)).toBe(2);
   });
 
-  it('les flèches : les bâtiments améliorables maintenant, et le bâtiment sous une case', () => {
-    const k = newKingdom(T0, 1);
-    expect(upgradable(k)).toEqual([]);
-    k.tier = 1;
-    k.res.brick = 30;
-    expect(upgradable(k).map((b) => b.type)).toEqual(['house', 'house']);
-    expect(buildingAt(k, 0, 0)?.type).toBe('house');
-    expect(buildingAt(k, 1, 0)).toBeUndefined();
-    k.res = { wood: 1e4, brick: 1e4, marble: 1e4 };
-    k.tier = 2;
-    const r = startBuild(k, 'villa', 1, 0);
-    expect(buildingAt(k, 2, 1)?.id).toBe(r.ok ? r.id : -1);
+  it('trop loin, une belle chose ne fait rien', () => {
+    const { k, home } = town();
+    const at = beside(k, 'garden', home, CHARM_REACH);
+    k.buildings.push({ id: k.nextId++, type: 'garden', i: at.i, j: at.j, state: 'built' });
+    expect(homeLevel(k, building(k, home)!)).toBe(1);
   });
 
-  it('les emprises en largeur × profondeur : une scierie prend deux parcelles le long du rang, une carrière 3 × 2', () => {
-    expect(footprint('sawmill', 4, 1)).toEqual([[4, 1], [5, 1]]);
-    expect(footprint('quarry', 0, 0)).toHaveLength(6);
+  it('une belle chose en chantier ou en ruines ne compte pas, abîmée elle compte', () => {
+    const { k, home } = town();
+    const b = building(k, home)!;
+    const market = next(k, 'market', home);
+    market.state = 'site';
+    expect(homeLevel(k, b)).toBe(1);
+    market.state = 'ruin';
+    expect(homeLevel(k, b)).toBe(1);
+    market.state = 'built';
+    market.damage = 1;
+    expect(homeLevel(k, b)).toBe(2);
+  });
+
+  it('abîmée, une maison évoluée loge moitié moins ; en ruines, personne', () => {
+    const { k, home } = town();
+    const b = building(k, home)!;
+    next(k, 'garden', home);
+    next(k, 'market', home);
+    expect(popOf(k, b)).toBe(20);
+    b.damage = 1;
+    expect(popOf(k, b)).toBe(10);
+    b.state = 'ruin';
+    expect(popOf(k, b)).toBe(0);
+  });
+
+  it('dit avant de poser ce que l’endroit change', () => {
+    const { k, home } = town();
+    const garden = next(k, 'garden', home);
+    expect(homesAround(k, garden).map((b) => b.id)).toContain(home);
+    // Une maison à côté du jardin naît au niveau 2.
+    const at = beside(k, 'house', garden.id);
+    expect(homeLevelAt(k, at.i, at.j)).toBe(2);
+    // Un second jardin ne lui apporterait rien, un marché si.
+    const g2 = beside(k, 'garden', home);
+    expect(homesRaised(k, 'garden', g2.i, g2.j).map((b) => b.id)).not.toContain(home);
+    const m = beside(k, 'market', home);
+    expect(homesRaised(k, 'market', m.i, m.j).map((b) => b.id)).toContain(home);
+    expect(homesRaised(k, 'house', at.i, at.j)).toEqual([]);
+    // Déplacer le jardin là où il est déjà : il compte toujours pour elle.
+    expect(homesRaised(k, 'garden', garden.i, garden.j, garden.id).map((b) => b.id)).toContain(home);
+  });
+
+  it('la dernière belle chose peut faire passer un palier, et la déplacer aussi', () => {
+    const { k, home } = town();
+    k.tier = 0;
+    k.floors = 9;
+    k.floorsBest = 9;
+    expect(population(k)).toBe(55);
+    for (const type of ['market', 'fountain', 'statue'] as const) next(k, type, home);
+    const far = beside(k, 'garden', home, CHARM_REACH + 4);
+    k.buildings.push({ id: k.nextId++, type: 'garden', i: far.i, j: far.j, state: 'built' });
+    const garden = k.buildings.at(-1)!;
+    const before = population(k);
+    const at = beside(k, 'garden', home);
+    expect(moveBuilding(k, garden.id, at.i, at.j).ok).toBe(true);
+    expect(population(k)).toBeGreaterThan(before);
+    expect(k.tier).toBe(population(k) >= 100 ? 1 : 0);
+    expect(population(k)).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe('démolir', () => {
+  it('fait de la place, ne rend rien, et retire la réparation en file', () => {
     const k = rich(newKingdom(T0, 1));
-    const saw = startBuild(k, 'sawmill', 1, 0);
-    expect(saw.ok).toBe(true);
-    expect(buildingAt(k, 2, 0)?.type).toBe('sawmill');
-    expect(placeError(k, 'house', 2, 0)).toBe('taken');
+    const id = stand(k, 'house', { damage: 1 });
+    const b = building(k, id)!;
+    repairAll(k);
+    expect(k.queue).toHaveLength(1);
+    const res = { ...k.res };
+    expect(demolish(k, id)).toEqual({ ok: true, id });
+    expect(building(k, id)).toBeUndefined();
+    expect(k.queue).toEqual([]);
+    expect(k.res).toEqual(res);
+    expect(placeError(k, 'house', b.i, b.j)).toBe(null);
   });
 
-  it("range une sauvegarde où deux bâtiments se chevauchent : le plus récent bouge, vers la place libre la plus proche de la tour", () => {
-    const k = newKingdom(T0, 1);
-    const saw = k.buildings.find((b) => b.type === 'sawmill')!;
-    // Une maison sur la seconde parcelle de la scierie : ça ne devrait pas arriver, mais rien ne doit rester à cheval.
-    k.buildings.push({ id: k.nextId++, type: 'house', i: saw.i + 1, j: saw.j, state: 'built' });
-    expect(settle(k)).toBe(true);
-    const house = k.buildings[k.buildings.length - 1]!;
-    expect([saw.i, saw.j]).toEqual([3, 0]);
-    expect([house.i, house.j]).toEqual([1, 0]);
-    expect(buildingAt(k, house.i, house.j)).toBe(house);
-    expect(settle(k)).toBe(false);
-  });
-
-  it('refuse un chantier, une ruine, un bâtiment sans suite et une file pleine', () => {
+  it('une ruine aussi, mais ni le socle, ni un chantier', () => {
     const k = rich(newKingdom(T0, 1));
-    k.tier = 1;
-    k.buildings.push({ id: k.nextId++, type: 'garden', i: 3, j: 1, state: 'built' });
-    expect(upgradeError(k, k.nextId - 1)).toBe('top');
-    const r = startBuild(k, 'house', 1, 0);
+    const ruin = stand(k, 'sawmill', { state: 'ruin' });
+    expect(demolishError(k, ruin)).toBe(null);
+    expect(demolish(k, k.buildings[0]!.id)).toEqual({ ok: false, error: 'base' });
+    const r = put(k, 'house');
+    expect(demolish(k, r.ok ? r.id! : 0)).toEqual({ ok: false, error: 'busy' });
+    expect(demolish(k, 999)).toEqual({ ok: false, error: 'notBuilt' });
+    expect(k.buildings).toHaveLength(6);
+  });
+});
+
+describe('donner un niveau', () => {
+  it('un atelier ou un jardin prend un niveau, au prix de deux neufs ; le reste n’en a pas', () => {
+    expect(LEVEL_PRICE).toBe(2);
+    expect(upgradeSpec('sawmill')).toEqual({ cost: { wood: 80 }, focusMin: 50 });
+    expect(upgradeSpec('brickworks')).toEqual({ cost: { wood: 120 }, focusMin: 90 });
+    expect(upgradeSpec('quarry')).toEqual({ cost: { wood: 160, brick: 120 }, focusMin: 120 });
+    for (const type of ['house', 'market', 'fountain', 'statue'] as const) expect(upgradeSpec(type)).toBe(null);
+  });
+
+  it('refuse un chantier, une maison et un inconnu', () => {
+    const k = rich(newKingdom(T0, 1));
+    expect(upgradeError(k, k.buildings.find((b) => b.type === 'house')!.id)).toBe('top');
+    const r = put(k, 'house');
     expect(upgradeError(k, r.ok ? r.id! : 0)).toBe('notBuilt');
     expect(upgradeError(k, 999)).toBe('notBuilt');
-    const [a, b] = k.buildings.filter((x) => x.type === 'house' && x.state === 'built');
-    expect(startUpgrade(k, a!.id).ok).toBe(true);
+  });
+});
+
+describe('ce qu’un étage demande à la cité', () => {
+  /** La tour juste sous l'étage n, sans y avoir jamais été. */
+  const under = (n: number) => {
+    const k = rich(newKingdom(T0, 1));
+    k.floors = n - 1;
+    return k;
+  };
+  const add = (k: Kingdom, type: BuildingType) => {
+    const r = put(k, type);
+    expect(r.ok).toBe(true);
+    applyFocus(k, 1000);
+    return r.ok ? r.id! : 0;
+  };
+
+  it('l’étage 3 demande un jardin, les étages sans marche ne demandent rien', () => {
+    const k = under(3);
+    expect(floorNeed(k, 2)).toBe(null);
+    expect(floorNeed(k, 4)).toBe(null);
+    expect(floorNeed(k, 3)).toEqual({ kind: 'garden', count: 1, have: 0, soon: 0, met: false });
+    expect(startFloor(k)).toEqual({ ok: false, error: 'need' });
+    // En chantier, il ne compte pas encore ; fini, l'étage peut se bâtir.
+    const at = nearestFree(k, 'garden')!;
+    startBuild(k, 'garden', at.i, at.j);
+    expect(floorNeed(k, 3)).toMatchObject({ have: 0, soon: 1, met: false });
+    applyFocus(k, 1000);
+    expect(floorNeed(k, 3)).toMatchObject({ have: 1, soon: 0, met: true });
     expect(startFloor(k).ok).toBe(true);
-    expect(startUpgrade(k, b!.id)).toEqual({ ok: false, error: 'queueFull' });
+  });
+
+  it('un étage que la tour a déjà eu ne redemande rien', () => {
+    const k = under(3);
+    k.floorsBest = 3;
+    expect(floorNeed(k, 3)).toBe(null);
+    expect(startFloor(k).ok).toBe(true);
+  });
+
+  it('les ruines comptent, et une maison qu’on relève reste une maison', () => {
+    const k = under(7);
+    k.tier = 1;
+    const id = add(k, 'house');
+    expect(needCount(k, 'home')).toEqual({ have: 3, soon: 0 });
+    building(k, id)!.state = 'ruin';
+    expect(needCount(k, 'home').have).toBe(3);
+    expect(startRebuild(k, id).ok).toBe(true);
+    expect(needCount(k, 'home')).toEqual({ have: 3, soon: 0 });
+    expect(put(k, 'house').ok).toBe(true);
+    expect(needCount(k, 'home')).toEqual({ have: 3, soon: 1 });
+  });
+
+  it('un niveau de jardin vaut un jardin de plus, au prix de deux', () => {
+    expect(upgradeSpec('garden')).toEqual({ cost: { wood: 80 }, focusMin: 90 });
+    const k = under(12);
+    const id = add(k, 'garden');
+    expect(floorNeed(k, 12)).toMatchObject({ count: 2, have: 1, met: false });
+    expect(startUpgrade(k, id).ok).toBe(true);
+    expect(needCount(k, 'garden')).toEqual({ have: 1, soon: 1 });
+    applyFocus(k, 1000);
+    expect(levelOf(building(k, id)!)).toBe(2);
+    expect(floorNeed(k, 12)?.met).toBe(true);
+  });
+
+  it('les belles maisons : deux belles choses différentes autour, en chantier elles arrivent', () => {
+    const k = under(22);
+    k.tier = 3;
+    const home = k.buildings.find((b) => b.type === 'house')!;
+    expect(needCount(k, 'fineHome')).toEqual({ have: 0, soon: 0 });
+    for (const type of ['garden', 'market'] as const) {
+      const at = beside(k, type, home.id);
+      expect(startBuild(k, type, at.i, at.j).ok).toBe(true);
+      if (type === 'garden') applyFocus(k, 1000);
+    }
+    const { have, soon } = needCount(k, 'fineHome');
+    expect(have).toBe(0);
+    expect(soon).toBeGreaterThan(0);
+    applyFocus(k, 1000);
+    expect(needCount(k, 'fineHome')).toEqual({ have: soon, soon: 0 });
+    // Une maison plus belle encore compte toujours.
+    const at = beside(k, 'fountain', home.id);
+    startBuild(k, 'fountain', at.i, at.j);
+    applyFocus(k, 1000);
+    expect(needCount(k, 'fineHome').have).toBeGreaterThanOrEqual(soon);
+    // En ruines, la maison compte encore : une calamité ne reprend rien.
+    home.state = 'ruin';
+    expect(needCount(k, 'fineHome').have).toBeGreaterThanOrEqual(soon);
+  });
+
+  it('dit quoi bâtir, et laisse passer ce que plus rien ne permet', () => {
+    const k = under(22);
+    expect(needHelp(k, 'garden')).toEqual({ type: 'garden' });
+    expect(needHelp(k, 'home')).toEqual({ type: 'house' });
+    // Une belle maison veut deux belles choses : d'abord le jardin, le marché attend le palier Bourg.
+    expect(needHelp(k, 'fineHome')).toEqual({ type: 'garden' });
+    for (const b of k.buildings.filter((x) => x.type === 'house')) {
+      const at = beside(k, 'garden', b.id);
+      k.buildings.push({ id: k.nextId++, type: 'garden', i: at.i, j: at.j, state: 'built' });
+    }
+    // Le marché est verrouillé : il reste à loger du monde pour l'ouvrir.
+    expect(needHelp(k, 'fineHome')).toEqual({ type: 'house' });
+    k.tier = 1;
+    expect(needHelp(k, 'fineHome')).toEqual({ type: 'market' });
+    // Plus de place : la tour monte sans condition, sauf pour les jardins, qui prennent un niveau.
+    while (nearestFree(k, 'sawmill')) stand(k, 'sawmill');
+    while (nearestFree(k, 'statue')) stand(k, 'statue');
+    expect(needHelp(k, 'fineHome')).toBe(null);
+    expect(floorNeed(k, 22)).toBe(null);
+    expect(needHelp(k, 'garden')).toMatchObject({ type: 'garden', id: expect.any(Number) });
   });
 });
 
 describe('le focus', () => {
-  it('fait avancer la file dans l’ordre et garde la progression entre deux sessions', () => {
+  it('bâtit le chantier lancé, puis ce qui reste va aux réparations', () => {
     const k = rich(newKingdom(T0, 1));
-    startBuild(k, 'house', 1, 0);
-    startBuild(k, 'house', 5, 0);
-    applyFocus(k, 30);
-    expect(population(k)).toBe(15);
-    expect(k.queue[0]?.minutesLeft).toBe(20);
-    applyFocus(k, 20);
-    expect(population(k)).toBe(20);
+    const hurt = stand(k, 'sawmill', { damage: 1 });
+    const id = (put(k, 'house') as { id: number }).id;
+    applyFocus(k, 24);
+    expect(building(k, id)?.state).toBe('site');
+    expect(building(k, hurt)?.damage).toBe(1);
+    applyFocus(k, 1 + repairMinutes('sawmill', 1));
+    expect(building(k, id)?.state).toBe('built');
+    expect(building(k, hurt)?.damage).toBeUndefined();
+    expect(k.queue).toEqual([]);
   });
 
   it('compte les minutes perdues quand la file est vide', () => {
@@ -247,6 +426,8 @@ describe('le focus', () => {
 
   it('annonce les paliers atteints, et un palier reste acquis', () => {
     const k = rich(newKingdom(T0, 1));
+    // Une tour qui a déjà eu ces étages : elle remonte sans rien demander à la cité.
+    k.floorsBest = 18;
     for (let n = 0; n < 18; n++) {
       startFloor(k);
       applyFocus(k, 1000);
@@ -260,14 +441,14 @@ describe('le focus', () => {
 
   it('dit ce que chaque palier débloque : ses bâtiments (la place, c’est la tour qui la donne)', () => {
     expect(tierUnlocks(0)).toEqual({ types: ['house', 'sawmill', 'brickworks', 'garden'] });
-    expect(tierUnlocks(1)).toEqual({ types: ['brickHouse'] });
-    expect(tierUnlocks(2)).toEqual({ types: ['villa'] });
-    expect(tierUnlocks(3)).toEqual({ types: ['quarry', 'palace'] });
+    expect(tierUnlocks(1)).toEqual({ types: ['market'] });
+    expect(tierUnlocks(2)).toEqual({ types: ['fountain'] });
+    expect(tierUnlocks(3)).toEqual({ types: ['quarry', 'statue'] });
   });
 
   it("l'aperçu ne change rien au royaume", () => {
     const k = rich(newKingdom(T0, 1));
-    startBuild(k, 'house', 1, 0);
+    put(k, 'house');
     const { kingdom } = previewFocus(k, 25);
     expect(population(kingdom)).toBe(15);
     expect(population(k)).toBe(10);
@@ -285,7 +466,7 @@ describe('les calamités', () => {
     return k;
   }
 
-  it('épargnent toujours les jardins : 20 bois, 15 min de focus, personne dedans', () => {
+  it('épargnent toujours les jardins : 40 bois, 45 min de focus, personne dedans', () => {
     const k = rich(newKingdom(T0, 7));
     const gardens: number[] = [];
     for (let n = 0; n < 4; n++) {
@@ -293,10 +474,9 @@ describe('les calamités', () => {
       const r = startBuild(k, 'garden', at.i, at.j);
       expect(r.ok).toBe(true);
       if (r.ok && r.id != null) gardens.push(r.id);
-      applyFocus(k, 15);
+      applyFocus(k, 45);
     }
-    expect(k.res.wood).toBe(10_000 - 80);
-    expect(population(k)).toBe(10);
+    expect(k.res.wood).toBe(10_000 - 160);
     expect(gardens.every((id) => building(k, id)?.state === 'built')).toBe(true);
     expect(damageable(k).some((b) => b.type === 'garden')).toBe(false);
     for (let n = 0; n < 5; n++) applyCalamity(k, 3, `g${n}`, T0);
@@ -397,20 +577,22 @@ describe('les calamités', () => {
     delete k.floorsBest;
     expect(embellishSteps(k).map((s) => s.state)).toEqual(['next', 'soon', ...EMBELLISH.slice(2).map(() => 'hidden')]);
     expect(embellishProgress(k)).toBe(0);
-    // 12 étages : trois marches acquises (3, 6, 10), la fontaine de l'étage 15 est le but, à deux cinquièmes du chemin.
-    k.floors = 12;
+    // 14 étages : quatre marches acquises (1, 3, 7, 12), les champs de l'étage 16 sont le but, à mi-chemin.
+    k.floors = 14;
     const steps = embellishSteps(k);
     expect(steps.map((s) => s.level)).toEqual(EMBELLISH.map((_, n) => n + 1));
-    expect(steps.filter((s) => s.state === 'done').map((s) => s.floor)).toEqual([3, 6, 10]);
-    expect(steps.find((s) => s.state === 'next')).toMatchObject({ level: 4, floor: 15, name: EMBELLISH[3].name });
+    expect(steps.filter((s) => s.state === 'done').map((s) => s.floor)).toEqual([1, 3, 7, 12]);
+    expect(steps.find((s) => s.state === 'next')).toMatchObject({ level: 5, floor: 16, name: EMBELLISH[4].name });
     // Un seul se dévoile après le prochain (son nom) ; les autres restent cachés.
-    expect(steps.filter((s) => s.state === 'soon').map((s) => s.floor)).toEqual([20]);
+    expect(steps.filter((s) => s.state === 'soon').map((s) => s.floor)).toEqual([22]);
     expect(steps.filter((s) => s.state === 'hidden').map((s) => s.floor)).toEqual([30, 45, 60, 80, 100]);
-    expect(embellishProgress(k)).toBeCloseTo(0.4);
+    // Seuls ces deux-là disent ce que leur étage demande.
+    expect(steps.filter((s) => s.need).map((s) => [s.need!.kind, s.need!.count])).toEqual([['garden', 3], ['fineHome', 10]]);
+    expect(embellishProgress(k)).toBeCloseTo(0.5);
     // Un étage perdu : la marche reste acquise (le record), l'avancée compte les étages debout.
-    k.floorsBest = 15;
-    k.floors = 14;
-    expect(embellishSteps(k).find((s) => s.state === 'next')?.floor).toBe(20);
+    k.floorsBest = 16;
+    k.floors = 15;
+    expect(embellishSteps(k).find((s) => s.state === 'next')?.floor).toBe(22);
     expect(embellishProgress(k)).toBe(0);
     k.floors = EMBELLISH.at(-1)!.floor;
     expect(embellishSteps(k).every((s) => s.state === 'done')).toBe(true);
@@ -461,13 +643,14 @@ describe('les calamités', () => {
   });
 
   it('améliorer un bâtiment abîmé le remet à neuf et retire sa réparation', () => {
-    const k = village();
-    k.tier = 1;
+    const k = rich(newKingdom(T0, 7));
+    const id = stand(k, 'sawmill');
     const [hit] = applyCalamity(k, 1, 'c1', T0).damaged;
+    expect(hit!.id).toBe(id);
     applyFocus(k, 0);
-    expect(startUpgrade(k, hit!.id).ok).toBe(true);
-    expect(k.queue.filter((q) => q.kind === 'building' && q.id === hit!.id)).toHaveLength(1);
-    expect(building(k, hit!.id)?.damage).toBeUndefined();
+    expect(startUpgrade(k, id).ok).toBe(true);
+    expect(k.queue.filter((q) => q.kind === 'building' && q.id === id)).toHaveLength(1);
+    expect(building(k, id)?.damage).toBeUndefined();
   });
 
   it('donnent toujours les mêmes ruines pour le même fait', () => {
@@ -487,7 +670,7 @@ describe('advance : rejouer les faits du natif', () => {
 
   it('applique chaque fait une seule fois, dans l’ordre du temps', () => {
     const k = rich(newKingdom(T0, 1));
-    startBuild(k, 'house', 1, 0);
+    put(k, 'house');
     const facts: Fact[] = [
       { kind: 'calamity', id: 'c1', at: T0 + 5 * HOUR, level: 1 },
       { kind: 'focus', id: 'f1', start: T0 + HOUR, end: T0 + HOUR + 25 * 60_000, stopped: false },
@@ -508,55 +691,127 @@ describe('advance : rejouer les faits du natif', () => {
     expect(advance(k, facts, T0 + 3 * HOUR).calamities).toHaveLength(1);
   });
 
-  it('une session arrêtée compte quand même ses minutes', () => {
+  const stop = (min: number): Fact => ({ kind: 'focus', id: 'f1', start: T0 - min * 60_000, end: T0, stopped: true });
+
+  it('une session arrêtée annule le chantier : la cité est comme avant, matériaux compris', () => {
     const k = rich(newKingdom(T0, 1));
-    startBuild(k, 'house', 1, 0);
-    advance(k, [{ kind: 'focus', id: 'f1', start: T0, end: T0 + 10 * 60_000, stopped: true }], T0 + HOUR);
-    expect(k.queue[0]?.minutesLeft).toBe(15);
+    const before = structuredClone(k);
+    const at = nearestFree(k, 'house')!;
+    expect(startBuild(k, 'house', at.i, at.j).ok).toBe(true);
+    expect(k.res.wood).toBeLessThan(before.res.wood);
+    const r = advance(k, [stop(10)], T0);
+    expect(r).toMatchObject({ lost: 10, refunded: true, done: [] });
+    expect(k.queue).toEqual([]);
+    expect(k.buildings).toEqual(before.buildings);
+    expect(k.res).toEqual(before.res);
+    // Et on peut tout de suite en lancer un autre.
+    expect(nearestFree(k, 'house')).toEqual(at);
+    expect(startFloor(k).ok).toBe(true);
+  });
+
+  it('un étage arrêté est annulé aussi : le suivant reste le même', () => {
+    const k = rich(newKingdom(T0, 1));
+    k.floors = 3;
+    const brick = k.res.brick;
+    expect(nextFloor(k).n).toBe(4);
+    expect(startFloor(k).ok).toBe(true);
+    advance(k, [stop(30)], T0);
+    expect(k.queue).toEqual([]);
+    expect(k.res.brick).toBe(brick);
+    expect(nextFloor(k).n).toBe(4);
+  });
+
+  it('une amélioration arrêtée rend le niveau et les dégâts d’avant', () => {
+    const k = rich(newKingdom(T0, 1));
+    const id = stand(k, 'sawmill', { damage: 1 });
+    const before = structuredClone(k);
+    expect(startUpgrade(k, id).ok).toBe(true);
+    advance(k, [stop(5)], T0);
+    expect(building(k, id)).toEqual(building(before, id));
+    expect(k.res).toEqual(before.res);
+    const high = stand(k, 'brickworks', { lvl: 3 });
+    startUpgrade(k, high);
+    expect(building(k, high)?.lvl).toBe(4);
+    advance(k, [{ ...stop(5), id: 'f2' } as Fact], T0);
+    expect(building(k, high)).toMatchObject({ lvl: 3, state: 'built' });
+  });
+
+  it('une réparation arrêtée repart de zéro, et reste à faire', () => {
+    const k = rich(newKingdom(T0, 1));
+    const id = stand(k, 'house', { state: 'ruin' });
+    const left = repairAll(k);
+    const r = advance(k, [stop(5)], T0);
+    expect(r.lost).toBe(5);
+    expect(r.refunded).toBeUndefined();
+    expect(repairsWork(k).left).toBe(left);
+    // Elle n'empêche ni de bâtir, ni de démolir la ruine.
+    const at = nearestFree(k, 'house')!;
+    expect(startBuild(k, 'house', at.i, at.j).ok).toBe(true);
+    expect(demolish(k, id).ok).toBe(true);
+  });
+
+  it('ce que la session a fini avant l’arrêt reste fini', () => {
+    const k = rich(newKingdom(T0, 1));
+    const ruin = stand(k, 'house', { state: 'ruin' });
+    const hurt = stand(k, 'sawmill', { damage: 2 });
+    repairAll(k);
+    const r = advance(k, [stop(rebuildMinutes('house') + 2)], T0);
+    expect(r.done).toHaveLength(1);
+    expect(r.lost).toBe(2);
+    expect(building(k, ruin)?.state).toBe('built');
+    expect(building(k, hurt)?.damage).toBe(2);
+  });
+
+  it('un chantier fini à l’heure n’est ni annulé ni remboursé', () => {
+    const k = rich(newKingdom(T0, 1));
+    const id = (put(k, 'house') as { id: number }).id;
+    const { res } = structuredClone(k);
+    const r = advance(k, [{ ...stop(25), stopped: false } as Fact], T0);
+    expect(r.refunded).toBeUndefined();
+    expect(building(k, id)?.state).toBe('built');
+    expect(k.res).toEqual(res);
   });
 });
 
 describe('la zone constructible', () => {
-  /** Des maisons partout où il en tient une : la cité est pleine jusqu'au rempart. Rend leur nombre. */
+  /** Des maisons partout où il en tient une, des scieries dans ce qui reste : pleine jusqu'au rempart. Rend le nombre de maisons. */
   function fill(k: Kingdom): number {
     let n = 0;
-    for (let at = nearestFree(k, 'house'); at; at = nearestFree(k, 'house')) {
-      k.buildings.push({ id: k.nextId++, type: 'house', i: at.i, j: at.j, state: 'built' });
-      n++;
-    }
+    for (; nearestFree(k, 'house'); n++) stand(k, 'house');
+    while (nearestFree(k, 'sawmill')) stand(k, 'sawmill');
     return n;
   }
 
-  it('la tour pousse le rempart : un anneau au départ, un de plus à chaque étage de RAMPART_FLOORS, pour de bon', () => {
+  it('la tour pousse le rempart : il recule à chaque étage de RAMPART_FLOORS, pour de bon', () => {
     const k = rich(newKingdom(T0, 5));
     expect(zoneRings(k)).toBe(1);
-    expect(nextRampart(k)).toBe(18);
+    expect(nextRampart(k)).toBe(12);
     // Les paliers n'ouvrent plus rien.
     k.tier = 3;
     expect(zoneRings(k)).toBe(1);
-    k.floors = 17;
+    k.floors = 11;
     expect(zoneRings(k)).toBe(1);
-    k.floors = 18;
+    k.floors = 12;
     expect(zoneRings(k)).toBe(2);
-    expect(nextRampart(k)).toBe(52);
-    // Un étage perdu sous une calamité ne reprend pas l'anneau.
+    expect(nextRampart(k)).toBe(24);
+    // Un étage perdu sous une calamité ne ramène pas le mur.
     applyCalamity(k, 3, 'c-rempart', T0);
-    expect(k.floors).toBe(17);
+    expect(k.floors).toBe(11);
     expect(zoneRings(k)).toBe(2);
-    k.floors = 172;
-    expect(zoneRings(k)).toBe(6);
-    expect(nextRampart(k)).toBe(215);
+    k.floors = 100;
+    expect(zoneRings(k)).toBe(7);
+    expect(nextRampart(k)).toBe(130);
   });
 
   it('une cité pleine n’ouvre rien : elle attend la tour', () => {
     const k = rich(newKingdom(T0, 5));
-    // 60 parcelles dans le premier anneau, 6 prises par le socle.
-    expect(fill(k)).toBe(54);
+    // Derrière le premier rempart, une vingtaine de maisons.
+    expect(fill(k)).toBeGreaterThan(14);
     expect(zoneRings(k)).toBe(1);
     expect(nearestFree(k, 'brickworks')).toBeNull();
-    expect(startBuild(k, 'house', 0, 2)).toEqual({ ok: false, error: 'outside' });
-    k.floors = 18;
-    expect(nearestFree(k, 'house')?.j).toBe(2);
+    expect(nearestFree(k, 'house')).toBeNull();
+    k.floors = 12;
+    expect(nearestFree(k, 'house')).not.toBeNull();
   });
 
   it('pleine, elle n’est jamais bloquée : faute de place pour une briqueterie, celle de départ prend un niveau', () => {
@@ -588,163 +843,237 @@ describe('la zone constructible', () => {
   });
 });
 
-describe('une sauvegarde du quadrillage', () => {
+describe('une sauvegarde d’avant les parcelles', () => {
+  type Old = [string, number, number];
   // Le socle et une ville d'avant le 14 décembre, en cases : la tour en (0, 0), les rues en carré.
-  const old: [BuildingType, number, number][] = [
+  const grid: Old[] = [
     ['house', -1, 4], ['house', 4, -1], ['sawmill', -4, 3], ['brickworks', 3, -3],
     ['house', 2, 4], ['house', 1, -4], ['brickHouse', -5, 2], ['villa', 4, 3], ['villa', -6, -4],
     ['quarry', -1, -7], ['palace', 5, -4], ['garden', 2, 5], ['house', 6, 1], ['house', 7, 2], ['sawmill', -7, 4],
   ];
-  function saved(): Kingdom {
+  // Une ville de la 1.1.0, en éventail : j le rang, i la place dans le rang.
+  const fan: Old[] = [
+    ['house', 0, 0], ['house', 29, 0], ['sawmill', 3, 0], ['brickworks', 25, 0],
+    ['house', 1, 0], ['brickHouse', 0, 1], ['villa', 5, 0], ['palace', 10, 0], ['garden', 2, 1], ['quarry', 15, 0], ['sawmill', 20, 1],
+  ];
+  const BECOMES: Record<string, [BuildingType, number | undefined]> = { brickHouse: ['house', 2], villa: ['house', 4], palace: ['house', 5] };
+
+  // Une ville en quartiers, telle qu'elle était le 17 décembre au matin (graine 9) : le socle, des maisons, et de belles
+  // choses contre elles.
+  const quarters: Old[] = [
+    ['house', 229, 23], ['house', 121, 20], ['sawmill', 320, 24], ['brickworks', 122, 16],
+    ['garden', 240, 22], ['fountain', 246, 28], ['house', 324, 18], ['house', 133, 20],
+    ['statue', 130, 27], ['market', 124, 12], ['quarry', 31, 24], ['sawmill', 407, 16],
+    ['house', 319, 28],
+  ];
+
+  function saved(old: Old[], plan?: 'fan' | 'quarters'): Kingdom {
     const k = newKingdom(T0, 9);
     k.tier = 3;
-    k.buildings = old.map(([type, i, j], n) => ({ id: n + 1, type, i, j, state: 'built' as const, ...(n < 4 ? { base: true } : {}) }));
+    k.buildings = old.map(([type, i, j], n) => (
+      { id: n + 1, type: type as BuildingType, i, j, state: 'built' as const, ...(n < 4 ? { base: true } : {}) }));
     k.nextId = old.length + 1;
-    delete k.plan;
+    if (plan) k.plan = plan;
+    else delete k.plan;
     return k;
   }
 
-  it('passe sur les parcelles une fois : chaque bâtiment y tient, sans chevauchement, près de là où il était', () => {
-    const k = saved();
-    k.buildings[4]!.damage = 1;
-    k.buildings[5]!.state = 'ruin';
-    expect(settle(k)).toBe(true);
-    expect(k.plan).toBe('fan');
-    const lots = k.buildings.flatMap((b) => footprint(b.type, b.i, b.j).map(([i, j]) => `${i},${j}`));
-    expect(new Set(lots).size).toBe(lots.length);
-    const rings = zoneRings(k);
-    old.forEach(([type, i, j], n) => {
-      const b = building(k, n + 1)!;
-      expect(b.type).toBe(type);
-      expect(fanFits(b.type, b.i, b.j), `${type} ${n + 1}`).toBe(true);
-      expect(b.j + BUILDINGS[type].d).toBeLessThanOrEqual(2 * rings);
-      // Du milieu de ses cases au milieu de sa parcelle : jamais plus de quelques maisons de distance.
-      const [x, z] = fanCenter(b.type, b.i, b.j);
-      const { w, d } = BUILDINGS[type];
-      const far = Math.hypot(x - (i + (w - 1) / 2) * 2.5, z - (j + (d - 1) / 2) * 2.5);
-      expect(far, `${type} ${n + 1}`).toBeLessThan(12);
+  it.each([['du quadrillage', grid, undefined], ['en éventail', fan, 'fan'], ['en quartiers', quarters, 'quarters']] as const)(
+    '%s passe sur les parcelles une fois : tout y tient, sans chevauchement, et personne ne perd de maison', (_name, old, plan) => {
+      const k = saved([...old], plan);
+      k.buildings[4]!.damage = 1;
+      k.buildings[5]!.state = 'ruin';
+      expect(settle(k)).toBe(true);
+      expect(k.plan).toBe('lots');
+      expect(k.buildings).toHaveLength(old.length);
+      const wall = wallAt(zoneRings(k));
+      old.forEach(([type], n) => {
+        const b = building(k, n + 1)!;
+        const [now, lvl] = BECOMES[type] ?? [type, undefined];
+        expect(b.type).toBe(now);
+        if (plan !== 'quarters') expect(b.lvl).toBe(lvl);
+        expect(placeError(k, b.type, b.i, b.j, placeContext(k, b.id)), `${type} ${n + 1}`).toBe(null);
+        const [x, z] = townCenter(k.seed, b.type, b.i, b.j)!;
+        expect(Math.hypot(x, z)).toBeLessThan(wall);
+      });
+      if (plan !== 'quarters') {
+        // Un palais loge toujours 60 personnes, une villa au moins ses 30.
+        expect(popOf(k, k.buildings.find((b) => b.lvl === 5)!)).toBe(60);
+        expect(popOf(k, k.buildings.find((b) => b.lvl === 4)!)).toBeGreaterThanOrEqual(30);
+      }
+      // Rien d'autre ne change : ni l'état, ni les dégâts, ni le socle.
+      expect(k.buildings[4]).toMatchObject({ state: 'built', damage: 1 });
+      expect(k.buildings[5]).toMatchObject({ state: 'ruin' });
+      expect(k.buildings.filter((b) => b.base)).toHaveLength(4);
     });
-    // Rien d'autre ne change : ni l'état, ni les dégâts, ni le socle.
-    expect(k.buildings[4]).toMatchObject({ state: 'built', damage: 1 });
-    expect(k.buildings[5]).toMatchObject({ state: 'ruin' });
-    expect(k.buildings.filter((b) => b.base)).toHaveLength(4);
+
+  it('chacun reste près de là où il était', () => {
+    const k = saved(grid);
+    settle(k);
+    const size: Record<string, number> = { sawmill: 2, brickworks: 2, villa: 2, palace: 2, quarry: 3 };
+    const deep: Record<string, number> = { villa: 2, palace: 2, quarry: 2 };
+    const gaps = grid.map(([type, i, j], n) => {
+      const b = building(k, n + 1)!;
+      const [x, z] = townCenter(k.seed, b.type, b.i, b.j)!;
+      return Math.hypot(x - (i + ((size[type] ?? 1) - 1) / 2) * 2.5, z - (j + ((deep[type] ?? 1) - 1) / 2) * 2.5);
+    });
+    expect(Math.max(...gaps)).toBeLessThan(14);
+  });
+
+  it('dans les quartiers, chaque bâtiment est retrouvé où il était, et aucune maison ne perd son niveau', () => {
+    const k = saved(quarters, 'quarters');
+    k.buildings[8]!.lvl = 5;
+    settle(k);
+    // Le milieu de chacun dans la ville en quartiers, en mètres, et le niveau qu'y avaient les maisons.
+    const was = [
+      [6.46, 15.43], [11.52, 6.25], [-2.26, 13.62], [12.71, 2.95], [8.36, 18.62], [5.64, 21.01], [0.24, 15.5], [15.12, 6.24], [13.94, 9.54], [13, 0.55], [11.02, -6.62], [-9.76, 6.14], [-4.94, 11.35],
+    ];
+    const had: Record<number, number> = { 1: 4, 2: 3, 7: 3, 8: 3, 13: 1 };
+    was.forEach(([x, z], n) => {
+      const b = building(k, n + 1)!;
+      const [nx, nz] = townCenter(k.seed, b.type, b.i, b.j)!;
+      expect(Math.hypot(nx - x!, nz - z!), `${b.type} ${n + 1}`).toBeLessThan(12);
+      if (b.type === 'house') expect(homeLevel(k, b), `maison ${n + 1}`).toBeGreaterThanOrEqual(had[n + 1]!);
+    });
+    expect(k.buildings[8]!.lvl).toBe(5);
+    // Rangée, elle ne bouge plus.
+    const once = structuredClone(k);
+    expect(settle(k)).toBe(false);
+    expect(k).toEqual(once);
+  });
+
+  it('posée au pas près, la cité du 17 décembre à midi trouve sa parcelle tout près, et garde ses niveaux', () => {
+    const k = newKingdom(T0, 1_850_214_507);
+    const old: Old[] = [['house', 0, 105], ['house', 0, 84], ['sawmill', 3, 113], ['brickworks', 0, 175], ['house', 0, 40],
+      ['house', 0, 56], ['house', 3, 80], ['quarry', 0, 143], ['sawmill', 2, 114], ['garden', 0, 11]];
+    k.buildings = old.map(([type, i, j], n) => ({ id: n + 1, type: type as BuildingType, i, j, state: 'built' as const }));
+    k.floorsBest = 12;
+    k.plan = 'streets';
+    expect(settle(k)).toBe(true);
+    const was = [[-11.95, -1.89], [-10.67, 5.86], [-3.24, 17.01], [8.26, -8.26], [3.78, 11.63], [-2.29, 12.01], [5.54, 15.64], [-2.8, -12.54], [-4.15, 21.24], [11.36, 4.09]];
+    was.forEach(([x, z], n) => {
+      const b = building(k, n + 1)!;
+      const [nx, nz] = townCenter(k.seed, b.type, b.i, b.j)!;
+      expect(Math.hypot(nx - x!, nz - z!), `${b.type} ${n + 1}`).toBeLessThan(3.5);
+    });
+    // Les deux maisons que touchait le jardin.
+    for (const id of [5, 7]) expect(homeLevel(k, building(k, id)!)).toBe(2);
+  });
+
+  it('un chantier en file continue, et un bâtiment plus abîmé que sa nouvelle solidité reste debout', () => {
+    const k = saved(fan, 'fan');
+    // Une maison qu'on passait en brique, et un palais (6 points de solidité) à un point de la ruine.
+    k.buildings[5]!.state = 'site';
+    k.queue = [{ kind: 'building', id: 6, minutesLeft: 8, minutesTotal: 20, rebuild: false, upgrade: true }];
+    k.buildings[7]!.damage = 5;
+    settle(k);
+    expect(k.queue).toHaveLength(1);
+    expect(k.buildings[7]).toMatchObject({ type: 'house', lvl: 5, state: 'built', damage: 1 });
+    applyFocus(k, 8);
+    expect(k.buildings[5]).toMatchObject({ type: 'house', lvl: 2, state: 'built' });
+    expect(popOf(k, k.buildings[5]!)).toBeGreaterThanOrEqual(10);
   });
 
   it('ne range qu’une fois : rouverte, la cité ne bouge plus, et elle donne toujours le même rangement', () => {
-    const k = saved();
+    const k = saved(fan, 'fan');
     settle(k);
     const after = JSON.stringify(k.buildings);
     expect(settle(k)).toBe(false);
     expect(JSON.stringify(k.buildings)).toBe(after);
-    const again = saved();
+    const again = saved(fan, 'fan');
     settle(again);
     expect(JSON.stringify(again.buildings)).toBe(after);
   });
 });
 
-describe('la fiche d’un bâtiment : ce bâtiment d’abord', () => {
-  function withSites(): { k: Kingdom; a: number; b: number } {
-    const k = rich(newKingdom(T0, 3));
-    const ids: number[] = [];
-    for (let n = 0; n < 2; n++) {
-      const at = nearestFree(k, 'house')!;
-      ids.push((startBuild(k, 'house', at.i, at.j) as { id: number }).id);
-    }
-    return { k, a: ids[0]!, b: ids[1]! };
+describe('un seul chantier à la fois', () => {
+  /** La file d'une sauvegarde d'avant le 17 décembre : un étage à moitié fait, une maison, un deuxième étage. */
+  function old(): { k: Kingdom; house: number; res: Kingdom['res'] } {
+    const k = rich(newKingdom(T0, 4));
+    k.floors = 100;
+    k.floorsBest = 100;
+    for (let n = 0; n < 14; n++) stand(k, 'garden');
+    const res = { ...k.res };
+    const p = nearestFree(k, 'house')!;
+    const house = k.nextId++;
+    k.buildings.push({ id: house, type: 'house', i: p.i, j: p.j, state: 'site' });
+    const floor = (n: number, left = floorSpec(n).focusMin) =>
+      ({ kind: 'floor' as const, minutesLeft: left, minutesTotal: floorSpec(n).focusMin });
+    k.queue = [floor(101, 321.25), { kind: 'building', id: house, minutesLeft: 25, minutesTotal: 25, rebuild: false }, floor(102)];
+    k.res.brick -= floorSpec(101).cost.brick! + floorSpec(102).cost.brick!;
+    for (const m of ['wood', 'brick', 'marble'] as const) k.res[m] -= BUILDINGS.house.cost[m] ?? 0;
+    return { k, house, res };
   }
 
-  it('fait passer un chantier en tête de file, sans perdre l’avancée de celui qu’il double', () => {
-    const { k, a, b } = withSites();
-    applyFocus(k, 10);
-    expect(putFirst(k, b).ok).toBe(true);
-    expect(k.queue.map((q) => (q.kind === 'building' ? q.id : 0))).toEqual([b, a]);
-    expect(k.queue[1]!.minutesLeft).toBe(15);
+  it('une file d’avant ne bloque plus rien : tout est annulé et remboursé', () => {
+    const { k, house, res } = old();
+    expect(nextFloor(k).n).toBe(103);
+    expect(hasSite(k)).toBe(true);
+    expect(closeSites(k)).toBe(true);
+    expect(k.queue).toEqual([]);
+    expect(building(k, house)).toBeUndefined();
+    expect(k.res).toEqual(res);
+    expect(nextFloor(k).n).toBe(101);
+    expect(closeSites(k)).toBe(false);
   });
 
-  it('met en file la réparation d’un bâtiment abîmé, en tête', () => {
-    const { k, a } = withSites();
-    const house = k.buildings.find((x) => x.state === 'built' && !x.base) ?? k.buildings.find((x) => x.type === 'house')!;
-    house.base = undefined;
-    house.damage = 1;
-    expect(putFirst(k, house.id).ok).toBe(true);
-    expect(k.queue[0]).toMatchObject({ kind: 'building', id: house.id, repair: true, minutesLeft: repairMinutes('house', 1) });
-    expect(k.queue[1]).toMatchObject({ id: a });
+  it('lancer un chantier annule celui qui traînait', () => {
+    const { k, res } = old();
+    expect(startFloor(k).ok).toBe(true);
+    expect(k.queue).toHaveLength(1);
+    expect(k.queue[0]).toMatchObject({ kind: 'floor', minutesLeft: floorSpec(101).focusMin });
+    expect(k.res.brick).toBe(res.brick - floorSpec(101).cost.brick!);
   });
 
-  it('relève une ruine en tête de file', () => {
-    const { k } = withSites();
-    const house = k.buildings.find((x) => x.type === 'house')!;
-    house.state = 'ruin';
-    expect(putFirst(k, house.id).ok).toBe(true);
-    expect(house.state).toBe('site');
-    expect(k.queue[0]).toMatchObject({ id: house.id, rebuild: true, minutesLeft: rebuildMinutes('house') });
-  });
-
-  it('relever et réparer ne prennent pas de place : la file n’est pleine que de chantiers payés', () => {
+  it('il passe devant les réparations, qui restent à faire', () => {
     const k = rich(newKingdom(T0, 4));
-    for (let n = 0; n < 3; n++) {
-      const p = nearestFree(k, 'house')!;
-      startBuild(k, 'house', p.i, p.j);
-    }
-    expect(queueFull(k)).toBe(true);
-    // Trois chantiers payés : une réparation entre quand même, en tête.
-    const p = nearestFree(k, 'house')!;
-    k.buildings.push({ id: k.nextId++, type: 'house', i: p.i, j: p.j, state: 'built', damage: 1 });
-    const hurt = k.buildings.at(-1)!;
-    expect(putFirst(k, hurt.id).ok).toBe(true);
-    expect(k.queue[0]).toMatchObject({ id: hurt.id, repair: true });
-    expect(k.queue.length).toBe(4);
-    // Et des réparations en file ne bloquent pas un nouveau chantier.
-    const k2 = rich(newKingdom(T0, 4));
-    for (let n = 0; n < 3; n++) {
-      const at = nearestFree(k2, 'house')!;
-      k2.buildings.push({ id: k2.nextId++, type: 'house', i: at.i, j: at.j, state: 'ruin' });
-    }
-    repairAll(k2);
-    expect(k2.queue.length).toBe(3);
-    expect(queueFull(k2)).toBe(false);
-    const at = nearestFree(k2, 'house')!;
-    expect(startBuild(k2, 'house', at.i, at.j).ok).toBe(true);
-  });
-
-  it('un bâtiment intact n’a rien à faire passer', () => {
-    const k = rich(newKingdom(T0, 3));
-    expect(putFirst(k, k.buildings[0]!.id)).toEqual({ ok: false, error: 'intact' });
+    const hurt = stand(k, 'house', { damage: 1 });
+    repairAll(k);
+    const id = (put(k, 'house') as { id: number }).id;
+    expect(k.queue.map((q) => (q.kind === 'building' ? q.id : 0))).toEqual([id, hurt]);
+    closeSites(k);
+    expect(k.queue).toHaveLength(1);
+    expect(k.queue[0]).toMatchObject({ id: hurt, repair: true });
   });
 });
 
 describe('déplacer un bâtiment', () => {
   const at = (k: Kingdom, id: number) => ({ i: building(k, id)!.i, j: building(k, id)!.j });
 
-  it('gratuit : rien ne se paie, et il peut glisser d’une parcelle sur sa propre place', () => {
+  it('gratuit : rien ne se paie, et sa place d’avant se libère', () => {
     const k = newKingdom(T0, 1);
     const saw = k.buildings.find((b) => b.type === 'sawmill')!;
-    const res = { ...k.res };
-    expect(moveBuilding(k, saw.id, 5, 0)).toEqual({ ok: true, id: saw.id });
-    expect(moveBuilding(k, saw.id, 6, 0)).toEqual({ ok: true, id: saw.id });
+    const res = { ...k.res }, from = at(k, saw.id);
+    const to = nearestFree(k, 'sawmill')!;
+    expect(moveBuilding(k, saw.id, to.i, to.j)).toEqual({ ok: true, id: saw.id });
+    expect(at(k, saw.id)).toEqual(to);
     expect(k.res).toEqual(res);
-    expect(at(k, saw.id)).toEqual({ i: 6, j: 0 });
-    expect(buildingAt(k, 5, 0)).toBeUndefined();
-    expect(buildingAt(k, 7, 0)?.id).toBe(saw.id);
+    expect(buildingAt(k, to.i, to.j)?.id).toBe(saw.id);
+    expect(buildingAt(k, from.i, from.j)).toBeUndefined();
+    expect(placeError(k, 'house', from.i, from.j)).toBe(null);
     expect(ratesPerHour(k)).toEqual({ wood: 3, brick: 2, marble: 0 });
   });
 
-  it('refuse une parcelle prise, un rayon, le hors zone et un bâtiment inconnu', () => {
+  it('refuse une place prise, le dehors et un bâtiment inconnu', () => {
     const k = newKingdom(T0, 1);
     const saw = k.buildings.find((b) => b.type === 'sawmill')!;
-    expect(moveBuilding(k, saw.id, 25, 0)).toEqual({ ok: false, error: 'taken' });
-    expect(moveBuilding(k, saw.id, 9, 0)).toEqual({ ok: false, error: 'street' });
-    expect(moveBuilding(k, saw.id, 0, 2)).toEqual({ ok: false, error: 'outside' });
-    expect(moveBuilding(k, 999, 1, 0)).toEqual({ ok: false, error: 'notBuilt' });
-    expect(at(k, saw.id)).toEqual({ i: 3, j: 0 });
-    expect(moveError(k, saw.id, 1, 0)).toBe(null);
+    const works = k.buildings.find((b) => b.type === 'brickworks')!;
+    const from = at(k, saw.id);
+    expect(moveBuilding(k, saw.id, works.i, works.j)).toEqual({ ok: false, error: 'taken' });
+    const beyond = townFree('sawmill', { ...placeContext(k), rings: 2 }).at(-1)!;
+    expect(moveBuilding(k, saw.id, beyond.i, beyond.j)).toEqual({ ok: false, error: 'outside' });
+    const free = nearestFree(k, 'sawmill')!;
+    expect(moveBuilding(k, 999, free.i, free.j)).toEqual({ ok: false, error: 'notBuilt' });
+    expect(at(k, saw.id)).toEqual(from);
+    expect(moveError(k, saw.id, free.i, free.j)).toBe(null);
   });
 
   it('un chantier garde sa place en file et son avancée', () => {
     const k = newKingdom(T0, 1);
-    const id = (startBuild(k, 'house', 1, 0) as { id: number }).id;
+    const id = (put(k, 'house') as { id: number }).id;
     applyFocus(k, 10);
-    expect(moveBuilding(k, id, 5, 0).ok).toBe(true);
+    const to = nearestFree(k, 'house')!;
+    expect(moveBuilding(k, id, to.i, to.j).ok).toBe(true);
     expect(building(k, id)!.state).toBe('site');
     expect(k.queue[0]).toMatchObject({ kind: 'building', id, minutesLeft: 15 });
     applyFocus(k, 15);
@@ -758,10 +1087,12 @@ describe('déplacer un bâtiment', () => {
     a!.damage = 1;
     b!.state = 'ruin';
     b!.struck = 'fire';
-    expect(moveBuilding(k, a!.id, 1, 0).ok).toBe(true);
-    expect(moveBuilding(k, b!.id, 5, 0).ok).toBe(true);
-    expect(building(k, a!.id)).toMatchObject({ i: 1, j: 0, state: 'built', damage: 1 });
-    expect(building(k, b!.id)).toMatchObject({ i: 5, j: 0, state: 'ruin', struck: 'fire' });
+    const to = nearestFree(k, 'house')!;
+    expect(moveBuilding(k, a!.id, to.i, to.j).ok).toBe(true);
+    const then = nearestFree(k, 'house')!;
+    expect(moveBuilding(k, b!.id, then.i, then.j).ok).toBe(true);
+    expect(building(k, a!.id)).toMatchObject({ ...to, state: 'built', damage: 1 });
+    expect(building(k, b!.id)).toMatchObject({ ...then, state: 'ruin', struck: 'fire' });
   });
 });
 
@@ -773,41 +1104,18 @@ describe('le blocage dure le temps du chantier', () => {
     expect(sessionMinutes(0)).toBe(1);
   });
 
-  it('le chantier lancé passe devant ceux qui attendent, et le blocage le finit pile', () => {
+  it('le blocage finit pile le chantier lancé', () => {
     const k = rich(newKingdom(T0, 3));
-    const at = nearestFree(k, 'brickworks')!;
-    startBuild(k, 'brickworks', at.i, at.j);
-    const p = nearestFree(k, 'house')!;
-    const house = (startBuild(k, 'house', p.i, p.j) as { id: number }).id;
-    const left = siteFirst(k, house);
-    expect(left).toBe(BUILDINGS.house.focusMin);
-    const r = applyFocus(k, sessionMinutes(left));
-    expect(r.done).toEqual([{ kind: 'building', id: house, rebuild: false, upgrade: false, repair: false }]);
+    const id = (put(k, 'house') as { id: number }).id;
+    const r = applyFocus(k, sessionMinutes(k.queue[0]!.minutesLeft));
+    expect(r.done).toEqual([{ kind: 'building', id, rebuild: false, upgrade: false, repair: false }]);
     expect(r.wasted).toBe(0);
-    // La briqueterie attend toujours, entière.
-    expect(k.queue[0]).toMatchObject({ minutesLeft: BUILDINGS.brickworks.focusMin });
-  });
-
-  it('un étage passe devant, après ceux qui attendaient déjà', () => {
-    const k = rich(newKingdom(T0, 3));
-    const p = nearestFree(k, 'house')!;
-    startBuild(k, 'house', p.i, p.j);
-    startFloor(k);
-    startFloor(k);
-    const left = floorsFirst(k);
-    expect(left).toBe(floorSpec(1).focusMin + floorSpec(2).focusMin);
-    expect(k.queue.map((q) => q.kind)).toEqual(['floor', 'floor', 'building']);
-    applyFocus(k, sessionMinutes(left));
-    expect(k.floors).toBe(2);
-    expect(k.queue[0]).toMatchObject({ kind: 'building', minutesLeft: BUILDINGS.house.focusMin });
   });
 });
 
 describe('tout réparer d’un coup', () => {
-  function struck(): { k: Kingdom; paid: number; ruin: number; hurt: number; other: number } {
+  function struck(): { k: Kingdom; ruin: number; hurt: number; other: number } {
     const k = rich(newKingdom(T0, 5));
-    const p = nearestFree(k, 'house')!;
-    const paid = (startBuild(k, 'house', p.i, p.j) as { id: number }).id;
     const add = (type: BuildingType, more: object) => {
       const at = nearestFree(k, type)!;
       k.buildings.push({ id: k.nextId++, type, i: at.i, j: at.j, state: 'built', ...more });
@@ -816,33 +1124,37 @@ describe('tout réparer d’un coup', () => {
     const hurt = add('sawmill', { damage: 1 });
     const ruin = add('house', { state: 'ruin' });
     const other = add('brickworks', { damage: 2 });
-    return { k, paid, ruin, hurt, other };
+    return { k, ruin, hurt, other };
   }
 
   it('compte ce qu’il reste, en file ou pas encore', () => {
     const { k } = struck();
     const all = rebuildMinutes('house') + repairMinutes('sawmill', 1) + repairMinutes('brickworks', 2);
     expect(repairsWork(k)).toEqual({ left: all, total: all, count: 3 });
-    // Un chantier payé est en tête : les réparations ne passent pas devant d'elles-mêmes.
-    expect(repairsDue(k)).toBe(false);
-    k.queue.length = 0;
-    expect(repairsDue(k)).toBe(true);
+    applyFocus(k, 0);
+    expect(repairsWork(k)).toEqual({ left: all, total: all, count: 3 });
   });
 
-  it('met tout en file devant les chantiers payés, les ruines d’abord, et le blocage répare toute la cité', () => {
-    const { k, paid, ruin, hurt, other } = struck();
+  it('montre les mêmes bâtiments dans la cité, les ruines d’abord, en file ou pas encore', () => {
+    const { k, ruin, hurt, other } = struck();
+    expect(toFix(k).map((b) => b.id)).toEqual([ruin, other, hurt]);
+    repairAll(k, hurt);
+    expect(toFix(k).map((b) => b.id)).toEqual([hurt, ruin, other]);
+    applyFocus(k, sessionMinutes(repairsWork(k).left));
+    expect(toFix(k)).toEqual([]);
+  });
+
+  it('met tout en file, les ruines d’abord, et le blocage répare toute la cité', () => {
+    const { k, ruin, hurt, other } = struck();
     const left = repairAll(k);
     expect(left).toBe(repairsWork(k).left);
     expect(k.queue[0]).toMatchObject({ id: ruin, rebuild: true });
-    expect(k.queue.at(-1)).toMatchObject({ id: paid });
     expect(building(k, ruin)!.state).toBe('site');
     const r = applyFocus(k, sessionMinutes(left));
     expect(r.done.map((d) => d.kind === 'building' && d.id).sort()).toEqual([ruin, hurt, other].sort());
     expect(repairsWork(k).count).toBe(0);
     expect(damageable(k).every((b) => !b.damage)).toBe(true);
-    // Le chantier payé n'a reçu que les miettes de l'arrondi.
-    expect(k.queue.length).toBe(1);
-    expect(k.queue[0]!.minutesLeft).toBeGreaterThan(BUILDINGS.house.focusMin - 1);
+    expect(k.queue).toEqual([]);
   });
 
   it('le bâtiment qu’on a touché passe tout devant', () => {
@@ -851,12 +1163,11 @@ describe('tout réparer d’un coup', () => {
     expect(k.queue[0]).toMatchObject({ id: hurt, repair: true });
   });
 
-  it('arrêté en route, il reprend où il en était', () => {
+  it('une heure bloquée qui n’a pas suffi garde son avancée', () => {
     const { k } = struck();
     const left = repairAll(k);
     applyFocus(k, 5);
     expect(repairsWork(k).left).toBeCloseTo(left - 5);
     expect(repairAll(k)).toBeCloseTo(left - 5);
-    expect(repairsDue(k)).toBe(true);
   });
 });

@@ -62,6 +62,8 @@ func setup(view: KingdomView, sun: DirectionalLight3D, main_cam: Camera3D) -> vo
 	view.rebuilt.connect(changed)
 	view.tower_changed.connect(changed)
 	view.island_changed.connect(changed)
+	if view.town:
+		view.town.rampart.risen.connect(changed)   # pendant qu'il monte, son ombre est celle d'un mur au ras du sol
 	changed()
 
 

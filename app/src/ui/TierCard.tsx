@@ -3,12 +3,12 @@
 // premier bâtiment débloqué ; « Voir ma cité » ferme.
 
 import { StyleSheet, View } from 'react-native';
-import { BUILDINGS, BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
+import { BuildingType, Kingdom, TIERS, population, tierUnlocks } from '@/rules';
 import { useFirstTime } from '@/kingdom/settings';
 import { t } from '@/i18n';
-import { Amount, Badge, Card, Icon, IconName, PrimaryButton, Progress, SecondaryButton, Sheet, SheetHead, T, Tip } from './kit';
+import { Amount, Badge, Card, Icon, PrimaryButton, Progress, SecondaryButton, Sheet, SheetHead, T, Tip } from './kit';
 import { iconSize, space } from './theme';
-import { MAT_ICON, buildingIcon, buildingName, perHour, tierLabel } from './words';
+import { buildGain, buildingIcon, buildingName, tierLabel } from './words';
 
 export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
   kingdom: Kingdom;
@@ -27,10 +27,9 @@ export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
   const firstTier = useFirstTime('palier', next != null);
   const pop = population(kingdom);
   const toNext = next ? (pop - TIERS[tier]!.pop) / (next.pop - TIERS[tier]!.pop) : 1;
-  // Le bouton crème : un bâtiment qu'on construit d'abord, sinon une amélioration (elle part de Bâtir).
-  const first = types.find((t) => !BUILDINGS[t].upgradeOf) ?? types[0] ?? null;
-  const from = first ? BUILDINGS[first].upgradeOf : undefined;
-  const action = !first ? t('action.build') : from ? t('tier.upgradeA', from) : t('tier.buildA', first);
+  // Le bouton crème : le nouveau bâtiment.
+  const first = types[0] ?? null;
+  const action = first ? t('tier.buildA', first) : t('action.build');
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -52,20 +51,13 @@ export function TierCard({ kingdom, tier, onBuild, onClose, onHeight }: {
 
         <View style={s.list}>
           {types.map((type) => {
-            const d = BUILDINGS[type];
-            const base = d.upgradeOf ? BUILDINGS[d.upgradeOf] : null;
-            const gain: { icon: IconName; text: string } = d.makes
-              ? { icon: MAT_ICON[d.makes.material], text: perHour(d.makes.perHour) }
-              : d.spared ? { icon: 'solidite', text: '∞' }
-                : { icon: 'population', text: `+${d.pop - (base?.pop ?? 0)}` };
+            const gain = buildGain(type);
             return (
               <Card key={type} style={s.row}>
                 <Icon name={buildingIcon(type)} size={iconSize.card} />
                 <View style={s.rowText}>
                   <T v="heading" numberOfLines={1}>{buildingName(type)}</T>
-                  <T v="caption" tone="dim" numberOfLines={1}>
-                    {base ? t('build.byUpgrading', d.upgradeOf!) : t('tier.newBuilding')}
-                  </T>
+                  <T v="caption" tone="dim" numberOfLines={1}>{t('tier.newBuilding')}</T>
                 </View>
                 <Badge tone="gain" icon={gain.icon} text={gain.text} />
               </Card>

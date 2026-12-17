@@ -2,16 +2,17 @@
 // derrière le rempart, qui ne le touche jamais. Avant, il restait à 36 m et le mur le coupait dès trois anneaux.
 
 import { describe, expect, it } from 'vitest';
-import { CREEK_HALF, Kingdom, creekOf, creekOffset, newKingdom, zoneRings } from '../../rules';
+import { CREEK_HALF, Kingdom, creekOf, creekOffset, newKingdom, townFree, zoneRings } from '../../rules';
 import { citySnapshot } from '../snapshot';
 
 const T0 = Date.UTC(2026, 11, 14, 8);
 
-/** Une cité dont une maison est au fond du `rings`-ième anneau : le rempart est donc juste derrière. */
+/** Une cité dont une maison est contre le `rings`-ième rempart : il est donc juste derrière. */
 function cityOf(seed: number, rings: number): Kingdom {
   const k = newKingdom(T0, seed);
   k.tier = 3;
-  k.buildings.push({ id: 900, type: 'house', i: 0, j: 2 * rings - 1, state: 'built' });
+  const last = townFree('house', { seed, placed: [], rings }).at(-1)!;
+  k.buildings.push({ id: 900, type: 'house', i: last.i, j: last.j, state: 'built' });
   return k;
 }
 
@@ -24,8 +25,8 @@ describe('le fleuve reste un fond', () => {
         expect(zoneRings(k)).toBe(rings);
         const s = citySnapshot(k);
         expect(s.creek).toEqual(creekOf(seed, s.plan.wall));
-        // Une ou deux anneaux : le fleuve de toujours. Au-delà, il a bougé.
-        if (rings <= 2) expect(s.creek).toEqual(small.creek);
+        // Le premier rempart laisse le fleuve où il a toujours été. Au-delà, il a bougé.
+        if (rings === 1) expect(s.creek).toEqual(small.creek);
         else expect(s.creek).not.toEqual(small.creek);
       }
     }

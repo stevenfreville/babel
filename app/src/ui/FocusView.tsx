@@ -4,7 +4,10 @@
 // doré avance avec le focus, et il se referme sur Bâtir à la fin. Dessous, « Arrêter le chantier ».
 // Quand on ouvre une appli bloquée, Calamity revient ici et un panneau la nomme, avec « Retour » (le
 // chantier continue) et « Arrêter le chantier ».
+// Arrêter annule le chantier en cours et rend ses matériaux (Steven, 17 décembre) ; une réparation repart de zéro. Dès
+// qu'il y a une minute à perdre, un panneau dit combien, et le bouton doré est « Continuer ».
 
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Band } from '@/city/godot';
@@ -16,7 +19,7 @@ import { hour, t } from '@/i18n';
 import { ActionRow, Badge, Dial, Fade, Icon, Layer, ListRow, Pill, Scrim, SecondaryButton, Sheet, SheetHead, Stay, T } from './kit';
 import { iconSize, size, space } from './theme';
 import { useBand } from './useBand';
-import { minutes, siteWhat } from './words';
+import { headSite, minutes, theName, siteWhat } from './words';
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -80,6 +83,11 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   const left = Math.min(end - now, full);
   const done = 1 - left / full;
   const blocked = guard?.blocked ?? null;
+  const [asking, setAsking] = useState(false);
+  // Ce que l'arrêt ferait perdre : les minutes du chantier en cours, pas celles de ce que la session a déjà fini.
+  const head = headSite(kingdom);
+  const lost = head ? Math.floor(head.total - head.left) : 0;
+  const askStop = () => (lost >= 1 ? setAsking(true) : onStop());
 
   const what = siteWhat(kingdom) ?? t('focus.noSite');
   return (
@@ -97,23 +105,33 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
           </Pill>
           <T v="body" onCity center numberOfLines={2} style={s.what}>{what}</T>
         </View>
-        {guard && !blocked && (
+        {guard && !blocked && !asking && (
           <View pointerEvents="box-none"><LockLine guard={guard} /></View>
         )}
       </View>
       {/* L'appli bloquée : le tour du chrono se referme en tête du panneau, et se rouvre au retour. */}
       <Stay>
-        {blocked && (
+        {asking && head && (
+          <Sheet key="stop" onLayout={band.onBottom}>
+            <SheetHead icon={head.icon} title={t('focus.stopAsk')}
+              sub={head.fix ? t('focus.stopCost', theName(head.type, head.floor), minutes(lost)) : t('focus.stopRefund', minutes(lost))} />
+            <ActionRow
+              secondary={{ label: t('focus.stopYes'), onPress: onStop }}
+              primary={{ label: t('focus.stopNo'), sub: t('focus.backSub', clock(left)), onPress: () => setAsking(false) }}
+            />
+          </Sheet>
+        )}
+        {blocked && !asking && (
           <Sheet onLayout={band.onBottom}>
             <SheetHead icon="cadenas" title={t('focus.wait', blocked.name)}
               sub={t('focus.reopens', hour(end))} />
             <ActionRow
-              secondary={{ label: t('action.stopBuilding'), onPress: onStop }}
+              secondary={{ label: t('action.stopBuilding'), onPress: askStop }}
               primary={{ label: t('action.back'), sub: t('focus.backSub', clock(left)), onPress: guard!.onBack }}
             />
           </Sheet>
         )}
-        {!blocked && (
+        {!blocked && !asking && (
           <View style={[s.bottom, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none" onLayout={band.onBottom}>
             <View pointerEvents="none">
               <Dial value={done}>
@@ -122,7 +140,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
               </Dial>
             </View>
             <Fade after={400} style={s.stop}>
-              <SecondaryButton label={t('action.stopBuilding')} onPress={onStop} />
+              <SecondaryButton label={t('action.stopBuilding')} onPress={askStop} />
             </Fade>
           </View>
         )}

@@ -6,7 +6,7 @@ export type Material = 'wood' | 'brick' | 'marble';
 export const MATERIALS: readonly Material[] = ['wood', 'brick', 'marble'];
 export type Cost = Partial<Record<Material, number>>;
 
-export type BuildingType = 'house' | 'sawmill' | 'brickworks' | 'garden' | 'brickHouse' | 'villa' | 'quarry' | 'palace';
+export type BuildingType = 'house' | 'sawmill' | 'brickworks' | 'garden' | 'market' | 'fountain' | 'quarry' | 'statue';
 
 export interface BuildingDef {
   name: string;
@@ -22,36 +22,39 @@ export interface BuildingDef {
   /** solidité : les points qu'il perd sous les coups des calamités avant de tomber en ruines */
   hp: number;
   /**
-   * Emprise en cases : `w` le long de i, `d` le long de j, posée depuis son coin (i, j). Jamais tournée ;
-   * une amélioration garde l'emprise de ce qu'elle améliore.
+   * Emprise en pas de 0,6 m (STEP_M, streets.ts) : `w` le long de la façade, `d` en profondeur. Tout tient dans une
+   * parcelle de 8 sur 6 ; plus large (la carrière), il en prend deux.
    */
   w: number;
   d: number;
-  /**
-   * Ne se construit pas : on l'obtient en améliorant ce bâtiment, sur place.
-   * L'amélioration coûte la différence de prix et de focus entre les deux.
-   */
-  upgradeOf?: BuildingType;
-  /** Les calamités ne le touchent jamais (le jardin : il ne loge personne, il embellit). */
+  /** Un atelier : le côté du carré que prend son modèle, en pas ; le reste de son emprise est sa cour. */
+  core?: number;
+  /** Les calamités ne le touchent jamais (le jardin). */
   spared?: boolean;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
-  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, hp: 2, w: 1, d: 1 },
-  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, hp: 2, w: 2, d: 1 },
-  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, hp: 3, w: 2, d: 1 },
-  // Un petit chantier pour embellir (simulations de cités, 9 déc.) : une case, ne loge personne, ne tombe jamais.
-  garden: { name: 'Jardin', cost: { wood: 20 }, focusMin: 15, pop: 0, tier: 0, hp: 1, w: 1, d: 1, spared: true },
-  brickHouse: { name: 'Maison de brique', cost: { wood: 40, brick: 30 }, focusMin: 45, pop: 12, tier: 1, hp: 3, w: 1, d: 1, upgradeOf: 'house' },
-  villa: { name: 'Villa', cost: { wood: 100, brick: 80 }, focusMin: 90, pop: 30, tier: 2, hp: 3, w: 2, d: 2 },
-  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, hp: 4, w: 3, d: 2 },
-  palace: { name: 'Palais de marbre', cost: { brick: 100, marble: 60 }, focusMin: 120, pop: 60, tier: 3, hp: 4, w: 2, d: 2, upgradeOf: 'villa' },
+  // Une maison loge de plus en plus de monde à mesure qu'elle évolue : HOME_POP (`pop` : celle qu'on vient de bâtir).
+  house: { name: 'Maison', cost: { wood: 40 }, focusMin: 25, pop: 5, tier: 0, hp: 2, w: 7, d: 6 },
+  sawmill: { name: 'Scierie', cost: { wood: 40 }, focusMin: 25, pop: 0, makes: { material: 'wood', perHour: 3 }, tier: 0, hp: 2, w: 8, d: 4, core: 4 },
+  brickworks: { name: 'Briqueterie', cost: { wood: 60 }, focusMin: 45, pop: 0, makes: { material: 'brick', perHour: 2 }, tier: 0, hp: 3, w: 8, d: 4, core: 4 },
+  garden: { name: 'Jardin', cost: { wood: 40 }, focusMin: 45, pop: 0, tier: 0, hp: 1, w: 6, d: 6, spared: true },
+  market: { name: 'Marché', cost: { wood: 80, brick: 40 }, focusMin: 90, pop: 0, tier: 1, hp: 3, w: 7, d: 4 },
+  fountain: { name: 'Fontaine', cost: { brick: 100 }, focusMin: 120, pop: 0, tier: 2, hp: 3, w: 5, d: 5 },
+  quarry: { name: 'Carrière de marbre', cost: { wood: 80, brick: 60 }, focusMin: 60, pop: 0, makes: { material: 'marble', perHour: 1 }, tier: 3, hp: 4, w: 12, d: 7, core: 7 },
+  statue: { name: 'Statue', cost: { marble: 60 }, focusMin: 180, pop: 0, tier: 3, hp: 4, w: 4, d: 4 },
 };
 
-/** Ce que devient un bâtiment quand on l'améliore (Maison → Maison de brique, Villa → Palais). */
-export const UPGRADE: Partial<Record<BuildingType, BuildingType>> = Object.fromEntries(
-  (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].upgradeOf).map((t) => [BUILDINGS[t].upgradeOf!, t]),
-);
+/**
+ * Les maisons évoluent seules (Steven, 16 décembre, docs/temps-ecran.md) : on ne les améliore plus. Une maison gagne un
+ * niveau par belle chose DIFFÉRENTE debout à moins de CHARM_REACH mètres d'elle (de milieu à milieu) ; deux jardins ne
+ * comptent que pour un. Si la belle chose tombe ou part, la maison redescend. Simulé sur un an (tools/logis/rythme.py).
+ */
+export const CHARMS: readonly BuildingType[] = ['garden', 'market', 'fountain', 'statue'];
+/** Deux parcelles à la ronde, le long d'une rue, derrière ou en face (streets.ts). */
+export const CHARM_REACH = 11;
+/** Habitants d'une maison, du niveau 1 (rien autour) au niveau 5 (les quatre belles choses). */
+export const HOME_POP: readonly number[] = [5, 10, 20, 35, 60];
 
 /** L'atelier qui produit chaque matière. */
 export const WORKSHOP: Record<Material, BuildingType> = { wood: 'sawmill', brick: 'brickworks', marble: 'quarry' };
@@ -67,16 +70,24 @@ export const WORKSHOP: Record<Material, BuildingType> = { wood: 'sawmill', brick
 export const STORE: Record<Material, number> = { wood: 200, brick: 100, marble: 100 };
 
 /**
- * Un atelier s'améliore sur place (Steven, 14 décembre : on ne démolit rien) : chaque niveau lui fait produire et
- * garder autant qu'un atelier de plus, sur la même parcelle. C'est la sortie d'une cité pleine : la briqueterie de
+ * Un atelier s'améliore sur place (Steven, 14 décembre) : chaque niveau lui fait produire et garder autant qu'un
+ * atelier de plus, sans prendre de place. C'est la sortie d'une cité pleine, avec la démolition : la briqueterie de
  * départ peut toujours prendre un niveau, donc la tour n'est jamais bloquée pour de bon. Un niveau coûte LEVEL_PRICE
  * fois un atelier neuf, en matériaux et en blocage : tant qu'il reste une place, bâtir un atelier de plus vaut mieux
  * (au même prix, plus personne n'en bâtirait un deuxième). Pas de niveau maximum.
  */
 export const LEVEL_PRICE = 2;
 
-/** Ordre d'affichage dans Bâtir. Les bâtiments qu'on n'obtient qu'en améliorant n'y sont pas. */
-export const BUILD_MENU: readonly BuildingType[] = ['house', 'sawmill', 'brickworks', 'garden', 'villa', 'quarry'];
+/**
+ * Les bâtiments qui prennent des niveaux sur place : les ateliers, et le jardin (16 décembre), qui compte alors comme
+ * autant de jardins. Une cité pleine peut donc toujours donner les jardins qu'un étage demande.
+ */
+export function hasLevels(type: BuildingType): boolean {
+  return BUILDINGS[type].makes != null || type === 'garden';
+}
+
+/** Ordre d'affichage dans Bâtir. */
+export const BUILD_MENU: readonly BuildingType[] = ['house', 'garden', 'market', 'fountain', 'statue', 'sawmill', 'brickworks', 'quarry'];
 
 /** Paliers du royaume : habitants pour l'atteindre. Ils débloquent des bâtiments ; la place, c'est la tour qui la donne. */
 export const TIERS = [
@@ -87,49 +98,54 @@ export const TIERS = [
 ] as const;
 
 /**
- * La tour pousse le rempart (Steven, 14 décembre) : la cité part avec un anneau de parcelles (fan.ts), et chaque
- * étage de cette liste en ouvre un de plus, pour de bon (le record de la tour, comme les embellissements). Plus rien
- * d'autre n'en ouvre : ni les paliers, ni une cité pleine. Les cinq premiers sont les étages où une cité qui alterne
- * tour et maisons en ouvrait d'elle-même avec l'ancienne règle (pleine à 85 %) : simulée, elle ne manque jamais de
- * place. Une cité tout en maisons, elle, doit monter sa tour pour s'étendre. Personne ne démolit : faute de place,
- * un atelier prend un niveau (LEVEL_PRICE). Onze seuils, pour les douze anneaux du plan (MAX_RINGS).
+ * La tour pousse le rempart (Steven, 14 décembre) : il part à 26 m de la tour (wallAt, streets.ts), et chaque étage
+ * de cette liste le recule de 6,8 m, pour de bon (le record de la tour, comme les embellissements). Plus rien d'autre ne
+ * le pousse. Les étages s'allongent sans plafond : qui bloque peu n'en fait qu'une douzaine en un an, donc les premiers
+ * reculs viennent tôt (16 décembre, avant : 18, 52, 88, 132, 172...). Une cité pleine attend la tour, démolit une petite
+ * maison pour une belle chose, ou donne un niveau à un atelier (LEVEL_PRICE).
  */
-export const RAMPART_FLOORS = [18, 52, 88, 132, 172, 215, 260, 310, 365, 425, 490] as const;
-
-/**
- * Une cité du quadrillage qu'on range sur les parcelles (fanFromGrid) prend assez d'anneaux pour ne pas les remplir
- * à plus de cette part. C'était la règle de la zone avant RAMPART_FLOORS ; elle ne sert plus qu'à ce rangement.
- */
-export const ZONE_MAX_FILL = 0.85;
+export const RAMPART_FLOORS = [12, 24, 38, 55, 75, 100, 130, 165, 205, 250, 300] as const;
 
 /** Chaque étage loge des habitants. */
 export const FLOOR_POP = 5;
 /**
- * La cité s'embellit avec la tour (art/progression/embellissements, choisi le 9 décembre) : chaque marche
- * s'obtient en atteignant son étage, pour toute la ville d'un coup, et ne se perd plus (record de la tour).
- * Rien que du décor : aucune règle n'en dépend. Godot reçoit le nombre de marches franchies (CitySnapshot.embellish)
- * et garde le même ordre (KingdomView.EMB_*).
+ * Ce qu'un étage demande à la cité avant de se bâtir (Steven, 16 décembre) : la verdure demande des jardins, les âges
+ * des maisons de plus en plus belles. `home` compte toutes les maisons, `fineHome` celles de niveau FINE_HOME ou plus (deux
+ * belles choses autour) ; un niveau de jardin vaut un jardin de plus.
+ */
+export type NeedKind = 'garden' | 'home' | 'fineHome';
+export const FINE_HOME = 3;
+export interface Need { kind: NeedKind; count: number }
+export interface EmbellishDef { floor: number; name: string; need?: Need }
+
+/**
+ * Le désert reverdit et la cité change d'âge avec la tour (Steven, 16 décembre, art/progression/recompenses) : on part
+ * d'une terre morte, et chaque marche s'obtient en atteignant son étage, pour toute la cité d'un coup. Elle ne se perd
+ * plus (record de la tour). `need` : ce que demande cet étage-là, les autres restent libres (floorNeed, kingdom.ts).
+ * Simulé sur Léa, Thomas et Sophie : personne ne reste coincé, et qui bâtit aussi sa ville perd au plus un étage par
+ * an. Godot reçoit le nombre de marches franchies (CitySnapshot.embellish) et garde le même ordre (KingdomView.EMB_*).
  */
 export const EMBELLISH = [
-  { floor: 3, name: 'Bordures de pierre' },
-  { floor: 6, name: 'Fanions sur le rempart' },
-  { floor: 10, name: 'Rues pavées' },
-  { floor: 15, name: 'Fontaine sur la place' },
-  { floor: 20, name: 'Braseros dans les rues' },
-  { floor: 30, name: 'Rempart de pierre' },
-  { floor: 45, name: 'Avenues et cyprès' },
-  { floor: 60, name: 'Bannières sur la tour' },
-  { floor: 80, name: 'Place de marbre' },
-  { floor: 100, name: 'Coupoles dorées' },
-] as const;
+  { floor: 1, name: 'Le fleuve revient' },
+  { floor: 3, name: 'L’herbe pousse', need: { kind: 'garden', count: 1 } },
+  { floor: 7, name: 'L’âge du cuivre', need: { kind: 'home', count: 8 } },
+  { floor: 12, name: 'Le canal', need: { kind: 'garden', count: 2 } },
+  { floor: 16, name: 'Les champs', need: { kind: 'garden', count: 3 } },
+  { floor: 22, name: 'L’âge du lapis', need: { kind: 'fineHome', count: 10 } },
+  { floor: 30, name: 'Les vergers', need: { kind: 'garden', count: 5 } },
+  { floor: 45, name: 'La forêt', need: { kind: 'garden', count: 7 } },
+  { floor: 60, name: 'L’âge d’or', need: { kind: 'fineHome', count: 25 } },
+  { floor: 80, name: 'Les collines vertes', need: { kind: 'garden', count: 10 } },
+  { floor: 100, name: 'Les jardins suspendus', need: { kind: 'garden', count: 14 } },
+] as const satisfies readonly EmbellishDef[];
 
 /** Prix et focus de l'étage n (le premier est l'étage 1). */
 export function floorSpec(n: number): { cost: Cost; focusMin: number } {
   return { cost: { brick: 20 + 10 * n }, focusMin: 30 + 5 * n };
 }
 
-/** Chantiers en file, au plus. */
-export const QUEUE_MAX = 3;
+/** Les réparations qui rejoignent la file d'elles-mêmes pendant un blocage, au plus à la fois. */
+export const REPAIRS_AHEAD = 3;
 /**
  * Réparer : aucun matériau, seulement du focus, selon les points de solidité perdus. Relever une ruine
  * (tous ses points perdus) demande cette part du focus qu'il a fallu pour le bâtir ; un point, sa part.
@@ -153,9 +169,9 @@ export const DAMAGED_SHARE = 0.5;
 export const FLOOR_LOSS_LEVEL = 3;
 
 /**
- * Le royaume de départ. Ses quatre bâtiments (deux maisons, une scierie, une briqueterie : fanStart, dans fan.ts)
- * forment le socle : ils ne tombent jamais. Le stock paie un bâtiment de chaque (maison, scierie, briqueterie,
- * jardin) et le premier étage, 2 h 25 de chantiers avant d'attendre (Steven, 14 décembre ; avant : 50 bois et
+ * Le royaume de départ. Ses quatre bâtiments (deux maisons, une scierie, une briqueterie : townStart, streets.ts)
+ * forment le socle : ils ne tombent jamais, et ne se démolissent pas. Le stock paie trois ou quatre petits chantiers et
+ * le premier étage, plus de deux heures de blocage avant d'attendre (Steven, 14 décembre ; avant : 50 bois et
  * 20 briques, une maison puis plus rien). Simulé : Bourg au même jour, la tour un ou deux étages plus haut,
  * Empire 3 à 4 jours plus tard (le bot met plus dans la tour, un peu moins dans les habitants).
  */

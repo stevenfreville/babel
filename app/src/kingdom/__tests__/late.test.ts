@@ -35,11 +35,13 @@ describe('ce qui attend sa dernière brique', () => {
   it('raconte les étages de bas en haut, puis les bâtiments, puis les jardins', () => {
     const k = rich();
     const garden = build(k, 'garden');
+    const all = applyFocus(k, 1000).done;
     const house = build(k, 'house');
-    startFloor(k);
-    const r = applyFocus(k, 1000);
-    startFloor(k);
-    const all = [...r.done, ...applyFocus(k, 1000).done];
+    all.push(...applyFocus(k, 1000).done);
+    for (let n = 0; n < 2; n++) {
+      startFloor(k);
+      all.push(...applyFocus(k, 1000).done);
+    }
     expect(all.length).toBe(4);
     expect(sceneOrder(k, all).map((d) => (d.kind === 'floor' ? `étage ${d.floors}` : d.id))).toEqual(['étage 1', 'étage 2', house, garden]);
   });
@@ -58,7 +60,7 @@ describe('ce qui attend sa dernière brique', () => {
 describe('la cité, en attendant la brique', () => {
   it('garde le bâtiment fini dans son échafaudage, puis le montre avec sa palme', () => {
     const k = rich();
-    const id = build(k, 'house');
+    const id = build(k, 'sawmill');
     const { done } = applyFocus(k, 1000);
     const of = (late: Done[], palms: number[] = []) => citySnapshot(k, false, undefined, late, palms).buildings.find((b) => b.id === id)!;
     expect([of(done).state, of(done).progress, of(done).palm]).toEqual(['site', 1, undefined]);

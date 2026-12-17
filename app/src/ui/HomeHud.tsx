@@ -7,7 +7,7 @@
 // Au retour dans l'appli, une bulle sous le palier dit ce qui a poussé : « Pendant ton absence +18 [bois] ».
 // Quand une calamité est en vue (docs/calamites.md), la petite pilule de braise se pose sous le palier, à la place
 // des bulles, qui descendent d'un cran ; on la touche pour ouvrir le panneau du présage.
-// Sur l'anneau « Bâtir », le nombre de chantiers en file ; on les reprend depuis Bâtir.
+// Sur l'anneau « Bâtir », le nombre de bâtiments à réparer ; on les répare depuis Bâtir.
 // Bâtir est l'anneau qui voyage (kit/Travel.tsx) : touché, il va en tête du panneau, et il revient ici. Le disque des
 // réglages fait pareil avec la flèche de son panneau. Ce qui apparaît et s'en va se fond.
 
@@ -16,7 +16,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Band } from '@/city/godot';
-import { Kingdom, MATERIALS, TIERS, menacePercent, population, storeCap } from '@/rules';
+import { Kingdom, MATERIALS, TIERS, menacePercent, population, repairsWork, storeCap } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
 import { Bubble, CalamityPill, Fade, Gauge, Icon, IconButton, Layer, MS, Press, Progress, RingButton, Scrim, Stat, Stay, T, useCountUp } from './kit';
@@ -36,7 +36,7 @@ export interface CalamityLine { text: string; strikeIn: number | null }
 
 /**
  * `onBand` : la cité visible entre la ligne du palier et le bas, pour y centrer la tour.
- * `bare` : sans le bas (bouton Bâtir, chantier à reprendre), quand un panneau est ouvert par-dessus.
+ * `bare` : sans le bas (bouton Bâtir), quand un panneau est ouvert par-dessus.
  * `inSettings` : les réglages sont ouverts, leur disque est devenu la flèche du panneau.
  * `onRecenter` : la vue a été déplacée au doigt ; un anneau à gauche de Bâtir la ramène sur la tour.
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
@@ -56,7 +56,7 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
   const pop = useCountUp(Math.max(0, population(kingdom) - popHeld)) as number;
   const next = TIERS[kingdom.tier + 1];
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
-  const queued = kingdom.queue.length;
+  const hurt = repairsWork(kingdom).count;
   const tier = TIERS[kingdom.tier]!;
   const tierName = tierLabel(kingdom.tier);
   // La jauge part du seuil du palier atteint : il reste acquis même si des maisons tombent.
@@ -173,10 +173,9 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
           here={!bare}
           icon="batir"
           label={t('action.build')}
-          count={queued}
-          breathe={queued > 0}
+          count={hurt}
           onPress={leave(onBuild)}
-          accessibilityLabel={t('hud.buildSaid', queued)}
+          accessibilityLabel={t('hud.buildSaid', hurt)}
         />
         <Fade on={!!onRecenter} out={MS.layerOut} style={s.recenter}>
           <IconButton glyph="recentrer" label={t('hud.recenter')} onPress={() => onRecenter?.()} />

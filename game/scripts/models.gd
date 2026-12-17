@@ -154,7 +154,10 @@ static func tower_body(tower: Tower) -> ArrayMesh:
 	for p in parts:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"])
 		out.surface_set_material(out.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
-	_add_lion_bands(out, tower)
+	var lions := lion_arrays(tower, 0, tower.floors)
+	if not lions.is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, lions)
+		out.surface_set_material(out.get_surface_count() - 1, lion_mat())
 	out.set_meta("model", true)
 	return out
 
@@ -176,8 +179,6 @@ static func tower_floors(tower: Tower) -> Array[ArrayMesh]:
 		var m := out[int(p["floor"])]
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p["arrays"], [], _lods_of(p["mesh"], p["surface"]))
 		m.surface_set_material(m.get_surface_count() - 1, (p["mesh"] as ArrayMesh).surface_get_material(p["surface"]))
-	for i in range(1, tower.floors, BAND_EVERY):
-		_add_lion_bands(out[i], tower, i)
 	return out
 
 
@@ -241,35 +242,43 @@ static func _lods_of(m: ArrayMesh, si: int) -> Dictionary:
 ## Babylone émaillée (docs/da-batiments.md) : une ceinture de briques lapis aux lions d'or, un étage sur trois.
 ## Le jeu la pose devant le tambour, elle n'est pas cuite dans tower.glb : la tour n'est pas à recuire, et « un sur
 ## trois » se compte en étages du jeu, pas en étages cuits. Sa tuile : tools/da-batiments/frise_tour.py.
+## Dans l'appli, elle vient avec l'âge du lapis (KingdomView._dress) ; les mêmes lions gardent les portes (Rampart).
 const BAND_EVERY := 3
 const BAND_Y := Vector2(0.5, 1.25)   ## son bas et son haut dans l'étage, sous la couronne
 const BAND_OUT := 0.12               ## son relief : les briques qui dépassent du tambour restent dessous
+const BAND_OUT_R := 0.012            ## et un peu plus sur un gros tambour, où elles dépassent davantage
 const BAND_EDGE := 0.045             ## son chanfrein
 const BAND_TILE := 1.5               ## un lion et son vide, en mètres (la largeur de la tuile)
 const BAND_TEX := "res://textures/babylone_frise.png"
 static var _band_mat: ShaderMaterial
 
 
-static func _add_lion_bands(out: ArrayMesh, tower: Tower, only := -1) -> void:
-	if tower.floors < 2 or not ResourceLoader.exists(BAND_TEX):
-		return
+static func lion_mat() -> ShaderMaterial:
 	if _band_mat == null:
-		var img := (load(BAND_TEX) as Texture2D).get_image()
-		if img.is_compressed():
-			img.decompress()
-		img.generate_mipmaps()
 		var src := StandardMaterial3D.new()
-		src.albedo_texture = ImageTexture.create_from_image(img)
+		if ResourceLoader.exists(BAND_TEX):
+			var img := (load(BAND_TEX) as Texture2D).get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.generate_mipmaps()
+			src.albedo_texture = ImageTexture.create_from_image(img)
 		_band_mat = _clay(src)
+	return _band_mat
+
+
+## Les ceintures des étages `from` à `to` (exclu), en tableaux ; vide s'il n'y en a pas. Se calcule aussi sur un autre fil.
+static func lion_arrays(tower: Tower, from: int, to: int) -> Array:
+	if tower.floors < 2 or to <= from or range(from, to).all(func(i: int) -> bool: return i % BAND_EVERY != 1):
+		return []
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(Color.WHITE)    # pas une lampe (l'alpha de la couleur de sommet, clay.gdshaderinc)
 	var vc := BAND_EDGE / (BAND_Y.y - BAND_Y.x)
-	for i in range(1, tower.floors, BAND_EVERY):
-		if only >= 0 and i != only:
-			continue   # la tour étage par étage (tower_floors) : la ceinture de cet étage seulement
+	for i in range(from, to):
+		if i % BAND_EVERY != 1:
+			continue
 		var wall := tower.floor_radius(i) * 1.014 - 0.02    # le tambour, son ventre compris, un peu en dedans
-		var r := wall + 0.02 + BAND_OUT
+		var r := wall * (1.0 + BAND_OUT_R) + 0.02 + BAND_OUT
 		var lions := maxi(roundi(TAU * r / BAND_TILE), 3)
 		var seg := maxi(ceili(TAU / lions / 0.17), 1)        # des pans de 10° au plus
 		var y0 := i * Tower.H + BAND_Y.x
@@ -298,8 +307,7 @@ static func _add_lion_bands(out: ArrayMesh, tower: Tower, only := -1) -> void:
 						st.set_normal(nrm[c])
 						st.set_uv(uvs[c])
 						st.add_vertex(pts[c])
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
-	out.surface_set_material(out.get_surface_count() - 1, _band_mat)
+	return st.commit_to_arrays()
 
 
 ## Les étages cuits de `tower`, surface par surface, et comment plier chacun (_bend_arrays). Vide sans modèle.
@@ -474,6 +482,32 @@ static func height_at(m: Mesh, p: Vector2) -> float:
 			out = maxf(out, (hit as Vector3).y)
 	_cache[key] = out
 	return out
+
+
+## Ce qui reste debout d'un modèle tombé : lui, plein de suie, sans rien au-dessus de `height` mètres.
+static func stump(m: Mesh, height: float) -> ArrayMesh:
+	var key := "stump:%d:%.2f" % [m.get_instance_id(), height]
+	if _cache.has(key):
+		return _cache[key]
+	var base := hurt(m, 2)
+	if base == null:
+		return null
+	var out := base.duplicate() as ArrayMesh
+	for s in out.get_surface_count():
+		var mat := out.surface_get_material(s).duplicate() as ShaderMaterial
+		mat.set_shader_parameter("bite_r", 0.0)
+		mat.set_shader_parameter("clip_y", height)
+		out.surface_set_material(s, mat)
+	_cache[key] = out
+	return out
+
+
+## Les variantes d'un maillage qui n'existe plus (une maison qui a changé, Homes.keep_only).
+static func forget(m: Mesh) -> void:
+	var id := ":%d" % m.get_instance_id()
+	for key: String in _cache.keys():
+		if key.contains(id):
+			_cache.erase(key)
 
 
 ## Le modèle abîmé (clay_hurt.gdshader) : `level` 1 abîmé (suie, fissures, une fenêtre sur deux

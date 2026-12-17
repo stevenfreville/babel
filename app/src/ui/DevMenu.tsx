@@ -6,9 +6,9 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BUILDINGS, BuildingType, CalamityKind, FLOOR_LOSS_LEVEL, Fact, Kingdom, MATERIALS, MENACE, QUEUE_MAX, Report, TIERS,
-  building, calamityOfDay, fanLotsNearFirst, forceCalamityKind, forcedCalamityKind, menacePhase, nextFloor, placeContext,
-  placeError, population, queueFull, tierForPop,
+  BUILDINGS, BuildingType, CalamityKind, FLOOR_LOSS_LEVEL, Fact, Kingdom, MATERIALS, MENACE, Report, TIERS,
+  building, calamityOfDay, townFree, forceCalamityKind, forcedCalamityKind, menacePhase, nextFloor, placeContext,
+  population, tierForPop,
 } from '@/rules';
 import { catchUp, getKingdom, resetKingdom, update, useKingdom } from '@/kingdom/store';
 import { clearFinished, noteFinished } from '@/kingdom/finished';
@@ -96,7 +96,7 @@ function finishAll(): string {
   const r = catchUp([fact], now);
   noteFinished(r, population(getKingdom()) - before, 25);
   const n = r.done.length;
-  return n ? `${n} chantier${s(n)} fini${s(n)}${tierText(r)}` : 'Aucun chantier en file';
+  return n ? `${n} chantier${s(n)} fini${s(n)}${tierText(r)}` : 'Aucun chantier';
 }
 
 /**
@@ -132,7 +132,6 @@ function floorStep(): string {
   return update((k) => {
     const at = k.queue.findIndex((q) => q.kind === 'floor');
     if (at < 0) {
-      if (queueFull(k)) return 'File pleine : « Tout finir » d’abord';
       const f = nextFloor(k);
       k.queue.unshift({ kind: 'floor', minutesLeft: f.focusMin, minutesTotal: f.focusMin });
       return `Étage ${k.floors + 1} en chantier : 0 %`;
@@ -158,10 +157,10 @@ function addBuildings(count: number): string {
       const type = types[Math.floor(Math.random() * types.length)]!;
       const ctx = placeContext(k);
       // parmi les premières places libres : la cité pousse autour de la tour, sans être tirée au cordeau
-      const spots = fanLotsNearFirst(ctx.rings).filter(([i, j]) => placeError(k, type, i, j, ctx) === null).slice(0, 8);
+      const spots = townFree(type, ctx).slice(0, 40);
       const spot = spots[Math.floor(Math.random() * spots.length)];
       if (!spot) continue;
-      k.buildings.push({ id: k.nextId++, type, i: spot[0], j: spot[1], state: 'built' });
+      k.buildings.push({ id: k.nextId++, type, i: spot.i, j: spot.j, state: 'built' });
       n++;
     }
     raiseTier(k);
@@ -352,7 +351,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
         <Fig icon="palier" value={TIERS[k.tier]!.name} />
         <Fig icon="population" value={population(k)} />
         <Fig icon="tour" value={k.floors} />
-        <Fig icon="chantier" value={`${k.queue.length}/${QUEUE_MAX}`} />
+        <Fig icon="chantier" value={k.queue.length} />
         <Fig icon="bois" value={Math.floor(k.res.wood)} />
         <Fig icon="briques" value={Math.floor(k.res.brick)} />
         <Fig icon="marbre" value={Math.floor(k.res.marble)} />
@@ -409,7 +408,7 @@ export function DevMenu({ fps, open, onClose, onIntro }: {
               <Btn text="+5" onPress={() => setNote(addFloors(5))} />
               <Btn text="Chantier" onPress={() => setNote(floorStep())} />
             </Row>
-            <Row label={`Chantiers · file ${k.queue.length}/${QUEUE_MAX}`}>
+            <Row label={`Chantiers et réparations · ${k.queue.length}`}>
               <Btn text="Blocage 25" onPress={() => setNote(focus(25))} />
               <Btn text="Blocage 60" onPress={() => setNote(focus(60))} />
               <Btn text="Tout finir" onPress={() => setNote(finishAll())} />

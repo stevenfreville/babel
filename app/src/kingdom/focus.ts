@@ -6,11 +6,11 @@
 
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
-import { Fact, Report, population } from '@/rules';
+import { Fact, Report, closeSites, hasSite, population } from '@/rules';
 import { feelFocus } from '@/feel';
 import { track } from '@/stats';
 import { noteFinished } from './finished';
-import { catchUp, getKingdom } from './store';
+import { catchUp, getKingdom, update } from './store';
 
 export interface FocusSession {
   id: string;
@@ -81,7 +81,7 @@ export function adoptFocus(f: FocusSession): boolean {
   return true;
 }
 
-/** Arrête le focus : le temps déjà fait compte, rien n'est perdu. */
+/** Arrête le focus : ce qu'il a fini reste, le chantier en cours est annulé et remboursé (Report.refunded). */
 export function stopFocus(now = Date.now()): Report | null {
   const f = session;
   return f ? commit(f, Math.min(now, focusEnd(f)), true) : null;
@@ -92,6 +92,14 @@ export function finishFocusIfDone(now = Date.now()): Report | null {
   const f = session;
   if (!f || now < focusEnd(f)) return null;
   return commit(f, focusEnd(f), false);
+}
+
+/**
+ * Un chantier sans blocage n'existe pas. Il peut en rester un d'une sauvegarde d'avant le 17 décembre (la file, « Plus
+ * tard »), ou d'une appli tuée juste entre le chantier et son blocage : il est annulé, ses matériaux reviennent.
+ */
+export function closeIdleSites(): void {
+  if (!session && hasSite(getKingdom())) update(closeSites);
 }
 
 export function subscribeFocus(listener: () => void): () => void {

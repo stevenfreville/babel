@@ -34,12 +34,31 @@ uniform float relief_k = 0.0;
 uniform float trail_k = 0.0;
 uniform sampler2D trail_map : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 trail_rect = vec4(0.0, 0.0, 1.0, 1.0);
-// Les rues de la ville, qui s'embellissent avec la tour (KingdomView.EMB_*) : pave_k 1, une bordure de pierre
-// sur la terre ; 2, des pavés ; 3, de grandes dalles ; 4, du marbre ivoire. street_map : 0,5 au bord de la
+// Les rues de la ville, qui s'embellissent avec la tour (KingdomView.EMB_*) : pave_k 2, des pavés ; 3, de
+// grandes dalles ; 4, du marbre ivoire. street_map : 0,5 au bord de la
 // rue, plus vers son milieu (KingdomView._street_map, STREET_SOFT 1,2 m), posé par street_rect.
 uniform float pave_k = 0.0;
 uniform sampler2D street_map : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 street_rect = vec4(0.0, 0.0, 1.0, 1.0);
+
+// Le désert qui reverdit avec la tour (scripts/kingdom/greening.gd, Greening.ROWS) : la part d'herbe dans les murs,
+// autour d'eux et partout ailleurs ; jusqu'où elle va autour des murs et depuis l'eau, en mètres ; la terre
+// craquelée du début ; la fraîcheur de l'herbe ; le lit à sec. riv_* : le tracé du fleuve (KingdomMap).
+// Tout ce qui varie lentement est pris aux sommets ; le détail vient d'une tuile faite d'avance (ground_noise :
+// rouge, les plaques ; vert, les craquelures ; bleu, les brins), lue deux fois : pas un bruit calculé par pixel.
+uniform float green_on = 0.0;
+uniform vec3 green_cov = vec3(0.0);
+uniform vec2 green_reach = vec2(4.0, 0.0);
+uniform float green_arid = 0.0;
+uniform float green_fresh = 0.0;
+uniform float green_bed = 0.0;
+uniform float green_wall = 20.0;
+uniform vec4 riv_line = vec4(0.0, 0.0, 1.0, 0.0);
+uniform vec2 riv_side = vec2(0.0, 1.0);
+uniform vec4 riv_wave = vec4(0.0);
+uniform sampler2D ground_noise : filter_linear_mipmap, repeat_enable, hint_default_black;
+const float GREEN_TILE = 24.0;   // côté de la tuile, en mètres (tools/sol_verdure_texture.py)
+const float CREEK_HALF = 4.5;    // demi-largeur de l'eau (KingdomMap)
 
 varying vec3 v_albedo;
 varying vec3 v_albedo_day;   // la couleur de jour : celle que les torches éclairent
@@ -48,6 +67,7 @@ varying vec2 v_ground;       // position au sol (x, z) pour les rides du sable
 varying vec3 v_sand;         // sable : décalage lent des rides, leur netteté, la tache (voir sand_slow)
 varying vec2 v_slope;        // sable : la pente des petites bosses (sand_bump), prise aux sommets
 varying vec2 v_grain;        // sable : la teinte des grandes marbrures et où sèment les cailloux (sand_grain)
+varying vec3 v_green;        // sable : la part d'herbe hors des murs, celle des berges, et la teinte (grandes plaques)
 
 #include "res://shaders/torch_light.gdshaderinc"
 #include "res://shaders/tremor.gdshaderinc"
@@ -176,6 +196,21 @@ vec3 pave_color(vec2 g, float k, vec3 base) {
 	return mix(avg, mix(c, joint, j), fade);
 }
 
+// La distance au bord de l'eau, en mètres (négative dans le lit). Le fleuve s'élargit au loin, comme Desert.river_half.
+float river_bank(vec2 g) {
+	vec2 q = g - riv_line.xy;
+	float u = dot(q, riv_line.zw);
+	float off = abs(dot(q, riv_side) - riv_wave.x * sin(u * riv_wave.y + riv_wave.z) + riv_wave.w * u * u);
+	return off - CREEK_HALF * mix(1.0, 2.2, smoothstep(green_wall + 9.0, 140.0, length(g)));
+}
+
+// L'herbe, là où la tuile passe sous la part voulue : `cov` 0 rien, 1 partout, des bords doux entre les deux
+// (`soft`), plus fondus au loin : sur les collines, des taches nettes feraient une carte.
+float grass_at(float cov, float patches, float soft) {
+	float t = mix(1.0 + soft, -soft, cov);
+	return smoothstep(t - soft, t + soft, patches);
+}
+
 void vertex() {
 	VERTEX = tremor(VERTEX, MODEL_MATRIX, TIME);
 	// Au désert (night_blue), presque toutes les fenêtres s'allument, comme sur la maquette de nuit.
@@ -189,7 +224,19 @@ void vertex() {
 	v_sand = vec3(0.0);
 	v_slope = vec2(0.0);
 	v_grain = vec2(0.0);
+	v_green = vec3(0.0);
 	if (ripple > 0.0) {
+		if (green_on > 0.0) {
+			float bank_d = river_bank(v_ground);
+			float around = 1.0 - smoothstep(green_wall + green_reach.x * 0.6, green_wall + green_reach.x * 1.3 + 2.0, length(v_ground));
+			float bank = green_reach.y > 0.0 ? 1.0 - smoothstep(0.1 + green_reach.y * 0.35, 0.3 + green_reach.y, bank_d) : 0.0;
+			v_green = vec3(max(around * green_cov.y, max(bank, green_cov.z)), bank,
+					sand_noise(v_ground * 0.09 + 11.0) * 0.6 + sand_noise(v_ground * 0.33) * 0.4);
+			// Le lit à sec : une terre grise, un peu plus sombre que le sable.
+			float bed = green_bed * (1.0 - smoothstep(0.2, 2.4, bank_d));
+			v_albedo_day *= mix(vec3(1.0), vec3(0.68, 0.6, 0.56), bed);
+			v_albedo *= mix(vec3(1.0), mix(vec3(0.68, 0.6, 0.56), vec3(0.64), night), bed);
+		}
 		v_sand = sand_slow(v_ground);
 		if (relief_k > 0.0) {
 			v_slope = bump_slope(v_ground);
@@ -202,32 +249,63 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = v_albedo;
+	vec3 day_col = v_albedo_day;   // la couleur de jour : celle que les torches éclairent
 	if (ripple > 0.0) {
 		ALBEDO *= sand_shade(v_ground, v_sand);
 		if (grain_k > 0.0) {
 			ALBEDO *= mix(vec3(1.0), sand_grain(v_ground, v_grain), grain_k);
 		}
+		float foot = 0.0;   // l'usure brute des chemins : l'herbe et les craquelures s'y arrêtent
 		if (trail_k > 0.0) {
 			// La terre tassée des chemins : plus sombre et plus rose, aux bords effilochés.
-			float wear = texture(trail_map, (v_ground - trail_rect.xy) * trail_rect.zw).r;
+			foot = texture(trail_map, (v_ground - trail_rect.xy) * trail_rect.zw).r;
+			float wear = foot;
 			wear = smoothstep(0.3, 0.75, wear + (sand_noise(v_ground * 2.2) - 0.5) * 0.45);
 			float steps = sand_noise(v_ground * 5.0);
 			ALBEDO *= mix(vec3(1.0), vec3(0.88, 0.8, 0.74) * (0.96 + steps * 0.08), wear * trail_k);
 		}
+		if (green_on > 0.0) {
+			vec3 tile = texture(ground_noise, v_ground / GREEN_TILE).rgb;
+			// La même tuile, tournée et plus petite : les brins, et de quoi cacher la répétition des plaques.
+			vec3 fine = texture(ground_noise, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * v_ground / 6.3).rgb;
+			if (green_arid > 0.0) {
+				// La terre morte : moins de couleur, et des craquelures par plaques.
+				vec3 dead = dot(ALBEDO, vec3(0.3, 0.55, 0.15)) * vec3(1.02, 0.93, 0.83);
+				ALBEDO = mix(ALBEDO, dead, green_arid * 0.62 * (1.0 - night));
+				float crack = (1.0 - smoothstep(0.05, 0.24, tile.g)) * smoothstep(0.3, 0.6, v_green.z);
+				ALBEDO *= 1.0 - crack * (1.0 - foot * 0.8) * 0.4 * green_arid;
+			}
+			float dist = length(v_ground);
+			float walls = 1.0 - smoothstep(green_wall - 0.7, green_wall - 0.1, dist);
+			float cov = mix(v_green.x, max(green_cov.x, v_green.y), walls);
+			float grass = grass_at(cov, tile.r * 0.84 + fine.r * 0.16, mix(0.2, 0.75, smoothstep(green_wall + 18.0, 110.0, dist))) * (1.0 - smoothstep(0.3, 0.62, foot));
+			if (grass > 0.0) {
+				// Sèche et blonde d'abord, puis un vert sauge, jamais vif.
+				vec3 lush = mix(vec3(0.554, 0.538, 0.274), vec3(0.434, 0.551, 0.259), green_fresh);
+				vec3 col = mix(vec3(0.656, 0.554, 0.274), lush, clamp(green_fresh * 1.1 + v_green.z * 0.7 - 0.25, 0.0, 1.0));
+				col *= 0.9 + v_green.z * 0.2 + (fine.b - 0.5) * 0.17;
+				day_col = mix(day_col, col, grass);
+				col = mix(col, dot(col, vec3(0.3, 0.55, 0.15)) * night_tint * night_dim, night * max(night_blue, blue_min));
+				ALBEDO = mix(ALBEDO, col, grass);
+			}
+		}
 		float flat_k = 0.0;
 		if (pave_k > 0.0) {
 			// Les rues : un bord net (la distance au bord, lissée au pixel), une bordure de pierre de 16 cm,
-			// et dedans la terre (pave_k 1) ou le pavage.
+			// et dedans le pavage.
 			float s = texture(street_map, (v_ground - street_rect.xy) * street_rect.zw).r;
 			float aa = max(fwidth(s), 0.004);
 			float inside = smoothstep(0.5 - aa, 0.5 + aa, s);
 			if (inside > 0.0) {
-				float curb = 1.0 - smoothstep(0.633 - aa, 0.633 + aa, s);
+				float gold = step(3.5, pave_k);   // l'âge d'or : une bordure dorée, deux fois plus large
+				float edge = mix(0.633, 0.75, gold);
+				float curb = 1.0 - smoothstep(edge - aa, edge + aa, s);
 				float lum = dot(v_albedo, vec3(0.3, 0.55, 0.15));
-				vec3 kerb = mix(v_albedo, vec3(lum), 0.45) * (pave_k < 1.5 ? 1.1 : 0.86) * (0.95 + 0.1 * sand_hash(floor(v_ground * 3.3)));
-				vec3 fill = pave_k < 1.5 ? ALBEDO : pave_color(v_ground, pave_k, v_albedo);
+				vec3 kerb = mix(v_albedo, vec3(lum), 0.45) * 0.86 * (0.95 + 0.1 * sand_hash(floor(v_ground * 3.3)));
+				kerb = mix(kerb, mix(v_albedo, vec3(lum), 0.6) * vec3(1.1, 0.95, 0.61), gold);
+				vec3 fill = pave_color(v_ground, pave_k, v_albedo);
 				ALBEDO = mix(ALBEDO, mix(fill, kerb, curb), inside);
-				flat_k = pave_k < 1.5 ? inside * curb : inside;
+				flat_k = inside;
 			}
 		}
 		if (relief_k > 0.0) {
@@ -242,7 +320,7 @@ void fragment() {
 	if (night > 0.01) {
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-		EMISSION += v_albedo_day * torch_light(wp, wn, night);
+		EMISSION += day_col * torch_light(wp, wn, night);
 	}
 	vec4 burn = burn_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	ALBEDO *= 1.0 - burn.a;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CREEK_BEHIND, CREEK_HALF, Creek, creekOf, creekOffset } from '../creek';
-import { MAX_RINGS, fanLotCenter, fanLotsNearFirst, fanWall } from '../fan';
+import { MAX_RINGS, townFree, wallAt } from '../streets';
 
 const SEEDS = [1, 7, 42, 104_729, 20_261_214, 987_654_321];
-/** Du rempart d'un village (17,7 m) à celui du plus grand plan (92,5 m), et au-delà. */
-const WALLS = [0, 17.7, 24.5, 29.45, 31.3, 38.1, 44.9, 58.5, 72.1, 92.5, 110];
+/** Du rempart d'un village (26 m) à celui du plus grand plan, et au-delà. */
+const WALLS = [0, 17.7, 24.5, 26, 29.45, 32.8, 39.6, 46.4, 60, 73.6, 94, 110];
 
 /** La vraie distance de la tour au milieu du fleuve, cherchée bien plus loin que ne le fait creekOf. */
 function nearest(c: Creek): number {
@@ -50,13 +50,12 @@ describe('le fleuve reste derrière le rempart', () => {
     }
   });
 
-  it('aucune parcelle n\'est dans l\'eau, d\'un anneau au plus grand plan : les règles n\'ont pas à connaître le fleuve', () => {
+  it('aucun emplacement n\'est dans l\'eau, du premier rempart au plus grand plan : les règles n\'ont pas à connaître le fleuve', () => {
     for (const seed of SEEDS) {
       for (let rings = 1; rings <= MAX_RINGS; rings++) {
-        const c = creekOf(seed, fanWall(rings));
-        for (const [i, j] of fanLotsNearFirst(rings)) {
-          const [x, z] = fanLotCenter(i, j)!;
-          expect(Math.abs(creekOffset(c, x, z)), `graine ${seed}, ${rings} anneaux`).toBeGreaterThan(CREEK_HALF + 8);
+        const c = creekOf(seed, wallAt(rings));
+        for (const { x, z } of townFree('house', { seed, placed: [], rings }).slice(-200)) {
+          expect(Math.abs(creekOffset(c, x, z)), `graine ${seed}, rempart ${rings}`).toBeGreaterThan(CREEK_HALF + 8);
         }
       }
     }

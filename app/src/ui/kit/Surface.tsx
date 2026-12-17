@@ -87,6 +87,10 @@ export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; child
 
 /** Le voile du panneau commence un peu au-dessus de lui, pour se fondre dans la cité. */
 const VEIL_ABOVE = 90;
+/** Un panneau `tall` qui laisse voir la cité au-dessus de lui (`top`) : un dégradé plus long, sans bord qui se devine. */
+const VEIL_LONG = 150;
+/** ... et plein à cette distance de son haut : la hauteur d'une tête avec son icône, son nom et une ligne. */
+const VEIL_HEAD = 130;
 
 /**
  * Un écran entier posé sur la cité (l'accueil, le focus) : il arrive et s'en va en fondu, pendant que l'autre
@@ -159,13 +163,15 @@ function rows(children: ReactNode, under = ''): ReactNode[] {
  * À poser dans une vue qui prend tout l'écran (StyleSheet.absoluteFill). Ses enfants arrivent en fondu, l'un après
  * l'autre ; `tall` d'un seul bloc (sa liste prend la hauteur qui reste).
  */
-export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
+export function Sheet({ children, style, onLayout, onHeight, inline, tall, top }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: (e: LayoutChangeEvent) => void;
   onHeight?: (h: number) => void;
   /** dans le flux plutôt que collé en bas de l'écran (la vitrine du kit) */
   inline?: boolean;
   /** monte presque jusqu'en haut de l'écran (une longue liste, comme Mes applis) ; le contenu prend la hauteur */
   tall?: boolean;
+  /** avec `tall` : où il commence, en dp depuis le haut de l'écran. Au-dessus, la cité se voit dans un long dégradé. */
+  top?: number;
 }) {
   const s = useStyles();
   const c = useColors();
@@ -226,6 +232,10 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
   };
   // Le voile est presque plein (0,86) dès le haut du panneau, un peu plus bas encore (0,95).
   const full = h > 0 ? Math.min(1, (above + space.xxl) / (h + above)) : 0.3;
+  // La cité au-dessus d'un panneau `tall` : le voile part de plus haut, démarre plus doucement, et finit plein sous la
+  // tête. La liste s'y fond (TowerSheet) sans que la cité, juste derrière, dessine le bord du fondu.
+  const long = tall && top != null;
+  const at = (dp: number) => Math.min(1, Math.max(0, (VEIL_LONG + dp) / (h + VEIL_LONG)));
   const content = (
     <OnSheet.Provider value>
       <OpenedAt.Provider value={opened}>{inline || tall ? children : rows(children)}</OpenedAt.Provider>
@@ -237,16 +247,24 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall }: {
       {!inline && h > 0 && (
         <Animated.View
           pointerEvents="none"
-          style={[s.veil, { height: h + (tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }, veilLook]}
+          style={[s.veil, { height: h + (long ? VEIL_LONG : tall ? VEIL_ABOVE : above) }, kb > 0 && { bottom: kb - 1 }, veilLook]}
         >
-          <LinearGradient colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]} locations={[0, full, 1]} style={StyleSheet.absoluteFill} />
+          {long ? (
+            <LinearGradient
+              colors={[veil(c, 0), veil(c, 0.3), veil(c, 0.86), veil(c, 0.95), veil(c, 1)]}
+              locations={[0, at(-VEIL_LONG * 0.45), at(space.xxl), at(space.xxl * 3), at(VEIL_HEAD)]}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : (
+            <LinearGradient colors={[veil(c, 0), veil(c, 0.86), veil(c, 0.95)]} locations={[0, full, 1]} style={StyleSheet.absoluteFill} />
+          )}
         </Animated.View>
       )}
       {inline || tall ? (
         <Animated.View
           onLayout={layout}
           style={[
-            inline ? undefined : s.sheetWrap, tall && { top: insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style, bodyLook,
+            inline ? undefined : s.sheetWrap, tall && { top: top ?? insets.top + space.lg, bottom: kb }, s.sheet, tall && s.tall, pad, style, bodyLook,
           ]}
         >
           {content}

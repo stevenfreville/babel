@@ -114,7 +114,7 @@ export function PlusSheet({ from, kingdom, onClose, onHeight }: {
   };
 
   const k = standingCount(kingdom);
-  const houses = k.house + k.brickHouse;
+  const houses = k.house;
   let label = t('plus.subscribe');
   if (trial) label = t('plus.try', offer!.trialDays!);
   else if (offer?.plan === 'lifetime') label = t('plus.buy');

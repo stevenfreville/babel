@@ -3,8 +3,9 @@
 // téléphone (src/i18n : les mots eux-mêmes sont dans i18n/fr.ts et i18n/en.ts).
 
 import {
-  BUILDINGS, Building, BuildingType, CalamityKind, Cost, DAMAGED_SHARE, FLOOR_POP, Kingdom, MATERIALS, Material,
-  PlaceError, Report, WORKSHOP, building, hpLeft, isDamaged, levelOf, popOf, storeCap, workshopsNeeded,
+  BUILDINGS, Building, BuildingType, CHARMS, CalamityKind, Cost, DAMAGED_SHARE, FLOOR_POP, HOME_POP, Kingdom, MATERIALS,
+  Material, PlaceError, Report, WORKSHOP, building, homeLevelAt, homesAround, homesRaised, hpLeft, isDamaged, levelOf, popOf, storeCap,
+  workshopsNeeded,
 } from '../rules';
 import { t } from '../i18n';
 import type { DoneHow } from '../i18n/fr';
@@ -66,34 +67,44 @@ export function focusNum(min: number): string {
 /** Ce que rapporte un chantier, en icône et en nombre : « [population] +7 », « [bois] +3/h ». `said` pour l'oreille. */
 export interface Gain { icon: IconName; text: string; said: string }
 
-/** Ce qu'apporte le jardin : rien à compter, mais les calamités ne le touchent jamais. */
-const spared = (): Gain => ({ icon: 'solidite', text: '∞', said: t('gain.spared') });
+/** Ce qu'apporte une belle chose : un niveau de plus aux maisons d'à côté (homeLevel). */
+const charm = (): Gain => ({ icon: 'evolution', text: '+1', said: t('gain.charm') });
 
-export function buildGain(type: BuildingType | 'floor', from?: BuildingType): Gain {
+/**
+ * Ce que rapportera un chantier. `level` : c'est un niveau de plus qu'il donne au bâtiment. `home` : le niveau qu'aura
+ * la maison là où on la pose.
+ */
+export function buildGain(type: BuildingType | 'floor', { level = false, home = 1 }: { level?: boolean; home?: number } = {}): Gain {
   if (type === 'floor') return { icon: 'population', text: `+${FLOOR_POP}`, said: t('gain.residents', FLOOR_POP) };
   const d = BUILDINGS[type];
   if (d.makes) {
     const n = d.makes.perHour;
     return { icon: MAT_ICON[d.makes.material], text: perHour(n), said: t('gain.rateSaid', n, d.makes.material) };
   }
-  if (d.spared) return spared();
-  const n = d.pop - (from ? BUILDINGS[from].pop : 0);
+  // Un jardin qui prend un niveau : il compte comme un jardin de plus pour les étages qui en demandent (floorNeed).
+  if (type === 'garden' && level) return { icon: 'jardin', text: '+1', said: t('gain.garden') };
+  if (CHARMS.includes(type)) return charm();
+  const n = HOME_POP[home - 1]!;
   return { icon: 'population', text: `+${n}`, said: t('gain.residents', n) };
 }
 
 /**
- * Ce que rapporte un bâtiment tel qu'il est (sa fiche) : « [population] 5 », « [bois] +1,5/h » (un atelier : fois son niveau).
+ * Ce que rapporte un bâtiment tel qu'il est (sa fiche) : « [population] 5 », « [bois] +1,5/h » (un atelier : fois son
+ * niveau), « [évolution] 3 » (une belle chose : les maisons qu'elle embellit).
  * `full` faux quand il rapporte moins qu'intact (abîmé : moitié moins ; en ruines ou en chantier : rien).
  */
-export function ownGain(b: Building): Gain & { full: boolean } {
+export function ownGain(k: Kingdom, b: Building): Gain & { full: boolean } {
   const d = BUILDINGS[b.type];
-  if (d.spared) return { ...spared(), full: true };
   const share = b.state !== 'built' ? 0 : isDamaged(b) ? DAMAGED_SHARE : 1;
   if (d.makes) {
     const n = Math.round(d.makes.perHour * levelOf(b) * share * 10) / 10;
     return { icon: MAT_ICON[d.makes.material], text: perHour(n), said: t('gain.rateSaid', n, d.makes.material), full: share === 1 };
   }
-  const n = popOf(b);
+  if (CHARMS.includes(b.type)) {
+    const homes = b.state === 'built' ? homesAround(k, b).length : 0;
+    return { icon: 'evolution', text: String(homes), said: t('gain.charmNow', homes), full: b.state === 'built' };
+  }
+  const n = popOf(k, b);
   return { icon: 'population', text: String(n), said: t('gain.residentsNow', n), full: share === 1 };
 }
 
@@ -127,20 +138,12 @@ export function storeHint(k: Kingdom, cost: Cost): string | null {
   return m ? t('store.need', WORKSHOP[m], need[m]!, storeCap(k)[m] > 0) : null;
 }
 
-/** Ce que rapporte un bâtiment, une fois debout. */
-export function gainText(type: BuildingType): string {
-  const d = BUILDINGS[type];
-  if (d.makes) return t('gain.rateSaid', d.makes.perHour, d.makes.material);
-  if (d.spared) return t('gain.adorns');
-  return t('gain.residents', d.pop);
-}
-
-/** Avec l'article : « ta maison », « ton palais », « l'étage 6 ». */
+/** Avec l'article : « ta maison », « ton marché », « l'étage 6 ». */
 export function ownName(type: BuildingType | 'floor', floor?: number): string {
   return t('name.own', type, floor);
 }
 
-/** « La maison », « Le palais » : en début de phrase. */
+/** « La maison », « Le marché » : en début de phrase. */
 export function theName(type: BuildingType | 'floor', floor?: number): string {
   return t('name.the', type, floor);
 }
@@ -163,7 +166,7 @@ export function focusDoneNote(r: Report, k: Kingdom, tracked: boolean): { title:
   return { title: t('done.brick', own), text };
 }
 
-/** Avec un article indéfini : « une villa », « un palais ». */
+/** Avec un article indéfini : « une maison », « un marché ». */
 export function aName(type: BuildingType): string {
   return t('name.a', type);
 }
@@ -174,10 +177,10 @@ const ICON: Record<BuildingType, IconName> = {
   sawmill: 'scierie',
   brickworks: 'briqueterie',
   garden: 'jardin',
-  brickHouse: 'maisonBrique',
-  villa: 'villa',
+  market: 'marche',
+  fountain: 'fontaine',
   quarry: 'carriere',
-  palace: 'palais',
+  statue: 'statue',
 };
 
 export function buildingIcon(type: BuildingType): IconName {
@@ -185,19 +188,19 @@ export function buildingIcon(type: BuildingType): IconName {
 }
 
 /**
- * Le chantier en tête de file : celui que le prochain focus fait avancer, le seul qui peut être à moitié fait.
- * `left` et `total` en minutes de focus. null si la file est vide.
+ * Ce que le blocage fait avancer : le chantier lancé, ou la première réparation (`fix`).
+ * `left` et `total` en minutes de focus. null s'il n'y a rien.
  */
 export function headSite(k: Kingdom): {
-  type: BuildingType | 'floor'; floor?: number; icon: IconName; rebuild: boolean; left: number; total: number;
+  type: BuildingType | 'floor'; floor?: number; icon: IconName; fix: boolean; left: number; total: number;
 } | null {
   const q = k.queue[0];
   if (!q) return null;
   if (q.kind === 'floor') {
-    return { type: 'floor', floor: k.floors + 1, icon: 'etage', rebuild: false, left: q.minutesLeft, total: q.minutesTotal };
+    return { type: 'floor', floor: k.floors + 1, icon: 'etage', fix: false, left: q.minutesLeft, total: q.minutesTotal };
   }
   const type = building(k, q.id)?.type ?? 'house';
-  return { type, icon: ICON[type], rebuild: q.rebuild, left: q.minutesLeft, total: q.minutesTotal };
+  return { type, icon: ICON[type], fix: q.rebuild || q.repair === true, left: q.minutesLeft, total: q.minutesTotal };
 }
 
 export const MAT_ICON: Record<Material, IconName> = { wood: 'bois', brick: 'briques', marble: 'marbre' };
@@ -211,7 +214,7 @@ export function atTier(tier: number): string {
 export const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
- * Le chantier du focus, en tête de file : « Étage 6 en chantier », « Ta maison en chantier », « Ta villa se
+ * Le chantier du focus : « Étage 6 en chantier », « Ta maison en chantier », « Ton marché se
  * relève », « Ta scierie en réparation ». Sur l'écran du focus et dans sa notification ; null sans chantier.
  */
 export function siteWhat(k: Kingdom): string | null {
@@ -229,6 +232,18 @@ export function placeErrorText(e: PlaceError): string {
     case 'outside': return t('place.outside');
     case 'street': return t('place.street');
   }
+}
+
+/**
+ * Ce que change l'endroit choisi : « Embellit 3 maisons à côté. » pour une belle chose, « Ici, ta maison sera de niveau 3. »
+ * pour une maison. null quand l'endroit n'y fait rien. `moving` : le bâtiment qu'on déplace.
+ */
+export function spotText(k: Kingdom, type: BuildingType, i: number, j: number, moving?: number): string | null {
+  if (type === 'house') {
+    const level = homeLevelAt(k, i, j, moving);
+    return level > 1 ? t('place.home', level) : null;
+  }
+  return CHARMS.includes(type) ? t('place.charm', homesRaised(k, type, i, j, moving).length) : null;
 }
 
 /**

@@ -31,6 +31,8 @@ export interface Settings {
   noStats?: boolean;
   /** les sons de la cité coupés (Réglages) ; allumés par défaut */
   mute?: boolean;
+  /** la musique de la cité, à part des sons (Réglages) ; absente : allumée, sauf si les sons sont coupés */
+  music?: boolean;
   /** les outils de test montrés, après 7 touchers sur la version */
   devTools?: boolean;
   /** la note du store déjà demandée : une seule fois, après la fête d'un palier */
@@ -67,7 +69,7 @@ export type PlusMoment = 'house' | 'ville';
 export type NotifKind = 'signes' | 'calamites' | 'chantiers';
 
 /** Les premières fois qu'une bulle explique, une seule fois chacune (lot 3, tutoriel C). */
-export type FirstTime = 'chantier' | 'amelioration' | 'niveau' | 'presage' | 'palier';
+export type FirstTime = 'chantier' | 'evolution' | 'niveau' | 'presage' | 'palier';
 
 /** Les limites qu'on peut choisir, en minutes. */
 export const LIMITS = [30, 60, 90, 120] as const;
@@ -174,8 +176,19 @@ export function setLockCityOn(on: boolean): void {
 /** Les sons de la cité, allumés par défaut, coupés dans Réglages (la cité suit : citySounds, dans app/index.tsx). */
 export function setSoundsOn(on: boolean): void {
   if (on === !settings.mute) return;
-  const { mute: _off, ...rest } = settings;
+  // Le choix de la musique est écrit noir sur blanc : couper les sons ne la coupe pas, les rallumer ne la rallume pas.
+  const { mute: _off, ...rest } = { ...settings, music: musicOn(settings) };
   publish(on ? rest : { ...rest, mute: true });
+}
+
+/** La musique de la cité est-elle allumée ? Qui avait coupé les sons avant qu'elle existe ne l'entend pas arriver. */
+export function musicOn(s: Settings): boolean {
+  return s.music ?? !s.mute;
+}
+
+/** La musique de la cité, allumée ou coupée dans Réglages (la cité suit : cityMusic, dans app/index.tsx). */
+export function setMusicOn(on: boolean): void {
+  if (on !== musicOn(settings)) publish({ ...settings, music: on });
 }
 
 /** Les statistiques anonymes, allumées par défaut, coupées depuis Confidentialité. */

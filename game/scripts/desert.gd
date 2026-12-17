@@ -21,6 +21,7 @@ const NIGHT_DIM := 0.7    ## la nuit, le sable plus sombre que l'argile : les to
 
 var radius := 20.0        ## le sol de la ville : zone constructible et marge (caméra, palmiers)
 var center := Vector3.ZERO
+var open := 0.0           ## de combien de mètres les dunes reculent pour laisser la place aux champs (Greening)
 ## La carte de l'appli (KingdomMap) : seed_value, build_radius(), river_offset(p), river_point(s)...
 var map
 ## Le sable de la ville, tel que top_mesh l'a fait, pour inner_mesh : sommets, normales, couleurs, triangles.
@@ -59,7 +60,7 @@ func river_half(p: Vector3) -> float:
 ## second plan, de plus en plus haut vers l'horizon.
 func height(p: Vector3) -> float:
 	var d := Vector2(p.x, p.z).length()
-	var k := smoothstep(radius + 1.0, radius + 22.0, d)
+	var k := smoothstep(radius + 1.0 + open, radius + 22.0 + open * 1.5, d)
 	var x := p.x
 	var z := p.z
 	# Des crêtes longues et molles, dans deux directions, un peu tordues, et des plus courtes dessus.
@@ -261,7 +262,9 @@ func water_mesh(banks: PackedVector3Array) -> ArrayMesh:
 		var w := river_half(c) + 0.4
 		var l := c - n * w + down
 		var r := c + n * w + down
-		if s > -FAR:
+		# Sa courbe l'emmène plus loin que le sable : il s'arrête au même bord que lui. Au-delà, vu du haut d'une grande
+		# tour, il flotterait dans le ciel.
+		if s > -FAR and Vector2(c.x, c.z).length() < FAR - river_half(c):
 			Geo.quad(st, prev_l, l, r, prev_r, Color.WHITE, Vector3.UP)
 			if Vector2(c.x, c.z).length() < 70.0 and rng.randf() < 0.35:
 				var side := 1.0 if rng.randf() < 0.5 else -1.0

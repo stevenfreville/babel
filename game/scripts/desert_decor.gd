@@ -22,6 +22,14 @@ const PALM_GAP := 2.2      ## rien au pied d'un palmier
 
 ## Ce qu'on sème, et sa part : surtout de l'herbe sèche, qui se fond dans le sable ; peu de verts.
 const KINDS := [["grass", 0.5], ["pebbles", 0.2], ["shrub", 0.18], ["cactus", 0.06], ["barrel", 0.06]]
+## Quand l'herbe pousse (KingdomView.EMB_GRASS), des touffes vertes et des buissons remplacent peu à peu le désert ;
+## une fois le canal ouvert, plus un cactus.
+const KINDS_GRASS := [["tuft", 0.42], ["grass", 0.24], ["shrub", 0.18], ["pebbles", 0.16]]
+const KINDS_GREEN := [["tuft", 0.6], ["bloom", 0.25], ["shrub", 0.15]]
+## Dès les vergers, des fleurs : sur une pelouse verte, les buissons ronds passeraient pour des cailloux.
+const KINDS_LUSH := [["tuft", 0.45], ["flowers", 0.55]]
+## Combien de touffes en plus, par marche.
+const DENSITY := [0.8, 1.0, 1.4, 1.6, 1.8, 1.9, 2.0, 2.2, 2.4, 2.4, 2.6, 2.6]
 ## Les sortes refaites par Meshy (art/ia-3d/meshy, cuites par tools/blender/meshy_import.py) : fichier de
 ## game/models, objet, et échelle dans le jeu. Sans le fichier, la forme faite en code reprend sa place.
 const MODELS := {"cactus": ["decor-cactus", "decor_cactus", 1.25], "barrel": ["decor-tonneau", "decor_tonneau", 1.2],
@@ -36,6 +44,9 @@ const FLOWER := "#e4b9a4"
 const REED_BASE := "#919b71"
 const REED_TIP := "#bcbd8e"
 const CATTAIL := "#8a6c4e"
+const TUFT_BASE := "#93a266"
+const TUFT_TIP := "#c3cb92"
+const BLOOMS := ["#e3b1a4", "#f1e2c4", "#d9a084"]
 
 
 ## D'où souffle le vent : les rides du sable lui sont perpendiculaires. Choisi pour que, vues de
@@ -48,8 +59,10 @@ static func wind() -> Vector2:
 ## Le décor du désert : un nœud avec ses MultiMesh (un par modèle, remplis une fois et jamais
 ## retouchés, voir phone-perf) et leurs ombres. palms : les pieds des palmiers ; taken : l'emprise des
 ## bâtiments (déjà élargie). Le tirage ne dépend que de la carte : poser un bâtiment retire les touffes
-## qu'il couvre sans déplacer les autres.
-static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, taken: Array[Rect2]) -> Node3D:
+## qu'il couvre sans déplacer les autres. grounds : la marche de la verdure, son canal et ses champs ;
+## town : les rues.
+static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, taken: Array[Rect2],
+		grounds: Greening.Grounds, town: TownGround) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed_value + 11
 	var near_palm := _palm_cells(palms)
@@ -58,20 +71,30 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 	var shadows := []
 	var n := int(ceil(REACH / STEP))
 	var keep := KEEP / STEP
+	var kinds: Array = KINDS
+	if grounds.level >= KingdomView.EMB_ORCHARDS:
+		kinds = KINDS_LUSH
+	elif grounds.level >= KingdomView.EMB_CANAL:
+		kinds = KINDS_GREEN
+	elif grounds.level >= KingdomView.EMB_GRASS:
+		kinds = KINDS_GRASS
+	var dense: float = DENSITY[mini(grounds.level, DENSITY.size() - 1)]
 	for gi in range(-n, n):
 		for gj in range(-n, n):
 			# Toujours le même nombre de tirages par case, gardée ou non.
 			var p := Vector3((gi + rng.randf_range(keep, 1.0 - keep)) * STEP, 0,
 					(gj + rng.randf_range(keep, 1.0 - keep)) * STEP)
 			var roll := rng.randf()
-			var kind := _kind(rng.randf())
+			var kind := _kind(kinds, rng.randf())
 			var rot := rng.randf() * TAU
 			var s := rng.randf_range(0.85, 1.2)
 			var v := rng.randi()
 			var d := Vector2(p.x, p.z).length()
 			if d > REACH or Vector2(p.x, p.z).dot(front) < BACK:
 				continue
-			if roll > lerpf(NEAR_P, FAR_P, smoothstep(desert.radius, REACH, d)):
+			if roll > lerpf(NEAR_P, FAR_P, smoothstep(desert.radius, REACH, d)) * dense:
+				continue
+			if grounds.taken(p, 0.6) or grounds.near_exit(atan2(p.z, p.x), d, 1.5) or town.walked(p, 0.8):
 				continue
 			if not _free(desert, map, near_palm, taken, p):
 				continue
@@ -81,7 +104,8 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 			s *= kit[v][2]
 			_put(placed, kind, v, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(s, s, s)), p))
 			shadows.append(_shadow(desert, p, kit[v][3] * s, kit[v][1] * s, SHADOW[kind][1]))
-	_reeds(placed, rng, desert, map, near_palm)
+	if grounds.level >= KingdomView.EMB_RIVER:
+		_reeds(placed, rng, desert, map, near_palm, grounds)
 	var node := Node3D.new()
 	node.name = "DesertDecor"
 	for key: String in placed:
@@ -106,9 +130,9 @@ static func make(desert: Desert, map, mat: Material, palms: PackedVector3Array, 
 
 ## Taille et opacité de l'ombre de chaque sorte (la hauteur vient du modèle).
 const SHADOW := {"grass": [0.8, 0.3], "pebbles": [0.75, 0.35], "shrub": [1.0, 0.45], "cactus": [0.55, 0.4],
-		"barrel": [0.55, 0.4]}
+		"barrel": [0.55, 0.4], "tuft": [0.8, 0.28], "bloom": [1.0, 0.4], "flowers": [0.9, 0.28]}
 ## Combien de modèles différents pour chaque sorte : on les tire au hasard, tournés et à diverses tailles.
-const VARIANTS := {"grass": 4, "pebbles": 4, "shrub": 3, "cactus": 2, "barrel": 3, "reeds": 3}
+const VARIANTS := {"grass": 4, "pebbles": 4, "shrub": 3, "cactus": 2, "barrel": 3, "reeds": 3, "tuft": 3, "bloom": 3, "flowers": 3}
 static var _kits := {}     ## sorte -> [[maillage, hauteur, échelle, ombre], ...], faits une fois pour toutes
 
 
@@ -132,8 +156,30 @@ static func _kit(kind: String) -> Array:
 		var h := 0.0
 		match kind:
 			"grass":
-				_grass(st, rng, Vector3.ZERO, 1.0)
+				_grass(st, rng, Vector3.ZERO, 1.0, GRASS_BASE, GRASS_TIP)
 				h = 0.4
+			"tuft":
+				# Trois petites touffes basses, serrées : de l'herbe, pas une plante.
+				for n in 3:
+					var a := rng.randf() * 0.6 + n * 2.1
+					_grass(st, rng, Vector3(cos(a), 0, sin(a)) * 0.17, rng.randf_range(0.4, 0.52), TUFT_BASE, TUFT_TIP)
+				h = 0.2
+			"flowers":
+				# Des fleurs des champs : une touffe basse d'où sortent une douzaine de têtes, chaque modèle de sa couleur.
+				for n in 3:
+					var a := rng.randf() * 0.6 + n * 2.1
+					_grass(st, rng, Vector3(cos(a), 0, sin(a)) * 0.2, rng.randf_range(0.4, 0.5), TUFT_BASE, TUFT_TIP)
+				for n in 12:
+					var a := n * 2.4
+					var out := 0.06 + 0.032 * n
+					_blob(st, Vector3(cos(a) * out, 0.13 + 0.05 * (n % 3), sin(a) * out), Vector3(0.055, 0.04, 0.055), Geo.col(BLOOMS[k if n % 4 else (k + 1) % 3]), 0.0, 1, 5)
+				h = 0.2
+			"bloom":
+				_shrub(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU)
+				for n in 7:
+					var a := n * 2.4
+					_blob(st, Vector3(cos(a) * 0.24, 0.3 + 0.07 * (n % 3), sin(a) * 0.24), Vector3.ONE * 0.05, Geo.col(BLOOMS[(k + n) % 3]), 0.0, 2, 5)
+				h = 0.45
 			"pebbles":
 				_pebbles(st, rng, Vector3.ZERO, 1.0, rng.randf() * TAU)
 				h = 0.18
@@ -160,12 +206,12 @@ static func _put(placed: Dictionary, kind: String, v: int, xf: Transform3D) -> v
 	placed[key].append(xf)
 
 
-static func _kind(pick: float) -> String:
-	for k: Array in KINDS:
+static func _kind(kinds: Array, pick: float) -> String:
+	for k: Array in kinds:
 		pick -= k[1]
 		if pick <= 0.0:
 			return k[0]
-	return KINDS[0][0]
+	return kinds[0][0]
 
 
 ## Les palmiers rangés par case de semis : on ne cherche que dans les cases voisines.
@@ -285,15 +331,15 @@ static func _blade(st: SurfaceTool, root: Vector3, dir: Vector3, h: float, lean:
 		_tri(st, mid - side * 0.6, mid + side * 0.6, end, n, n, n, mc, mc, tip, out)
 
 
-static func _grass(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: float) -> void:
+static func _grass(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: float, low: String, high: String) -> void:
 	# Une touffe pleine : un cœur de brins droits et hauts, une couronne de brins plus courts et couchés.
-	var base := Geo.col(GRASS_BASE)
+	var base := Geo.col(low)
 	for ring in 2:
 		var blades := rng.randi_range(7, 9) if ring == 0 else rng.randi_range(9, 12)
 		for k in blades:
 			var a := TAU * (k + ring * 0.5) / blades + rng.randf_range(-0.25, 0.25)
 			var dir := Vector3(cos(a), 0, sin(a))
-			var tip := Geo.col(GRASS_TIP).darkened(rng.randf_range(0.0, 0.12))
+			var tip := Geo.col(high).darkened(rng.randf_range(0.0, 0.12))
 			var h := (rng.randf_range(0.42, 0.58) if ring == 0 else rng.randf_range(0.24, 0.38)) * s
 			var lean := (rng.randf_range(0.06, 0.16) if ring == 0 else rng.randf_range(0.2, 0.34)) * s
 			_blade(st, p + dir * (0.03 + ring * 0.06) * s, dir, h, lean, 0.04 * s, base, tip)
@@ -349,7 +395,8 @@ static func _cactus(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, s: 
 
 
 ## Des roseaux en bouquets au bord de l'eau, des deux côtés du fleuve, plus serrés près de la ville.
-static func _reeds(placed: Dictionary, rng: RandomNumberGenerator, desert: Desert, map, near_palm: Dictionary) -> void:
+static func _reeds(placed: Dictionary, rng: RandomNumberGenerator, desert: Desert, map, near_palm: Dictionary,
+		grounds: Greening.Grounds) -> void:
 	for side in [-1.0, 1.0]:
 		var s := -REED_REACH
 		while s < REED_REACH:
@@ -363,7 +410,7 @@ static func _reeds(placed: Dictionary, rng: RandomNumberGenerator, desert: Deser
 				continue
 			var c: Vector3 = map.river_point(s)
 			var p: Vector3 = c + map.river_normal(s) * side * (desert.river_half(c) + off)
-			if _near_palm(near_palm, p):
+			if _near_palm(near_palm, p) or grounds.taken(p, 0.2):
 				continue
 			p.y = maxf(desert.height(p), Desert.WATER_Y - 0.25)
 			_put(placed, "reeds", v, Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(size, size, size)), p))

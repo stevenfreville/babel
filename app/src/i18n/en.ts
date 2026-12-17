@@ -2,7 +2,7 @@
 // Words follow the glossary in docs/marketing/fondations.md (section 5) and its tone (section 6):
 // one English term per French term, short and concrete, no em dashes.
 
-import type { BuildingType, CalamityKind, Material } from '../rules';
+import { BuildingType, CalamityKind, FINE_HOME, Material, NeedKind } from '../rules';
 import type { DoneHow, Strings, WillHow } from './fr';
 import { shortNum } from './short';
 
@@ -38,10 +38,10 @@ const BUILDING: Record<BuildingType, string> = {
   sawmill: 'Sawmill',
   brickworks: 'Brickyard',
   garden: 'Garden',
-  brickHouse: 'Brick house',
-  villa: 'Villa',
+  market: 'Market',
+  fountain: 'Fountain',
   quarry: 'Marble quarry',
-  palace: 'Marble palace',
+  statue: 'Statue',
 };
 
 /** The short name inside a sentence: "your house", "a quarry". */
@@ -50,10 +50,10 @@ const SHORT: Record<BuildingType, string> = {
   sawmill: 'sawmill',
   brickworks: 'brickyard',
   garden: 'garden',
-  brickHouse: 'brick house',
-  villa: 'villa',
+  market: 'market',
+  fountain: 'fountain',
   quarry: 'quarry',
-  palace: 'palace',
+  statue: 'statue',
 };
 
 const own = (type: BuildingType | 'floor', floor?: number) => (type === 'floor' ? `floor ${floor}` : `your ${SHORT[type]}`);
@@ -66,17 +66,22 @@ const many = (type: BuildingType) => `${SHORT[type].replace(/y$/, 'ie')}s`;
 const TIER = ['Village', 'Town', 'City', 'Empire'];
 const tier = (t: number) => TIER[t] ?? '';
 
+/** "1 garden", "8 houses", "10 level 3 houses": what a floor asks for. */
+const NEED: Record<NeedKind, string> = { garden: 'garden', home: 'house', fineHome: `level ${FINE_HOME} house` };
+const needWhat = (kind: NeedKind, n: number) => `${n} ${NEED[kind]}${s(n)}`;
+
 const EMBELLISH: Record<string, string> = {
-  'Bordures de pierre': 'Stone borders',
-  'Fanions sur le rempart': 'Pennants on the wall',
-  'Rues pavées': 'Cobbled streets',
-  'Fontaine sur la place': 'Fountain in the square',
-  'Braseros dans les rues': 'Braziers in the streets',
-  'Rempart de pierre': 'Stone wall',
-  'Avenues et cyprès': 'Cypress avenues',
-  'Bannières sur la tour': 'Banners on the tower',
-  'Place de marbre': 'Marble square',
-  'Coupoles dorées': 'Golden domes',
+  'Le fleuve revient': 'The river returns',
+  'L’herbe pousse': 'Grass grows',
+  'L’âge du cuivre': 'The Copper Age',
+  'Le canal': 'The canal',
+  'Les champs': 'The fields',
+  'L’âge du lapis': 'The Lapis Age',
+  'Les vergers': 'The orchards',
+  'La forêt': 'The forest',
+  'L’âge d’or': 'The Golden Age',
+  'Les collines vertes': 'The green hills',
+  'Les jardins suspendus': 'The hanging gardens',
 };
 
 const CALAMITY_NAME: Record<CalamityKind, string> = {
@@ -107,11 +112,12 @@ export const en: Strings = {
   'name.calamity': (kind) => CALAMITY_NAME[kind],
 
   // --- Gains, states -------------------------------------------------------------------------------
-  'gain.spared': 'calamities never touch it',
+  'gain.charm': 'houses next to it gain a level',
+  'gain.charmNow': (n) => `${n} house${s(n)} next to it look${n === 1 ? 's' : ''} better`,
   'gain.residents': (n) => `+${n} resident${s(n)}`,
   'gain.residentsNow': (n) => `${n} resident${s(n)}`,
   'gain.rateSaid': (n, m) => `${signed(n)} ${matName(m, n)} per hour`,
-  'gain.adorns': 'Decorates your city',
+  'gain.garden': 'counts as one more garden',
   'cost.free': 'free',
   'state.ruin': 'In ruins',
   'state.site': 'Under construction',
@@ -140,18 +146,21 @@ export const en: Strings = {
   'site.floor': (n) => `Floor ${n} is under construction`,
   'site.building': (name, how) =>
     `${name} ${how === 'repair' ? 'is being repaired' : how === 'rebuild' ? 'is being rebuilt' : 'is under construction'}`,
-  'place.taken': 'This tile is taken.',
+  'place.taken': 'This spot is taken.',
   'place.tower': 'This spot belongs to the tower.',
   'place.outside': 'Outside the build area.',
-  'place.street': 'That’s a street: build next to it.',
-  'place.tapTile': 'Tap an empty tile',
+  'place.street': 'No room here: tap one of the outlines.',
+  'place.tapTile': 'Tap a free spot',
+  'place.charm': (n) => (n > 0 ? `Improves ${n} house${s(n)} next to it.` : 'No house next to it.'),
+  'place.home': (level) => `Here, your house will be level ${level}.`,
+  'place.charmTip': 'A house levels up by itself when a garden, a market, a fountain or a statue stands next to it.',
   'place.topFloor': 'At the top of the tower',
   'place.noMaterials': 'Not enough materials.',
   'store.need': (type, more, has) =>
     more > 1 ? `You need ${more} more ${many(type)}.` : has ? `You need one more ${SHORT[type]}.` : `You need ${a(type)}.`,
   'store.full': 'full',
   'place.cannot': 'This build can’t start right now.',
-  'place.tip': 'Blocking builds: your build only moves forward while your apps are blocked, now or later.',
+  'place.tip': 'Blocking builds: your build moves forward while your apps are blocked. Stopping cancels it.',
   'move.free': 'Free. Nothing is lost.',
 
   // --- Common buttons ------------------------------------------------------------------------------
@@ -167,7 +176,9 @@ export const en: Strings = {
   'action.rebuild': 'Rebuild',
   'action.move': 'Move',
   'action.placeHere': 'Place here',
-  'action.resume': 'Resume',
+  'action.demolish': 'Demolish',
+  'action.keep': 'Keep it',
+  'demolish.hint': 'You get nothing back, but the spot is free again.',
   'action.startFocus': 'Block my apps',
   'action.blocksFor': (d) => `Blocks your apps for ${d}`,
   'action.stopBuilding': 'Stop building',
@@ -176,7 +187,6 @@ export const en: Strings = {
   'action.backToSettings': 'Back to settings',
   'focus.leftSaid': (d) => `${d} of blocking left`,
   'focus.ofSaid': (d) => `${d} of blocking`,
-  'queue.full': 'Queue full: block your apps to clear it.',
   'a11y.onOff': (title, on) => `${title}, ${on ? 'on' : 'off'}`,
   'kit.clearSearch': 'Clear search',
   'kit.pillSaid': (text, d) => `${text}, it strikes in ${d} of app time`,
@@ -185,57 +195,53 @@ export const en: Strings = {
   'home.cityError': 'The city won’t start (see adb logcat)',
   'home.focusDone': 'Blocking done.',
   'home.buildCannot': 'This build can’t be started.',
-  'home.buildWaits': 'The build waits until you block your apps.',
   'home.noFit': 'It doesn’t fit here.',
   'home.upgradeCannot': 'This upgrade can’t be started.',
-  'home.upgradeWaits': 'The upgrade waits until you block your apps.',
-  'home.stopWhere': (subject, d) => ` ${subject}: ${d} left.`,
-  'home.stopped': 'Blocking stopped. Nothing is lost.',
+  'home.stopRefund': ' You get your materials back.',
+  'home.stopZero': (subject) => ` ${subject} starts over from zero.`,
+  'home.stopped': 'Blocking stopped.',
   'hud.recapSaid': (threat, mats, open) =>
     `Threat ${threat} of 100, ${mats}. ${open ? 'Close the city summary' : 'See what your city earns'}`,
   'hud.tierSaid': (name, pop, next) =>
     `${name}, ${next != null ? `${pop}/${next} residents` : `${pop} resident${s(pop)}`}. See tiers`,
   'hud.away': 'While you were away',
-  'hud.buildSaid': (n) => (n > 0 ? `Build, ${n} build${s(n)} queued` : 'Build'),
+  'hud.buildSaid': (n) => (n > 0 ? `Build, ${n} building${s(n)} to repair` : 'Build'),
   'hud.recenter': 'Back to the tower',
 
   // --- Build ---------------------------------------------------------------------------------------
   'build.close': 'Close Build',
-  'build.queueSaid': (n, d) => `${n} build${s(n)} queued, ${d} of blocking`,
-  'build.markHint': 'Tap a marked building to upgrade it.',
   'build.center': (name) => `${name}, bring to center`,
-  'build.embellish': (now, floor, name) =>
-    (now ? `Your city gets ${name.toLowerCase()}` : `Floor ${floor}: ${name.toLowerCase()}`),
+  'build.embellish': (now, floor, name) => `${now ? 'This floor' : `Floor ${floor}`}: ${name.toLowerCase()}`,
+  'build.need': (kind, have, n) => `Needs ${needWhat(kind, n)}${have > 0 ? `, you have ${have}` : ''}`,
+  'build.needFor': (n) => `For floor ${n}`,
   'build.rampart': (now, floor) => (now ? 'Pushes the wall back' : `Floor ${floor}: the wall moves back`),
   'build.noRoom': (floor) => (floor != null ? `No room left before floor ${floor}` : 'No room left'),
   'build.levelSub': (n) => `No room left: level ${n}`,
   'build.floorSaid': (n, d, gain, emb) => `Floor ${n}, ${d} of blocking, ${gain}${emb ? `. ${emb}` : ''}`,
-  'build.upSub': (has, type) => `${has ? 'on' : 'needs'} ${a(type)}`,
   'build.upSaid': (name, sub, d, gain) => `${name}, ${sub}, ${d} of blocking, ${gain}`,
   'build.said': (name, d, gain) => `${name}, ${d} of blocking, ${gain}`,
-  'build.on': (type) => `on ${a(type)}`,
-  'build.byUpgrading': (type) => `by upgrading ${a(type)}`,
   'build.atPop': (pop) => `at ${pop} residents`,
   'build.lockedSaid': (name, t, how) => `${name}, available at the ${tier(t)} tier, ${how}`,
   'build.lockedAt': (t) => `${tier(t)} tier`,
 
-  // --- Building card, upgrade, Resume --------------------------------------------------------------
+  // --- Building card, upgrade, Repair the city -------------------------------------------------------
   'building.durability': (hp, max) => `Durability ${hp} of ${max}`,
+  'building.homeNext': (type, level) => `With ${a(type)} next to it, it reaches level ${level}.`,
+  'building.homeTop': 'It has everything it needs.',
+  'building.charmSaid': (name, on) => `${name}, ${on ? 'next to it' : 'missing next to it'}`,
   'upgrade.lockedTop': (t, pop) => `${tier(t)} tier, at ${pop} residents`,
   'upgrade.top': (type) => `Upgrade ${own(type)}`,
   'upgrade.noMaterials': 'Not enough materials: your workshops make them.',
   'upgrade.needResidents': 'You need more residents: build houses and floors.',
   'upgrade.cannot': 'This building can’t be upgraded right now.',
-  'upgrade.tip': 'It upgrades in place: you only pay the difference.',
-  'upgrade.levelTip': 'Each level is worth one more workshop, and takes no room.',
-  'resume.repairs': 'Repair the city',
-  'resume.then': (n) => `Then ${n} more build${s(n)}`,
-  'resume.thenSaid': (n, d) => `Then ${n} more build${s(n)}, ${d} of blocking`,
+  'upgrade.levelTip': (type) => `Each level is worth one more ${type === 'garden' ? 'garden' : 'workshop'}, and takes no room.`,
+  'repair.city': 'Repair the city',
+  'repair.count': (n) => `${n} building${s(n)} hit`,
 
   // --- Focus ---------------------------------------------------------------------------------------
   'focus.live': 'Blocking',
   'focus.until': (hour) => ` · until ${hour}`,
-  'focus.noSite': 'No build queued: blocking builds nothing right now',
+  'focus.noSite': 'No build: blocking builds nothing right now',
   'focus.lockedOne': (app) => `${app} blocked`,
   'focus.lockedTwo': (first, second) => `${first} and ${second} blocked`,
   'focus.lockedMany': (n) => `${n} app${s(n)} blocked`,
@@ -246,6 +252,12 @@ export const en: Strings = {
   'focus.wait': (app) => `${app} can wait`,
   'focus.waitAny': 'This app can wait',
   'focus.reopens': (hour) => `It opens again at ${hour}, when the build ends.`,
+  'focus.stopZero': 'Stop now and the build starts over.',
+  'focus.stopAsk': 'Stop building?',
+  'focus.stopRefund': (d) => `You lose ${d} and get your materials back.`,
+  'focus.stopCost': (subject, d) => `You lose ${d}. ${subject} starts over from zero.`,
+  'focus.stopYes': 'Stop',
+  'focus.stopNo': 'Keep going',
   'focus.backSub': (clock) => `${clock} left on the build`,
   'focus.leftOf': (d) => `left of ${d}`,
 
@@ -274,7 +286,6 @@ export const en: Strings = {
   'tier.cardTitle': (t) => becomes(t),
   'tier.new': 'New tier',
   'tier.buildA': (type) => `Build ${a(type)}`,
-  'tier.upgradeA': (type) => `Upgrade ${a(type)}`,
   'tier.newBuilding': 'new building',
   'tier.tip': 'Tiers follow your residents. House more people to reach the next one.',
   'tier.next': (name) => `Next tier: ${name}`,
@@ -295,6 +306,12 @@ export const en: Strings = {
   'tower.stepSaid': (name, floor, state) => (state === 'hidden'
     ? `An addition to discover, floor ${floor}`
     : `${name}, floor ${floor}${state === 'done' ? ', already in your city' : state === 'next' ? ', next. See it in my city' : ', the one after'}`),
+  'need.what': (kind, n) => needWhat(kind, n),
+  'need.progress': (kind, have, n) => `${have} of ${needWhat(kind, n)}`,
+  'need.do': (type, up) => {
+    if (type === 'garden') return up ? 'Upgrade a garden' : 'Plant a garden';
+    return `Build ${a(type)}`;
+  },
   'tower.atFloor': (n) => `At floor ${n}`,
 
   // --- City summary ----------------------------------------------------------------------------------
@@ -337,8 +354,11 @@ export const en: Strings = {
   'settings.limitTomorrow': (next, today) => `${next} from tomorrow. Today it stays ${today}.`,
   'settings.permsSub': (n) => `${n} of 3 allowed`,
   'settings.sounds': 'Sounds',
-  'settings.soundsSub': 'Wind, building, calamities',
+  'settings.soundsSub': 'Your taps, the wind, calamities',
   'settings.soundsSaid': (on) => `City sounds, ${on ? 'on' : 'off'}`,
+  'settings.music': 'Music',
+  'settings.musicSub': 'Goes quiet while yours is playing',
+  'settings.musicSaid': (on) => `City music, ${on ? 'on' : 'off'}`,
   'settings.lock': 'Lock screen',
   'settings.lockSub': 'Your city as wallpaper, updated every visit',
   'settings.lockSaid': (on) => `Your city on the lock screen, ${on ? 'on' : 'off'}`,

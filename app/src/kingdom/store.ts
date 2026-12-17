@@ -7,8 +7,10 @@ import { Fact, Kingdom, Report, advance, newKingdom, settle } from '@/rules';
 
 const FILE = new File(Paths.document, 'kingdom.json');
 const TMP_NAME = 'kingdom.tmp.json';
-/** La cité telle qu'elle était sur le quadrillage, gardée une fois avant son passage sur les parcelles (settle). */
-const GRID_COPY_NAME = 'kingdom-quadrillage.json';
+/** La cité telle qu'elle était sur un ancien plan, gardée une fois avant d'être rangée sur les parcelles (settle). */
+const OLD_COPY_NAME = {
+  grid: 'kingdom-quadrillage.json', fan: 'kingdom-eventail.json', quarters: 'kingdom-quartiers.json', streets: 'kingdom-rues.json',
+};
 
 let kingdom: Kingdom = load();
 const listeners = new Set<() => void>();
@@ -36,7 +38,7 @@ function load(): Kingdom {
   if (saved && saved.v === 1 && text !== undefined) {
     try {
       // Le passage sur les parcelles est un aller simple : on garde la sauvegarde d'avant, à côté, avant tout.
-      if (saved.plan !== 'fan') keepCopy(GRID_COPY_NAME, text);
+      if (saved.plan !== 'lots') keepCopy(OLD_COPY_NAME[saved.plan ?? 'grid'], text);
       // Sur une copie : si le rangement casse en route, la sauvegarde lue reste entière.
       const k = structuredClone(saved);
       if (settle(k)) write(k);

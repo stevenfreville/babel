@@ -12,18 +12,19 @@ const CELL := KingdomMap.CELL
 ## Le désert de la maquette (Desert) ; false : l'île flottante dans les nuages (Island).
 const DESERT := true
 const HOME_YAW := 0.62   ## angle de la vue d'accueil (HOME_YAW dans app/src/rules/creek.ts)
-## La cité s'embellit avec la tour (EMBELLISH dans app/src/rules/defs.ts, même ordre) : CitySnapshot.embellish
-## dit combien de marches le record de la tour a franchies. Rien que du décor.
-const EMB_EDGE := 1          ## 3 étages : des bordures de pierre le long des chemins (city.gdshader, pave_k 1)
-const EMB_PENNANTS := 2      ## 6 : des fanions sur le rempart (Rampart)
-const EMB_PAVED := 3         ## 10 : les chemins deviennent des rues pavées (pave_k 2)
-const EMB_FOUNTAIN := 4      ## 15 : une fontaine sur la place (TownGround)
-const EMB_BRAZIERS := 5      ## 20 : des braseros à la place des lanternes (TownGround)
-const EMB_STONE_WALL := 6    ## 30 : le rempart en pierre, tours crénelées, vantaux (Rampart)
-const EMB_AVENUES := 7       ## 45 : des avenues dallées, plus larges, bordées de cyprès (pave_k 3, TownGround)
-const EMB_BANNERS := 8       ## 60 : des bannières le long de la tour (_banner_mesh)
-const EMB_MARBLE := 9        ## 80 : la place et les rues en marbre ivoire (pave_k 4, _paved_square)
-const EMB_GOLD := 10         ## 100 : des coupoles et des vantaux dorés aux portes (Rampart)
+## Le désert reverdit et la cité change d'âge avec la tour (EMBELLISH dans app/src/rules/defs.ts, même ordre) :
+## CitySnapshot.embellish dit combien de marches le record de la tour a franchies. Rien que du décor.
+const EMB_RIVER := 1         ## étage 1 : l'eau revient dans le fleuve (avant : un lit à sec, une terre craquelée)
+const EMB_GRASS := 2         ## 3 : l'herbe pousse (city.gdshader, Greening.ROWS), les premiers palmiers
+const EMB_COPPER := 3        ## 7, l'âge du cuivre (Ages) : rempart de pierre, coupoles, filet de la rampe, fontaine, rues pavées
+const EMB_CANAL := 4         ## 12 : un canal au pied du rempart, un pont devant chaque porte (Greening)
+const EMB_FIELDS := 5        ## 16 : des champs autour du canal (Greening)
+const EMB_LAPIS := 6         ## 22, l'âge du lapis : grandes portes aux lions, ceinture de la tour, braseros, avenues (pave_k 3)
+const EMB_ORCHARDS := 7      ## 30 : les vergers
+const EMB_FOREST := 8        ## 45 : la forêt
+const EMB_GOLD := 9          ## 60, l'âge d'or : place et rues de marbre (pave_k 4), coupoles, rampe et anneaux dorés
+const EMB_HILLS := 10        ## 80 : les collines vertes
+const EMB_HANGING := 11      ## 100 : les jardins suspendus
 ## Un chantier passe par trois étapes à égalité de focus : fondations, murs, toit.
 const SITE_STAGES := 3
 ## À l'étape des murs, le modèle est coupé à cette part de sa hauteur : le toit n'est pas encore là.
@@ -64,8 +65,12 @@ var hurt: Array = []
 var bank_points := PackedVector3Array()
 var centers := {}               ## id du bâtiment -> centre, pour la poussière des calamités
 var sand_mat: ShaderMaterial     ## désert : la matière du sable (la pluie de feu en creuse les rides)
+var look: PackedFloat32Array = Greening.row(0)   ## ce que montre le sol en ce moment (Greening.ROWS), qui glisse d'une marche à l'autre
+var grounds: Greening.Grounds    ## le canal et les champs de la marche, que les palmiers et le décor évitent
+var _grow_tw: Tween
+var _shown_plants := ""
 var built_r := 0.0              ## distance de la tour au bord du bâtiment le plus loin, en mètres (cadrage)
-var tops := {}                  ## id du bâtiment -> hauteur de son toit, pour les flèches d'amélioration
+var tops := {}                  ## id du bâtiment -> hauteur de son toit, pour les pastilles « à réparer »
 var placing_size := 0           ## côté du bâtiment en cours de pose, 0 hors pose
 var placing_dims := Vector2i.ZERO   ## son emprise en cases (le long de i, de j), zéro hors pose
 
@@ -113,19 +118,24 @@ var _kiln_rise := {}             ## le pied d'un four -> de combien sa cheminée
 var _pads: MeshInstance3D       ## terre battue sous les chantiers
 var _plaza: MeshInstance3D      ## désert : la place pavée, refaite quand les bâtiments changent
 var _plaza_list: Array = []     ## les bâtiments avec lesquels elle a été faite (refaite quand le marbre vient)
-var _banners: MeshInstance3D    ## les bannières le long de la tour (EMB_BANNERS)
-var _shown_banners := ""
+var _trim: Array[MeshInstance3D] = []   ## ce que l'âge pose sur la tour (Ages.trim, la ceinture aux lions), par morceaux d'Ages.CHUNK étages
+var _trim_age := 0              ## l'âge posé en bas de la tour, jusqu'à l'étage _trim_at
+var _trim_was := 0              ## au-dessus, l'âge d'avant : le nouveau monte étage par étage (_climb_trim)
+var _trim_at := INF
+var _trim_next := {}            ## ces morceaux pour la tour suivante, calculés d'avance (_ready_trim)
+var _fall_mat: ShaderMaterial   ## l'eau des jardins suspendus
 var _cages: Array[Transform3D] = []  ## les échafaudages Meshy des chantiers, dessinés en un MultiMesh
 var _ruins: Array[MultiMeshInstance3D] = []   ## les ruines, un groupe par modèle
 var _shadows: Node3D
 var _overlay: MeshInstance3D
 var _overlay_mat: ShaderMaterial
-var _overlay_fan_mat: ShaderMaterial   ## les pointillés des parcelles en éventail (show_lots)
+var _overlay_free_mat: ShaderMaterial   ## les pointillés autour du sol libre des quartiers (show_free)
+var _cursor_free_mat: ShaderMaterial    ## l'emprise du bâtiment, d'un seul tenant (show_cursor_free)
 var _cursor: MeshInstance3D         ## l'emprise choisie, en losanges dorés (place_mark.gdshader)
 var _cursor_mat: ShaderMaterial
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
 var _ghost_mat: StandardMaterial3D
-var _marks: Array[Dictionary] = []  ## flèches d'amélioration : sprite, case d'origine, position de repos
+var _marks: Array[Dictionary] = []  ## pastilles « à réparer » : sprite, id, case d'origine, éclat, montrée ou non
 var _hits: Array[Dictionary] = []   ## bâtiments touchables : case d'origine, boîte du sol au toit
 var _tags: Array[Node] = []         ## le sablier et ses minutes au-dessus du chantier en tête de file (dans Bâtir)
 var _tag_font: Font
@@ -148,6 +158,8 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 	}
 	# Les modèles 3D quand ils existent (les mêmes que l'ancien jeu), sinon les formes en code.
 	for key: String in MapView.MODELS:
+		if DESERT and Homes.ready() and key in ["house", "house_white", "house_tall", "warehouse", "temple"]:
+			continue   # les maisons s'assemblent (Homes) : leurs anciens modèles ne prennent plus de mémoire
 		for src: Array in MapView.MODELS[key]:
 			var m := Models.mesh(src[0], src[1])
 			if m:
@@ -183,11 +195,15 @@ func setup(city_mat: ShaderMaterial, p_water: ShaderMaterial) -> void:
 	if DESERT:
 		var garden := Models.mesh("famille-jardin", "famille_jardin")
 		meshes["garden"] = garden if garden else TownGround.garden_mesh()
+		# Ce qui embellit un quartier et fait évoluer ses maisons (tools/blender/logis.py).
+		for key: String in CHARM_MODELS:
+			var m := Models.mesh(CHARM_MODELS[key], CHARM_MODELS[key].replace("-", "_"))
+			if m:
+				meshes[key] = m
 		town = TownGround.new()
 		town.setup(mat, meshes["palm"])
 		add_child(town)
 	_tower_body = _add(null, true)
-	_banners = _add(null, false)
 	_site_wall = _add(null, false)
 	_scaffold = _add(null, false)
 	_pads = _add(null, false)
@@ -211,8 +227,10 @@ func _paved_square(list: Array) -> ArrayMesh:
 	var st := Geo.begin()
 	# La terre battue des joints, percée à l'ouverture des carrières creusées (le sable l'est aussi).
 	_plaza_list = list
-	# Au marbre (EMB_MARBLE), des dalles ivoire aux joints d'or doux.
-	var marble := embellish >= EMB_MARBLE
+	# Au marbre (EMB_GOLD), des dalles ivoire aux joints d'or doux.
+	var marble := embellish >= EMB_GOLD
+	var age := Ages.of(embellish)
+	var slab := Geo.col("#efe6d8" if marble else "#ecd9bf" if age > Ages.EARTH else "#dcc4a0")
 	var dirt := Geo.col("#d6bc8c" if marble else "#d8bd98")
 	var r := PLAZA_R + 0.1
 	for k in 96:
@@ -231,9 +249,11 @@ func _paved_square(list: Array) -> ArrayMesh:
 	var step := span / courses
 	for k in courses:
 		var r0 := PLAZA_IN + step * k
-		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, Geo.col("#efe6d8" if marble else "#ecd9bf"), rects, rng)
-	# Le rebord : de longues pierres un peu plus hautes.
-	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col("#e6dac6" if marble else "#e6d0b2"), rects, rng)
+		# L'avant-dernier rang prend le métal de l'âge : un cercle de cuivre, de lapis ou d'or autour de la tour.
+		var tone := Geo.col(Ages.TILE[age]) if age > Ages.EARTH and k == courses - 2 else slab
+		_tile_ring(st, r0, r0 + step - joint, 0.74, joint, 0.06, k * 0.37, tone, rects, rng)
+	# Le rebord : de longues pierres un peu plus hautes, dorées à l'âge d'or.
+	_tile_ring(st, r_rim - rim_w * 0.5, r_rim + rim_w * 0.5, 1.15, 0.06, 0.09, 0.0, Geo.col(Ages.TILE[age] if marble else "#e6d0b2"), rects, rng)
 	return st.commit()
 
 
@@ -332,7 +352,7 @@ func _build_decor() -> void:
 	_decor_queued = false
 	if _decor:
 		_decor.queue_free()
-	_decor = DesertDecor.make(island, map, mat, _palm_feet, _decor_free)
+	_decor = DesertDecor.make(island, map, mat, _palm_feet, _decor_free, grounds, town)
 	add_child(_decor)
 
 
@@ -365,22 +385,32 @@ func _add(mesh: Mesh, shadows: bool) -> MeshInstance3D:
 
 ## Dessine l'état reçu de l'appli (voir CitySnapshot dans app/src/city/snapshot.ts).
 func draw_state(d: Dictionary) -> void:
-	# Les embellissements : la ville, le sable des rues, la place et les bannières sont refaits avec eux.
+	# Les embellissements : la ville, le sable des rues, la place et l'âge de la tour sont refaits avec eux.
 	var emb := int(d.get("embellish", 0))
 	var emb_changed := emb != embellish
 	if emb_changed:
 		embellish = emb
 		_shown_town = ""
 		_shown_sand = ""
+	# Une autre carte (la première reçue, une nouvelle partie) : le sol prend son aspect tout de suite, sans pousser.
+	var same_land := int(d.get("seed", 0)) == map.seed_value and _shown_ground != ""
 	var ground_key := "%s:%s:%s" % [d.get("seed", 0), d.get("radius", 5), JSON.stringify(d.get("creek", {}))]
-	if ground_key != _shown_ground:
-		_shown_ground = ground_key
+	# Les champs repoussent les dunes : le sol est refait quand le canal s'ouvre.
+	var open: bool = embellish >= EMB_CANAL and (d.get("plan", {}) as Dictionary).has("exits")
+	if ground_key + str(open) != _shown_ground:
+		_shown_ground = ground_key + str(open)
 		map.load_from(d)
+		if DESERT:
+			island.open = Greening.DUNES_BACK if open else 0.0
 		# Les carrières d'abord : le sable de la ville se fait une fois, déjà percé.
 		_holes = _holes_for(d.get("buildings", []))
 		_holes_key = str(_holes)
 		_island()
 		island_changed.emit()
+	if DESERT and _shown_ground + str(embellish) != _shown_plants:
+		_shown_plants = _shown_ground + str(embellish)
+		_plants()
+		_grow(same_land)
 	var list: Array = d.get("buildings", [])
 	# Sans les étiquettes : elles vont et viennent avec Bâtir, ce n'est pas une raison de tout redessiner.
 	var bare: Array = []
@@ -397,6 +427,8 @@ func draw_state(d: Dictionary) -> void:
 		rebuilt.emit()
 	else:
 		_town(list, key + ground_key)
+		if emb_changed:
+			rebuilt.emit()   # les flammes et les ombres suivent le rempart et les rues de la marche
 	if emb_changed and _plaza:
 		_plaza.mesh = _paved_square(_plaza_list)
 	if sand_mat and key + ground_key != _shown_sand:
@@ -405,10 +437,13 @@ func draw_state(d: Dictionary) -> void:
 	var floors := int(d.get("floors", 0)) + 1   # l'étage 0, le socle, est toujours là
 	var site = d.get("floorSite", null)
 	floor_site = float(site) if site != null else -1.0
-	if floors != _shown_floors:
+	var taller := floors != _shown_floors
+	if taller:
 		_shown_floors = floors
 		_tower(floors)
 		_shadows_all(list)
+	_dress(taller, same_land)
+	if taller:
 		tower_changed.emit()
 	# L'étage en chantier sera posé d'un coup (la dernière brique) : ses pièces se lisent dès maintenant, sans bloquer.
 	if floor_site < 0.0:
@@ -417,10 +452,6 @@ func draw_state(d: Dictionary) -> void:
 		_next_tower = Tower.new(floors + 1)
 		_next_here = false
 		Models.ask_tower(_next_tower)
-	var banners_key := "%d:%d" % [floors, embellish]
-	if banners_key != _shown_banners:
-		_shown_banners = banners_key
-		_banners.mesh = _banner_mesh()
 	_site_wall.visible = floor_site >= 0.0
 	_scaffold.visible = floor_site >= 0.0
 	if _wall_model:
@@ -460,12 +491,11 @@ func _island() -> void:
 		_ground_in = _add(island.inner_mesh(_holes), false)
 		_ground_in.material_override = sand
 		sand_mat = sand
+		_shown_sand = ""
 		_water = _add(island.water_mesh(bank_points), false)
 		_water.material_override = water_mat
-		_deco = Node3D.new()
-		add_child(_deco)
-		_palms()
-		_queue_decor()
+		Greening.place(sand, map)
+		Greening.paint(sand, look)
 		return
 	_ground = _add(island.top_mesh(_color_at), false)
 	_skirt = _add(island.skirt_mesh(), false)
@@ -477,6 +507,45 @@ func _island() -> void:
 	_deco = Node3D.new()
 	add_child(_deco)
 	_palms()
+
+
+## Ce que la marche fait pousser hors des murs : le canal et les champs (Greening), les palmiers, le petit décor.
+## Refait quand la marche ou la carte change, jamais quand on bâtit (sauf le petit décor).
+func _plants() -> void:
+	if _deco:
+		_deco.queue_free()
+	_deco = Node3D.new()
+	add_child(_deco)
+	grounds = Greening.Grounds.new(map, island, embellish)
+	_palms()
+	_deco.add_child(Greening.scene(grounds, mat, water_mat, _palm_feet))
+	_queue_decor()
+
+
+## Le sol glisse vers l'aspect de sa marche : l'herbe gagne du terrain, l'eau monte dans le fleuve ou dans le canal.
+## `slow` faux : tout de suite.
+const GROW := 3.0
+
+func _grow(slow: bool) -> void:
+	if _grow_tw:
+		_grow_tw.kill()
+	var from := look
+	var to := Greening.row(embellish)
+	_water.visible = embellish >= EMB_RIVER
+	_water.position.y = 0.0
+	if not slow or not is_inside_tree():
+		look = to
+		Greening.paint(sand_mat, look)
+		return
+	_grow_tw = create_tween().set_parallel()
+	_grow_tw.tween_method(func(k: float) -> void:
+		look = Greening.blend(from, to, k)
+		Greening.paint(sand_mat, look), 0.0, 1.0, GROW).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if from[Greening.BED] > 0.5 and _water.visible:
+		_grow_tw.tween_property(_water, "position:y", 0.0, GROW).from(-0.6).set_trans(Tween.TRANS_SINE)
+	var ditch: Node3D = _deco.find_child("Eau", true, false)
+	if ditch and from[Greening.REACH] < float(Greening.ROWS[EMB_CANAL][Greening.REACH]) - 0.01:
+		_grow_tw.tween_property(ditch, "position:y", 0.0, GROW).from(-0.3).set_trans(Tween.TRANS_SINE)
 
 
 ## Une herbe tendre, de la terre battue autour de la tour, plus vert le long du ruisseau.
@@ -551,38 +620,41 @@ func river_points() -> PackedVector3Array:
 	return kept
 
 
-## Désert : des bouquets de palmiers sur les berges du fleuve, et quelques-uns au bord de la ville,
-## comme sur la maquette. Jamais dans la zone constructible ni dans l'eau.
-func _desert_palm_spots(rng: RandomNumberGenerator) -> Array[Vector3]:
+## Désert : des bouquets de palmiers sur les berges du fleuve, et quelques-uns autour de la ville, de plus en plus
+## nombreux à chaque marche (Greening) : aucun tant que la terre est morte. Chaque bouquet a son propre tirage : ceux
+## qui sont là restent où ils sont quand d'autres poussent. Jamais dans la zone constructible ni dans l'eau.
+const BANK_PALMS := [0, 0, 5, 8, 12, 14, 16, 20, 24, 26, 28, 28]
+const EDGE_PALMS := [0, 0, 1, 2, 3, 3, 4, 5, 6, 6, 7, 7]
+
+func _desert_palm_spots() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
-	var groups: Array[Vector3] = []
+	var rng := RandomNumberGenerator.new()
 	# Sur les berges, près de la ville d'abord, puis le long du fleuve.
-	for k in 14:
-		var s := rng.randf_range(-45.0, 45.0) if k < 10 else rng.randf_range(-120.0, 120.0)
+	for k in int(BANK_PALMS[mini(embellish, BANK_PALMS.size() - 1)]):
+		rng.seed = map.seed_value + 700 + k
+		var s := rng.randf_range(-45.0, 45.0) if k % 4 < 3 else rng.randf_range(-120.0, 120.0)
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var c: Vector3 = map.river_point(s)
-		var g: Vector3 = c + map.river_normal(s) * side * (island.river_half(c) + rng.randf_range(2.0, 5.0))
-		groups.append(g)
-	# Au bord de la ville, sur les côtés : pas droit devant la vue d'accueil (ils cacheraient la ville),
-	# et derrière, les berges suffisent.
-	var edge_groups: int = 3 + int(island.radius / 10.0)
+		_palm_group(spots, rng, c + map.river_normal(s) * side * (island.river_half(c) + rng.randf_range(2.0, 5.0)))
+	# Autour de la ville, sur les côtés : pas droit devant la vue d'accueil (ils cacheraient la ville), et derrière,
+	# les berges suffisent. Au-delà du canal et des champs quand ils sont là.
 	var front := Vector3(sin(HOME_YAW), 0, cos(HOME_YAW))
-	var placed := 0
-	for k in 40:
-		if placed >= edge_groups:
-			break
-		var a := rng.randf() * TAU
-		var dir := Vector3(cos(a), 0, sin(a))
-		if absf(dir.dot(front)) > 0.6:
-			continue
-		groups.append(dir * (island.radius + rng.randf_range(0.5, 3.5)))
-		placed += 1
-	for g in groups:
-		var n := rng.randi_range(2, 3)
-		for m in n:
-			var p := g + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))
-			spots.append(p)
+	var edge: float = maxf(grounds.edge(), island.radius)
+	for k in int(EDGE_PALMS[mini(embellish, EDGE_PALMS.size() - 1)]):
+		rng.seed = map.seed_value + 900 + k
+		for turn in 12:
+			var a := rng.randf() * TAU
+			var dir := Vector3(cos(a), 0, sin(a))
+			var far := rng.randf_range(0.8, 4.0)
+			if absf(dir.dot(front)) <= 0.6 and not grounds.near_exit(a, edge + far, 3.0):
+				_palm_group(spots, rng, dir * (edge + far))
+				break
 	return spots
+
+
+static func _palm_group(spots: Array[Vector3], rng: RandomNumberGenerator, at: Vector3) -> void:
+	for m in rng.randi_range(2, 3):
+		spots.append(at + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8)))
 
 
 ## Des palmiers au bord de l'île, hors de la zone constructible et loin de l'eau.
@@ -591,7 +663,7 @@ func _palms() -> void:
 	rng.seed = map.seed_value + 7
 	var xf: Array[Transform3D] = []
 	var wanted: int = 9 + int(island.radius / 6.0)
-	var desert_spots: Array[Vector3] = _desert_palm_spots(rng) if DESERT else []
+	var desert_spots: Array[Vector3] = _desert_palm_spots() if DESERT else []
 	if DESERT:
 		wanted = desert_spots.size()
 	for k in (desert_spots.size() if DESERT else 120):
@@ -605,7 +677,7 @@ func _palms() -> void:
 		if map.in_zone(c.x, c.y):
 			continue
 		var water: float = island.river_half(p) + 1.0 if DESERT else KingdomMap.CREEK_HALF + 1.2
-		if absf(map.river_offset(p)) < water:
+		if absf(map.river_offset(p)) < water or (DESERT and grounds.taken(p, 0.9)):
 			continue
 		var crowded := false
 		for o: Transform3D in xf:
@@ -657,9 +729,18 @@ static func mesh_key(type: String, id: int) -> String:
 			return "mine"
 		"palace":
 			return "temple"
-		"garden":
-			return "garden"
+		"garden", "market", "fountain", "statue":
+			return type
 	return "house"
+
+
+## Le marché, la fontaine et la statue : ils ne logent ni ne produisent rien, ils font évoluer les maisons d'à côté.
+const CHARM_MODELS := {"market": "logis-marche", "fountain": "logis-fontaine", "statue": "logis-statue"}
+## Leur échafaudage, en mètres (x, z du modèle) ; où se pose leur dernière brique (x, z) ; et ce qui reste debout
+## d'une ruine : les comptoirs du marché, le bassin de la fontaine, le socle de la statue.
+const CHARM_CAGE := {"market": Vector2(4.1, 1.9), "fountain": Vector2(2.9, 2.9), "statue": Vector2(2.1, 2.1)}
+const CHARM_LAY := {"market": Vector2(0, 0.35), "fountain": Vector2(0, 1.2), "statue": Vector2(0, 0.62)}
+const CHARM_STUMP := {"market": 0.5, "fountain": 0.72, "statue": 1.35}
 
 
 ## Les niveaux d'atelier (Steven, 14 décembre) : un atelier amélioré change de modèle, comme la maison devient maison de
@@ -675,6 +756,8 @@ static func level_step(b: Dictionary) -> int:
 ## Le modèle du niveau d'un atelier, ou `base` au niveau 1 et s'il manque. La carrière a deux nœuds : fosse, d'un
 ## seul tenant (en chantier, abîmée), et fosse_fixe, sans ce que le jeu anime (_add_crane).
 func _level_mesh(b: Dictionary, base: Mesh, node := "") -> Mesh:
+	if Homes.is_home(b):
+		return Homes.mesh(b)
 	var step := level_step(b)
 	if step < 2:
 		return base
@@ -783,6 +866,8 @@ func _mirrored(m: Mesh) -> Mesh:
 
 
 func _xform(b: Dictionary) -> Transform3D:
+	if Homes.is_home(b):
+		return KingdomMap.frame_of(b)   # au milieu de sa parcelle, la rue devant
 	var id := int(b["id"])
 	var pos := _core(b)
 	var key := mesh_key(b["type"], id)
@@ -799,13 +884,14 @@ func _xform(b: Dictionary) -> Transform3D:
 				tall = 1.0 if ResourceLoader.exists("res://models/famille-maison.glb") else 1.45
 		"kiln", "farm":
 			rot = _work_rot(b)
-		"warehouse", "temple", "garden":
+		"warehouse", "temple", "garden", "market", "fountain", "statue":
 			rot = TownGround.door_rot(b)
 		"mine":
 			if _pit:
 				rot = _pit_turn(b)
 			else:
 				s = 1.8   # la mine de l'ancien jeu faisait une case : la carrière en fait deux
+	s *= KingdomMap.fit_of(b)
 	tall *= float(variant(b)["tall"])
 	if b.has("pol"):
 		if not (key == "mine" and _pit):
@@ -836,8 +922,8 @@ func _around(b: Dictionary) -> Array:
 	var c := Vector3(r.get_center().x, 0, r.get_center().y)
 	var xf := _xform(b)
 	var built: bool = b["state"] == "built"
-	var fan := b.has("yard")
-	var yb := Basis(Vector3.UP, float(b["yard"][2])) if fan else Basis()
+	var planned := b.has("yard")
+	var yb := Basis(Vector3.UP, float(b["yard"][2])) if planned else Basis()
 	var put := func(node: String, at: Transform3D) -> void:
 		var m := Models.mesh("famille-cours", node)
 		if m:
@@ -848,13 +934,13 @@ func _around(b: Dictionary) -> Array:
 				var side := 1.0 if xf.basis.z.z > 0.5 else -1.0
 				put.call("tas_grumes", xf * Transform3D(Basis(), Vector3(0.93 * side, 0, 0.3)))
 				if r.size != Vector2.ZERO:
-					put.call("cour_scierie", Transform3D(yb if fan else xf.basis, c))
+					put.call("cour_scierie", Transform3D(yb if planned else xf.basis, c))
 		"brickworks":
 			if built and r.size != Vector2.ZERO:
 				put.call("cour_briqueterie", Transform3D(yb, c))
 		"quarry":
 			if built and r.size != Vector2.ZERO:
-				if fan:
+				if planned:
 					put.call("cour_carriere", Transform3D(yb * Basis(Vector3.UP, -PI * 0.5), c))
 				else:
 					put.call("cour_carriere", Transform3D(Basis() if r.size.x >= r.size.y else Basis(Vector3.UP, -PI * 0.5), c))
@@ -874,6 +960,8 @@ func _around(b: Dictionary) -> Array:
 ## plus longue que large (une scierie 2 × 1, une carrière 3 × 2), au bout le plus proche de la tour ;
 ## le reste est sa cour (_yard). Ne dépend que de la case : le fantôme de la pose tombe au même endroit.
 static func _core(b: Dictionary) -> Vector3:
+	if Homes.is_home(b):
+		return KingdomMap.frame_of(b) * (Homes.of(b)["mid"] as Vector3)   # ses murs, sans sa cour
 	if b.has("pol"):
 		return Vector3(float(b["pol"][0]), 0, float(b["pol"][1]))
 	var dm := KingdomMap.dims(b)
@@ -1151,7 +1239,13 @@ func roof(b: Dictionary) -> Dictionary:
 	if _is_pit(b):
 		return {"at": _pile(b), "room": 0.0}
 	var xf := _xform(b)
+	if Homes.is_home(b):
+		var h := Homes.of(b)
+		return {"at": xf * (h["lay"] as Vector3), "room": float(h["room"])}
 	var m: Mesh = _level_mesh(b, meshes[mesh_key(b["type"], int(b["id"]))])
+	if CHARM_LAY.has(b["type"]):
+		var lay: Vector2 = CHARM_LAY[b["type"]]
+		return {"at": xf * Vector3(lay.x, Models.height_at(m, lay), lay.y), "room": 0.0}
 	if b["type"] == "palace":
 		var half := m.get_aabb().size.x * 0.5 * xf.basis.x.length()
 		var corner := xf.origin + Vector3(half, 0, half) * 0.56
@@ -1166,6 +1260,11 @@ func roof(b: Dictionary) -> Dictionary:
 func palm_spot(b: Dictionary) -> Vector3:
 	if b["type"] == "brickworks":
 		return _pile(b)
+	if CHARM_LAY.has(b["type"]):
+		# Ni toit ni terrasse : elle se plante au pied, au coin qui regarde l'accueil.
+		var f := KingdomMap.frame_of(b)
+		var half := KingdomMap.half_of(b) * 0.86
+		return f * Vector3(half.x if f.basis.x.dot(Vector3(cos(HOME_YAW), 0, -sin(HOME_YAW))) > 0.0 else -half.x, 0, half.y)
 	var r := roof(b)
 	var right := Vector3(cos(HOME_YAW), 0, -sin(HOME_YAW))
 	return (r["at"] as Vector3) + right * minf(float(r["room"]) * 0.42, 0.6) - Vector3(0, 0.1, 0)
@@ -1175,6 +1274,8 @@ func palm_spot(b: Dictionary) -> Vector3:
 func _pile(b: Dictionary) -> Vector3:
 	var r := _yard(b)
 	var along := Vector3(r.size.x, 0, 0) if r.size.x >= r.size.y else Vector3(0, 0, r.size.y)
+	if b.has("yard"):
+		along = Basis(Vector3.UP, float(b["yard"][2])) * along
 	var pit := _is_pit(b)
 	return Vector3(r.get_center().x, 1.1 if pit else 0.62, r.get_center().y) + along * (-0.12 if pit else 0.33)
 
@@ -1229,6 +1330,7 @@ func _buildings(list: Array) -> void:
 	_late_kiln.clear()
 	solo_node = null
 	built_r = 0.0
+	var homes: Array = []   ## les maisons debout et intactes, fondues par coin de ville (_draw_homes)
 	var lists := {}
 	var pads := Geo.begin()
 	var any_pad := false
@@ -1242,15 +1344,26 @@ func _buildings(list: Array) -> void:
 		if b.has("pol"):
 			lot = xf.origin
 			pad_turn = float(b["pol"][2])
-			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + mini(dm.x, dm.y) * CELL * 0.5)
+			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + mini(dm.x, dm.y) * CELL * 0.5 * KingdomMap.fit_of(b))
 		else:
 			built_r = maxf(built_r, Vector2(lot.x, lot.z).length() + maxi(dm.x, dm.y) * CELL * 0.5)
+		if Homes.is_home(b):
+			centers[int(b["id"])] = _core(b)
+			if b["state"] == "built" and hurt_level(b) == 0 and int(b["id"]) != solo:
+				tops[int(b["id"])] = float(Homes.of(b)["top"])
+				homes.append([b, xf])
+				if b.get("palm", false):
+					_add_palm(b)
+				continue
 		# Un atelier amélioré a le modèle de son niveau, debout comme en chantier : améliorer le remet en chantier.
 		var model: Mesh = _level_mesh(b, meshes[mesh_key(b["type"], int(b["id"]))])
 		tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 		match b["state"]:
 			"ruin":
 				ruins.append(b)
+				if CHARM_STUMP.has(b["type"]) or Homes.is_home(b):
+					_rubble_at(pads, b, 4)
+					any_pad = true
 				continue
 			"site":
 				# Le chantier passe par trois étapes, sur un carré de terre battue, dans son échafaudage :
@@ -1260,13 +1373,18 @@ func _buildings(list: Array) -> void:
 				if model.has_meta("family") and model.get_meta("family").has("roof"):
 					full_h = float(model.get_meta("family")["roof"])
 				# La terre battue couvre toute l'emprise ; fondations et échafaudage, le cœur où ira le modèle.
-				var w := mini(dm.x, dm.y) * CELL
+				var w := mini(dm.x, dm.y) * CELL * KingdomMap.fit_of(b)
+				var cage_size := cage_of(b)
 				# La fosse est creusée dès les murs : la terre battue n'est plus que dans la cour.
 				var dug := _is_pit(b)
 				if dug:
 					var yard := _yard(b)
 					Geo.box(pads, Vector3(yard.get_center().x, 0.02, yard.get_center().y), Vector3(yard.size.x * 0.86, 0.05, yard.size.y * 0.86), Geo.col("#d9c49e"), 0.2,
 							float(b["yard"][2]) if b.has("pol") else 0.0)
+				elif Homes.is_home(b):
+					# Au pied de l'échafaudage seulement : toute la parcelle ferait une grande plaque unie dans l'herbe.
+					var foot: Vector3 = centers[int(b["id"])]
+					Geo.box(pads, Vector3(foot.x, 0.02, foot.z), Vector3(cage_size.x + 0.3, 0.05, cage_size.y + 0.3), Geo.col("#d9c49e"), 0.2, xf.basis.get_euler().y)
 				else:
 					if b.has("pol"):
 						Geo.box(pads, lot + Vector3(0, 0.02, 0), Vector3(w * 0.9, 0.05, w * 0.9), Geo.col("#d9c49e"), 0.2, pad_turn)
@@ -1280,16 +1398,21 @@ func _buildings(list: Array) -> void:
 						continue
 					xf = Transform3D(xf.basis.scaled(Vector3(1, 0.5 if stage == 1 else 1.0, 1)), xf.origin)
 				elif stage == 0 and not dug:   # ni fondations ni échafaudage au-dessus d'une fosse déjà creusée
-					_footing_at(pads, xf.origin, w, int(b["id"]), pad_turn)
+					if Homes.is_home(b):
+						# Le tracé de ses murs, pièce par pièce.
+						for v: Dictionary in Homes.of(b)["vols"]:
+							_footing_at(pads, xf * Vector3((v["x0"] + v["x1"]) * 0.5, 0, (v["z0"] + v["z1"]) * 0.5), (v["x1"] - v["x0"]) / 0.72, int(b["id"]) + int(v["cell"]), pad_turn, (v["z1"] - v["z0"]) / 0.72)
+					else:
+						_footing_at(pads, xf.origin, w, int(b["id"]), pad_turn)
 					# Pas plus bas que 1,6 m : l'échafaudage Meshy s'écraserait.
 					var low := maxf(full_h * 0.8, 1.6)
-					_scaffold_at(pads, xf.origin, w * 0.84, low, pad_turn)
+					_scaffold_at(pads, centers[int(b["id"])], cage_size, low, pad_turn)
 					tops[int(b["id"])] = low
 					continue
 				if b["type"] == "garden":
 					pass
 				elif not dug:   # pas d'échafaudage autour d'un trou : la grue monte seule au bord
-					_scaffold_at(pads, xf.origin, w * 0.84, maxf(full_h * 1.04, 1.6), pad_turn)
+					_scaffold_at(pads, centers[int(b["id"])], cage_size, maxf(full_h * 1.04, 1.6), pad_turn)
 				# La fosse est creusée, la grue pas encore montée. Une carrière qui prend un niveau : sa grue est
 				# démontée, puis sa margelle monte à mi-hauteur (le modèle du niveau, coupé comme des murs).
 				if dug and _pit_dug and (stage == 0 or (stage == 1 and level_step(b) < 2)):
@@ -1323,7 +1446,7 @@ func _buildings(list: Array) -> void:
 		# (Models.hurt), plus un filet de fumée (Fx.set_hurt). Le détail vient quand on le touche.
 		var level := hurt_level(b)
 		var overlay := false
-		if VARIETY and b["state"] == "built" and level == 0:
+		if VARIETY and b["state"] == "built" and level == 0 and not Homes.is_home(b):
 			model = _alt_mesh(b, model)
 			tops[int(b["id"])] = model.get_aabb().end.y * xf.basis.get_scale().y
 			if variant(b)["mirror"]:
@@ -1345,9 +1468,9 @@ func _buildings(list: Array) -> void:
 			lists[key] = {"mesh": model, "xf": [], "hurt": overlay, "paint": [], "tone": [], "at": xf.origin if alone else null}
 		lists[key]["xf"].append(Transform3D(xf.basis, Vector3.ZERO) if alone else xf)
 		# La porte bleue est la marque de la famille (docs/da-batiments.md) : pas de peinture sur les logements.
-		var own_door: bool = b["type"] in ["house", "brickHouse", "villa", "palace", "garden"]
+		var own_door: bool = not LEVEL_MODELS.has(b["type"])
 		lists[key]["paint"].append(TownGround.paint_value(b) if DESERT and not own_door else 0.0)
-		lists[key]["tone"].append(variant(b)["tone"])
+		lists[key]["tone"].append(variant(b)["tone"] if not Homes.is_home(b) else 0.0)
 		for a: Array in _around(b):
 			var k := str((a[0] as Mesh).get_instance_id())
 			if not lists.has(k):
@@ -1366,6 +1489,7 @@ func _buildings(list: Array) -> void:
 			group.position = lists[key]["at"]
 			solo_node = group
 		_groups.append(group)
+	_draw_homes(homes)
 	var cage := Models.mesh("chantier", "chantier")
 	if cage and not _cages.is_empty():
 		_groups.append(_multi(cage, _cages))
@@ -1378,7 +1502,7 @@ func _buildings(list: Array) -> void:
 	_hits.clear()
 	for b: Dictionary in list:
 		var id := int(b["id"])
-		# La boîte est dans le repère du bâtiment : droite sur le quadrillage, tournée avec sa parcelle en éventail.
+		# La boîte est dans le repère du bâtiment : tournée avec son quartier.
 		var f := KingdomMap.frame_of(b)
 		var back := f.affine_inverse()
 		var hx := KingdomMap.half_of(b).x * 0.84
@@ -1390,7 +1514,7 @@ func _buildings(list: Array) -> void:
 		elif b["state"] == "ruin":
 			box.size.y = 1.2   # des pans de murs à hauteur d'homme
 		else:
-			box = box.merge((back * _xform(b)) * _level_mesh(b, meshes[mesh_key(b["type"], id)]).get_aabb())
+			box = box.merge((back * _xform(b)) * (Homes.of(b)["box"] if Homes.is_home(b) else _level_mesh(b, meshes[mesh_key(b["type"], id)]).get_aabb()))
 		var top := box.end.y   # du sol au toit : le fond de la fosse n'a pas à grandir la boîte
 		box.position.y = 0.0
 		box.size.y = top
@@ -1401,21 +1525,60 @@ func _buildings(list: Array) -> void:
 		_queue_decor()
 
 
+## Le côté d'un coin de ville, en mètres : ses maisons ne font qu'un maillage. Toutes différentes, elles ne se regroupent
+## plus par modèle ; une par une, cent maisons feraient cent dessins de plus à chaque image.
+const HOMES_TILE := 16.0
+var _home_tiles := {}   ## coin -> {"key", "node"} : seul celui où une maison a changé est refait
+
+func _draw_homes(homes: Array) -> void:
+	var tiles := {}
+	for e: Array in homes:
+		var at: Vector3 = (e[1] as Transform3D).origin
+		tiles.get_or_add(Vector2i(floori(at.x / HOMES_TILE), floori(at.z / HOMES_TILE)), []).append(e)
+	for t: Vector2i in _home_tiles.keys():
+		if not tiles.has(t):
+			(_home_tiles[t]["node"] as Node).queue_free()
+			_home_tiles.erase(t)
+	var news: Array = []
+	var nodes: Array[MeshInstance3D] = []
+	for t: Vector2i in tiles:
+		var key := ""
+		for e: Array in tiles[t]:
+			key += "%s@%s;" % [Homes.key_of(e[0]), str(e[0].get("rect", e[0].get("pol", 0)))]
+		if _home_tiles.has(t) and _home_tiles[t]["key"] == key:
+			continue
+		if not _home_tiles.has(t):
+			var node := _add(null, false)
+			node.material_override = null
+			node.position = Vector3(t.x + 0.5, 0, t.y + 0.5) * HOMES_TILE
+			_home_tiles[t] = {"node": node}
+		_home_tiles[t]["key"] = key
+		nodes.append(_home_tiles[t]["node"])
+		news.append({"list": tiles[t], "at": nodes[-1].position})
+	var made := Homes.merge_tiles(news)
+	for k in made.size():
+		nodes[k].mesh = made[k]
+	Homes.keep_only(_all)
+
+
 ## L'étape d'un chantier selon son avancée : 0 les fondations, 1 les murs, 2 le toit.
 static func site_stage(progress: float) -> int:
 	return clampi(int(clampf(progress, 0.0, 1.0) * SITE_STAGES), 0, SITE_STAGES - 1)
 
 
 ## Les fondations d'un chantier : un muret de pierre au ras du sol, une pile de planches et une de briques.
-func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int, turn := 0.0) -> void:
+func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int, turn := 0.0, d := 0.0) -> void:
 	var stone := Geo.col("#cbb796")
 	var o := w * 0.36
+	var oz := (d if d > 0.0 else w) * 0.36   # `d` : son fond, quand elles ne sont pas carrées
 	var t := 0.16
 	var h := 0.24
-	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
+	var b := Basis(Vector3.UP, turn)   # tourné avec son quartier
 	for s: float in [-1.0, 1.0]:
-		Geo.box(st, c + b * Vector3(0, h * 0.5, s * o), Vector3(o * 2.0 + t, h, t), stone, 0.04, turn)
-		Geo.box(st, c + b * Vector3(s * o, h * 0.5, 0), Vector3(t, h, o * 2.0 - t), stone, 0.04, turn)
+		Geo.box(st, c + b * Vector3(0, h * 0.5, s * oz), Vector3(o * 2.0 + t, h, t), stone, 0.04, turn)
+		Geo.box(st, c + b * Vector3(s * o, h * 0.5, 0), Vector3(t, h, oz * 2.0 - t), stone, 0.04, turn)
+	if d > 0.0 and id % 3 > 0:
+		return   # une maison a plusieurs pièces : les planches et les briques, dans une seule ou deux
 	var side := 1.0 if id % 2 == 0 else -1.0
 	var planks := c + b * Vector3(side * o * 0.35, 0, -o * 0.3)
 	for k in 3:
@@ -1425,17 +1588,28 @@ func _footing_at(st: SurfaceTool, c: Vector3, w: float, id: int, turn := 0.0) ->
 		Geo.box(st, bricks + Vector3(0, 0.08 + k * 0.15, 0), Vector3(0.36 - k * 0.1, 0.14, 0.28 - k * 0.06), Geo.col("#b18269"), 0.03, turn)
 
 
-## Un échafaudage de bois autour d'un chantier, de côté `w` et de hauteur `h`. Le modèle Meshy
+## L'échafaudage d'un bâtiment, en mètres : x le long de sa façade, y en profondeur.
+static func cage_of(b: Dictionary) -> Vector2:
+	if Homes.is_home(b):
+		return (Homes.of(b)["body"] as Vector2) + Vector2(0.3, 0.3)
+	if CHARM_CAGE.has(b.get("type", "")):
+		return CHARM_CAGE[b["type"]]
+	var dm := Vector2i.ONE if b.is_empty() else KingdomMap.dims(b)
+	return Vector2.ONE * mini(dm.x, dm.y) * CELL * 0.84 * KingdomMap.fit_of(b)
+
+
+## Un échafaudage de bois autour d'un chantier, de côtés `size` et de hauteur `h`. Le modèle Meshy
 ## (models/chantier.glb, une cage de 2,1 m, l'échelle vers +z) quand il existe : rangé dans _cages et
 ## dessiné avec les bâtiments. Sinon, fait en code : quatre poteaux, deux rangs de traverses, un plancher
 ## à mi-hauteur et une échelle, comme l'icône du chantier (art/ui/planches/planche-v1.jpg).
-func _scaffold_at(st: SurfaceTool, c: Vector3, w: float, h: float, turn := 0.0) -> void:
+func _scaffold_at(st: SurfaceTool, c: Vector3, size: Vector2, h: float, turn := 0.0) -> void:
 	var cage := Models.mesh("chantier", "chantier")
-	var b := Basis(Vector3.UP, turn)   # tourné avec la parcelle en éventail
+	var b := Basis(Vector3.UP, turn)   # tourné avec son quartier
 	if cage:
 		var a := cage.get_aabb()
-		_cages.append(Transform3D(b.scaled_local(Vector3(w / a.size.x, h / a.end.y, w / a.size.x)), c))
+		_cages.append(Transform3D(b.scaled_local(Vector3(size.x / a.size.x, h / a.end.y, size.y / a.size.x)), c))
 		return
+	var w := minf(size.x, size.y)
 	var wood := Geo.col("#a8763f")
 	var dark := Geo.col("#7d5430")
 	var o := w * 0.5
@@ -1465,6 +1639,8 @@ const RUINS := {
 	"brickworks": ["famille-ruine-ateliers", "ruine_briqueterie"], "quarry": ["famille-ruine-ateliers", "ruine_carriere"],
 }
 
+const HOME_STUMP := 0.66
+
 func _draw_ruins(ruins: Array) -> void:
 	for g in _ruins:
 		g.queue_free()
@@ -1472,6 +1648,13 @@ func _draw_ruins(ruins: Array) -> void:
 	var at := {}   # modèle -> ses transformées
 	for r: Dictionary in ruins:
 		var kind: String = r["type"]
+		if CHARM_STUMP.has(kind):
+			at.get_or_add(kind, []).append(_xform(r))
+			continue
+		if Homes.is_home(r):
+			# Ses propres murs, tombés à hauteur d'homme : on reconnaît la maison.
+			_ruins.append(_multi(Models.stump(Homes.mesh(r), HOME_STUMP), [_xform(r)] as Array[Transform3D]))
+			continue
 		var dm := KingdomMap.dims(r)
 		var xf := _xform(r)
 		if kind == "quarry" and not r.has("pol"):
@@ -1482,10 +1665,11 @@ func _draw_ruins(ruins: Array) -> void:
 		if kind != "quarry" and yard.size != Vector2.ZERO:
 			var node := "ruine_cour_scierie" if kind == "sawmill" else "ruine_cour_briqueterie"
 			at.get_or_add(["famille-ruine-ateliers", node], []).append(Transform3D(xf.basis, Vector3(yard.get_center().x, 0, yard.get_center().y)))
-	for m: Array in at:
+	for m: Variant in at:
 		var xforms: Array[Transform3D] = []
 		xforms.assign(at[m])
-		_ruins.append(_multi(Models.mesh(m[0], m[1]), xforms))
+		var mesh: Mesh = Models.stump(meshes[m], CHARM_STUMP[m]) if m is String else Models.mesh(m[0], m[1])
+		_ruins.append(_multi(mesh, xforms))
 
 
 # --- La tour -------------------------------------------------------------------------------
@@ -1528,6 +1712,114 @@ func _tower(floors: int) -> void:
 	_scaffold.position = Vector3(0, tower.top_y(), 0)
 
 
+# --- L'âge de la tour ----------------------------------------------------------------------
+
+const CLIMB := 2.6     ## le nouvel âge monte du pied au sommet en tant de secondes
+
+## Pose l'âge sur la tour. `taller` : elle vient de changer de forme, tous les morceaux sont à refaire. `slow` : un
+## nouvel âge monte étage par étage ; sinon, et quand on revient d'un aperçu, il est là tout de suite.
+func _dress(taller: bool, slow: bool) -> void:
+	var age := Ages.dress(embellish)
+	if age != _trim_age:
+		_trim_was = _trim_age
+		_trim_at = 0.0 if slow and age > _trim_age and is_inside_tree() else INF
+		_trim_age = age
+	elif not taller:
+		return
+	var ready: Array = []
+	if not _trim_next.is_empty() and (taller or age != int(_trim_next["age"])):
+		WorkerThreadPool.wait_for_task_completion(_trim_next["task"])
+		if _trim_next["floors"] == tower.floors and _trim_next["age"] == age and _trim_at == INF:
+			ready = _trim_next["parts"]
+		_trim_next = {}
+	var count := ceili(float(tower.floors) / Ages.CHUNK) if not _tower_body.visible else 0
+	while _trim.size() < count:
+		var mi := _add(null, false)
+		mi.material_override = null
+		mi.set_meta("no_cast", true)   # des centimètres contre un mur qui fait déjà son ombre
+		_trim.append(mi)
+	for k in _trim.size():
+		_trim[k].visible = k < count
+		_show_trim(k, [] if k >= count else ready[k] if k < ready.size() else _trim_parts(tower, k, _trim_age, _trim_was, _trim_at))
+
+
+enum { TRIM_METAL, TRIM_LIONS, TRIM_WATER, TRIM_GREEN }
+
+## Ce que porte le morceau `k` : l'âge `age` sous l'étage `at`, l'âge `was` au-dessus. [TRIM_*, des tableaux de maillage,
+## ou pour la verdure les places de Plants.hanging] chacun.
+static func _trim_parts(tw: Tower, k: int, age: int, was: int, at: float) -> Array:
+	var lo := k * Ages.CHUNK
+	var hi := mini(lo + Ages.CHUNK, tw.floors)
+	var cut := hi if at >= hi else clampi(int(at), lo, hi)
+	var out := []
+	for part: Array in [[age, lo, cut], [was, cut, hi]]:
+		if part[2] <= part[1]:
+			continue
+		out.append([TRIM_METAL, Ages.trim(tw, part[0], part[1], part[2])])
+		if part[0] >= Ages.LAPIS:
+			out.append([TRIM_LIONS, Models.lion_arrays(tw, part[1], part[2])])
+		if part[0] >= Ages.GARDENS:
+			out.append([TRIM_WATER, Plants.falls(tw, part[1], part[2])])
+			out.append([TRIM_GREEN, Plants.hanging(tw, part[1], part[2])])
+	return out
+
+
+func _show_trim(k: int, parts: Array) -> void:
+	var m := ArrayMesh.new()
+	var green := []
+	for p: Array in parts:
+		if p[0] == TRIM_GREEN:
+			green = p[1]
+		elif not (p[1] as Array).is_empty():
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p[1])
+			m.surface_set_material(m.get_surface_count() - 1, _trim_mat(p[0]))
+	_trim[k].mesh = m if m.get_surface_count() > 0 else null
+	# Une touffe de chaque sorte, en MultiMesh enfants du morceau.
+	for c in _trim[k].get_child_count():
+		(_trim[k].get_child(c) as Node3D).visible = c < green.size()
+	for kind in green.size():
+		if kind >= _trim[k].get_child_count():
+			_trim[k].add_child(Plants.multi(Plants.clump(kind), green[kind], mat))
+		else:
+			Plants.fill(_trim[k].get_child(kind), Plants.clump(kind), green[kind])
+
+
+func _trim_mat(what: int) -> Material:
+	if what == TRIM_LIONS:
+		return Models.lion_mat()
+	if what == TRIM_METAL:
+		return mat
+	if _fall_mat == null:
+		_fall_mat = ShaderMaterial.new()
+		_fall_mat.shader = load("res://shaders/tower_fall.gdshader")
+	return _fall_mat
+
+
+## Les morceaux de la tour suivante, sur un autre fil, pendant que la dernière brique attend (ready_tower).
+func _ready_trim(tw: Tower) -> void:
+	if not _trim_next.is_empty():
+		WorkerThreadPool.wait_for_task_completion(_trim_next["task"])
+	var parts := []
+	var age := _trim_age
+	_trim_next = {"floors": tw.floors, "age": age, "parts": parts}
+	_trim_next["task"] = WorkerThreadPool.add_task(func() -> void:
+		for k in ceili(float(tw.floors) / Ages.CHUNK):
+			parts.append(_trim_parts(tw, k, age, age, INF)))
+
+
+## Le nouvel âge gagne la tour étage par étage, depuis le pied.
+func _climb_trim(delta: float) -> void:
+	var was := int(_trim_at)
+	_trim_at += delta * tower.floors / CLIMB
+	if _trim_at >= tower.floors:
+		_trim_at = INF
+	var top := mini(int(_trim_at) if _trim_at < INF else tower.floors, tower.floors)
+	if top == was:
+		return
+	for k in range(was / Ages.CHUNK, mini((top - 1) / Ages.CHUNK + 1, _trim.size())):
+		_show_trim(k, _trim_parts(tower, k, _trim_age, _trim_was, _trim_at))
+
+
 ## Ce qui fait une ombre portée (SunMap) : tout ce qui est debout dans la cité, aux matières de la ville ou
 ## des modèles. Ni le sol et ce qui y est posé à plat, ni les aides à la pose, ni les pièces qui bougent.
 func casters() -> Array[GeometryInstance3D]:
@@ -1536,9 +1828,11 @@ func casters() -> Array[GeometryInstance3D]:
 		flat.append(b.get("node"))
 	for c in _cranes:
 		flat.append_array([c["grue_fleche"], c["grue_corde"], c["grue_bloc"]])
+	if town:
+		flat.append(town.rampart.lions)
 	var out: Array[GeometryInstance3D] = []
 	for n in find_children("*", "GeometryInstance3D", true, false):
-		if not (n is MeshInstance3D or n is MultiMeshInstance3D) or flat.has(n) or n.is_queued_for_deletion() or not n.is_visible_in_tree():
+		if not (n is MeshInstance3D or n is MultiMeshInstance3D) or flat.has(n) or n.has_meta("no_cast") or n.is_queued_for_deletion() or not n.is_visible_in_tree():
 			continue
 		var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n.multimesh else null)
 		if mesh == null or mesh.get_surface_count() == 0:
@@ -1568,19 +1862,31 @@ func _shadows_all(list: Array) -> void:
 		var xf := _xform(b)
 		var p := xf.origin
 		var rot := xf.basis.get_euler().y
+		var fit := KingdomMap.fit_of(b)
 		var h: float = 1.0 if b["state"] == "built" else [0.2, WALLS_CUT, 1.0][site_stage(float(b.get("progress", 0.0)))]
+		if Homes.is_home(b):
+			for v: Dictionary in Homes.of(b)["vols"]:
+				squares.append(Shadows.entry(xf * Vector3((v["x0"] + v["x1"]) * 0.5, 0, (v["z0"] + v["z1"]) * 0.5),
+						Vector2(v["x1"] - v["x0"], v["z1"] - v["z0"]) + Vector2(0.14, 0.14), rot, float(v["h"]) * h, 0.9, 0.8))
+			continue
 		match mesh_key(b["type"], int(b["id"])):
 			"house", "house_white":
-				squares.append(Shadows.entry(p, Vector2(1.95, 2.3), rot, 1.35 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(1.95, 2.3) * fit, rot, 1.35 * h, 0.9, 0.8))
 			"house_tall":
-				squares.append(Shadows.entry(p, Vector2(1.95, 2.3), rot, 2.0 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(1.95, 2.3) * fit, rot, 2.0 * h, 0.9, 0.8))
 			"farm":
 				squares.append(Shadows.entry(xf * Vector3(0, 0, -1.0), Vector2(2.4, 0.42), rot, 1.4 * h, 0.9, 0.8))
 				squares.append(Shadows.entry(xf * Vector3(0, 0, -0.3), Vector2(2.0, 1.5), rot, 0.8 * h, 0.5, 0.5))
 			"kiln":
 				squares.append(Shadows.entry(p, Vector2(2.35, 2.35), rot, 1.2 * h, 0.9, 0.8))
 			"garden":
-				squares.append(Shadows.entry(p, Vector2(2.35, 2.35), rot, 0.6 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(2.35, 2.35) * fit, rot, 0.6 * h, 0.9, 0.8))
+			"market":
+				squares.append(Shadows.entry(p, Vector2(3.9, 1.2), rot, 0.9 * h, 0.6, 0.7))
+			"fountain":
+				rounds.append(Shadows.entry(p, Vector2(2.9, 2.9), 0.0, 0.6 * h, 0.6, 0.8))
+			"statue":
+				squares.append(Shadows.entry(p, Vector2(2.0, 2.0), rot, 2.4 * h, 0.7, 0.8))
 			"mine":
 				if _pit:
 					# Rien de flou au-dessus du trou : une petite ombre au pied du mât de la grue, sur le rebord.
@@ -1589,9 +1895,9 @@ func _shadows_all(list: Array) -> void:
 				else:
 					rounds.append(Shadows.entry(p, Vector2(4.3, 4.3), 0.0, 1.8 * h, 0.5, 0.7))
 			"warehouse":
-				squares.append(Shadows.entry(p, Vector2(3.8, 4.25), rot, 2.5 * h, 0.9, 0.8))
+				squares.append(Shadows.entry(p, Vector2(3.8, 4.25) * fit, rot, 2.5 * h, 0.9, 0.8))
 			"temple":
-				squares.append(Shadows.entry(p, Vector2(5.6, 5.6), 0.0, 3.0 * h, 0.5, 0.8))
+				squares.append(Shadows.entry(p, Vector2(5.6, 5.6) * fit, rot, 3.0 * h, 0.5, 0.8))
 	rounds.append(Shadows.entry(Vector3.ZERO, Vector2.ONE * (Tower.R0 + 0.5) * 2.0, 0.0, tower.top_y() + 1.0, 0.6, 0.85))
 	if DESERT:
 		# L'ombre portée vient de SunMap : ici, il ne reste que le contact, un halo doux au pied des murs.
@@ -1617,19 +1923,17 @@ func _ground_texture(list: Array) -> void:
 	sand_mat.set_shader_parameter("grain_k", 1.0)
 	sand_mat.set_shader_parameter("relief_k", 1.0)
 	sand_mat.set_shader_parameter("trail_k", 1.0)
-	var half: float = island.radius + 14.0
+	var half: float = maxf(island.radius + 14.0, grounds.edge() + 12.0)
 	sand_mat.set_shader_parameter("trail_map", _trail_map(list, half))
 	sand_mat.set_shader_parameter("trail_rect", Vector4(-half, -half, 0.5 / half, 0.5 / half))
-	# Les rues de la ville, pavées avec la tour (EMB_EDGE, EMB_PAVED, EMB_AVENUES, EMB_MARBLE).
+	# Les rues de la ville, pavées à chaque âge : pavés, dalles, marbre.
 	var pave := 0.0
-	if embellish >= EMB_MARBLE:
+	if embellish >= EMB_GOLD:
 		pave = 4.0
-	elif embellish >= EMB_AVENUES:
+	elif embellish >= EMB_LAPIS:
 		pave = 3.0
-	elif embellish >= EMB_PAVED:
+	elif embellish >= EMB_COPPER:
 		pave = 2.0
-	elif embellish >= EMB_EDGE:
-		pave = 1.0
 	sand_mat.set_shader_parameter("pave_k", pave)
 	if pave > 0.0 and town:
 		var sh := map.wall_r() + 1.5
@@ -1652,12 +1956,14 @@ func _trail_map(list: Array, half: float) -> ImageTexture:
 	for best: float in (town.exits if town else []):
 		var dir := Vector2(cos(best), sin(best))
 		var side := Vector2(-dir.y, dir.x)
-		var prev := dir * PLAZA_R
-		var r := PLAZA_R
+		# Dans une ville tracée, l'avenue mène de la place à la porte (town.segs) : la piste ne commence que là.
+		var planned := TownGround.plan_wall_r > 0.0
+		var r := maxf(PLAZA_R, TownGround.plan_wall_r)
+		var prev := dir * r
 		while r < half - 1.0:
 			r += 1.5
-			var b0 := maxf(built_r, TownGround.plan_wall_r)
-			var planned := TownGround.plan_wall_r > 0.0
+			# Elles vont droit tant qu'elles passent le canal et les champs, puis serpentent.
+			var b0 := maxf(maxf(built_r, TownGround.plan_wall_r), grounds.edge() if grounds.canal else 0.0)
 			var wig := sin(r * 0.17 + best * 3.0) * (3.6 if planned else 1.4) * smoothstep(b0, b0 + (14.0 if planned else 6.0), r)
 			var q := dir * r + side * wig
 			# Hors des murs d'une ville tracée, la piste s'efface vite : sinon quatre routes droites filent à l'horizon.
@@ -1734,59 +2040,13 @@ func _street_map(half: float) -> ImageTexture:
 				var n := j * STREET_N + i
 				if v > data[n]:
 					data[n] = v
+	# Le bord reste vide : au-delà de la carte, son dernier point se répète, et l'avenue filerait jusqu'à l'horizon.
+	for n in STREET_N:
+		data[n] = 0
+		data[(STREET_N - 1) * STREET_N + n] = 0
+		data[n * STREET_N] = 0
+		data[n * STREET_N + STREET_N - 1] = 0
 	return ImageTexture.create_from_image(Image.create_from_data(STREET_N, STREET_N, false, Image.FORMAT_L8, data))
-
-
-## Les bannières (EMB_BANNERS) : pendues au parapet de la rampe, deux par tour de rampe, de part et d'autre
-## de la face que montre la vue d'accueil. Terre cuite et bleu poussière, un losange d'or doux, comme la maquette.
-const BANNERS := ["#b98068", "#7d93aa"]
-const BANNER_GOLD := "#e6d29e"
-
-func _banner_mesh() -> ArrayMesh:
-	if embellish < EMB_BANNERS:
-		return null
-	var st := Geo.begin()
-	var face := PI * 0.5 - HOME_YAW
-	var per_turn := 1.0 / Tower.TURNS_PER_FLOOR
-	var n := 0
-	for side: float in [-0.45, 0.45]:
-		var a := face + side
-		# Les étages u où la rampe passe à cet angle (a = A0 + u tiers de tour, comme Tower.torch_points).
-		var u := fposmod(a - Tower.A0, TAU) / (Tower.TURNS_PER_FLOOR * TAU)
-		while u < tower.floors - 0.7:
-			if u > 1.2:
-				_banner(st, a, u, Geo.col(BANNERS[n % 2]))
-			n += 1
-			u += per_turn
-	return st.commit()
-
-
-func _banner(st: SurfaceTool, a: float, u: float, color: Color) -> void:
-	var y := u * Tower.H
-	var out := Vector3(cos(a), 0, sin(a))
-	var along := Vector3(-sin(a), 0, cos(a))
-	var c := out * (tower.ramp_outer(y) + 0.05)
-	var top := y + Tower.H / Tower.STEPS + Tower.PARAPET_H + Tower.PARAPET_CAP - 0.03
-	var w := 0.4
-	var length := 1.8
-	var p0 := c - along * w + Vector3(0, top, 0)
-	var p1 := c + along * w + Vector3(0, top, 0)
-	var p2 := c + along * w + Vector3(0, top - length, 0)
-	var p3 := c - along * w + Vector3(0, top - length, 0)
-	var tip := c + Vector3(0, top - length - 0.3, 0)
-	for k in 2:
-		var o := out * (-0.006 * k)
-		var tone := color if k == 0 else color.darkened(0.15)
-		var face := out if k == 0 else -out
-		Geo.tri_lit(st, p0 + o, p1 + o, p2 + o, tone, face)
-		Geo.tri_lit(st, p0 + o, p2 + o, p3 + o, tone, face)
-		Geo.tri_lit(st, p3 + o, p2 + o, tip + o, tone, face)
-	# La tringle, et le losange d'or posé sur l'étoffe.
-	Geo.box(st, c + Vector3(0, top + 0.02, 0), Vector3(w * 2.0 + 0.14, 0.05, 0.05), Geo.col("#76604d"), 0.0, -(a + PI * 0.5))
-	var m := c + out * 0.008 + Vector3(0, top - length * 0.42, 0)
-	var gold := Geo.col(BANNER_GOLD)
-	Geo.tri_lit(st, m + Vector3(0, 0.19, 0), m + along * 0.14, m - Vector3(0, 0.19, 0), gold, out)
-	Geo.tri_lit(st, m + Vector3(0, 0.19, 0), m - Vector3(0, 0.19, 0), m - along * 0.14, gold, out)
 
 
 # --- Grille de pose et curseur -------------------------------------------------------------
@@ -1796,9 +2056,8 @@ func _make_overlay() -> void:
 	_overlay_mat = ShaderMaterial.new()
 	_overlay_mat.shader = load("res://shaders/zone_grid.gdshader")
 	_overlay_mat.set_shader_parameter("cell", CELL)
-	_overlay_fan_mat = ShaderMaterial.new()
-	_overlay_fan_mat.shader = load("res://shaders/zone_fan.gdshader")
-	_overlay_fan_mat.set_shader_parameter("cell", CELL)
+	_overlay_free_mat = ShaderMaterial.new()
+	_overlay_free_mat.shader = load("res://shaders/zone_free.gdshader")
 	_overlay.material_override = _overlay_mat
 	_overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_overlay.visible = false
@@ -1840,7 +2099,7 @@ func show_grid(size: int, r: int, cells: String, depth := 0) -> void:
 	_overlay.position = Vector3(0, 0.07, 0)
 
 
-# Ce qu'on pose sur la ville pour choisir (la grille, le cercle du bâtiment et son fantôme, les flèches, le sablier)
+# Ce qu'on pose sur la ville pour choisir (la grille, le cercle du bâtiment et son fantôme, le sablier)
 # arrive et s'en va en fondu, jamais d'un coup.
 const FADE_IN := 0.24
 const FADE_OUT := 0.16
@@ -1899,11 +2158,12 @@ func _mark_fade(to: float) -> void:
 func _set_mark_k(k: float) -> void:
 	_mark_k = k
 	_cursor_mat.set_shader_parameter("k", k)
+	_cursor_free_mat.set_shader_parameter("k", k)
 	_ghost_mat.albedo_color.a = 0.6 * k
 	_ghost_mat.emission_energy_multiplier = k
 
 
-## Les flèches et le sablier, posés au-dessus des toits : ils se fondent quand la caméra est presque arrivée.
+## Le sablier, posé au-dessus des toits : il se fond quand la caméra est presque arrivée.
 func _tag_in(n: Node3D) -> void:
 	var c: Color = n.get("modulate")
 	n.set("modulate", Color(c, 0.0))
@@ -1922,6 +2182,9 @@ func _make_cursor() -> void:
 	_cursor_mat = ShaderMaterial.new()
 	_cursor_mat.shader = load("res://shaders/place_mark.gdshader")
 	_cursor_mat.set_shader_parameter("pad", MARK_PAD)
+	_cursor_free_mat = ShaderMaterial.new()
+	_cursor_free_mat.shader = load("res://shaders/place_rect.gdshader")
+	_cursor_free_mat.set_shader_parameter("pad", FREE_PAD)
 	_cursor = _plain(PlaneMesh.new(), _cursor_mat)
 	# Le fantôme : le bâtiment en verre doré, pas en vert.
 	_ghost_mat = StandardMaterial3D.new()
@@ -1957,11 +2220,11 @@ func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) ->
 	_ghost.visible = ok and type != ""
 	var dm := Vector2i(size, depth if depth > 0 else size)
 	var here := building_in(i, j)
-	if here.has("arc"):
-		show_cursor_fan(here["arc"], dm, ok, type, here.get("pol", []))
+	if here.has("rect"):
+		show_cursor_free(here["rect"], ok, type, here.get("pol", []), KingdomMap.fit_of(here))
 		return
-	if not _cursor.mesh is PlaneMesh:
-		_cursor.mesh = PlaneMesh.new()
+	_cursor.material_override = _cursor_mat
+	_cursor.rotation = Vector3.ZERO
 	var c := KingdomMap.footprint_center(i, j, dm.x, dm.y)
 	(_cursor.mesh as PlaneMesh).size = Vector2(dm.x + 2.0 * MARK_PAD, dm.y + 2.0 * MARK_PAD) * CELL
 	_cursor.position = c + Vector3(0, 0.09, 0)
@@ -1975,16 +2238,20 @@ func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) ->
 		_ghost.transform = _xform({"id": 0, "type": type, "i": i, "j": j, "w": dm.x, "d": dm.y})
 
 
-# --- Les parcelles en éventail ---------------------------------------------------------------
-# L'appli (app/src/rules/fan.ts) pose les bâtiments sur des parts d'anneau. Elle seule connaît le plan : ici, on
-# dessine les parts qu'elle donne.
+# --- Les parcelles -------------------------------------------------------------------------------
+# L'appli (app/src/rules/streets.ts) trace des parcelles au bord de rues rondes. Elle seule connaît
+# le plan : ici, on dessine les cadres et les emprises qu'elle donne, en mètres.
+
+const FREE_PAD := 0.8     ## marge du halo autour d'une emprise, en mètres
+const FREE_LINE := 0.11   ## largeur d'un pointillé, en mètres
+const FREE_DASH := 0.8    ## un tiret et son vide, en mètres
 
 func _overlay_set(param: String, value: Variant) -> void:
 	_overlay_mat.set_shader_parameter(param, value)
-	_overlay_fan_mat.set_shader_parameter(param, value)
+	_overlay_free_mat.set_shader_parameter(param, value)
 
 
-## Le bâtiment montré dont la case (ou la parcelle) d'origine est (i, j) ; vide s'il n'y en a pas.
+## Le bâtiment montré dont la case (ou l'emplacement) est (i, j) ; vide s'il n'y en a pas.
 func building_in(i: int, j: int) -> Dictionary:
 	for b: Dictionary in _all:
 		if int(b["i"]) == i and int(b["j"]) == j:
@@ -1992,40 +2259,24 @@ func building_in(i: int, j: int) -> Dictionary:
 	return {}
 
 
-## Le milieu de l'emprise posée en (i, j) : celui du bâtiment qui s'y trouve, s'il est sur une parcelle en
-## éventail ; sinon celui de ses cases.
+## Le milieu de l'emprise posée en (i, j) : celui du bâtiment qui s'y trouve, s'il est dans un quartier ; sinon
+## celui de ses cases.
 func spot_center(i: int, j: int, w: int, d := 0) -> Vector3:
 	var b := building_in(i, j)
-	if b.has("arc"):
+	if b.has("rect"):
 		return KingdomMap.center_of(b)
 	return KingdomMap.footprint_center(i, j, w, d)
 
 
-## Une part d'anneau à plat, du rayon r0 à r1 et de l'angle a0 à a1. UV : de 0 à 1 le long de l'arc, puis du
-## rayon ; UV2 : son milieu, en mètres.
-static func _sector(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float, steps: int) -> void:
-	var am := (a0 + a1) * 0.5
-	var mid := Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5
-	for s in steps:
-		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var u := float(s + q.x) / steps
-			var a := lerpf(a0, a1, u)
-			var r := r1 if q.y == 1 else r0
-			st.set_uv(Vector2(u, q.y))
-			st.set_uv2(mid)
-			st.add_vertex(Vector3(cos(a) * r, 0, sin(a) * r))
-
-
-## Montre où poser sur les parcelles en éventail. `runs` : les suites de parcelles où le bâtiment peut aller,
-## [r0, r1, a0, da, n] (du rayon r0 à r1, n parts de da radians depuis l'angle a0). Chacune a ses pointillés dorés
-## (zone_fan.gdshader). Le bâtiment fait `w` parts le long du rang et `d` rangs de fond. w 0 : cache tout.
-func show_lots(w: int, d: int, runs: Array) -> void:
-	placing_size = w
-	placing_dims = Vector2i(w, d) if w > 0 else Vector2i.ZERO
-	if w == 0 and not _town_wait.is_empty():
+## Montre où poser : `lines`, le cadre de chaque parcelle libre, des traits [ax, az, bx, bz] en mètres, en pointillés
+## dorés (zone_free.gdshader). Ils restent tous visibles pendant qu'on choisit. `on` faux : cache tout.
+func show_free(on: bool, lines: Array) -> void:
+	placing_size = 1 if on else 0
+	placing_dims = Vector2i.ONE if on else Vector2i.ZERO
+	if not on and not _town_wait.is_empty():
 		_town.callv(_town_wait)
 		rebuilt.emit()   # les lanternes et la lumière des portes ont pu changer (Glows)
-	if w <= 0 or runs.is_empty():
+	if not on or lines.is_empty():
 		_grid_fade(0.0)
 		show_cursor(0, 0, 0, false)
 		return
@@ -2033,46 +2284,49 @@ func show_lots(w: int, d: int, runs: Array) -> void:
 		_grid_fade(1.0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for run: Array in runs:
-		var a0 := float(run[2])
-		var da := float(run[3])
-		for k in int(run[4]):
-			_sector(st, float(run[0]), float(run[1]), a0 + k * da, a0 + (k + 1) * da, 3)
+	for l: Array in lines:
+		var a := Vector2(float(l[0]), float(l[1]))
+		var b := Vector2(float(l[2]), float(l[3]))
+		var length := a.distance_to(b)
+		if length < 0.01:
+			continue
+		var along := (b - a) / length * FREE_LINE * 0.5
+		var side := Vector2(-along.y, along.x)
+		# Un nombre entier de tirets par trait, un vide coupé en deux à chaque coin.
+		var dashes := maxf(roundf(length / FREE_DASH), 1.0)
+		var p: Array[Vector2] = [a - along - side, b + along - side, b + along + side, a - along + side]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(Vector2(dashes if k == 1 or k == 2 else 0.0, 1.0 if k >= 2 else 0.0))
+			st.add_vertex(Vector3(p[k].x, 0, p[k].y))
 	_overlay.mesh = st.commit()
-	_overlay.material_override = _overlay_fan_mat
-	_overlay_set("reach", 1000.0)   # tout se voit jusqu'au premier toucher
+	_overlay.material_override = _overlay_free_mat
+	_overlay_set("reach", 1000.0)
 	_set_grid_k(_grid_k)
 	_overlay.position = Vector3(0, 0.07, 0)
 
 
-## L'emprise d'un bâtiment sur sa part d'anneau `arc` ([r0, r1, a0, a1]), de dm.x parts sur dm.y rangs : la même
-## marque que show_cursor, courbée comme la parcelle. `pol` : où va son fantôme (x, z, lacet).
-func show_cursor_fan(arc: Array, dm: Vector2i, ok: bool, type := "", pol: Array = []) -> void:
+## La parcelle choisie, `rect` : [x, z, lacet, largeur, fond] en mètres. En doré, avec son
+## fantôme posé en `pol` (x, z, lacet) à l'échelle `fit` s'il tient ; en braise sinon (place_rect.gdshader).
+func show_cursor_free(rect: Array, ok: bool, type := "", pol: Array = [], fit := 1.0, home: Dictionary = {}) -> void:
 	if not _mark_on:
 		_mark_fade(1.0)
 	_cursor.visible = true
 	_ghost.visible = ok and type != "" and pol.size() >= 3
-	var r0 := float(arc[0])
-	var r1 := float(arc[1])
-	var a0 := float(arc[2])
-	var a1 := float(arc[3])
-	# La marge du halo, comme autour des cases : une part de la parcelle de chaque côté.
-	var pr := MARK_PAD * (r1 - r0) / dm.y
-	var pa := MARK_PAD * (a1 - a0) / dm.x
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_sector(st, r0 - pr, r1 + pr, a0 - pa, a1 + pa, 6 * dm.x)
-	_cursor.mesh = st.commit()
-	_cursor.position = Vector3(0, 0.09, 0)
-	_cursor_mat.set_shader_parameter("dims", Vector2(dm))
-	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
-	_cursor_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
-	var am := (a0 + a1) * 0.5
-	_overlay_set("focus", Vector2(cos(am), sin(am)) * (r0 + r1) * 0.5)
-	_overlay_set("reach", 4.5 + maxi(dm.x, dm.y) * 0.5)
+	var size := Vector2(float(rect[3]), float(rect[4]))
+	if not _cursor.mesh is PlaneMesh:
+		_cursor.mesh = PlaneMesh.new()
+	(_cursor.mesh as PlaneMesh).size = size + Vector2(FREE_PAD, FREE_PAD) * 2.0
+	_cursor.material_override = _cursor_free_mat
+	_cursor.position = Vector3(float(rect[0]), 0.09, float(rect[1]))
+	_cursor.rotation = Vector3(0, float(rect[2]), 0)
+	_cursor_free_mat.set_shader_parameter("size", size)
+	_cursor_free_mat.set_shader_parameter("tint", Color(1.0, 0.78, 0.36) if ok else Color(1.0, 0.45, 0.25))
+	_cursor_free_mat.set_shader_parameter("rim", Color(1.0, 0.96, 0.8) if ok else Color(1.0, 0.74, 0.58))
 	if _ghost.visible:
-		_ghost.mesh = meshes[mesh_key(type, 0)]
-		_ghost.transform = _xform({"id": 0, "type": type, "i": 0, "j": 0, "w": dm.x, "d": dm.y, "pol": [pol[0], pol[1], pol[2], 0.0, 0.0, 1]})
+		var b := {"id": 0, "type": type, "i": 0, "j": 0, "w": 1, "d": 1, "fit": fit, "rect": rect, "pol": [pol[0], pol[1], pol[2], 0.0, 0.0, 1]}
+		b.merge(home, true)   # la maison telle qu'elle sera là : sa forme, son niveau, ce qui l'entoure
+		_ghost.mesh = Homes.mesh(b) if Homes.is_home(b) else meshes[mesh_key(type, 0)]
+		_ghost.transform = _xform(b)
 
 
 # --- Étiquette du chantier en cours --------------------------------------------------------
@@ -2081,7 +2335,7 @@ func show_cursor_fan(arc: Array, dm: Vector2i, ok: bool, type := "", pol: Array 
 ## pastille que les badges de l'appli (app/src/ui/kit/Badge.tsx), de jour comme de nuit. On voit d'un coup
 ## d'œil ce qu'il reste, même en pause. Le texte vient de l'appli (CitySnapshot.tag, « 19 min »).
 
-## Taille à l'écran (fixed_size, comme les flèches) : le texte fait environ 2 % de la hauteur.
+## Taille à l'écran (fixed_size, comme les pastilles « à réparer ») : le texte fait environ 2 % de la hauteur.
 const TAG_PIXEL := 0.0004
 const TAG_FONT_SIZE := 52
 ## Les mesures du badge de l'appli, en points pour un texte de 16 : agrandies d'autant que TAG_FONT_SIZE.
@@ -2256,14 +2510,15 @@ func _hurt_material() -> ShaderMaterial:
 
 ## Les gravats au pied d'un bâtiment abîmé : quelques blocs tombés au bord de son emprise, d'autant plus
 ## qu'il a perdu de points. Les mêmes briques que les ruines.
-func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
-	var f := KingdomMap.frame_of(b)   # tourné avec la parcelle en éventail
+func _rubble_at(st: SurfaceTool, b: Dictionary, lost := 0) -> void:
+	var f := KingdomMap.frame_of(b)   # tourné avec son quartier
 	var c := f.origin
-	var lost := int(b["hpMax"]) - int(b["hp"])
+	if b.has("hp"):
+		lost = int(b["hpMax"]) - int(b["hp"])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(b["id"]) * 7919 + lost
 	var bricks := [Geo.col("#bd9170"), Geo.col("#9d765b"), Geo.col("#e2cdaa"), Geo.col("#af8d72")]
-	if b["type"] in ["quarry", "palace"]:   # des éclats de pierre ivoire, pas de la brique
+	if b["type"] in ["quarry", "palace", "fountain", "statue"]:   # des éclats de pierre ivoire, pas de la brique
 		bricks = [Geo.col("#ece4d4"), Geo.col("#e2d8c4"), Geo.col("#d8ccb6"), Geo.col("#c9bda6")]
 	var hx := KingdomMap.half_of(b).x
 	var hz := KingdomMap.half_of(b).y
@@ -2282,72 +2537,126 @@ func _rubble_at(st: SurfaceTool, b: Dictionary) -> void:
 		Geo.box(st, c + o + Vector3(0, y + sz.y * 0.5, 0), sz, bricks[rng.randi() % bricks.size()], 0.05, rng.randf() * TAU)
 
 
-# --- Flèches d'amélioration ----------------------------------------------------------------
+# --- À réparer ------------------------------------------------------------------------------
 
-## Taille d'une flèche à l'écran : environ 4,5 % de la hauteur (fixed_size compte une unité à la distance 1).
-const MARK_PIXEL := 0.0002
-## Deux bâtiments voisins à moins de ce nombre de cases n'ont qu'une flèche : sinon elles se chevauchent.
-## On peut toujours toucher l'autre bâtiment directement.
-const MARK_SPACING := 1.5
-## Un toucher à moins de cette part de la hauteur d'écran du centre d'une flèche la touche.
-const MARK_TAP := 0.045
+## Une petite pastille dorée au marteau au-dessus de chaque bâtiment à réparer (Steven, 17 décembre). Elle ne bouge
+## pas. Ses mesures sont en points de l'appli, comme l'étiquette du chantier (TAG_PIXEL pour un texte de 16).
+const MARK_POINT := TAG_PIXEL * TAG_FONT_SIZE / 16.0
+const MARK_RES := 6.0     ## pixels de dessin par point
+const MARK_D := 20.0      ## le diamètre
+const MARK_LIFT := 4.0    ## entre le toit et la pastille
+const MARK_GOLD := Color("#f2c46b")   ## l'or clair et le brun de l'appli (theme.ts : goldBright, goldText)
+const MARK_INK := Color("#3a2210")
+## Le marteau de l'icône Bâtir (Icon.tsx), seul, son manche un peu plus long.
+const MARK_HAMMER := "M14.83 2.67L21.33 9.17L18.86 11.65L13.2 5.99L13.2 4.29ZM15.9 8.69L4.6 19.99"
+## Un toucher à moins de cette part de la hauteur d'écran du centre d'une pastille la touche : 44 points en tout.
+const MARK_TAP := 0.025
+const MARK_FADE := 4.0    ## elle paraît et s'efface en un quart de seconde
 
-## Les flèches dorées au-dessus des bâtiments qu'on peut améliorer : [{id, i, j, w, d}].
-## Elles restent visibles par-dessus tout (pas de test de profondeur) et flottent doucement.
-## Une seule par groupe de voisins (MARK_SPACING).
+var _marks_cam := Transform3D()   ## d'où on les a triées : on ne recommence que si la caméra bouge
+
+
+## Les bâtiments à réparer, les plus urgents d'abord : [{id, i, j}]. Une liste vide les efface.
 func show_marks(list: Array) -> void:
-	var first := _marks.is_empty()
+	# Un bâtiment déjà marqué garde son éclat : la cité se redessine sans que les pastilles clignotent.
+	var lit := {}
 	for m in _marks:
+		lit[m["id"]] = m["a"]
 		if list.is_empty():
 			_tag_out(m["sprite"])
 		else:
 			(m["sprite"] as Node).queue_free()
 	_marks.clear()
+	_marks_cam = Transform3D()
 	if list.is_empty():
 		return
 	if _mark_tex == null:
-		_mark_tex = load("res://ui/fleche-amelioration.png")
+		_mark_tex = _mark_texture()
 	for b: Dictionary in list:
 		var id := int(b["id"])
-		var i := int(b["i"])
-		var j := int(b["j"])
-		var dm := KingdomMap.dims(b)
-		var c: Vector3 = centers.get(id, KingdomMap.center_of(b))
-		var crowded := false
-		for m in _marks:
-			var o: Vector3 = m["at"]
-			if Vector2(o.x - c.x, o.z - c.z).length() < MARK_SPACING * CELL:
-				crowded = true
-				break
-		if crowded:
+		if not centers.has(id):
 			continue
 		var s := Sprite3D.new()
 		s.texture = _mark_tex
-		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		s.no_depth_test = true
-		s.fixed_size = true
-		s.shaded = false
-		s.pixel_size = MARK_PIXEL
-		s.render_priority = 10
+		_tag_setup(s, MARK_POINT / MARK_RES, 10)
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var rest := c + Vector3(0, float(tops.get(id, 1.5)) + 0.5, 0)
-		s.position = rest
+		s.offset = Vector2(0, (MARK_D * 0.5 + MARK_LIFT) * MARK_RES)
+		s.position = (centers[id] as Vector3) + Vector3(0, float(tops.get(id, 1.5)), 0)
+		var a := float(lit.get(id, 0.0))
+		s.modulate.a = a
 		add_child(s)
-		if first:
-			_tag_in(s)
-		_marks.append({"sprite": s, "i": i, "j": j, "at": c, "rest": rest, "phase": fposmod(id * 0.618, 1.0) * TAU})
+		_marks.append({"sprite": s, "id": id, "i": int(b["i"]), "j": int(b["j"]), "a": a, "on": true})
 
 
-## La case d'origine du bâtiment dont la flèche est sous le doigt, ou (-9999, -9999) s'il n'y en a pas.
+func _mark_texture() -> ImageTexture:
+	var side := (MARK_D + 2.0) * MARK_RES
+	var c := side * 0.5
+	var ink := MARK_INK.to_html(false)
+	var svg := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\">" % [int(side), int(side)]
+	svg += "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"#%s\"/>" % [c, c, MARK_D * 0.5 * MARK_RES, MARK_GOLD.to_html(false)]
+	svg += "<path transform=\"translate(%.2f %.2f) scale(%.4f) translate(-12.97 -11.33)\" d=\"%s\"" % [c, c, MARK_D * 0.64 * MARK_RES / 24.0, MARK_HAMMER]
+	svg += " fill=\"#%s\" stroke=\"#%s\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>" % [ink, ink]
+	var img := Image.new()
+	if img.load_svg_from_string(svg) != OK:
+		push_warning("Pastille « à réparer » : SVG illisible, un disque sans marteau")
+		img = Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		img.fill(MARK_GOLD)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Le centre d'une pastille à l'écran : au-dessus du toit, à la même distance quel que soit le zoom.
+func _mark_spot(camera: Camera3D, m: Dictionary) -> Vector2:
+	var p := camera.unproject_position((m["sprite"] as Node3D).global_position)
+	return p - Vector2(0, (MARK_D * 0.5 + MARK_LIFT) * _mark_px(camera))
+
+
+## Un point de pastille, en pixels de l'écran (fixed_size : la taille à un mètre de la caméra).
+func _mark_px(camera: Camera3D) -> float:
+	return MARK_POINT * camera.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(camera.fov) * 0.5)
+
+
+## Deux pastilles qui se toucheraient à l'écran : seule la première reste, l'autre revient en zoomant. Aucune ne se
+## pose sur la tour quand son bâtiment est derrière.
+func _move_marks(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	if camera.global_transform != _marks_cam:
+		_marks_cam = camera.global_transform
+		var gap := (MARK_D + 2.0) * _mark_px(camera)
+		var kept := PackedVector2Array()
+		for m in _marks:
+			var at := (m["sprite"] as Node3D).global_position
+			var on := not camera.is_position_behind(at) and not _behind_tower(_marks_cam.origin, at)
+			var p := _mark_spot(camera, m) if on else Vector2.ZERO
+			for q in kept:
+				on = on and q.distance_to(p) >= gap
+			if on:
+				kept.append(p)
+			m["on"] = on
+	for m in _marks:
+		var goal := 1.0 if m["on"] else 0.0
+		if m["a"] != goal:
+			m["a"] = move_toward(m["a"], goal, delta * MARK_FADE)
+			(m["sprite"] as Sprite3D).modulate.a = m["a"]
+
+
+## Ce point est-il caché par la tour, vu de `o` ? On regarde où la ligne passe au plus près de son axe.
+func _behind_tower(o: Vector3, at: Vector3) -> bool:
+	var d := Vector2(at.x - o.x, at.z - o.z)
+	var p := o.lerp(at, clampf(-Vector2(o.x, o.z).dot(d) / maxf(d.length_squared(), 0.001), 0.0, 1.0))
+	return p.y < maxf(tower.top_y(), _tower_top) and Vector2(p.x, p.z).length() < tower.radius_at(p.y)
+
+
+## La case d'origine du bâtiment dont la pastille est sous le doigt, ou (-9999, -9999) s'il n'y en a pas.
 func mark_at(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
-	var h := camera.get_viewport().get_visible_rect().size.y
-	var best := MARK_TAP * h
+	var best := MARK_TAP * camera.get_viewport().get_visible_rect().size.y
 	var out := Vector2i(-9999, -9999)
 	for m in _marks:
-		var p: Vector3 = (m["sprite"] as Node3D).global_position
-		if camera.is_position_behind(p):
+		if not m["on"]:
 			continue
-		var d := camera.unproject_position(p).distance_to(screen_pos)
+		var d := _mark_spot(camera, m).distance_to(screen_pos)
 		if d < best:
 			best = d
 			out = Vector2i(int(m["i"]), int(m["j"]))
@@ -2401,13 +2710,16 @@ func _tower_hides(o: Vector3, n: Vector3, t_max: float) -> bool:
 	return false
 
 
-## Le bâtiment fantôme respire doucement, les flèches flottent.
+## Le bâtiment fantôme respire doucement, les pastilles suivent la caméra.
 func _process(delta: float) -> void:
 	if _next_tower and not _next_here:
 		_next_here = Models.take_tower(_next_tower)
 	if _tower_soon and _next_here:
 		_tower_soon = false
 		Models.prepare_tower(_next_tower)
+		_ready_trim(_next_tower)
+	if _trim_at < INF:
+		_climb_trim(delta)
 	if not _cranes.is_empty():
 		_move_cranes(delta)
 	# Les lames des scieries tournent le jour ; le soir elles ralentissent et s'arrêtent, comme les passants
@@ -2423,6 +2735,4 @@ func _process(delta: float) -> void:
 	if _ghost and _ghost.visible:
 		_ghost_mat.albedo_color.a = _mark_k * (0.6 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
 	if not _marks.is_empty():
-		var t := Time.get_ticks_msec() * 0.001
-		for m in _marks:
-			(m["sprite"] as Node3D).position = (m["rest"] as Vector3) + Vector3(0, 0.18 * sin(t * 2.4 + float(m["phase"])), 0)
+		_move_marks(delta)
