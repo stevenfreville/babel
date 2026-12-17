@@ -17,6 +17,10 @@ chiffres, de barres ni de points flottant au-dessus des bâtiments. L'état d'un
 lui-même (au moins trois états : en bonne santé, abîmé, détruit). Le détail (solidité, ce qu'il rapporte,
 sa réparation) vient quand on tape sur le bâtiment.
 
+Une seule exception, demandée par Steven le 17 décembre : une petite pastille dorée au marteau, immobile, au-dessus de
+chaque bâtiment à réparer (`cityMarks`, `show_marks` dans `kingdom_view.gd`). Elle se voit à l'accueil et dans Bâtir, et
+la toucher ouvre la fiche du bâtiment. Si deux se touchent à l'écran, une seule reste ; aucune ne se pose sur la tour.
+
 ## La règle d'or
 
 Un écran ne prend jamais une couleur, une taille de texte ou une hauteur à la main. Il assemble des pièces du kit.
@@ -42,24 +46,32 @@ En haut, sur une ligne : le cadran de la Menace (`Gauge`, 64), la ligne des mati
 marbre une fois débloqué) avec le petit chevron, et l'anneau des réglages à droite. Toucher le cadran ou la
 ligne ouvre le récap de la cité juste dessous. Sous cette ligne, le fil d'or du palier sur toute la largeur
 (`Progress hair`), son nom en capitales à gauche, les habitants à droite ; il ouvre le chemin des paliers.
-En bas, au centre, l'anneau « Bâtir » (`RingButton`, 76) avec le nombre de chantiers en file en haut à droite,
+En bas, au centre, l'anneau « Bâtir » (`RingButton`, 76) avec le nombre de bâtiments à réparer en haut à droite,
 et l'anneau recentrer à sa gauche quand la vue a bougé. Un voile crème le jour, bleu nuit la nuit, en haut et en bas
 suffit pour lire : pas de pilule.
 
 Bâtir n'est pas un panneau de verre : un voile monte du bas, et au milieu un choix à la fois. Le choix au
 centre est un grand anneau doré (84), ses voisins plus petits de chaque côté (56) ; on glisse pour passer
 de l'un à l'autre, on touche un voisin pour l'amener au centre, on touche le centre pour le lancer.
-Dessous : son nom, son prix et son gain, puis le bouton principal (« Reprendre » les chantiers en file,
-sinon « Bâtir » ou « Améliorer » le choix du centre).
+Dessous : son nom, son prix et son gain, puis le bouton principal, toujours pour le choix du centre (« Bâtir »,
+« Améliorer », ou « Réparer la cité », premier choix quand une calamité est passée).
 
-Toucher un bâtiment ouvre sa fiche (`BuildingSheet`). Toucher la tour ouvre la sienne (`TowerSheet`, 14 décembre) :
-ses étages et celui du prochain embellissement (« 12/15 »), puis les dix embellissements du premier au dernier :
-acquis (coché, une simple ligne), le prochain (carte au bord doré), celui d'après (son nom seulement), les suivants
+Toucher un bâtiment ouvre sa fiche (`BuildingSheet`). Celle d'une maison montre les quatre belles choses (jardin,
+marché, fontaine, statue), dorées quand il y en a une à côté, et une phrase dit ce qui la fera monter. « Détruire » est en
+bas, en secondaire ; il demande une confirmation (« Garder » à gauche, « Détruire » en doré). Dans la pose, une ligne dit
+ce que l'endroit apporte (« Embellit 3 maisons à côté. »). Toucher la tour ouvre la sienne (`TowerSheet`, 14 décembre) :
+ses étages et celui du prochain embellissement (« 12/15 »), puis les onze marches de la première à la dernière :
+acquis (coché, une simple ligne), le prochain (carte au bord doré, avec ce que son étage demande à la cité et une
+jauge, « 2 sur 3 jardins »), celui d'après (son nom seulement), les suivants
 (« ? ? ? » et leur étage : on ne dévoile pas tout, pour la curiosité). Seule la carte du prochain se touche :
 la fiche s'efface et la cité se montre 6 s telle qu'elle sera à cette marche (`TowerPreview`, une scène avec son
-fil de temps et « Retour », comme la fête), puis la fiche revient. Sous la fiche, la caméra ne bouge pas.
-La fiche est haute (`Sheet tall`) : flèche de retour dans le coin, « Bâtir » seul en bas, la liste défile entre
-les deux et se fond dans le voile là où elle continue.
+fil de temps et « Retour », comme la fête), puis la fiche revient.
+Pendant que la fiche est ouverte, la caméra monte jusqu'au sommet de la tour et s'en approche un peu (Steven,
+17 décembre : quand elle est haute, l'accueil n'en montre que le bas). Le doigt tourne autour. L'aperçu et la fermeture
+la ramènent à la vue d'accueil.
+La fiche commence aux deux cinquièmes de l'écran (`Sheet tall top`), dans un long dégradé qui laisse voir le sommet :
+la tour se fond sous la tête, et le voile est plein derrière la liste. Flèche de retour dans le coin, « Bâtir » seul
+en bas ; la liste défile entre les deux et se fond dans le voile là où elle continue.
 
 ## Les panneaux
 
@@ -67,7 +79,7 @@ Tous les panneaux sont faits comme Bâtir (Steven, 8 décembre : « harmoniser t
 un voile qui monte du bas, sans verre, sans bord ni filet doré, et une tête centrée (`SheetHead`) :
 
 - le nom du panneau en capitales espacées (« RÉGLAGES », « PALIERS ») ;
-  une ligne de pièces (les chantiers en file, les habitants) se range juste dessous ;
+  une ligne de pièces (les habitants) se range juste dessous ;
 - ou bien ce dont il parle : son icône dans un anneau de 56 (`ring` : `primary` le chantier qu'on lance,
   `dashed` une amélioration, `loss` une calamité ou un bâtiment abîmé, `plain` sinon), son nom en `title`,
   puis une ligne dessous (son prix et son gain, son état, une phrase).
@@ -77,15 +89,15 @@ l'anneau à la flèche (`SheetHead onBack`), jamais un bouton « Retour » en ba
 haut de l'écran. Dans le coin droit, en face, un anneau pour ce qu'on fait rarement (`action` : « Déplacer » sur la
 fiche d'un bâtiment). Les deux sont sur la ligne du nom du panneau ; sans nom, de part et d'autre de l'anneau de tête.
 Le bas du panneau ne garde que ce qu'on lance : le bouton doré seul, sur toute la largeur, ou rien du tout (une
-scierie en bon état). Restent en bas les sorties qui disent quelque chose : « Plus tard » quand le chantier attend
-dans la file, « Voir ma cité » après une calamité ou un palier.
+scierie en bon état). Reste en bas la sortie qui dit quelque chose : « Voir ma cité » après une calamité ou un palier.
 
 Le reste du panneau est centré aussi : intitulés (`SectionLabel`), phrases d'aide, rangées de badges
 (`BadgeRow center`). Les listes (rangées, choix de durée, boutons) prennent toute la largeur.
 Le panneau mesure lui-même sa hauteur (`onHeight`) pour que la cité se cadre au-dessus : rien à mesurer dans l'écran.
 Il ne monte jamais plus haut que le fil du palier de l'accueil (`HUD_BOTTOM` dans `theme.ts`, là où se posent aussi
 les bulles), et son voile non plus : le haut de l'accueil reste lisible. Un panneau plus long défile, jusqu'au bord
-du bas de l'écran (Réglages, une fois tous ses rangs ajoutés). `tall` est réservé aux longues listes (Mes applis).
+du bas de l'écran (Réglages, une fois tous ses rangs ajoutés). `tall` est réservé aux longues listes (Mes applis) ;
+avec `top`, il commence plus bas et laisse voir la cité au-dessus (la tour).
 Clavier ouvert, le panneau se pose dessus (`kit/useKeyboard.ts`) : on voit toujours le champ où l'on écrit.
 
 ## Le mouvement
@@ -118,12 +130,16 @@ qu'il naisse d'autre chose, juste avant d'ouvrir : `useRings().from(...)`.
 fils (`Progress`, et `run` pour un fil de temps régulier). Un nombre entier qui monte défile ; une baisse est immédiate.
 
 **Le toucher.** `Press`, pour tout ce qui se touche : la pièce s'estompe un peu et son trait doré s'éclaire.
-`RingButton breathe` : l'anneau respire quand quelque chose l'attend (un chantier en file). `HoldRing` : l'arc se
+`HoldRing` : l'arc se
 remplit tant que le doigt tient, en un peu plus d'une seconde, et se vide s'il lâche ; l'anneau du chrono s'y pose.
+
+**Rien ne respire.** Aucun bouton ne bouge tout seul pour attirer l'œil (Steven, 17 décembre). Une animation sans fin
+par-dessus la cité coûtait aussi 11 images par seconde sur le Pixel.
 
 **La caméra.** Elle glisse à chaque changement de vue, sur la même courbe et dans le même temps que l'anneau (`MS.camera`
 dans l'appli, `GLIDE` dans `kingdom_city.gd`). Un seul trajet par changement : elle part quand le
-panneau a dit sa hauteur (`onHeight`), sans détour par la vue d'accueil.
+panneau a dit sa hauteur (`onHeight`), sans détour par la vue d'accueil. Seule la montée au sommet de la tour prend plus
+de temps, selon sa hauteur (0,8 à 1,5 s, `_climb_time`), et autant pour redescendre.
 
 **Le jour et la nuit.** Les couleurs de l'interface passent de l'un à l'autre en 1,5 s, avec le ciel.
 
@@ -226,13 +242,13 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
   On ne met pas la durée dans le libellé.
   Désactivé, elle devient une pilule vide au filet doré en pointillés : jamais un or terni,
   et jamais le même aspect qu'un bouton secondaire.
-- `SecondaryButton` : tout le reste (« Plus tard », « Arrêter », « Passer »). 52 de haut. `tone="loss"` pour arrêter
+- `SecondaryButton` : tout le reste (« Détruire », « Arrêter », « Passer »). 52 de haut. `tone="loss"` pour arrêter
   ou perdre. `tall` : 56 de haut, à côté du bouton principal. Sur la cité, comme un anneau (aplat léger, filet fin) ;
   dans un panneau, la teinte des cartes. `disabled` : pâle, pas encore possible. Jamais pour « Retour » : c'est la
   flèche du coin (voir « Les panneaux »).
-- `ActionRow` : le bas d'un panneau qu'on lance de deux façons, « Plus tard » à gauche (le chantier attend dans la
-  file ; pâle tant qu'aucune case n'est choisie) et le bouton principal à côté, à la même hauteur. Placer et
-  Améliorer l'utilisent. Une seule action : `PrimaryButton` seul.
+- `ActionRow` : le bas d'un panneau qui demande un choix, le bouton secondaire à gauche et le bouton principal à côté,
+  à la même hauteur (« Garder » ou « Détruire », « Arrêter » ou « Continuer »). Une seule action : `PrimaryButton` seul
+  (Placer, Améliorer).
 - `CalamityPill` : la petite pilule de la calamité, sous la pilule du palier : le même verre au bord de braise
   (`Pill tone="loss"`), la spirale, une ligne, puis dès le présage « · [sablier] 10 » en braise. Jamais le nom de
   la calamité. Elle ouvre le panneau du présage, dont la tête a la spirale en braise (`SheetHead ring="loss"`).
@@ -248,8 +264,7 @@ Un texte posé directement sur la cité prend `onCity` (un halo doux pour se lir
   haut à droite.
 - `Ring` : le même anneau, qu'on ne touche pas. En tête d'un panneau (56), par `SheetHead`.
 - `Gauge` : le cadran de la Menace, anneau fin, arc doré depuis le haut, nombre au milieu.
-- `UpMark` : la marque des bâtiments qu'on peut améliorer, une petite flèche dorée sur un point de lumière.
-  La même que dans la cité (`game/ui/fleche-amelioration.png`, une seule image pour le jour et la nuit).
+- `UpMark` : ce qu'on peut améliorer, une petite flèche dorée sur un point de lumière.
 - `Dial` : le grand anneau du focus (212), le temps qui reste au milieu (`clock`), son trait doré qui avance en continu.
 - `Progress hair` : le fil d'or d'un point sur un filet fin (le palier en haut de l'accueil, les scènes).
   La barre de 4 reste dans les panneaux (un chantier, le prochain palier).

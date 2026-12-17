@@ -1,0 +1,120 @@
+{
+ "outDir": "out",
+ "model": "gemini-3-pro-image",
+ "aspect": "9:16",
+ "size": "2K",
+ "style": "Keep exactly the same art style as the input images: soft minimalist low-poly 3D mobile game, matte clay materials, rounded simple shapes, soft cast shadows. Keep the camera, the framing, the zoom and the Tower of Babel exactly where they are. Full-bleed image, no phone frame, no text, no interface, no labels.",
+ "jobs": [
+  {
+   "id": "s000",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. Show the same place before life came: a barren, sterile wasteland, sad but still beautifully rendered.\n- the ground everywhere, inside and outside the town wall, is dry cracked pale grey-ochre earth with a network of cracks, scattered stones, a few bleached bones and dead thorn bushes; no grass, no crop field, no garden, no green at all;\n- the river behind the town is completely dry: an empty cracked riverbed with stranded stones;\n- every palm tree is a dead, leafless, broken grey-brown trunk;\n- the town wall is a low crumbling mud wall with gaps and fallen chunks; the plaza is bare packed earth without any paving; the tower is plain raw mud brick WITHOUT any blue band;\n- the light is dull, dusty and pale, with a hazy grey-beige sky and drifting dust.\nThe whole picture is desaturated beige and grey."
+  },
+  {
+   "id": "s001",
+   "refs": [
+    "out/s000.jpg"
+   ],
+   "prompt": "Edit this image. Keep everything that is not mentioned exactly as it is. The river comes back:\n- the dry riverbed behind the town is now full of calm grey-blue water, from edge to edge, with a wide band of dark wet soil along both banks and the first reeds;\n- a narrow trickle of water, like a small stream, runs from the river around the left side of the town down to the bottom left of the image, with damp darker earth around it;\n- the sky clears: the dust is gone, the light becomes warm and golden and the ground takes a warmer sand color, still dry and cracked away from the water."
+  },
+  {
+   "id": "s003",
+   "refs": [
+    "out/s001.jpg"
+   ],
+   "prompt": "Edit this image. Keep everything that is not mentioned exactly as it is. The first life appears:\n- short sage-green grass spreads in wide patches on both banks of the river, along the stream and across the sand in front of the town, covering about a third of the bare ground; the cracks disappear, the rest is smooth warm sand;\n- the dead trunks are replaced by young living palm trees with sage-green leaves, and low bushes grow near the water;\n- the town wall is repaired: a neat low mud wall without gaps."
+  },
+  {
+   "id": "s006",
+   "refs": [
+    "out/s003.jpg",
+    "out/c-1.jpg"
+   ],
+   "prompt": "Edit the FIRST image (the second image is only a reference for the copper style of the wall, the tower and the streets). The city enters its Age of Copper. Keep the landscape, the river, the stream and the grass of the first image exactly as they are, and change the built structures:\n- the town wall becomes twice as high, in dark red fired brick with stepped merlons and copper caps, and its gate towers get conical hammered-copper roofs, as in the second image;\n- the tower becomes red fired brick with its ramp parapet clad in warm copper and small copper braziers at every turn;\n- the streets and the round plaza are paved in dark red and cream bricks;\n- on the open ground in front of the gate, a round red-brick fountain with a copper bowl and a small jet, about as wide as one house."
+  },
+  {
+   "id": "s010",
+   "refs": [
+    "out/s006.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The canal arrives:\n- a stone-edged canal as wide as a house, full of clear water, now runs all around the outside of the town wall like a moat, fed by the river behind; a small brick bridge crosses it at the gate and leads to the red-brick and copper fountain, which stays in place;\n- a wide continuous belt of green meadow borders the canal on its outer side and the river banks, with young green palms, and green grass now grows on the open ground between the houses inside the wall;\n- only the bottom edge of the image and the dunes at the horizon are still golden sand;\n- the bones, dead bushes and loose stones are gone. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the plaza and the streets."
+  },
+  {
+   "id": "s015",
+   "refs": [
+    "out/s010.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The fields arrive: all the remaining sand in front of the town, down to the bottom and the sides of the image, becomes farmland: neat curved strips of crops (fresh green, golden wheat, soft pink flax in bloom) separated by thin water channels, with a few round green fruit trees. The copper fountain, the canal, the bridge, the copper-age wall and tower stay exactly in place. The dunes at the horizon stay golden sand. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the plaza and the streets."
+  },
+  {
+   "id": "s020",
+   "refs": [
+    "out/s015.jpg",
+    "out/c-2.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image (the second image is only a reference for the lapis style of the wall, the tower and the streets). The city enters its Age of Lapis. Keep the landscape, the river, the canal, the fields and the trees of the first image exactly as they are, and change the built structures from copper and red brick to lapis:\n- the town wall, same height, is now entirely covered in deep lapis-blue glazed tiles with a frieze of small golden lions and ivory stepped merlons; the gate becomes two square lapis towers joined by an arch, like the Ishtar Gate, only a little higher than the wall so that every house behind stays visible;\n- the tower is now glazed: lapis and turquoise bands alternate floor by floor, the ramp parapet is ivory;\n- the streets and the round plaza are paved in ivory slabs with blue tile borders, the bridge is ivory;\n- the copper fountain becomes an eight-pointed star basin in ivory and lapis with two stacked bowls, falling water and a white jet.\nNo copper and no red brick remains on the wall, the tower, the streets or the gate. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them."
+  },
+  {
+   "id": "s030",
+   "refs": [
+    "out/s020.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The orchards bloom: rows of round fruit trees, some fresh green, some in soft pink and cream blossom, grow between the fields, along the canal, and on the green lawns inside the wall; colorful flower beds line the streets; small green plants appear on the house roofs. The lapis wall, gate, tower, streets and star fountain stay exactly as they are. The dunes at the horizon stay golden sand. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them."
+  },
+  {
+   "id": "s045",
+   "refs": [
+    "out/s030.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The forests arrive: dense groves of tall green palms, cypresses and round leafy trees cover both banks of the river behind the town and both sides of the image; lotus flowers and leaves float on the canal; white birds fly over the water; the dunes at the horizon take their first wide patches of green. The lapis wall, gate, tower, streets and star fountain stay exactly as they are. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the wall, the gate, the plaza and the streets: those follow the text above and the FIRST image. FOREGROUND, between the canal and the bottom edge of the image: it stays rich and full, exactly as in the FIRST image: the stone-edged canal along the wall stays fully visible, then the water channels, the rows of round green, pink and cream trees, and the flower fields around the star fountain. Never an empty lawn, no cactus, no rocks. In the foreground, add strips of crops (fresh green, golden wheat, pink flax) and lotus flowers between the rows of trees, down to the bottom edge; no sand left there."
+  },
+  {
+   "id": "s060",
+   "refs": [
+    "out/s045.jpg",
+    "out/c-3.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image (the second image is only a reference for the ivory and gold style of the wall, the tower and the gate). The city enters its Golden Age. Keep the green landscape, the river, the canal, the forests and the fields of the first image exactly as they are, with their full fresh green color, and change the built structures from lapis to ivory and gold:\n- the town wall, same height, is now polished ivory marble with gilded merlons and one thin lapis line; the gate towers carry soft gold domes;\n- the tower is now ivory marble with gilded cornices on every floor, a gilded ramp parapet and long lapis banners hanging down its face;\n- the streets and the round plaza are white marble with thin gold inlays;\n- the star fountain becomes ivory and gold with a taller white jet.\nThe gold is soft old gilding. Do not whiten the landscape: it stays vividly green. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the wall, the gate, the plaza and the streets: those follow the text above and the FIRST image. FOREGROUND, between the canal and the bottom edge of the image: it stays rich and full, exactly as in the FIRST image: the stone-edged canal along the wall stays fully visible, then the water channels, the rows of round green, pink and cream trees, and the flower fields around the star fountain. Never an empty lawn, no cactus, no rocks. Inside the wall, only the streets and the plaza are marble: the ground between the houses stays green lawn with flower beds. The star fountain is clearly transformed: larger, ivory and gold, three stacked golden bowls, four golden lions, a tall white jet."
+  },
+  {
+   "id": "s080",
+   "refs": [
+    "out/s060.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The desert is gone: every dune at the horizon becomes rolling green hills with scattered trees, the sky is a clear soft blue with a few white clouds, the river is wide and bright with several white-sailed boats, and light mist floats between the hills. The ivory and gold city stays exactly as it is. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the wall, the gate, the plaza and the streets: those follow the text above and the FIRST image. FOREGROUND, between the canal and the bottom edge of the image: it stays rich and full, exactly as in the FIRST image: the stone-edged canal along the wall stays fully visible, then the water channels, the rows of round green, pink and cream trees, and the flower fields around the star fountain. Never an empty lawn, no cactus, no rocks."
+  },
+  {
+   "id": "s100",
+   "refs": [
+    "out/s080.jpg",
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit the FIRST image. The Hanging Gardens, the final wonder: the spiral ramp of the ivory and gold tower overflows all the way up with lush fresh green gardens: shrubs, trailing vines falling over the golden parapets, small palms and cypresses on every turn, masses of soft pink and cream flowers, and three white waterfalls dropping from turn to turn down to a ring of clear water with lotus flowers around its foot. The ivory and gold of the tower stay visible between the plants. Everything else stays exactly as it is. LIGHT AND COLOR: bright, clear, sunlit morning, as luminous as the LAST reference image, never dark, never brown or grey. Grass is a fresh, soft, clearly GREEN spring meadow (around #9bb765 in the light, #7f9f55 in the shade), smooth and clean like painted clay with only a few tufts; leaves are fresh green. Water is clear soft blue (#8fb9c4). HOUSES: exactly those of the LAST reference image: the terracotta brick houses with their small roof awnings and blue line, and the two ivory and lapis-blue villas with a small dome at the right of the main street, the wooden building site beside them. The last reference image is NOT a reference for the tower, the wall, the gate, the plaza and the streets: those follow the text above and the FIRST image. FOREGROUND, between the canal and the bottom edge of the image: it stays rich and full, exactly as in the FIRST image: the stone-edged canal along the wall stays fully visible, then the water channels, the rows of round green, pink and cream trees, and the flower fields around the star fountain. Never an empty lawn, no cactus, no rocks."
+  },
+  {
+   "id": "s010-cuivre",
+   "refs": [
+    "out/essais/s010-tour-argile.jpg",
+    "out/s006.jpg"
+   ],
+   "prompt": "Edit the FIRST image. Change ONLY the tower, the round plaza and the streets inside the wall, so that they match the copper style of the second image: the tower is dark red fired brick, its spiral ramp parapet is clad in warm copper along its whole length, with small lit copper braziers on it at every turn; the round plaza and the streets are paved in dark red and cream bricks. Everything else in the first image (light, sky, river, canal, grass, crops, trees, houses, wall, gate, bridge, fountain) stays exactly the same, same colors, same brightness."
+  },
+  {
+   "id": "s015-cuivre",
+   "refs": [
+    "out/essais/s015-tour-argile.jpg",
+    "out/s006.jpg"
+   ],
+   "prompt": "Edit the FIRST image. Change ONLY the tower, the round plaza and the streets inside the wall, so that they match the copper style of the second image: the tower is dark red fired brick, its spiral ramp parapet is clad in warm copper along its whole length, with small lit copper braziers on it at every turn; the round plaza and the streets are paved in dark red and cream bricks. Everything else in the first image (light, sky, river, canal, grass, crops, trees, houses, wall, gate, bridge, fountain) stays exactly the same, same colors, same brightness."
+  }
+ ]
+}

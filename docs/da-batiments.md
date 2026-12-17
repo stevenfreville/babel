@@ -58,6 +58,9 @@ Godot. Écrire dans `game/` renvoie la cité sur le téléphone si `npm run mobi
 La tour a changé le même jour (une autre session, commit 76651ca) : un maillage par étage, `tower_floors`, et la
 ceinture se pose étage par étage (`_add_lion_bands(out[i], tower, i)`). `brancher_babylone.py` suit : appliqué aux
 scripts commités, il redonne ceux du jeu.
+**Depuis les âges (16 décembre)**, la ceinture ne vient qu'à l'âge du lapis : `Models.lion_arrays` la calcule,
+`KingdomView._dress` la pose avec le filet de la rampe, par morceaux de huit étages. Les mêmes lions gardent les portes
+(`Rampart._great_tower`). Ne plus relancer `brancher_babylone.py` sur `scripts/` : il chercherait l'ancien code.
 **Mesuré sur le Pixel le 14 décembre** (version dev, vue d'accueil, médiane des fps du jeu, téléphone tiède : 39 °C,
 bridage 1, donc plus bas qu'à froid). Cité d'un an (104 bâtiments, tour de 136 étages), ancienne tour en un bloc :
 34 de jour et 31 de nuit sans Babylone, 34 de jour avec. Babylone ne coûte rien de mesurable. Le jeu du soir (Babylone,
@@ -255,6 +258,27 @@ jardin devenait une maison en ruine. Branchées par le même script, verdict de 
 - Vues de jour, de nuit, dans les deux sens, et avec la trace des quatre calamités (`RuinMarks`).
 - `ruine-brique.glb` et `ruine-marbre.glb` ne servent plus une fois la famille branchée ; `ruine.glb` sert encore à l'ancien
   jeu (`map_view.gd`).
+
+### Les maisons assemblées (16 décembre)
+
+Steven a refusé les villas identiques alignées (« un truc un peu plus organique et hétérogène »). Une maison n'a donc plus de
+modèle à elle : le jeu l'assemble avec un kit de 45 pièces, et aucune ne ressemble à une autre.
+
+- **Le kit** : `tools/blender/pieces.py` cuit `game/models/kit-maisons.glb`, une seule texture pour toutes les pièces : pans de
+  mur et fenêtres (étirés en largeur et en hauteur), bords de toit, porte, créneaux, filet d'émail, toiles, treilles, plantes,
+  étal, bassin, coupoles. Ce qui se teinte est cuit en blanc cassé ; l'alpha du sommet dit comment (voir l'en-tête du fichier).
+  `blender -b --factory-startup -P tools/blender/pieces.py -- --out game/models --tex 2048 --samples 48`
+- **L'assembleur** : `game/scripts/kingdom/homes.gd`. L'id d'une maison fixe sa parcelle, ses teintes et la suite de ses gestes
+  (une pièce, un étage). Son niveau dit jusqu'où la suite est jouée : la même maison grandit, elle n'en devient pas une autre.
+- **Ce qui l'entoure se voit** (`near`) : jardin, de la verdure ; marché, des toiles et un étal ; fontaine, un bassin et le filet
+  lapis ; statue, des créneaux, puis la coupole au niveau 4.
+- **Les teintes sont multipliées telles quelles** : le rendu Compatibility calcule sur les couleurs brutes. Les convertir en
+  linéaire donnait des murs rouge sombre.
+- **Le coût** : les maisons d'un carré de 16 m ne font qu'un maillage (`_draw_homes`), monté sur plusieurs fils. Sur PC, cité d'un
+  an : 189 dessins contre 184 avant, 615 000 triangles contre 571 000. Un chantier, une maison abîmée, une ruine ou le fantôme de
+  pose gardent leur maillage à part. Chaque maison tremble seule : son pied est dans UV2 (`tremor.gdshaderinc`).
+- Les anciens modèles de logement (`famille-maison`, `-brique`, `-villa`, `-palais`, leurs variantes et leurs ruines) ne servent
+  plus à l'appli. Ils sont encore dans `game/models`, pour l'ancien jeu et les outils.
 
 ### Les niveaux d'atelier (14 décembre)
 

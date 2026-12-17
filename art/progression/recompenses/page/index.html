@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Récompenses visuelles de Calamity</title>
+<meta name="claude:search" content="Page de choix pour un jeu de construction de cité : les récompenses visuelles d'aujourd'hui, puis quatre directions en images (le désert reverdit, les merveilles, les âges, le mélange), une échelle par étage et quatre mécanismes de motivation. On touche une image pour l'agrandir et comparer les étapes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--line:light-dark(#d4b184,#39407a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,60px) max(5vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin-block:0 14px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:500;margin-block:0 8px}
+p{margin-block:0 14px}header p,section>p{max-width:1240px}p>span{display:block;max-width:66ch}
+img{display:block;width:100%;height:auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;align-self:start}
+button:focus-visible{outline:3px solid var(--lap);outline-offset:3px}
+figure{margin:0}.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:18px}
+.row img,.deux img{border-radius:10px}.row b,.deux b{display:block;font-weight:600;margin-top:8px;line-height:1.25}.row small,.deux small{font-size:15px;color:var(--mut);display:block;line-height:1.35}
+.strip{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-block:18px}.strip img{border-radius:6px}.strip small{font-size:14px;line-height:1.3;display:block;margin-top:5px}.strip b{display:block;font-weight:600}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:18px}
+.pc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;margin-top:6px}.pc p{margin:0}
+table{border-collapse:collapse;width:100%;margin-block:16px}td,th{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:500;color:var(--mut);font-size:15px}td:first-child{font-weight:600;font-size:21px;line-height:1.2;white-space:nowrap}td:nth-child(n+3),th:nth-child(n+3){white-space:nowrap}
+.m td:nth-child(2){font-weight:600}
+ol{padding-left:1.2em;margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}li b{font-weight:600;font-size:20px}li span{display:block;max-width:60ch}li::marker{color:var(--lap);font-weight:600}
+dialog{border:0;padding:0;background:#0d1029;color:#f4e4c8;width:100vw;height:100dvh;max-width:none;max-height:none}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 12px 16px;flex-wrap:wrap}.bar button{min-height:44px;min-width:44px;padding:6px 16px;border-radius:22px;background:#2a3166;text-align:center}.bar button[aria-pressed=true]{background:#e6bf75;color:#14183a}
+@media(max-width:760px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.pc,ol,.deux{grid-template-columns:minmax(0,1fr)}td,th{padding-right:8px}td:first-child{font-size:18px}table{font-size:15px}}
+</style></head><body>
+<header>
+<h1>Chaque étape doit changer toute l’image</h1>
+<p><span>Tu avais raison. Voici la même cité aux 11 étapes d’aujourd’hui, même caméra. Chacune change entre 0,5 et 3,7 % de l’écran, et quand elle arrive, aucun message ne le dit.</span></p>
+<div class="strip" id="auj"></div>
+</header>
+<section class="pan">
+<h2>Ma recommandation : le désert reverdit, et une merveille une étape sur deux</h2>
+<p><span>Le paysage change, puis un monument arrive, puis le paysage change encore. Tu poses ton téléphone, la vie revient. Touche une image pour passer d’une étape à l’autre au même endroit.</span></p>
+<div class="row" data-d="m"></div>
+</section>
+<section>
+<h2>A. Le désert reverdit</h2>
+<p><span>La tour fait venir l’eau. L’écran passe de l’orange au vert, jusqu’aux jardins suspendus.</span></p>
+<div class="row" data-d="a"></div>
+<div class="pc"><p><b>Pour :</b> l’écran change beaucoup dès le début, ça raconte l’appli, et ça coûte peu à dessiner (surtout le sol).</p><p><b>Contre :</b> pas d’objet précis à convoiter. Les palmiers sont à mesurer sur le Pixel.</p></div>
+</section>
+<section class="pan">
+<h2>B. Les merveilles</h2>
+<p><span>Chaque étape pose un monument qui a un nom et une silhouette. C’est une collection.</span></p>
+<div class="row" data-d="b"></div>
+<div class="pc"><p><b>Pour :</b> on sait ce qu’on veut : « il me faut la porte d’Ishtar ».</p><p><b>Contre :</b> un modèle 3D à faire par étape. La porte de cette image est trop grande, elle cache la ville : on prendrait celle de la recommandation.</p></div>
+</section>
+<section>
+<h2>C. Les âges de la cité</h2>
+<p><span>Toute la ville change de matière d’un coup : cuivre, lapis, or.</span></p>
+<div class="row" data-d="c"></div>
+<div class="pc"><p><b>Pour :</b> un vrai choc à chaque âge.</p><p><b>Contre :</b> une simple maison paraît déjà riche, donc améliorer les maisons compte moins. Et seulement trois ou quatre grands moments en un an.</p></div>
+</section>
+<section class="pan">
+<h2>La fontaine</h2>
+<p><span>Elle fait 2 mètres de large dans une cité vue de très loin. La nouvelle serait plus de deux fois plus grande, avec de l’eau qui tombe vraiment, et posée devant la porte, là où il y a de la place.</span></p>
+<div class="deux"><figure><img src="img/f0.jpg" alt="La fontaine du jeu aujourd’hui, petite et plate" width="1000" height="750"><b>Aujourd’hui, dans le jeu</b></figure><figure><img src="img/f1.jpg" alt="Maquette d’une grande fontaine en étoile avec des lions dorés"><b>Maquette de la nouvelle</b></figure></div>
+</section>
+<section>
+<h2>L’échelle que je propose</h2>
+<p><span>Les étages ne bougent pas, seul ce qu’ils donnent change. Ma règle : une étape change au moins 10 % de l’écran, sinon elle ne sort pas. Les jours viennent de parties simulées.</span></p>
+<table class="m"><thead><tr><th>Étage</th><th>Ce qui arrive</th><th>Joueur régulier</th><th>Joueur assidu</th></tr></thead><tbody id="ech"></tbody></table>
+</section>
+<section class="pan">
+<h2>Quatre mécanismes pour donner envie de continuer</h2>
+<p><span>Dans l’ordre où je les ferais. Aucun n’ajoute de monnaie ni de points.</span></p>
+<ol>
+<li><b>L’étape arrive en scène</b><span>Dernière brique posée, la caméra recule et la cité se transforme devant toi, de la tour jusqu’à l’horizon. Son nom s’affiche. Aujourd’hui, rien ne l’annonce.</span></li>
+<li><b>La prochaine merveille se bâtit sous tes yeux</b><span>Son chantier est visible dès que la précédente est finie. Chaque étage lui ajoute un morceau. On ne laisse pas une porte aux trois quarts.</span></li>
+<li><b>La rue complète</b><span>Toutes les maisons d’une rue au même niveau, et la rue se transforme : arbres, toiles tendues, marché. C’est ce qui pousse à tout améliorer.</span></li>
+<li><b>Le matin fleuri</b><span>Tu es resté sous ta limite hier, la cité est en fleurs ce matin. Pour l’instant, tenir sa limite ne rapporte rien à l’écran.</span></li>
+</ol>
+</section>
+<section>
+<h2>À toi de choisir</h2>
+<p><span>1. La direction : la recommandation, A, B ou C ?<br>2. Les mécanismes : je pars sur les deux premiers, et on voit les autres après ?</span></p>
+<p><span><small>Les images des directions sont des maquettes faites par IA à partir d’un vrai rendu du jeu. Elles montrent l’idée, pas le rendu final.</small></span></p>
+</section>
+<dialog id="dlg" aria-label="Comparer les étapes"><img id="big" alt=""><div class="bar" id="bar"></div></dialog>
+<script>{
+const A=[['0','Départ'],['3','Bordures','1,4'],['6','Fanions','0,6'],['10','Rues pavées','3,4'],['15','Fontaine','0,5'],['20','Braseros','0,6'],['30','Rempart de pierre','0,6'],['45','Avenues, cyprès','3,7'],['60','Bannières','1,2'],['80','Marbre','1,1'],['100','Coupoles','0,8']];
+const D={m:[['Départ','Le désert'],['Au début','Le canal et la grande fontaine'],['Au milieu','La porte d’Ishtar, les champs en fleurs'],['À la fin','Jardins suspendus, ziggourat, collines vertes']],
+a:[['Départ','Le désert'],['Au début','Le canal, la première herbe'],['Au milieu','Champs, vergers, palmeraies'],['À la fin','Les jardins suspendus']],
+b:[['Départ','Le désert'],['Au début','La grande fontaine'],['Au milieu','La porte d’Ishtar, la voie des lions'],['À la fin','La ziggourat, le taureau ailé']],
+c:[['Départ','L’argile'],['Au début','L’âge du cuivre'],['Au milieu','L’âge du lapis'],['À la fin','L’âge d’or']]};
+const E=[[3,'Le canal arrive, l’herbe pousse','jour 3','jour 2'],[6,'La grande fontaine','jour 6','jour 4'],[10,'Rues pavées, la cité en herbe','jour 11','jour 7'],[15,'La porte d’Ishtar','jour 18','jour 12'],[20,'Les champs en fleurs','jour 27','jour 16'],[30,'La voie des lions, le rempart de pierre','2 mois','1 mois'],[45,'Palmeraies et jardins sur les toits','3 mois et demi','2 mois'],[60,'La ziggourat','6 mois','3 mois'],[80,'Les collines vertes, des voiles sur le fleuve','10 mois','5 mois'],[100,'Les jardins suspendus sur la tour','plus d’un an','7 mois']];
+const $=i=>document.getElementById(i),sets={auj:A.map((s,i)=>({src:`img/j${String(i).padStart(2,'0')}.jpg`,t:s[0]}))};
+$('auj').innerHTML=A.map((s,i)=>`<button data-s="auj" data-i="${i}"><img src="${sets.auj[i].src}" width="540" height="960" alt="La cité à l’étage ${s[0]}"><small><b>Étage ${s[0]}</b>${s[1]}${s[2]?`<br>${s[2]} %`:''}</small></button>`).join('');
+document.querySelectorAll('.row').forEach(r=>{const k=r.dataset.d;sets[k]=D[k].map((s,i)=>({src:i?`img/${k}${i}.jpg`:'img/depart.jpg',t:s[0]}));r.innerHTML=D[k].map((s,i)=>`<button data-s="${k}" data-i="${i}"><img src="${sets[k][i].src}" alt="${s[1]}"><b>${s[0]}</b><small>${s[1]}</small></button>`).join('')});
+$('ech').innerHTML=E.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+let cs='m',ci=0;const dlg=$('dlg');
+const show=(s,i)=>{cs=s;ci=(i+sets[s].length)%sets[s].length;$('big').src=sets[s][ci].src;$('big').alt=sets[s][ci].t;$('bar').innerHTML=sets[s].map((x,j)=>`<button data-j="${j}" aria-pressed="${j===ci}">${x.t}</button>`).join('')+'<button data-j="x">Fermer</button>'};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===$('big'))show(cs,ci+1);return}
+if(b.dataset.s){show(b.dataset.s,+b.dataset.i);dlg.showModal()}else if(b.dataset.j==='x')dlg.close();else if(b.dataset.j)show(cs,+b.dataset.j)});
+document.addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowRight')show(cs,ci+1);if(e.key==='ArrowLeft')show(cs,ci-1)});
+}</script></body></html>

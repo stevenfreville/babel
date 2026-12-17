@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Âges et verdure de Calamity</title>
+<meta name="claude:search" content="Maquettes de progression pour un jeu de construction de cité, rendues par le jeu : une terre stérile qui reverdit étage après étage pendant que la ville passe par les âges du cuivre, du lapis et de l’or. On glisse un curseur pour voir les douze étapes, ce que chacune demande (jardins, maisons), puis le plan vu du dessus.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--on:light-dark(#fff,#14183a);--line:light-dark(#d4b184,#39407a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}section>*,header>*{max-width:1180px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:500;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,36px);line-height:1.1;font-weight:500;margin-block:0 8px}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}
+img{display:block;width:100%;height:auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lap);outline-offset:3px}
+.vue{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:start}
+.cadre{position:relative;aspect-ratio:1080/2340;border-radius:26px;overflow:hidden;background:#8d8676}
+.cadre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}.cadre img.on{opacity:1}
+.hud{position:absolute;inset:0;pointer-events:none;color:#fff;display:none}.ui .hud{display:block}
+.hud i{position:absolute;font-style:normal;display:grid;place-items:center;background:#14183a99;border:1px solid #e6bf75;font-size:14px}
+.hud .h{left:8%;right:8%;top:5%;height:6%;border-radius:99px}.hud .b{left:50%;bottom:5%;width:21%;aspect-ratio:1;border-radius:50%;translate:-50%}
+input[type=range]{width:100%;height:44px;margin:8px 0 0;accent-color:var(--lap)}
+label.sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}label.sw input{width:20px;height:20px;accent-color:var(--lap)}
+#pas{list-style:none;margin:0;padding:0}#pas button{display:grid;grid-template-columns:46px minmax(0,1fr) 160px 112px;gap:10px;width:100%;min-height:58px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line)}
+#pas b{font-weight:500;display:block;line-height:1.25}#pas .age b{font-weight:600}#pas i{font-style:normal;font-size:15px;line-height:1.3;display:block}#pas small{font-size:15px}
+#pas .n{font-size:22px;font-variant-numeric:tabular-nums}
+#pas button[aria-pressed=true]{background:var(--lap);color:var(--on);border-radius:8px;border-color:transparent}
+.tete{display:grid;grid-template-columns:46px minmax(0,1fr) 160px 112px;gap:10px;padding:0 12px 6px;font-size:15px;color:var(--mut)}
+.tout{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:16px}.tout img{border-radius:6px}.tout small{font-size:14px}
+.deux{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:16px;align-items:center}
+.fiche{background:linear-gradient(#0f133300,#0f1333 14%);color:#f4e4c8;border-radius:22px;padding:40px 18px 18px;background-color:#252b5e}
+.fiche h3{font-size:22px;font-weight:500;margin:0 0 14px;text-align:center}
+.lig{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:6px 10px;border-radius:14px}
+.lig.ici{background:#ffffff14}.lig>span:first-child{font-size:20px;text-align:center;font-variant-numeric:tabular-nums}.lig small{display:block;font-size:15px;color:#e6bf75}.lig.loin{opacity:.6}
+.bar{grid-column:2/-1;height:5px;border-radius:9px;background:#ffffff26;overflow:hidden}.bar i{display:block;height:100%;background:#e6bf75}
+.bt{display:grid;place-items:center;min-height:50px;border-radius:99px;background:#e6bf75;color:#14183a;font-weight:500;margin-top:14px}
+ul.pts{margin:0;padding:0;list-style:none;display:grid;gap:14px}ul.pts b{display:block;font-weight:600;font-size:19px}ul.pts span{display:block;max-width:60ch}
+.plan{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:clamp(18px,3vw,44px);margin-top:16px;align-items:start}
+.carte{position:relative}.carte img{border-radius:14px}
+.carte em,ol.leg li::before{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#14183a;color:#fff;border:2px solid #f3d27c;font-size:15px;font-weight:600}
+.carte em{position:absolute;translate:-50% -50%}
+ol.leg{list-style:none;counter-reset:a;margin:0;padding:0;display:grid;gap:10px}ol.leg li{counter-increment:a;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}ol.leg li::before{content:counter(a)}ol.leg b{font-weight:600}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.trois img{border-radius:10px}.trois p{margin:4px 0 8px;font-weight:500}
+@media(max-width:860px){.vue,.deux,.plan{grid-template-columns:minmax(0,1fr)}.cadre{width:min(100%,62vh*1080/2340 + 60px);margin-inline:auto}.tout{grid-template-columns:repeat(4,minmax(0,1fr))}#pas button,.tete{grid-template-columns:46px minmax(0,1fr) 112px}#pas small,.tete span:last-child{display:none}.trois{gap:6px}.fiche{max-width:400px;width:100%;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.cadre img{transition:none}}
+</style></head><body>
+<header>
+<h1>D’une terre morte aux jardins suspendus</h1>
+<p><span>Cette fois, c’est le vrai jeu qui dessine : sa caméra d’accueil, son rempart, ses rues, et une cité simulée au bon jour. Fais glisser, ou touche une étape.</span></p>
+<div class="vue">
+<div><div class="cadre" id="cadre"></div><input type="range" id="cur" min="0" max="11" value="0" aria-label="Étape"><label class="sw"><input type="checkbox" id="ui">Montrer la place de l’interface</label></div>
+<div><div class="tete"><span>Étage</span><span>Ce qui apparaît</span><span>Il faut</span><span>Joueur régulier</span></div><ul id="pas"></ul></div>
+</div>
+</header>
+<section class="pan">
+<h2>Toutes les étapes d’un coup</h2>
+<p><span>Sur une même cité, chaque étape change 7 à 19 % de l’écran d’accueil. Aujourd’hui, c’est entre 0,5 et 3,7 %. Le désert domine les trois premières semaines, la plaine ne verdit qu’après.</span></p>
+<div class="tout" id="tout"></div>
+</section>
+<section>
+<h2>Chaque étape demande quelque chose à ta cité</h2>
+<p><span>La verdure demande des jardins, les âges demandent des maisons de plus en plus belles. Les autres étages restent libres.</span></p>
+<div class="deux">
+<div class="fiche"><h3>La tour, étage 15</h3>
+<div class="lig"><span>12</span><span>Le canal</span><span>✓</span></div>
+<div class="lig ici"><span>16</span><span>Les champs<small>2 jardins sur 3</small></span><span>Voir</span><span class="bar"><i style="width:66%"></i></span></div>
+<div class="lig loin"><span>22</span><span>L’âge du lapis<small>6 maisons de brique</small></span><span></span></div>
+<div class="lig loin"><span>30</span><span>? ? ?</span><span></span></div>
+<div class="bt">Planter un jardin</div></div>
+<ul class="pts">
+<li><b>Le jardin sert enfin à quelque chose</b><span>Aujourd’hui, aucune règle ne s’en sert. Là, il fait reverdir le désert, et il dépense le bois qui dort.</span></li>
+<li><b>Ça ne ralentit presque pas</b><span>Un an simulé : 86 étages au lieu de 87 pour un joueur régulier. Un joueur qui ne monte que la tour passe de 105 à 99, avec une cité bien plus grande.</span></li>
+<li><b>Jamais bloqué</b><span>Plus de place ? Un jardin prend un niveau sur place, comme les ateliers. Aucune partie simulée ne s’est retrouvée coincée, et rien n’est jamais démoli.</span></li>
+</ul>
+</div>
+</section>
+<section class="pan">
+<h2>Où va chaque chose</h2>
+<p><span>Tout est mesuré depuis le rempart. Quand la ville s’agrandit, le canal et les champs reculent avec lui.</span></p>
+<div class="plan">
+<div class="carte"><img src="img/plan060.jpg" width="1080" height="1080" alt="La cité vue du dessus à l’étage 60"><em style="left:49.9%;top:57.4%">1</em><em style="left:49.9%;top:68%">2</em><em style="left:50%;top:81.6%">3</em><em style="left:17%;top:45%">4</em><em style="left:40.8%;top:17.6%">5</em><em style="left:90%;top:46.5%">6</em><em style="left:34%;top:5%">7</em></div>
+<ol class="leg">
+<li><span><b>La fontaine</b>, sur la place, dans l’axe de la porte. Ni le haut de l’écran ni l’anneau Bâtir ne la cachent.</span></li>
+<li><span><b>Les trois avenues</b>, bordées de cyprès, toujours dégagées jusqu’à la tour.</span></li>
+<li><span><b>La grande porte</b>, qui change à chaque âge, et son pont.</span></li>
+<li><span><b>Le canal</b>, à 2 m du mur, large de 2,6 m.</span></li>
+<li><span><b>La prise d’eau</b>, par le plus court depuis le fleuve.</span></li>
+<li><span><b>Champs et vergers</b>, deux rangs courbes qui suivent le mur, jamais sur les routes ni dans l’eau.</span></li>
+<li><span><b>La forêt</b>, en bosquets irréguliers sur l’autre rive, puis jusqu’aux collines.</span></li>
+</ol>
+</div>
+<div class="trois"><div><img src="img/plan016.jpg" width="1080" height="1080" alt="Plan à l’étage 16" loading="lazy"><p>Étage 16</p></div><div><img src="img/plan030.jpg" width="1080" height="1080" alt="Plan à l’étage 30" loading="lazy"><p>Étage 30</p></div><div><img src="img/plan060.jpg" width="1080" height="1080" alt="Plan à l’étage 60" loading="lazy"><p>Étage 60</p></div></div>
+</section>
+<section>
+<h2>La fontaine et la porte, âge par âge</h2>
+<div class="trois" id="ages"></div>
+</section>
+<section class="pan">
+<h2>À savoir avant de se lancer</h2>
+<ul class="pts">
+<li><b>La tour perd ses lions au début</b><span>Les bandes bleues arrivent aujourd’hui dès le premier étage. Ici, elles attendent l’âge du lapis : sinon, il n’a rien de nouveau à montrer.</span></li>
+<li><b>Je ne ralentirais pas la tour elle-même</b><span>Un joueur qui bloque 30 minutes par jour et scrolle encore beaucoup met déjà 4 mois à voir l’âge du lapis. C’est le décor qui allait trop vite, pas les étages.</span></li>
+<li><b>La terre stérile ne doit pas durer</b><span>Elle s’arrête au premier étage, jour 1 chez un joueur régulier. Il faudra pousser à le poser tout de suite.</span></li>
+<li><b>L’anneau Bâtir cache la grande porte à partir de l’étage 60</b><span>La ville est alors si large que sa porte tombe juste dessous. Je remonterai un peu la vue d’accueil.</span></li>
+<li><b>Le téléphone n’a pas encore été testé</b><span>Les forêts et les jardins suspendus sont les plus lourds. Je les mesure sur le Pixel avant de continuer.</span></li>
+</ul>
+</section>
+<script>{
+const S=[[0,'La terre stérile','Rien','départ','Sol craquelé, fleuve à sec, arbres morts'],[1,'Le fleuve revient','Rien','jour 1','L’eau, les premiers roseaux'],[3,'L’herbe pousse','1 jardin','jour 3','Quelques plaques vertes, deux palmiers'],[7,'L’âge du cuivre','8 maisons','jour 7','Mur de pierre, dômes et rampe de cuivre, fontaine',1],[12,'Le canal','2 jardins','2 semaines','Un anneau d’eau, trois ponts, une bande d’herbe'],[16,'Les champs','3 jardins','3 semaines','Blé et orge autour de la ville'],[22,'L’âge du lapis','6 maisons de brique','1 mois','Grandes portes bleues, lions, rampe bleue',1],[30,'Les vergers','5 jardins','2 mois','Arbres fruitiers, cyprès, la plaine verdit'],[45,'La forêt et les lotus','7 jardins','4 mois','L’autre rive se couvre d’arbres'],[60,'L’âge d’or','4 palais','6 mois','Rampe, coupoles et fontaine d’or, rues de marbre',1],[80,'Les collines vertes','10 jardins','10 mois','La brume se lève, vert jusqu’à l’horizon'],[100,'Les jardins suspendus','14 jardins','plus d’un an','La tour se couvre de plantes et de cascades']];
+const $=i=>document.getElementById(i),n=s=>String(s[0]).padStart(3,'0');
+$('cadre').innerHTML=S.map((s,i)=>`<img src="img/s${n(s)}.jpg" alt="Étage ${s[0]} : ${s[1]}" ${i?'':'class="on"'}>`).join('')+'<div class="hud"><i class="h">Le palier</i><i class="b">Bâtir</i></div>';
+$('pas').innerHTML=S.map((s,i)=>`<li><button data-i="${i}" class="${s[5]?'age':''}"><span class="n">${s[0]}</span><span><b>${s[1]}</b><i>${s[4]}</i></span><i>${s[2]}</i><small>${s[3]}</small></button></li>`).join('');
+$('tout').innerHTML=S.map((s,i)=>`<button data-i="${i}"><img src="img/t${n(s)}.jpg" width="300" height="650" alt="${s[1]}"><small>Étage ${s[0]}</small></button>`).join('');
+$('ages').innerHTML=[['007','Cuivre, étage 7'],['022','Lapis, étage 22'],['060','Or, étage 60']].map(([k,t])=>`<div><img src="img/fontaine${k}.jpg" width="800" height="800" alt="Fontaine, ${t}" loading="lazy"><p>${t}</p><img src="img/porte${k}.jpg" width="800" height="800" alt="Porte, ${t}" loading="lazy"></div>`).join('');
+const im=[...$('cadre').querySelectorAll('img')];
+const go=i=>{im.forEach((x,j)=>x.classList.toggle('on',j===i));document.querySelectorAll('#pas button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('cur').value=i;$('cur').setAttribute('aria-valuetext',S[i][1])};
+$('cur').addEventListener('input',e=>go(+e.target.value));
+$('ui').addEventListener('change',e=>$('cadre').classList.toggle('ui',e.target.checked));
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;go(+b.dataset.i);if(b.closest('#tout')||innerWidth<861)$('cadre').scrollIntoView({block:'center'})});
+go(0);
+}</script></body></html>

@@ -222,7 +222,7 @@ footer p { max-width: none; }
   <p class="label">Calamity · aide-mémoire des règles</p>
   <h1>Les mécaniques de Calamity</h1>
   <p class="lede">Bloque tes applis pour bâtir ta cité.<br>Le scroll provoque la calamité.</p>
-  <p class="meta">État du code au 14 décembre 2026. Les chiffres viennent de <code>app/src/rules/defs.ts</code>, les textes de l’appli en français.</p>
+  <p class="meta">État du code au 16 décembre 2026. Les chiffres viennent de <code>app/src/rules/defs.ts</code>, les textes de l’appli en français.</p>
 
   <div class="gestures">
     <div class="gesture is-time">
@@ -300,8 +300,8 @@ footer p { max-width: none; }
           <text class="t1" x="95" y="194" text-anchor="middle">Le blocage</text>
           <text class="t2" x="95" y="212" text-anchor="middle">le temps du chantier</text>
           <rect class="bx" x="510" y="170" width="150" height="56" rx="12"/>
-          <text class="t1" x="585" y="194" text-anchor="middle">File de chantiers</text>
-          <text class="t2" x="585" y="212" text-anchor="middle">3 au plus</text>
+          <text class="t1" x="585" y="194" text-anchor="middle">Un chantier</text>
+          <text class="t2" x="585" y="212" text-anchor="middle">un seul à la fois</text>
           <rect class="bx" x="755" y="170" width="150" height="56" rx="12"/>
           <text class="t1" x="830" y="194" text-anchor="middle">Bâtiment ou étage</text>
           <text class="t2" x="830" y="212" text-anchor="middle">il loge ou il produit</text>
@@ -313,7 +313,7 @@ footer p { max-width: none; }
           <text class="t2" x="1075" y="72" text-anchor="middle">du Village à l’Empire</text>
         </g>
         <line class="ar block" x1="170" y1="198" x2="510" y2="198" marker-end="url(#ah-block)"/>
-        <text class="lb" x="340" y="190" text-anchor="middle">ses minutes font avancer les chantiers</text>
+        <text class="lb" x="340" y="190" text-anchor="middle">ses minutes font avancer le chantier</text>
         <line class="ar block" x1="660" y1="198" x2="755" y2="198" marker-end="url(#ah-block)"/>
         <text class="lb" x="707" y="190" text-anchor="middle">fini</text>
         <line class="ar block" x1="905" y1="198" x2="1000" y2="198" marker-end="url(#ah-block)"/>
@@ -323,7 +323,7 @@ footer p { max-width: none; }
         <polyline class="ar block" points="1000,58 708,58 708,128 630,128 630,170" marker-end="url(#ah-block)"/>
         <text class="lb" x="854" y="50" text-anchor="middle">débloque des bâtiments et de la place</text>
         <polyline class="ar block" points="790,226 790,266 590,266 590,226" marker-end="url(#ah-block)"/>
-        <text class="lb" x="690" y="284" text-anchor="middle">les ruines reviennent en file, sans payer</text>
+        <text class="lb" x="690" y="284" text-anchor="middle">les ruines se relèvent sans payer</text>
 
         <!-- Le scroll -->
         <g class="scrl">
@@ -354,14 +354,14 @@ footer p { max-width: none; }
       <ul class="facts">
         <li>En haut, le cadran de la Menace (0 à 100), puis le bois, les briques et le marbre.</li>
         <li>Dessous, le fil du palier avec les habitants. Il ouvre le chemin des paliers.</li>
-        <li>En bas, l’anneau Bâtir, avec le nombre de chantiers en file.</li>
+        <li>En bas, l’anneau Bâtir, avec le nombre de bâtiments à réparer.</li>
         <li>Toucher le cadran ouvre le récap : ce qui produit, ce qui loge.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Ce que le joueur décide</h3>
       <ul class="facts">
-        <li>Quoi bâtir et sur quelle case.</li>
+        <li>Quoi bâtir, et à côté de quoi.</li>
         <li>Quand bloquer ses applis, et pour combien de temps.</li>
         <li>Ses applis suivies et sa limite du jour.</li>
         <li>Rien d’autre : pas de ramassage, pas d’habitants à répartir.</li>
@@ -383,7 +383,7 @@ footer p { max-width: none; }
   <ul class="facts">
     <li><b>Le départ :</b> 50 bois, 20 briques, 2 maisons, 1 scierie, 1 briqueterie, 10 habitants.</li>
     <li><b>Les ateliers stockent</b> (14 décembre) : chacun garde 200 bois, 100 briques ou 100 marbre, puis attend. Rien à ramasser. La tour demande une briqueterie de plus tous les 10 étages.</li>
-    <li><b>À quoi sert chaque matériau :</b> le bois paie la base, la brique paie la tour et les paliers suivants, le marbre paie les palais.</li>
+    <li><b>À quoi sert chaque matériau :</b> le bois paie la base, la brique paie la tour et les paliers suivants, le marbre paie les statues.</li>
     <li>Un atelier abîmé produit moitié moins. En ruines ou en chantier, il ne produit rien.</li>
     <li>De retour après 30 min ou plus, une bulle « Pendant ton absence » dit ce qui a poussé.</li>
   </ul>
@@ -396,9 +396,9 @@ footer p { max-width: none; }
   <p>Un chantier se paie tout de suite, puis n’avance que pendant que les applis suivies sont bloquées.</p>
   <ol class="steps">
     <li><b>Choisir</b><span>Dans Bâtir : un bâtiment, une amélioration ou un étage de la tour.</span></li>
-    <li><b>Poser</b><span>Sur n’importe quelle case libre de la zone. Pas sur la tour, le fleuve ou une case prise.</span></li>
-    <li><b>Payer</b><span>Les matériaux partent tout de suite. Le chantier entre en file, 3 au plus.</span></li>
-    <li><b>Bloquer</b><span>Le temps du chantier : 25 min pour une maison, 2 h pour un palais. Celui qu’on lance passe devant.</span></li>
+    <li><b>Poser</b><span>N’importe où dans le rempart, sauf sur une rue, la place de la tour ou un autre bâtiment.</span></li>
+    <li><b>Payer</b><span>Les matériaux partent en lançant le chantier. Un seul à la fois, rien n’attend.</span></li>
+    <li><b>Bloquer</b><span>Le temps du chantier : 25 min pour une maison, 3 h pour une statue.</span></li>
     <li><b>Poser la dernière brique</b><span>Au retour, on maintient l’anneau un peu plus d’une seconde.</span></li>
   </ol>
   <div class="split">
@@ -406,10 +406,10 @@ footer p { max-width: none; }
       <h3>Pendant le blocage</h3>
       <ul class="facts">
         <li>Ouvrir une appli bloquée ramène Calamity devant, avec « Retour » (le chantier continue) et « Arrêter le chantier ».</li>
-        <li><b>Arrêter ne perd rien.</b> Les minutes faites restent, le chantier reprend au prochain blocage.</li>
-        <li>Un chantier se fait donc en plusieurs fois. On le voit passer par les fondations, les murs, puis le toit.</li>
+        <li><b>Arrêter, c’est zéro</b> : le chantier est annulé, le temps est perdu. Les matériaux reviennent.</li>
+        <li>Un chantier se fait donc d’une traite. On le voit passer par les fondations, les murs, puis le toit.</li>
         <li>Les bâtisseurs travaillent sur le chantier, et la notification du téléphone affiche le compte à rebours.</li>
-        <li>File vide (ni chantier, ni ruine, ni bâtiment abîmé) : le blocage ne bâtit rien.</li>
+        <li>« Bloquer 1 h » sans rien à réparer : le blocage ne bâtit rien.</li>
       </ul>
     </div>
     <div class="card">
@@ -430,36 +430,38 @@ footer p { max-width: none; }
   <h2>Ce qu’on bâtit</h2>
   <div class="card scroll">
     <table>
-      <thead><tr><th>Bâtiment</th><th>Coût</th><th>Blocage</th><th>Rapporte</th><th>Solidité</th><th>Cases</th><th>Palier</th></tr></thead>
+      <thead><tr><th>Bâtiment</th><th>Coût</th><th>Blocage</th><th>Rapporte</th><th>Solidité</th><th>Palier</th></tr></thead>
       <tbody>
-        <tr><td><b>Maison</b></td><td>40 bois</td><td class="nw">25 min</td><td>5 habitants</td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>1 × 1</td><td>Village</td></tr>
-        <tr><td><b>Scierie</b></td><td>40 bois</td><td class="nw">25 min</td><td>3 bois par heure</td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>2 × 1</td><td>Village</td></tr>
-        <tr><td><b>Briqueterie</b></td><td>60 bois</td><td class="nw">45 min</td><td>2 briques par heure</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>2 × 1</td><td>Village</td></tr>
-        <tr><td><b>Jardin</b></td><td>20 bois</td><td class="nw">15 min</td><td>Du décor<span class="sub">les calamités ne le touchent jamais</span></td><td>épargné</td><td>1 × 1</td><td>Village</td></tr>
-        <tr><td><b>Maison de brique</b><span class="sub">en améliorant une maison</span></td><td>+30 briques</td><td class="nw">+20 min</td><td>12 habitants<span class="sub">7 de plus</span></td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>1 × 1</td><td>Bourg</td></tr>
-        <tr><td><b>Villa</b></td><td>100 bois, 80 briques</td><td class="nw">1 h 30</td><td>30 habitants</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>2 × 2</td><td>Ville</td></tr>
-        <tr><td><b>Carrière de marbre</b></td><td>80 bois, 60 briques</td><td class="nw">1 h</td><td>1 marbre par heure</td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>3 × 2</td><td>Empire</td></tr>
-        <tr><td><b>Palais de marbre</b><span class="sub">en améliorant une villa</span></td><td>+20 briques, +60 marbre</td><td class="nw">+30 min</td><td>60 habitants<span class="sub">30 de plus</span></td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>2 × 2</td><td>Empire</td></tr>
+        <tr><td><b>Maison</b></td><td>40 bois</td><td class="nw">25 min</td><td>5 habitants<span class="sub">jusqu’à 60 quand elle évolue</span></td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>Village</td></tr>
+        <tr><td><b>Scierie</b></td><td>40 bois</td><td class="nw">25 min</td><td>3 bois par heure</td><td><span class="pips" aria-label="2 points"><i></i><i></i></span></td><td>Village</td></tr>
+        <tr><td><b>Briqueterie</b></td><td>60 bois</td><td class="nw">45 min</td><td>2 briques par heure</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>Village</td></tr>
+        <tr><td><b>Jardin</b></td><td>40 bois</td><td class="nw">45 min</td><td>Embellit les maisons à côté<span class="sub">les calamités ne le touchent jamais</span></td><td>épargné</td><td>Village</td></tr>
+        <tr><td><b>Marché</b></td><td>80 bois, 40 briques</td><td class="nw">1 h 30</td><td>Embellit les maisons à côté</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>Bourg</td></tr>
+        <tr><td><b>Fontaine</b></td><td>100 briques</td><td class="nw">2 h</td><td>Embellit les maisons à côté</td><td><span class="pips" aria-label="3 points"><i></i><i></i><i></i></span></td><td>Ville</td></tr>
+        <tr><td><b>Carrière de marbre</b></td><td>80 bois, 60 briques</td><td class="nw">1 h</td><td>1 marbre par heure</td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>Empire</td></tr>
+        <tr><td><b>Statue</b></td><td>60 marbre</td><td class="nw">3 h</td><td>Embellit les maisons à côté</td><td><span class="pips" aria-label="4 points"><i></i><i></i><i></i><i></i></span></td><td>Empire</td></tr>
       </tbody>
     </table>
   </div>
   <div class="split" style="margin-top:14px">
     <div class="card">
-      <h3>Améliorer sur place</h3>
+      <h3>Les maisons évoluent seules</h3>
       <ul class="facts">
-        <li>La maison de brique et le palais ne se construisent pas : on améliore une maison ou une villa, sur sa case.</li>
-        <li>On ne paie que la différence de prix et de temps.</li>
-        <li>Pendant les travaux, le bâtiment ne loge personne, mais aucune calamité ne le touche.</li>
-        <li>Améliorer un bâtiment abîmé le remet à neuf.</li>
+        <li>Une maison gagne un niveau pour chaque belle chose <b>différente</b> à moins de 11 m : jardin, marché, fontaine, statue. Deux jardins ne comptent qu’une fois.</li>
+        <li>Niveau 1 à 5 : 5, 10, 20, 35, puis 60 habitants. Elle grandit à chaque niveau, et ce qui l’entoure se voit sur elle : des plantes, un étal, un bassin, une coupole. Aucune maison ne ressemble à une autre.</li>
+        <li>Si la belle chose tombe ou part, la maison redescend.</li>
+        <li>La maison de brique, la villa et le palais ne se bâtissent plus. Ceux d’avant gardent leur niveau.</li>
+        <li>Un atelier et un jardin prennent encore des niveaux sur place, au double du prix : la sortie d’une cité pleine.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>Placer et déplacer</h3>
+      <h3>Placer, déplacer, détruire</h3>
       <ul class="facts">
-        <li>La zone est un disque autour de la tour. Elle grandit à chaque palier.</li>
-        <li>Elle grandit aussi toute seule, pour que les bâtiments n’en couvrent jamais plus de 60 %.</li>
-        <li>Pas de rotation. Une amélioration garde les cases de ce qu’elle améliore.</li>
+        <li>Les emplacements sont tracés d’avance : on touche un cadre libre, à l’intérieur du rempart. Un bâtiment prend une parcelle, la carrière deux.</li>
+        <li>La ville est faite de rues rondes autour de la tour, reliées par des ruelles. Les parcelles bordent les rues, la porte de chaque bâtiment donne sur la sienne, et la rue se trace quand on bâtit à côté.</li>
+        <li>C’est la tour qui pousse le rempart : étages 12, 24, 38, 55, 75, 100, 130, 165, 205, 250 et 300.</li>
         <li><b>Déplacer est gratuit</b> et immédiat. Le bâtiment garde son état et son chantier.</li>
+        <li><b>Détruire</b> libère la place, et ne rend rien. Les quatre bâtiments du départ ne se détruisent pas.</li>
       </ul>
     </div>
   </div>
@@ -483,20 +485,21 @@ footer p { max-width: none; }
       <div class="tile"><p class="label">Depuis l’étage 1</p><p class="v" id="floor-cum">330 briques</p><p class="small" id="floor-cumtime">4 h 45 de blocage</p></div>
       <div class="tile"><p class="label">Habitants de la tour</p><p class="v" id="floor-pop">30</p><p class="small">5 par étage</p></div>
     </div>
-    <p class="label" style="margin-bottom:8px">La cité s’embellit avec la tour</p>
+    <p class="label" style="margin-bottom:8px">Le désert reverdit et la cité change d’âge avec la tour</p>
     <div class="chips embs" id="embs">
-      <span class="chip" data-f="3">3 · Bordures de pierre</span>
-      <span class="chip" data-f="6">6 · Fanions sur le rempart</span>
-      <span class="chip" data-f="10">10 · Rues pavées</span>
-      <span class="chip" data-f="15">15 · Fontaine sur la place</span>
-      <span class="chip" data-f="20">20 · Braseros dans les rues</span>
-      <span class="chip" data-f="30">30 · Rempart de pierre</span>
-      <span class="chip" data-f="45">45 · Avenues et cyprès</span>
-      <span class="chip" data-f="60">60 · Bannières sur la tour</span>
-      <span class="chip" data-f="80">80 · Place de marbre</span>
-      <span class="chip" data-f="100">100 · Coupoles dorées</span>
+      <span class="chip" data-f="1">1 · Le fleuve revient</span>
+      <span class="chip" data-f="3">3 · L’herbe pousse (1 jardin)</span>
+      <span class="chip" data-f="7">7 · L’âge du cuivre (8 maisons)</span>
+      <span class="chip" data-f="12">12 · Le canal (2 jardins)</span>
+      <span class="chip" data-f="16">16 · Les champs (3 jardins)</span>
+      <span class="chip" data-f="22">22 · L’âge du lapis (10 maisons de niveau 3)</span>
+      <span class="chip" data-f="30">30 · Les vergers (5 jardins)</span>
+      <span class="chip" data-f="45">45 · La forêt (7 jardins)</span>
+      <span class="chip" data-f="60">60 · L’âge d’or (25 maisons de niveau 3)</span>
+      <span class="chip" data-f="80">80 · Les collines vertes (10 jardins)</span>
+      <span class="chip" data-f="100">100 · Les jardins suspendus (14 jardins)</span>
     </div>
-    <p class="small" style="margin:10px 0 0">Formule : étage n = 20 + 10 × n briques et 30 + 5 × n minutes. Les embellissements sont du décor pour toute la ville. Ils suivent le record de la tour : un étage perdu ne les reprend pas.</p>
+    <p class="small" style="margin:10px 0 0">Formule : étage n = 20 + 10 × n briques et 30 + 5 × n minutes. Entre parenthèses, ce que l’étage demande à la cité avant de se bâtir ; les autres étages sont libres. Sans place pour un jardin de plus, un jardin prend un niveau sur place. Ces marches suivent le record de la tour : un étage perdu ne les reprend pas.</p>
   </div>
 </section>
 
@@ -504,18 +507,18 @@ footer p { max-width: none; }
 <section id="paliers" class="is-block">
   <p class="label">La cité</p>
   <h2>Habitants et paliers</h2>
-  <p>Les habitants sont le niveau de la cité. Ils débloquent les bâtiments, agrandissent la zone, et fixent ce qu’une calamité peut toucher.</p>
+  <p>Les habitants sont le niveau de la cité. Ils débloquent les bâtiments et fixent ce qu’une calamité peut toucher. La place, c’est la tour qui la donne.</p>
   <div class="tiers">
-    <div class="tier"><p class="label">Village</p><p class="big">0 <small>habitant</small></p><p class="small">Rayon de 5 cases</p><div class="chips"><span class="chip">Maison</span><span class="chip">Scierie</span><span class="chip">Briqueterie</span><span class="chip">Jardin</span></div></div>
-    <div class="tier"><p class="label">Bourg</p><p class="big">100 <small>habitants</small></p><p class="small">Rayon de 7 cases</p><div class="chips"><span class="chip">Maison de brique</span></div></div>
-    <div class="tier"><p class="label">Ville</p><p class="big">250 <small>habitants</small></p><p class="small">Rayon de 9 cases</p><div class="chips"><span class="chip">Villa</span></div></div>
-    <div class="tier"><p class="label">Empire</p><p class="big">500 <small>habitants</small></p><p class="small">Rayon de 11 cases</p><div class="chips"><span class="chip">Carrière de marbre</span><span class="chip">Palais de marbre</span></div></div>
+    <div class="tier"><p class="label">Village</p><p class="big">0 <small>habitant</small></p><div class="chips"><span class="chip">Maison</span><span class="chip">Scierie</span><span class="chip">Briqueterie</span><span class="chip">Jardin</span></div></div>
+    <div class="tier"><p class="label">Bourg</p><p class="big">100 <small>habitants</small></p><div class="chips"><span class="chip">Marché</span></div></div>
+    <div class="tier"><p class="label">Ville</p><p class="big">250 <small>habitants</small></p><div class="chips"><span class="chip">Fontaine</span></div></div>
+    <div class="tier"><p class="label">Empire</p><p class="big">500 <small>habitants</small></p><div class="chips"><span class="chip">Carrière de marbre</span><span class="chip">Statue</span></div></div>
   </div>
   <ul class="facts" style="margin-top:16px">
     <li><b>Un palier atteint reste acquis</b>, même si des maisons tombent ensuite.</li>
-    <li>Qui loge : maison 5, maison de brique 12, villa 30, palais 60, chaque étage de la tour 5. Un bâtiment abîmé loge moitié moins.</li>
+    <li>Qui loge : une maison, de 5 à 60 selon son niveau, et chaque étage de la tour 5. Un bâtiment abîmé loge moitié moins.</li>
     <li>Au passage d’un palier, la cité fait la fête (lanternes, feux), puis une carte montre ce qui se débloque.</li>
-    <li>Après le palais, il n’y a plus de nouveau bâtiment. Il reste la tour et ses embellissements.</li>
+    <li>Après la statue, il n’y a plus de nouveau bâtiment. Il reste la tour et les marches de la verdure.</li>
   </ul>
 </section>
 
@@ -634,8 +637,8 @@ footer p { max-width: none; }
       <h3>Réparer ne coûte que du blocage</h3>
       <ul class="facts">
         <li>Aucun matériau. Relever une ruine demande la moitié de son temps de construction, un point perdu en demande sa part.</li>
-        <li>Les ruines, puis les bâtiments abîmés (les plus touchés d’abord), entrent seuls en file dès qu’il y a de la place.</li>
-        <li>« Réparer » ou « Relever » dans la fiche d’un bâtiment le fait passer en tête.</li>
+        <li>Les ruines, puis les bâtiments abîmés (les plus touchés d’abord), se réparent aussi pendant un « Bloquer 1 h », sans les choisir.</li>
+        <li>« Réparer la cité » relève tout d’un coup, depuis Bâtir ou la fiche d’un bâtiment touché.</li>
         <li>Un bâtiment en réparation peut reprendre un coup. La réparation s’allonge d’autant.</li>
       </ul>
     </div>
@@ -646,10 +649,11 @@ footer p { max-width: none; }
       <thead><tr><th>Bâtiment</th><th>Solidité</th><th>Réparer 1 point</th><th>Relever la ruine</th></tr></thead>
       <tbody>
         <tr><td>Maison, scierie</td><td>2 points</td><td class="nw">6 min 15</td><td class="nw">12 min 30</td></tr>
-        <tr><td>Briqueterie, maison de brique</td><td>3 points</td><td class="nw">7 min 30</td><td class="nw">22 min 30</td></tr>
-        <tr><td>Villa</td><td>3 points</td><td class="nw">15 min</td><td class="nw">45 min</td></tr>
+        <tr><td>Briqueterie</td><td>3 points</td><td class="nw">7 min 30</td><td class="nw">22 min 30</td></tr>
+        <tr><td>Marché</td><td>3 points</td><td class="nw">15 min</td><td class="nw">45 min</td></tr>
+        <tr><td>Fontaine</td><td>3 points</td><td class="nw">20 min</td><td class="nw">1 h</td></tr>
         <tr><td>Carrière de marbre</td><td>4 points</td><td class="nw">7 min 30</td><td class="nw">30 min</td></tr>
-        <tr><td>Palais de marbre</td><td>4 points</td><td class="nw">15 min</td><td class="nw">1 h</td></tr>
+        <tr><td>Statue</td><td>4 points</td><td class="nw">22 min 30</td><td class="nw">1 h 30</td></tr>
       </tbody>
     </table>
   </div>
@@ -706,7 +710,7 @@ footer p { max-width: none; }
     <li><b>Mes applis</b><span>Les plus utilisées en tête.</span></li>
     <li><b>La limite</b><span>Le temps d’applis qu’on s’accorde chaque jour.</span></li>
     <li><b>Les autorisations</b><span>Accès à l’usage, affichage par-dessus les applis, notifications.</span></li>
-    <li><b>La première maison</b><span>On la pose, puis un blocage de 25 min est proposé. « Plus tard » reste possible.</span></li>
+    <li><b>La première maison</b><span>On la pose, et son blocage de 25 min part avec elle.</span></li>
   </ol>
   <p class="small">Ensuite, quatre bulles expliquent une seule fois : le premier chantier, la première amélioration, le premier présage, le premier palier. « Comment ça marche » reste dans Réglages.</p>
 </section>
@@ -778,7 +782,7 @@ footer p { max-width: none; }
       <h3>Pas dans cette version</h3>
       <ul class="facts">
         <li>Calamity+ et les joyaux : écrits, mais en sommeil. Rien du jeu n’est payant.</li>
-        <li>Les monuments après le palais, les autres tours, la visite des cités des amis.</li>
+        <li>Les monuments après la statue, les autres tours, la visite des cités des amis.</li>
         <li>L’iPhone et les sons.</li>
       </ul>
     </div>

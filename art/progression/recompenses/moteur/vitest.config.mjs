@@ -1,0 +1,1 @@
+export default { test: { globals: true, include: ['**/*.test.ts'], root: 'C:/Users/Steven-PC/AppData/Local/Temp/claude/s/114219378091/scratchpad/sim', testTimeout: 900000 }, server: { fs: { strict: false } } };

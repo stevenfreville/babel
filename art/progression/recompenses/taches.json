@@ -1,0 +1,102 @@
+{
+ "outDir": "out",
+ "model": "gemini-3-pro-image",
+ "aspect": "9:16",
+ "size": "1K",
+ "style": "Keep exactly the same art style as the input image: soft minimalist low-poly 3D mobile game, matte clay materials, rounded simple shapes, the same warm golden desert light, the same cast shadows, the same haze. Keep the camera, the framing, the zoom and the Tower of Babel exactly where they are. Keep every existing building at its exact place and size. Muted powdery palette: sage greens, grey-blue water, deep lapis only on glazed tiles, soft old gold; no neon or saturated colors. Full-bleed image, no phone frame, no text, no interface, no labels, no people larger than the existing tiny ones.",
+ "jobs": [
+  {
+   "id": "a-1",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. Water has just reached this desert town, and the land starts to turn green:\n- a straight stone-edged canal, about as wide as a house, filled with calm grey-blue water, leaves the river behind the town, runs around the outside of the town wall like a moat and comes to a large round pool in front of the gate at the bottom of the image; a small flat stone bridge crosses the canal at the gate;\n- a wide belt of short sage-green grass grows on both sides of the canal, fading softly into the sand, with tufts, reeds and a few young palm trees;\n- inside the wall, the bare sand between the houses shows its first patches of grass.\nThe far desert and the bottom of the image stay sandy. The change must be obvious at first glance."
+  },
+  {
+   "id": "a-2",
+   "refs": [
+    "out/a-1.jpg"
+   ],
+   "prompt": "Edit this image. Keep the canal, the pool, the bridge and the grass, and make the land clearly greener and richer:\n- all the sand in front of the town, down to the bottom of the image, becomes sage-green meadow with irrigated crop fields in neat strips (green, pale gold, soft pink flax in bloom), separated by thin water channels;\n- dense palm groves and round fruit trees line the canal;\n- inside the wall, the ground between the houses is grass, with flower beds and orchard trees, and every flat roof carries a small green garden.\nOnly the dunes at the horizon remain sand."
+  },
+  {
+   "id": "a-3",
+   "refs": [
+    "out/a-2.jpg"
+   ],
+   "prompt": "Edit this image. Keep everything and give it its final splendour, the Hanging Gardens of Babylon:\n- the spiral ramp of the tower overflows all the way up with hanging gardens: lush sage-green shrubs, trailing vines falling over the parapets, small palms and cypresses on every turn, patches of soft pink and cream flowers, and two or three thin waterfalls dropping from turn to turn down to the plaza;\n- the round plaza at the foot of the tower becomes a ring of reflecting water with lotus flowers;\n- the dunes at the horizon are now green hills with scattered palm groves, and the river is wide and calm, with a few small white-sailed boats.\nThe whole picture now reads as green instead of orange."
+  },
+  {
+   "id": "b-1",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. Add one single great monument, the Great Fountain, and nothing else: in front of the gate, on the open sand at the lower centre of the image, a large round sandstone esplanade as wide as four houses, with a monumental three-tier round fountain in its centre, taller than a two-storey house: pale ivory stone basins with a band of deep lapis glazed tiles, four seated lion statues in old gold around the lowest basin, water falling in curtains from tier to tier and a tall white jet at the top. The paved road from the gate leads straight to it. It must be the first thing the eye sees after the tower."
+  },
+  {
+   "id": "b-2",
+   "refs": [
+    "out/b-1.jpg"
+   ],
+   "prompt": "Edit this image. Keep the great fountain exactly as it is, and add the second great monument, the Ishtar Gate: the small gate with its two little round towers at the bottom of the town wall is replaced by a monumental double gate, four times taller than the wall: two massive square crenellated towers joined by a high arch, entirely covered in deep lapis-blue glazed bricks with rows of small golden lions and bulls in relief, stepped merlons and ivory borders. The road from the gate to the fountain becomes a processional way paved in ivory slabs, lined on both sides with lion statues on pedestals."
+  },
+  {
+   "id": "b-3",
+   "refs": [
+    "out/b-2.jpg"
+   ],
+   "prompt": "Edit this image. Keep the fountain, the lapis gate and the processional way exactly as they are, and add two more great monuments in the desert outside the town, standing clear of it:\n- on the left, between the wall and the river, a large four-step ziggurat temple in ivory and lapis glazed brick with a golden dome on top, and trees on every terrace, about a third of the tower's visible height;\n- on the right, beside the river, a colossal winged bull with a human head (a lamassu) carved in pale stone with old gold wings, seated on a high pedestal, as tall as the ziggurat.\nBoth must have strong, simple, instantly readable silhouettes."
+  },
+  {
+   "id": "c-1",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. The whole city enters its Age of Copper: every part of it changes material at once, shapes and places stay the same.\n- the town wall becomes twice as high, in dark red fired brick with stepped merlons and copper caps; its gate towers get conical hammered-copper roofs;\n- the parapet of the tower's ramp is now clad in warm polished copper along its whole length, and copper braziers burn on it at every turn;\n- every street and the round plaza are paved in dark red and cream bricks laid in patterns;\n- every house roof gets a terracotta and copper striped canopy;\n- the light turns to a warm red-gold morning.\nThe whole picture clearly shifts from sand orange to brick red and copper."
+  },
+  {
+   "id": "c-2",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. The whole city enters its Age of Lapis: every part of it changes material at once, shapes and places stay the same.\n- the town wall becomes twice as high, entirely covered in deep lapis-blue glazed tiles with a frieze of small golden lions and ivory stepped merlons; its gate towers are tall, square and lapis blue;\n- the tower itself is now mostly glazed: wide lapis and turquoise glazed bands alternate with ivory bands on every floor, and the ramp parapet is ivory;\n- every street and the round plaza are paved in ivory slabs with blue tile borders;\n- every house has a lapis blue band and an ivory roof edge;\n- the light turns to a clear, fresh, slightly blue morning.\nThe whole picture clearly shifts from sand orange to blue and ivory."
+  },
+  {
+   "id": "c-3",
+   "refs": [
+    "src/etage-0.png"
+   ],
+   "prompt": "Edit this image. The whole city enters its Golden Age: every part of it changes material at once, shapes and places stay the same.\n- the town wall becomes twice as high, in polished ivory marble with gilded merlons; its gate towers carry large soft gold domes;\n- the tower itself is now ivory marble, with gilded cornices on every floor, a gilded ramp parapet spiralling to the sky and long lapis banners hanging down its face;\n- every street and the round plaza are polished white marble with thin gold inlays that catch the light;\n- every house is ivory with a small gold dome or a gold roof edge;\n- the light is a radiant pale golden dawn, with soft light rays around the tower.\nThe gold is soft old gilding, not shiny yellow. The whole picture clearly shifts from sand orange to ivory and gold."
+  },
+  {
+   "id": "fontaine-neuve",
+   "refs": [
+    "src/fontaine-aujourdhui.png"
+   ],
+   "aspect": "4:3",
+   "prompt": "Edit this image. Replace the small plain fountain in front of the tower door by a beautiful, generous one, about two and a half times wider and three times taller, the jewel of the plaza: an eight-pointed star basin in pale ivory stone with a band of deep lapis glazed tiles and small gold lotus rosettes on its rim, filled with clear grey-blue water with lotus leaves; in the middle, two stacked scalloped bowls on a carved palm-shaped column, water falling from bowl to bowl in smooth rounded curtains, a soft white jet at the top, small round foam rings where the water lands; four small seated gold lions at the corners, each pouring a curved stream into the basin; a ring of glazed blue and ivory paving around it. Simple rounded low-poly shapes that a mobile game could model. Keep everything else in the image the same."
+  },
+  {
+   "id": "m-1",
+   "refs": [
+    "out/a-1.jpg",
+    "out/fontaine-neuve.jpg"
+   ],
+   "prompt": "Edit the FIRST image (the second image is only a reference for the fountain's design). Replace the plain round pool in front of the gate by the great fountain of the second image: an eight-pointed star basin in pale ivory stone with a lapis glazed band and small gold rosettes, two stacked scalloped bowls on a palm-shaped column with water falling in smooth curtains, a soft white jet, four small gold lions. About as wide as the pool it replaces and about as tall as a two-storey house. Keep the canal, the bridge, the grass and all the rest of the first image exactly the same."
+  },
+  {
+   "id": "m-2",
+   "refs": [
+    "out/m-1.jpg"
+   ],
+   "prompt": "Edit this image. Keep the fountain, the canal and the bridge exactly as they are, and change two things:\n- the gate of the town wall, behind the bridge, becomes the Ishtar Gate: two square crenellated towers joined by an arch, covered in deep lapis-blue glazed bricks with rows of small golden lions, stepped ivory merlons. It is only about twice as tall as the town wall and no wider than three houses, so that ALL the houses and the round plaza behind it stay fully visible;\n- the land turns green: the sand in front of the town becomes sage-green meadow with neat strips of crops (green, pale gold, soft pink flax in bloom) down to the bottom of the image, palm groves line the canal and the river, and grass with flower beds grows between the houses. The dunes at the horizon stay sandy."
+  },
+  {
+   "id": "m-3",
+   "refs": [
+    "out/m-2.jpg"
+   ],
+   "prompt": "Edit this image. Keep the fountain, the lapis gate, the canal, the meadow and every house exactly as they are, and give the town its final splendour:\n- the spiral ramp of the tower carries hanging gardens all the way up: sage-green shrubs, trailing vines over the parapets, small palms and cypresses, patches of soft pink and cream flowers, and one thin waterfall dropping from turn to turn down to the plaza;\n- far behind, on the left bank of the river, a four-step ziggurat temple in ivory and lapis glazed brick with trees on its terraces and a small old-gold dome, about a quarter of the tower's visible height, softened by the haze;\n- the dunes at the horizon become soft green hills, with two small white-sailed boats on the river."
+  }
+ ]
+}
