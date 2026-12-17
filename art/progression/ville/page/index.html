@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Une ville qui a poussé</title>
+<meta name="claude:search" content="Page de choix pour un jeu de construction de cité : une ville organique aux maisons toutes différentes, comparée au tracé en anneaux, puis trois mécaniques simples en images (un blocage, une maison ; les quartiers ; les voisins) avec leurs pour et leurs contre. On touche une image pour l'agrandir. Prototype, concept art, mécaniques de jeu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--line:light-dark(#d4b184,#39407a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,.tete{padding:clamp(28px,4vw,60px) max(5vw,16px)}section>*,.tete>*{max-width:1240px;margin-inline:auto}.tete{padding-bottom:8px}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:500;margin-block:0 8px;text-wrap:balance}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}
+img{display:block;width:100%;height:auto;border-radius:10px}.hero{height:clamp(240px,48vw,720px);object-fit:cover;border-radius:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;display:block;width:100%}
+button:focus-visible{outline:3px solid var(--lap);outline-offset:3px}
+b{font-weight:600}small{display:block;font-size:15px;line-height:1.35;color:var(--mut);margin-top:3px}
+.g2,.g3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:20px 0;align-items:start}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2 b,.g3 b{display:block;margin-top:8px;font-size:20px;line-height:1.25}
+.large{display:grid;gap:12px;margin-top:20px}
+.temps{display:grid;grid-template-columns:1.15fr 1.15fr 1.3fr 1.45fr 1.9fr;text-align:center;font-weight:600;color:var(--lap);margin-top:10px;line-height:1.2}
+.vois{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;font-weight:600;margin-top:10px;line-height:1.2}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px;margin:22px auto 0}dt{font-weight:600;color:var(--lap)}dd{margin:0;max-width:60ch}
+ol{padding-left:1.2em;margin:16px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}li b{font-size:20px}li span{display:block;max-width:60ch}li::marker{color:var(--lap);font-weight:600}
+dialog{border:0;padding:0;background:#0d1029;color:#f4e4c8;width:100vw;height:100dvh;max-width:none;max-height:none}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain;border-radius:0}
+.bar{display:flex;gap:8px;justify-content:center;padding:10px 12px 16px}.bar button{width:auto;min-height:44px;padding:6px 18px;border-radius:22px;background:#2a3166}
+@media(max-width:700px){.g3{grid-template-columns:minmax(0,1fr)}.g2{gap:10px}.g2 b{font-size:17px}dl,ol{grid-template-columns:minmax(0,1fr)}.temps,.vois{font-size:14px}}
+</style></head><body>
+<div class="tete">
+<h1>Une ville qui a poussé, pas une grille</h1>
+<p><span>Des ruelles de travers, des quartiers qui tournent chacun à leur façon, et 45 maisons dont une seule se répète. Image du vrai moteur du jeu. Rien n’est branché dans l’appli.</span></p>
+</div>
+<img class="hero" src="img/hero.jpg" alt="La cité vue de près : maisons de toutes tailles serrées au pied de la tour, jardins, bassins, toiles tendues, étals de marché">
+<section>
+<h2>Le même moment de la partie, avant et après</h2>
+<p><span>Même tour de 24 étages, même rempart.</span></p>
+<div class="g2"><button><img src="img/avant.jpg" alt="La cité précédente, des villas identiques alignées en anneaux" width="1000" height="1250"><b>Ma proposition précédente</b><small>Une villa copiée trente fois.</small></button>
+<button><img src="img/ville.jpg" alt="La cité organique, au même étage" width="1000" height="1250"><b>La nouvelle</b><small>Cinq très grandes maisons, huit grandes, et beaucoup de petites entre elles.</small></button></div>
+</section>
+<section class="pan">
+<h2>A. Un blocage, une maison</h2>
+<p><span>Tu choisis combien de temps tu bloques, puis où. Plus c’est long, plus la maison sort grande et belle. Sa forme est tirée au sort : tu la découvres à la fin. C’est ma recommandation.</span></p>
+<div class="large"><button><img src="img/grandit-a.jpg" alt="Une maison à cinq durées de blocage : abri, petite maison à tour, maison à trois volumes, maison à jardin, grand palais à deux tours" width="1600" height="469"></button>
+<button><img src="img/grandit-b.jpg" alt="Une autre maison aux mêmes durées : hutte, maison à coupole, maison à étage, villa à jardin, palais à coupole" width="1600" height="416"></button>
+<div class="temps"><span>10 min</span><span>25 min</span><span>45 min</span><span>1 h 30</span><span>3 h et plus</span></div></div>
+<dl>
+<div><dt>La contrainte</dt><dd>La place. Chaque étage demande un total d’heures bâties dans la cité. Avec que des petites maisons, elle est pleine trop tôt.</dd></div>
+<div><dt>Comment on s’en sort</dt><dd>On rebloque sur une petite maison et elle grandit : une pièce, un étage, un jardin. Détruire reste possible, mais n’est plus obligatoire.</dd></div>
+<div><dt>Pour</dt><dd>La cité devient le journal de tes blocages. Aucun type de maison à apprendre, et la surprise donne envie de finir.</dd></div>
+<div><dt>Contre</dt><dd>Il faut remettre le choix de la durée, qu’on avait enlevé le 14 décembre. Et c’est la plus longue à construire.</dd></div></dl>
+</section>
+<section>
+<h2>B. Les quartiers</h2>
+<p><span>Une grande maison a besoin de petites autour d’elle. Une villa demande quatre maisons voisines, un palais demande deux villas.</span></p>
+<div class="large"><button><img src="img/quartiers.jpg" alt="Des quartiers séparés par des ruelles, chacun avec une grande maison et ses petites autour" width="1600" height="687"></button></div>
+<dl>
+<div><dt>La contrainte</dt><dd>Pas de raccourci : que du petit bloque la tour, que du grand est impossible. Les petites maisons servent jusqu’au bout.</dd></div>
+<div><dt>Comment on s’en sort</dt><dd>On complète un quartier, puis on ouvre le suivant.</dd></div>
+<div><dt>Pour</dt><dd>On garde les types de bâtiments et les durées d’aujourd’hui.</dd></div>
+<div><dt>Contre</dt><dd>Il faut compter ses maisons. Et sans beaucoup de modèles différents, on retombe vite dans la répétition.</dd></div></dl>
+</section>
+<section class="pan">
+<h2>C. Les voisins</h2>
+<p><span>Une maison prend quelque chose de ce qu’il y a à côté d’elle. Voici la même maison à quatre endroits.</span></p>
+<div class="large"><button><img src="img/voisins.jpg" alt="La même maison quatre fois : seule, fleurie, avec un bassin, avec des étals" width="1600" height="373"></button>
+<div class="vois"><span>Seule</span><span>Près d’un jardin</span><span>Près de l’eau</span><span>Près du marché</span></div></div>
+<dl>
+<div><dt>La contrainte</dt><dd>Dix maisons pareilles côte à côte ne rapportent rien. Il faut mélanger.</dd></div>
+<div><dt>Comment on s’en sort</dt><dd>On déplace, ou on ajoute un jardin, un puits, un marché.</dd></div>
+<div><dt>Pour</dt><dd>La variété vient du joueur, et déplacer un bâtiment sert enfin à quelque chose.</dd></div>
+<div><dt>Contre</dt><dd>C’est un jeu de placement. Ça récompense la réflexion, pas le temps bloqué.</dd></div></dl>
+</section>
+<section>
+<h2>La cité au fil de la tour, avec la A</h2>
+<div class="g3"><button><img src="img/jeune.jpg" alt="Six étages, une poignée de maisons" width="1000" height="1250" loading="lazy"><b>6 étages</b><small>Quelques maisons autour des puits.</small></button>
+<button><img src="img/ville.jpg" alt="Vingt-quatre étages, une ville serrée" width="1000" height="1250" loading="lazy"><b>24 étages</b><small>Les quartiers se remplissent.</small></button>
+<button><img src="img/grande.jpg" alt="Soixante étages, une grande ville" width="1000" height="1250" loading="lazy"><b>60 étages</b><small>82 maisons, 53 modèles différents.</small></button></div>
+</section>
+<section class="pan">
+<h2>Ce que j’attends de toi</h2>
+<ol>
+<li><b>Le rendu</b><span>Est-ce que cette ville-là te plaît ? Elle remplacerait les anneaux bien rangés, et les cités déjà commencées seraient réorganisées une fois.</span></li>
+<li><b>La mécanique</b><span>A, B ou C ? Je prendrais la A seule pour commencer.</span></li>
+</ol>
+<p style="margin-top:22px"><span>Ce qui n’est pas réglé : le rythme n’est pas simulé, la façon de choisir un emplacement reste à dessiner, et il faudra assembler les maisons à partir de pièces communes, parce que 60 modèles séparés seraient trop lourds pour l’appli.</span></p>
+</section>
+<dialog id="dlg" aria-label="Image agrandie"><img id="big" alt=""><div class="bar"><button id="fin">Fermer</button></div></dialog>
+<script>{
+const $=i=>document.getElementById(i),d=$('dlg');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='fin')return d.close();const i=b.querySelector('img');$('big').src=i.getAttribute('src');$('big').alt=i.alt;d.showModal()});
+}</script></body></html>

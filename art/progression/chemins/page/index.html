@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les chemins de la cité</title>
+<meta name="claude:search" content="Simulateur vu du dessus pour un jeu de construction de cité : on fait défiler une année de chantiers sur quatre plans de rues, des anneaux aux rues rondes, et on pose soi-même des bâtiments de huit tailles pour voir le chemin s'allonger. Puis des images 3D des mêmes villes. City-builder, plan de ville, prototype.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,.tete{padding:clamp(24px,4vw,56px) max(5vw,16px)}section>*,.tete>*{max-width:1240px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;font-weight:500;margin-block:0 10px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:500;margin-block:0 10px;text-wrap:balance}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}b{font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:14px;border:2px solid var(--line);background:none;padding:6px 14px;line-height:1.2}
+button[aria-pressed=true]{background:var(--lap);border-color:var(--lap);color:var(--sur)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.jeu{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px 34px;margin-top:20px;align-items:start}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px;touch-action:manipulation}
+#plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#plans button{text-align:left;min-height:62px}#plans small{display:block;font-size:14px}
+#plan{margin:12px 0 18px;min-height:4.5em}
+.temps{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}.temps b{font-size:26px;font-weight:500}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--lap)}
+.gestes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+#tailles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}#tailles button{display:grid;grid-template-rows:38px auto;place-items:center;gap:6px;padding:8px 2px;font-size:14px}#tailles i{display:block}
+#dit{margin:14px 0 0;min-height:4.5em}
+img{display:block;width:100%;height:auto;border-radius:10px}
+.huit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 20px;margin-top:16px;padding:0;list-style:none}.huit b{display:block}
+.regles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 40px;margin-top:26px}.regles b{display:block;font-size:20px;margin-bottom:2px}
+#dates{display:flex;gap:10px;flex-wrap:wrap;margin:16px auto}
+#vues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}#vues figure{margin:0}#vues figure:last-child{grid-column:1/-1}figcaption{margin-top:8px}
+.barre{display:grid;grid-template-columns:11em minmax(0,1fr);gap:4px 18px;align-items:center;margin-top:14px}.barre div{height:40px;border-radius:8px;background:var(--lap);color:var(--sur);padding:0 12px;line-height:40px;font-weight:600;white-space:nowrap;width:max-content}
+@media(max-width:820px){.jeu{grid-template-columns:minmax(0,1fr)}.jeu canvas{margin-inline:calc(-1*max(5vw,16px));width:calc(100% + 2*max(5vw,16px));border-radius:0}.regles{grid-template-columns:minmax(0,1fr)}#vues{grid-template-columns:minmax(0,1fr)}.huit{grid-template-columns:repeat(2,minmax(0,1fr))}#plan,#dit{min-height:3em}.barre{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="tete">
+<h1>Regarde les chemins grandir avec la cité</h1>
+<p><span>Une année de chantiers simulée, la même sur quatre plans. Fais glisser les jours, puis pose tes propres bâtiments pour voir où ils se rangent.</span></p>
+<div class="jeu">
+<canvas id="ville" role="img" aria-label="La cité vue du dessus, la tour au milieu"></canvas>
+<div>
+<div id="plans">
+<button data-id="anneaux" aria-pressed="false">Avant<small>Les anneaux</small></button>
+<button data-id="quartiers" aria-pressed="false">Aujourd’hui<small>Les quartiers</small></button>
+<button data-id="branches" aria-pressed="false">B<small>Au fil des chemins</small></button>
+<button data-id="rondes" aria-pressed="true">C, mon conseil<small>Les rues rondes</small></button>
+</div>
+<p id="plan"></p>
+<div class="temps"><b id="jour"></b><span id="compte"></span></div>
+<input type="range" id="temps" min="4" max="124" step="1" aria-label="Avancer dans l’année">
+<div class="gestes"><button id="jouer">Lecture</button><button id="autre">Autre cité</button><button id="annuler" disabled>Annuler ma pose</button></div>
+<div id="tailles"></div>
+<p id="dit" aria-live="polite"></p>
+</div>
+</div>
+</div>
+<section class="pan">
+<h2>Chaque taille prend la rue qu’il lui faut</h2>
+<p><span>Le plan C dans le moteur du jeu, avec les huit bâtiments au bord de la rue de devant. De gauche à droite :</span></p>
+<img src="img/tailles.jpg" width="2000" height="900" alt="Une rue ronde avec, de gauche à droite, statue, fontaine, jardin, marché, maison, scierie, briqueterie et carrière, et d'autres maisons derrière">
+<ol class="huit">
+<li><b>Statue</b>2,4 m de rue</li><li><b>Fontaine</b>3 m</li><li><b>Jardin</b>3,6 m</li><li><b>Marché</b>4,2 m</li>
+<li><b>Maison</b>4,2 m</li><li><b>Scierie</b>4,8 m</li><li><b>Briqueterie</b>4,8 m</li><li><b>Carrière</b>7,2 m</li>
+</ol>
+<div class="regles">
+<div><b>La porte sur la rue</b>Tu touches un endroit, le bâtiment glisse au bord de la rue la plus proche et se tourne vers elle.</div>
+<div><b>Dos à dos</b>Deux rangées tiennent entre deux rues. Derrière une grande carrière, il reste la place d’un marché ou d’une statue.</div>
+<div><b>La rue suit</b>Elle s’arrête au dernier bâtiment. Quand elle est pleine, la suivante s’ouvre, un peu plus loin de la tour.</div>
+</div>
+</section>
+<section>
+<h2>Les mêmes villes dans le jeu</h2>
+<div id="dates"><button data-j="14" aria-pressed="false">Deux semaines</button><button data-j="60" aria-pressed="true">Deux mois</button><button data-j="365" aria-pressed="false">Un an</button></div>
+<div id="vues">
+<figure><img data-p="quartiers" src="img/quartiers-60.jpg" width="1300" height="867" alt="La cité d'aujourd'hui, en quartiers"><figcaption><b>Aujourd’hui.</b> Des boucles autour de groupes de maisons.</figcaption></figure>
+<figure><img data-p="branches" src="img/branches-60.jpg" width="1300" height="867" alt="La cité du plan B, au fil des chemins"><figcaption><b>B.</b> Chaque maison ouvre son bout de chemin.</figcaption></figure>
+<figure><img data-p="rondes" src="img/rondes-60.jpg" width="1300" height="867" alt="La cité du plan C, en rues rondes"><figcaption><b>C.</b> On lit la ville d’un coup d’œil, et elle s’éloigne de la tour rue après rue.</figcaption></figure>
+</div>
+</section>
+<section class="pan">
+<h2>Pourquoi les chemins te paraissent bizarres</h2>
+<p><span>Aujourd’hui, à peine une porte sur cinq donne sur un chemin ou sur la place. Le compte, sur les 124 bâtiments d’une cité simulée d’un an :</span></p>
+<div class="barre"><span>Aujourd’hui</span><div style="min-width:21.8%">27</div><span>B, au fil des chemins</span><div style="min-width:98.4%">122</div><span>C, les rues rondes</span><div style="min-width:100%">124</div></div>
+<p style="margin-top:22px"><span>Voilà pourquoi j’ai écarté A, qui changeait seulement les chemins : les maisons seraient restées de travers.</span></p>
+<p><span>La place ne change presque pas : le premier rempart tient 30 maisons avec C, 27 aujourd’hui.</span></p>
+</section>
+<section>
+<h2>Si tu prends C</h2>
+<p><span>C reprend les anneaux d’avant, sans leurs parcelles toutes pareilles : les rues ondulent, les façades n’ont pas la même longueur et les maisons sont toutes différentes.</span></p>
+<p><span>Ta cité sera rangée une seule fois : chaque bâtiment glissera vers la rue la plus proche. Tu ne perds rien. En échange, on ne pourra plus poser une maison seule au milieu de l’herbe.</span></p>
+<p><span>Cette page est une simulation. Dans le jeu, rien n’a changé.</span></p>
+</section>
+<script src="sim.js"></script>
+</body></html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Du cabanon au domaine</title>
+<meta name="claude:search" content="Page de choix pour un jeu de construction de cité : six logements en images, du cabanon de dix minutes au domaine de cinq heures, la même cité remplie de quatre façons, puis une proposition de règle de place et de destruction. On touche une image pour l'agrandir et comparer. Prototype, concept art, échelle de progression.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--non:light-dark(#b98a5a,#6a6f9c);--line:light-dark(#d4b184,#39407a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,.tete{padding:clamp(28px,4vw,60px) max(5vw,16px)}section>*,.tete>*{max-width:1240px;margin-inline:auto}.tete{padding-bottom:0}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:500;margin-block:0 8px;text-wrap:balance}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}
+img{display:block;width:100%;height:auto}.hero{height:clamp(220px,40vw,620px);object-fit:cover;object-position:50% 78%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;align-self:start}
+button:focus-visible{outline:3px solid var(--lap);outline-offset:3px}
+.six,.quatre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 16px;margin-block:20px 0}.quatre{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.six img,.quatre img{border-radius:10px}
+b{font-weight:600}.six b{display:flex;justify-content:space-between;gap:10px;font-size:21px;line-height:1.2;margin-top:10px}.six b i{font-style:normal;color:var(--lap);white-space:nowrap}.quatre b{display:block;margin-top:8px;line-height:1.25}
+small{display:block;font-size:15px;line-height:1.35;color:var(--mut);margin-top:3px}
+.bars{display:grid;gap:10px;margin-block:22px 10px}.bars div{display:grid;grid-template-columns:8.5em minmax(0,1fr);align-items:center;gap:12px}
+.piste{position:relative;display:block;height:38px}.piste::after{content:"";position:absolute;left:45.6%;top:-5px;bottom:-5px;border-left:3px solid var(--ink)}
+.piste i{position:absolute;inset:0 auto 0 0;border-radius:0 6px 6px 0;background:var(--non)}.ok .piste i{background:var(--lap)}
+.piste em{position:absolute;top:7px;font-style:normal;font-weight:600;line-height:24px;white-space:nowrap}
+.bars .seuil{font-weight:600}.seuil span{display:block;padding-left:45.6%;line-height:1.25}
+table{border-collapse:collapse;width:100%;margin-block:16px 0}td,th{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:500;color:var(--mut);font-size:15px}td:first-child{font-weight:600;font-size:21px;line-height:1.2}
+ol{padding-left:1.2em;margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}li b{font-size:20px}li span{display:block;max-width:60ch}li::marker{color:var(--lap);font-weight:600}
+dialog{border:0;padding:0;background:#0d1029;color:#f4e4c8;width:100vw;height:100dvh;max-width:none;max-height:none}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 12px 16px;flex-wrap:wrap}.bar button{min-height:44px;min-width:44px;padding:6px 16px;border-radius:22px;background:#2a3166;text-align:center}.bar button[aria-pressed=true]{background:#e6bf75;color:#14183a}
+@media(max-width:760px){.six,.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}ol{grid-template-columns:minmax(0,1fr)}.six b{font-size:18px;display:block}.six b i{display:block}.bars div{grid-template-columns:5.4em minmax(0,1fr);gap:8px}.bars{font-size:15px}}
+</style></head><body>
+<div class="tete">
+<h1>Plus tu bloques longtemps, plus c’est beau</h1>
+<p><span>Six logements, du cabanon au domaine, rendus avec le vrai moteur du jeu. La maison et la maison de brique existent déjà, les quatre autres sont des prototypes : la villa et le palais remplaceraient les modèles actuels, le cabanon et le domaine seraient nouveaux. Rien n’est branché dans l’appli.</span></p>
+</div>
+<img class="hero" src="img/hero.jpg" alt="Les six logements alignés devant la base de la tour : cabanon, maison, maison de brique, villa à jardin, palais suspendu, domaine">
+<section>
+<h2>Les six marches</h2>
+<p><span>Durées et habitants : mes propositions. Touche une image pour l’agrandir.</span></p>
+<div class="six" id="six"></div>
+</section>
+<section class="pan">
+<h2>La même cité, quatre façons de la remplir</h2>
+<p><span>Même tour, même rempart, même place. Seuls les logements changent.</span></p>
+<div class="quatre" id="quatre"></div>
+</section>
+<section>
+<h2>La place devient la contrainte</h2>
+<p><span>Une seule règle : chaque étage demande un nombre d’habitants logés. Voici ce que loge une cité pleine à l’étage 100, selon ce que tu y as bâti.</span></p>
+<div class="bars" id="bars"></div>
+<p><span>Avec que du petit, la cité est pleine et la tour s’arrête. Il faut détruire pour remplacer par plus grand.</span></p>
+<table><thead><tr><th>Étage</th><th>Habitants demandés</th><th>Ce qui ne suffit plus</th></tr></thead><tbody>
+<tr><td>18</td><td>250</td><td>une cité de cabanons</td></tr>
+<tr><td>52</td><td>1 000</td><td>une cité de maisons</td></tr>
+<tr><td>88</td><td>2 500</td><td>une cité de maisons de brique</td></tr>
+<tr><td>100</td><td>4 000</td><td>il faut des villas partout, ou mieux</td></tr></tbody></table>
+<p style="margin-top:14px"><span>Les places sont comptées avec les vraies parcelles du jeu. Le rythme, lui, n’est pas encore simulé. Il faudrait aussi changer des chiffres actuels : maison de brique de 12 à 8 habitants, villa de 30 à 48, palais de 60 à 72.</span></p>
+</section>
+<section class="pan">
+<h2>Ce que j’attends de toi</h2>
+<ol>
+<li><b>Les modèles</b><span>Lesquels gardes-tu ? Lesquels manquent de charme, ou ne sont pas assez laids pour le cabanon ?</span></li>
+<li><b>Détruire</b><span>A. Tu détruis, tu récupères la moitié des matériaux, la place est libre tout de suite. B. Tu poses la villa par-dessus les petites maisons et elles disparaissent. Je commencerais par A, plus simple.</span></li>
+<li><b>La règle des habitants</b><span>Un nombre d’habitants par étage, et rien d’autre à comprendre. Ça te va ?</span></li>
+<li><b>Les étages très longs</b><span>Arrêt égale zéro vaut aussi pour la tour, donc chaque étage se fait d’une traite : 2 h 40 au 26e, 4 h 40 au 50e, 8 h 50 au 100e. On garde, ou on plafonne ?</span></li>
+</ol>
+</section>
+<dialog id="dlg" aria-label="Image agrandie"><img id="big" alt=""><div class="bar" id="bar"></div></dialog>
+<script>{
+const $=i=>document.getElementById(i);
+const six=[['cabanon','Cabanon','10 min','2 habitants, 1 parcelle. Trois modèles de bric et de broc.'],['maison','Maison','25 min','5 habitants, 1 parcelle. Celle du jeu.'],['brique','Maison de brique','45 min','8 habitants, 1 parcelle. Celle du jeu.'],['villa','Villa à jardin','1 h 30','48 habitants, 4 parcelles. Pelouse, bassin, treille fleurie.'],['palais','Palais suspendu','3 h','72 habitants, 4 parcelles. Terrasse plantée, frise de lions, dôme.'],['domaine','Domaine','5 h','200 habitants, 8 parcelles. Deux ailes, un parc, une porte d’émail.']];
+const q=[['cite-1-cabanons','Que des cabanons','144 logements'],['cite-2-maisons','Que des maisons','112 maisons, 32 en brique'],['cite-3-villas','Surtout des villas','30 villas, 24 maisons de brique'],['cite-4-domaines','Domaines et palais','5 domaines, 9 palais, 11 villas, 20 maisons de brique']];
+$('six').innerHTML=six.map((s,n)=>`<button data-s="six" data-n="${n}"><img src="img/${s[0]}.jpg" alt="${s[1]}" loading="lazy" width="820" height="590"><b>${s[1]} <i>${s[2]}</i></b><small>${s[3]}</small></button>`).join('');
+$('quatre').innerHTML=q.map((s,n)=>`<button data-s="q" data-n="${n}"><img src="img/${s[0]}.jpg" alt="${s[1]}" loading="lazy" width="1100" height="1375"><b>${s[1]}</b><small>${s[2]}</small></button>`).join('');
+const max=8768,fmt=v=>String(v).replace(/(\d)(\d{3})$/,'$1\u202f$2');
+$('bars').innerHTML='<div class="seuil"><b></b><span>4\u202f000 demandés</span></div>'+[['Cabanons',816],['Maisons',2040],['Brique',3264],['Villas',4704],['Palais',6864],['Domaines',8768]].map(([n,v])=>{const p=v/max*100,ok=v>=4000,dans=n==='Brique'||n==='Domaines';return `<div class="${ok?'ok':''}"><b>${n}</b><span class="piste"><i style="width:${p}%"></i><em style="${dans?`right:${100-p}%;padding-right:10px;color:${ok?'var(--bg)':'#fff'}`:`left:${p}%;padding-left:8px`}">${fmt(v)}</em></span></div>`}).join('');
+const sets={six,q};let cur=null;
+const open=(s,n)=>{cur=[s,n];const l=sets[s];$('big').src=`img/${l[n][0]}.jpg`;$('big').alt=l[n][1];$('bar').innerHTML=l.map((x,k)=>`<button data-k="${k}" aria-pressed="${k===n}">${x[1]}</button>`).join('')+'<button data-k="x">Fermer</button>';if(!$('dlg').open)$('dlg').showModal()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)open(b.dataset.s,+b.dataset.n);else if(b.dataset.k==='x')$('dlg').close();else if(b.dataset.k)open(cur[0],+b.dataset.k)});
+$('big').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const l=sets[cur[0]].length;open(cur[0],(cur[1]+d+l)%l)}});
+}</script></body></html>

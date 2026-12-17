@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un quartier à essayer</title>
+<meta name="claude:search" content="Maquette à essayer pour un jeu de construction de cité : on ajoute ou on retire un jardin, un marché, une fontaine et une statue, et les quinze maisons du quartier montent ou descendent de niveau. Puis deux mécaniques comparées, la condition et l'évolution automatique. Prototype, city-builder, mécaniques de jeu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section,.tete{padding:clamp(28px,4vw,60px) max(5vw,16px)}section>*,.tete>*{max-width:1240px;margin-inline:auto}.tete{padding-bottom:26px}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:500;margin-block:0 8px;text-wrap:balance}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}
+img{display:block;width:100%;height:auto;border-radius:10px}
+.scene{position:relative;aspect-ratio:1500/900;overflow:hidden;border-radius:10px;background:#d99a5f}.scene img{position:absolute;inset:0;height:100%;opacity:0;transition:opacity .45s}.scene img.vu{opacity:1}
+.choix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.choix button{min-height:64px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:none;text-align:left;line-height:1.2}
+.choix b{display:block;font-size:20px}.choix button[aria-pressed=true]{background:var(--lap);border-color:var(--lap);color:var(--sur)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#dit{font-size:20px;margin:14px auto 0;min-height:3em}
+b{font-weight:600}
+.cinq{display:grid;grid-template-columns:1.05fr 1.2fr 1.6fr 1.7fr 1.8fr;text-align:center;font-weight:600;margin-top:10px;line-height:1.2}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 44px;margin-top:22px}
+dl{margin:14px 0 0;display:grid;gap:12px}dt{font-weight:600;color:var(--lap)}dd{margin:0;max-width:60ch}
+ol{padding-left:1.2em;margin:16px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}li b{font-size:20px}li span{display:block;max-width:60ch}li::marker{color:var(--lap);font-weight:600}
+@media(max-width:700px){.choix{grid-template-columns:repeat(2,minmax(0,1fr))}.scene{margin-inline:calc(-1*max(5vw,16px));max-width:none;border-radius:0;aspect-ratio:1200/900}.scene img{object-fit:cover;border-radius:0}.deux,ol{grid-template-columns:minmax(0,1fr)}.cinq{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.scene img{transition:none}}
+</style></head><body>
+<div class="tete">
+<h1>Ajoute un marché, et tout le quartier embellit</h1>
+<p><span>Touche les quatre boutons. Ce sont les mêmes quinze maisons, au même endroit : elles montent quand tu bâtis quelque chose près d’elles, et redescendent si tu l’enlèves.</span></p>
+<div class="scene" id="scene"></div>
+<div class="choix" id="choix"></div>
+<p id="dit" aria-live="polite"></p>
+</div>
+<section class="pan">
+<h2>La règle tient en une phrase</h2>
+<p><span>Une maison gagne un niveau pour chaque belle chose différente à moins de quatre cases d’elle. Deux jardins ne comptent qu’une fois.</span></p>
+<img src="img/niveaux.jpg" alt="La même maison à cinq niveaux, de la petite maison de brique au palais à coupole avec jardin" width="1600" height="416">
+<div class="cinq"><span>Seule</span><span>1 chose</span><span>2 choses</span><span>3 choses</span><span>Les 4</span></div>
+</section>
+<section>
+<h2>Tes deux solutions</h2>
+<div class="deux">
+<div><h3 style="font-size:24px;font-weight:600;margin:0">1. La condition</h3>
+<p style="margin:4px 0 0"><span>Pour bâtir une villa, il faut un jardin et un marché à moins de quatre cases.</span></p>
+<dl><div><dt>Pour</dt><dd>Un but clair. C’est toujours toi qui bâtis la villa, avec un long blocage.</dd></div>
+<div><dt>Contre</dt><dd>Le jeu dit non. Il faut lire les conditions avant chaque chantier, puis détruire des petites maisons au bon endroit pour faire la place.</dd></div></dl></div>
+<div><h3 style="font-size:24px;font-weight:600;margin:0">2. L’évolution automatique</h3>
+<p style="margin:4px 0 0"><span>Tu bâtis des maisons simples et de belles choses. Les maisons évoluent toutes seules. C’est ma recommandation.</span></p>
+<dl><div><dt>Pour</dt><dd>Un seul blocage transforme jusqu’à neuf maisons. Rien n’est interdit, rien à lire, et pas besoin de détruire.</dd></div>
+<div><dt>Contre</dt><dd>Une belle maison ne demande plus son propre long blocage. Ce sont donc les belles choses qui doivent être longues à bâtir.</dd></div></dl></div>
+</div>
+<img style="margin-top:26px" src="img/verrou.jpg" alt="La solution 1 : deux cercles dorés au sol, la portée du jardin et celle du marché, et deux villas là où ils se croisent" width="1500" height="900">
+<p style="margin-top:8px"><span>La solution 1 en image : les cercles montrent la portée du jardin et du marché. Les villas ne sont possibles que là où ils se croisent.</span></p>
+</section>
+<section class="pan">
+<h2>Ce que la solution 2 change dans la partie</h2>
+<div class="deux">
+<dl style="margin-top:0"><div><dt>Les blocages longs comptent</dt><dd>Une maison se bâtit en 25 min. Un jardin en 45 min, un marché en 1 h 30, une fontaine en 2 h, une statue en 3 h.</dd></div>
+<div><dt>La tour pousse à bien bâtir</dt><dd>Elle demande des maisons évoluées, par exemple dix maisons de niveau 2. Que des petites maisons, et elle s’arrête.</dd></div></dl>
+<dl style="margin-top:0"><div><dt>La place compte</dt><dd>Une statue seule dans un coin ne sert à rien. Il faut du mélange, donc la cité ne peut plus être uniforme.</dd></div>
+<div><dt>Les calamités font plus mal</dt><dd>Si le marché tombe, les maisons autour perdent un niveau. Tu le répares, elles remontent.</dd></div></dl>
+</div>
+<p style="margin-top:20px"><span>Les durées et le « dix maisons » sont des exemples à régler. Le rythme n’est pas encore simulé.</span></p>
+</section>
+<section>
+<h2>Ce que j’attends de toi</h2>
+<ol><li><b>Solution 1 ou 2 ?</b><span>Je prendrais la 2. La 1 pourra servir plus tard pour un ou deux bâtiments rares.</span></li>
+<li><b>Les belles choses</b><span>Jardin, marché, fontaine, statue : on garde ces quatre, ou tu en changes une ?</span></li></ol>
+</section>
+<script>{
+const C={"0000": [15, 0, 0, 0, 0], "1000": [7, 8, 0, 0, 0], "0100": [6, 9, 0, 0, 0], "1100": [0, 13, 2, 0, 0], "0010": [6, 9, 0, 0, 0], "1010": [4, 5, 6, 0, 0], "0110": [2, 8, 5, 0, 0], "1110": [0, 6, 7, 2, 0], "0001": [6, 9, 0, 0, 0], "1001": [4, 5, 6, 0, 0], "0101": [2, 8, 5, 0, 0], "1101": [0, 6, 7, 2, 0], "0011": [4, 4, 7, 0, 0], "1011": [3, 3, 4, 5, 0], "0111": [1, 5, 5, 4, 0], "1111": [0, 4, 4, 5, 2]};
+const $=i=>document.getElementById(i),B=[['Jardin','45 min','le jardin'],['Marché','1 h 30','le marché'],['Fontaine','2 h','la fontaine'],['Statue','3 h','la statue']];
+let e=[1,0,0,0];
+const I={};
+const img=k=>{if(!I[k]){const i=new Image();i.alt='';i.src=`img/q-${k}.jpg`;I[k]=i;$('scene').append(i)}return I[k]};
+const liste=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const voir=()=>{const k=e.join(''),i=img(k),c=C[k],up=15-c[0],pal=c[3]+c[4];
+const montre=()=>{if(e.join('')!==k)return;for(const q in I)I[q].classList.toggle('vu',q===k)};
+i.complete&&i.naturalWidth?montre():i.onload=montre;
+[...$('choix').children].forEach((b,n)=>b.setAttribute('aria-pressed',!!e[n]));
+const n=liste(B.filter((_,q)=>e[q]).map(b=>b[2]));
+$('dit').textContent=n?`Avec ${n} : ${up} maisons sur 15 ont embelli${pal?`, dont ${pal} devenues de grandes villas`:''}.`:'Sans rien autour, les quinze maisons restent petites.'};
+$('choix').innerHTML=B.map((b,n)=>`<button id="b${n}"><b>${b[0]}</b>${b[1]}</button>`).join('');
+$('choix').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const n=+b.id[1];e[n]=1-e[n];voir()});
+voir();addEventListener('load',()=>{for(const k in C)img(k)});
+}</script></body></html>
