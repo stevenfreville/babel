@@ -268,7 +268,7 @@ Les quartiers de la veille gênaient Steven (« the path and buildings positionn
 Posées au pas près (30 cm), les maisons se plaçaient presque au pixel. Steven : « il faudrait que ça soit prédéfini, les slots ». Les deux côtés de chaque rue sont donc découpés d'avance en parcelles.
 
 - **Un bâtiment, une parcelle**, quel que soit son type, la porte vers la rue. Une parcelle fait 4,8 m sur 3,6. **La carrière en prend deux côte à côte** ; son fond passe de 4,8 à 4,2 m, pour ne pas bloquer les maisons de derrière.
-- **On touche un cadre, il est pris en entier.** Tous les cadres libres restent visibles pendant qu'on choisit.
+- **On touche un cadre, il est pris en entier.** Tous les cadres libres restent visibles pendant qu'on choisit, et la vue s'ouvre sur les plus proches de la tour (dans une grande cité, tout est pris autour d'elle).
 - **Pas de cité au cordeau** : le recul et l'angle changent un peu d'une parcelle à l'autre, et l'écart aussi.
 - **Place** : 35 à 37 parcelles dans le premier rempart, puis 67 à 69, 105 à 112, 169 à 173, 216 à 218. Autant de maisons qu'avant ; une petite chose (statue, fontaine) prend maintenant autant de place qu'une maison.
 - **Une belle chose porte à 11 m au lieu de 10**, pour compenser : une dizaine de parcelles autour d'elle.

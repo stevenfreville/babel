@@ -109,7 +109,8 @@ export interface Band {
 
 /**
  * Montre où poser un bâtiment : de fins pointillés dorés autour de chaque parcelle libre (townOutline), rien ailleurs. La
- * caméra se rapproche et cadre la zone dans la bande que l'interface laisse visible.
+ * caméra se rapproche et cadre les parcelles libres les plus proches de la tour dans la bande que l'interface laisse
+ * visible.
  * null (ou 'floor') cache les pointillés et le curseur, sans bouger la caméra : cityHome, showBuilding ou citySite dit
  * ensuite où aller, d'une seule glisse.
  * `moving` : le bâtiment qu'on déplace ; sa propre place compte comme libre, et la vue se cadre sur lui.

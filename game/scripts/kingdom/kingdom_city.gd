@@ -35,7 +35,7 @@ var _tap_cb := Callable()
 var _got_state := false
 var _flash := 0.0
 var _place_band := Vector3.ZERO   ## rayon, haut, bas de la dernière vue de pose
-var _place_aim := Vector3.ZERO    ## ce que la vue de pose cadre : la tour, ou le bâtiment qu'on déplace
+var _place_aim := Vector3.ZERO    ## ce que la vue de pose cadre : les cadres libres, la tour, ou le bâtiment qu'on déplace
 var _marks_json := "[]"             ## les bâtiments à réparer reçus, remarqués avec les bâtiments
 var _moved_cb := Callable()         ## rn_on_moved : la vue d'accueil a bougé sous le doigt, ou y est revenue
 var _home_moved := false            ## à l'accueil, le doigt a déplacé la vue : l'appli propose de recentrer
@@ -995,7 +995,7 @@ func rn_place(size: int, radius: int, cells: String, top := 0.08, bottom := 0.4,
 
 ## La pose dans les rues rondes (app/src/rules/streets.ts). `lines` : le JSON du contour des endroits libres, des traits
 ## [ax, az, bx, bz] en mètres (KingdomView.show_free) ; "" le cache. Le reste comme rn_place. `aim` : la vue vise le
-## point (ax, az), en mètres.
+## point (ax, az), en mètres ; sinon, les cadres libres les plus proches de la tour (_free_aim).
 func rn_place_free(lines: String, top := 0.08, bottom := 0.4, aim := false, ax := 0.0, az := 0.0) -> void:
 	crew.hide_site()
 	_focus_on = NO_CELL
@@ -1005,7 +1005,9 @@ func rn_place_free(lines: String, top := 0.08, bottom := 0.4, aim := false, ax :
 	view.show_free(on, list if list is Array else [])
 	var radius := view.map.radius
 	var band := Vector3(radius, top, bottom)
-	var at := Vector3(ax, 0, az) if aim and on else Vector3.ZERO
+	var at := Vector3(ax, 0, az) if aim and on else _place_aim
+	if on and not aim and not was_placing:
+		at = _free_aim(list if list is Array else [])
 	if on and (not was_placing or not band.is_equal_approx(_place_band) or not at.is_equal_approx(_place_aim)):
 		_place_band = band
 		_place_aim = at
@@ -1247,11 +1249,47 @@ func _clear_yaw(goal: Vector3, away: float) -> float:
 	return best
 
 
-## Vue de pose : plus haut et plus près, la tour au milieu de la bande visible entre l'interface du haut
+## Vue de pose : plus haut et plus près, les cadres libres au milieu de la bande visible entre l'interface du haut
 ## et celle du bas. On cadre au plus PLACE_SPAN cases de large : au-delà, on glisse du doigt.
 const PLACE_SPAN := 9.0    ## environ 40 dp par case sur un téléphone de 412 dp de large
 const PLACE_PITCH := 52.0
 const PLACE_FOV := 50.0
+
+## Ce que la vue de pose montre autour de son centre, en mètres : de côté, puis en profondeur.
+const FREE_SEEN := Vector2(8.8, 8.0)
+
+## Où regarder pour choisir une parcelle : là où l'on voit plusieurs cadres libres d'un coup, au plus près de la tour.
+## Dans une grande cité, tout est pris autour d'elle, et la vue de la tour n'en montrait presque aucun. Un cadre caché
+## par la tour ne compte pas. `lines` : quatre traits par cadre (townOutline, dans l'appli).
+func _free_aim(lines: Array) -> Vector3:
+	var to_eye := Vector2(sin(cam.yaw), cos(cam.yaw))
+	var across := Vector2(to_eye.y, -to_eye.x)
+	var seen := PackedVector2Array()
+	for k in range(0, lines.size() - 3, 4):
+		var c := Vector2.ZERO
+		for l: Array in lines.slice(k, k + 4):
+			c += Vector2(float(l[0]) + float(l[2]), float(l[1]) + float(l[3])) / 8.0
+		if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, c, c + to_eye * 40.0).length() > Tower.R0 + 1.0:
+			seen.append(c)
+	var best := Vector2.ZERO
+	var best_cost := INF
+	for at: Vector2 in seen:
+		var sum := Vector2.ZERO
+		var n := 0
+		for c: Vector2 in seen:
+			if absf((c - at).dot(across)) < FREE_SEEN.x and absf((c - at).dot(to_eye)) < FREE_SEEN.y:
+				sum += c
+				n += 1
+		var mean := sum / n
+		# À peu près à égalité, devant la tour plutôt que derrière.
+		var cost := mean.length() - 2.0 * minf(n, 5.0) - 3.0 * mean.normalized().dot(to_eye)
+		if cost < best_cost:
+			best_cost = cost
+			best = mean
+	# Un peu vers la tour : on voit aussi les voisins, qui font le niveau d'une maison.
+	best = best.move_toward(Vector2.ZERO, 3.5)
+	return Vector3(best.x, 0, best.y)
+
 
 func _placing_camera(radius: int, top: float, bottom: float, target := Vector3.ZERO) -> void:
 	_at_home = false
@@ -1268,7 +1306,7 @@ func _placing_camera(radius: int, top: float, bottom: float, target := Vector3.Z
 	cam.orbit = false
 	var d := clampf(maxf(d_width, d_height), CityCamera.DIST_MIN, cam.zoom_max)
 	cam.zoom_min = CityCamera.DIST_MIN
-	# La tour (ou le bâtiment qu'on déplace) au milieu de la bande : on décale l'image vers le haut (ou le bas)
+	# Ce qu'on vise (les cadres libres, ou le bâtiment qu'on déplace) au milieu de la bande : on décale l'image vers le haut (ou le bas)
 	# sans tourner la caméra.
 	var middle := top + band * 0.5
 	cam.show_view({"target": target, "dist": d, "pitch": PLACE_PITCH, "fov": PLACE_FOV,
