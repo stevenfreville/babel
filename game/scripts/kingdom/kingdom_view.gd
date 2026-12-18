@@ -2367,6 +2367,7 @@ func _show_tags(list: Array, floor_tag: String) -> void:
 	_tag_list = list
 	_tag_floor = floor_tag
 	_tag_night = _city_night()
+	_marks_cam = Transform3D()   # les pastilles « à réparer » s'effacent sous l'étiquette : à revoir avec elle
 	if _tag_clock == null:
 		_tag_clock = Timer.new()
 		_tag_clock.wait_time = 1.0   # vite : quand le panneau Dev bascule la nuit, l'étiquette suit
@@ -2616,8 +2617,20 @@ func _mark_px(camera: Camera3D) -> float:
 	return MARK_POINT * camera.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(camera.fov) * 0.5)
 
 
+## La place des étiquettes du chantier à l'écran (_add_tag) : aucune pastille ne se pose dessus.
+func _tag_rects(camera: Camera3D) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var k := TAG_PIXEL / MARK_POINT * _mark_px(camera)
+	for t in _tags:
+		if t is Sprite3D and not camera.is_position_behind((t as Sprite3D).global_position):
+			var bg := t as Sprite3D
+			var size := bg.texture.get_size() * k
+			out.append(Rect2(camera.unproject_position(bg.global_position) - Vector2(0, bg.offset.y * k) - size * 0.5, size))
+	return out
+
+
 ## Deux pastilles qui se toucheraient à l'écran : seule la première reste, l'autre revient en zoomant. Aucune ne se
-## pose sur la tour quand son bâtiment est derrière.
+## pose sur la tour quand son bâtiment est derrière, ni sur l'étiquette du chantier.
 func _move_marks(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -2626,12 +2639,15 @@ func _move_marks(delta: float) -> void:
 		_marks_cam = camera.global_transform
 		var gap := (MARK_D + 2.0) * _mark_px(camera)
 		var kept := PackedVector2Array()
+		var tags := _tag_rects(camera)
 		for m in _marks:
 			var at := (m["sprite"] as Node3D).global_position
 			var on := not camera.is_position_behind(at) and not _behind_tower(_marks_cam.origin, at)
 			var p := _mark_spot(camera, m) if on else Vector2.ZERO
 			for q in kept:
 				on = on and q.distance_to(p) >= gap
+			for r in tags:
+				on = on and not r.grow(gap * 0.5).has_point(p)
 			if on:
 				kept.append(p)
 			m["on"] = on
