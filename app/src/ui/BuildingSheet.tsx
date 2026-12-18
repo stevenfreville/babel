@@ -147,7 +147,7 @@ function HomeCharms({ kingdom, id }: { kingdom: Kingdom; id: number }) {
               key={type}
               style={[s.charm, !on && s.away]}
               accessible
-              accessibilityLabel={t('building.charmSaid', buildingName(type), on)}
+              accessibilityLabel={t('building.charmSaid', type, on)}
             >
               <Icon name={buildingIcon(type)} size={iconSize.card} />
               <T v="caption" tone={on ? 'text' : 'dim'} center numberOfLines={1}>{buildingName(type)}</T>

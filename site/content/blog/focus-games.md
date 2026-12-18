@@ -80,9 +80,9 @@ Island hides a farming game inside a screen time app. You name the apps that swa
 
 ### Calamity (ours)
 
-We make this one. It's a city builder for Android, and the pitch fits in two lines: block your apps to build your city, and scrolling summons the calamity. You choose the apps that eat too much of your day and set a daily limit for them. **Block my apps** starts a blocking session: 25 minutes, 1 hour or 2 hours. For that long those apps won't open (try one and Calamity returns to the front with a short note) and a build in your city moves ahead. The rest of the day they open as usual and count toward your limit. Cross it and a calamity sets out for your city and can strike it. Blocking again is how you repair.
+We make this one. It's a city builder for Android, and the pitch fits in two lines: block your apps to build your city, and scrolling summons the calamity. You choose the apps that eat too much of your day and set a daily limit for them. **Block my apps** starts a blocking session, and the build you picked sets its length: 25 minutes for a house, longer for a floor of the tower. For that long those apps won't open (try one and Calamity returns to the front with a short note) and a build in your city moves ahead. The rest of the day they open as usual and count toward your limit. Cross it and a calamity sets out for your city and can strike it. Blocking again is how you repair.
 
-**Runs on:** Android only. It's coming to Google Play and isn't listed yet, so for now see [calamityapp.com](https://calamityapp.com). **Blocks apps:** yes, in a blocking session you start. **Not in it:** a Pomodoro timer, schedules, website blocking.
+**Runs on:** Android only, on [Google Play](https://play.google.com/store/apps/details?id=app.calamity). **Blocks apps:** yes, in a blocking session you start. **Not in it:** a Pomodoro timer, schedules, website blocking.
 
 ## Productivity games that play like an RPG
 

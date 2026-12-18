@@ -193,7 +193,10 @@ static func _bent_parts(tower: Tower) -> Array[Dictionary]:
 		parts = _tower_pieces(tower)
 		for p in parts:
 			p["arrays"] = _source(p["mesh"], p["surface"])
-			_bend_arrays(p["arrays"], p["how"])
+		# Sur tous les cœurs : un étage perdu n'est pas calculé d'avance, et une grande tour gelait la cité.
+		if not parts.is_empty():
+			WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k: int) -> void:
+				_bend_arrays(parts[k]["arrays"], parts[k]["how"]), parts.size(), -1, true, "tour"))
 	return parts
 
 

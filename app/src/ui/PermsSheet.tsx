@@ -45,6 +45,7 @@ export function PermsSheet({ onClose, onNext, onHeight }: {
               icon={it.icon}
               title={t(it.title)}
               sub={t(it.why)}
+              subLines={4}
               onPress={on || !perms ? undefined : () => ask(it.key)}
               right={perms ? <Badge icon={on ? 'coche' : undefined} text={on ? t('perms.allowed') : t('perms.allow')} tone={on ? 'gain' : 'neutral'} /> : null}
             />

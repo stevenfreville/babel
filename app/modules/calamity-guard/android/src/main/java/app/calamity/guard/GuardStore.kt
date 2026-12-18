@@ -2,6 +2,7 @@ package app.calamity.guard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -20,6 +21,8 @@ object GuardStore {
   private const val CARRY_DATE = "carry_date"
   private const val CARRY_SECONDS = "carry_seconds"
   private const val COUNTED = "counted"
+  private const val BASE_DATE = "base_date"
+  private const val BASE_SECONDS = "base_seconds"
   private const val FOCUS_START = "focus_start"
   private const val FOCUS_END = "focus_end"
   private const val BLOCKED_PKG = "blocked_pkg"
@@ -32,6 +35,7 @@ object GuardStore {
   private const val DONE_END = "done_end"
   private const val DONE_TITLE = "done_title"
   private const val DONE_TEXT = "done_text"
+  private const val DONE_TOLD = "done_told"
   private const val LIVE_END = "live_end"
   private const val LIVE_TITLE = "live_title"
   private const val LOCK_CITY = "lock_city"
@@ -133,9 +137,29 @@ object GuardStore {
       .remove(DONE_END).remove(DONE_TITLE).remove(DONE_TEXT).remove(LIVE_END).remove(LIVE_TITLE).apply()
   }
 
-  /** Un focus lancé par « Bloquer 1 h », appli fermée : l'appli l'adopte à son ouverture. */
-  fun setNativeFocus(ctx: Context, id: String, start: Long, minutes: Int) {
-    val o = JSONObject().put("id", id).put("start", start.toDouble()).put("minutes", minutes)
+  /** La fin du dernier blocage annoncée (notification, ou vue dans l'appli) : une fin ne s'annonce qu'une fois. */
+  fun doneTold(ctx: Context): Long = prefs(ctx).getLong(DONE_TOLD, 0L)
+
+  fun setDoneTold(ctx: Context, end: Long) {
+    prefs(ctx).edit().putLong(DONE_TOLD, end).apply()
+  }
+
+  /**
+   * Un focus lancé par « Bloquer 1 h », appli fermée : l'appli l'adopte à son ouverture. S'il en attendait déjà un autre,
+   * fini sans que l'appli se rouvre, il devient un fait : son heure compte aussi. `calm` : il éloigne la calamité.
+   */
+  fun setNativeFocus(ctx: Context, id: String, start: Long, minutes: Int, calm: Boolean) {
+    prefs(ctx).getString(NATIVE_FOCUS, null)?.let { old ->
+      try {
+        val f = JSONObject(old)
+        val from = f.getDouble("start")
+        addFact(ctx, JSONObject().put("kind", "focus").put("id", f.getString("id")).put("start", from)
+          .put("end", from + f.getInt("minutes") * 60_000.0).put("stopped", false))
+      } catch (e: Exception) {
+        Log.w("CalamityStorm", "blocage précédent illisible: ${e.message}")
+      }
+    }
+    val o = JSONObject().put("id", id).put("start", start.toDouble()).put("minutes", minutes).put("calm", calm)
     prefs(ctx).edit().putString(NATIVE_FOCUS, o.toString()).apply()
   }
 
@@ -165,7 +189,12 @@ object GuardStore {
     /** la notification silencieuse des trois quarts est partie */
     var omen: Boolean = false,
     var level: Int = 0,
+    /** minutes d'applis entre la limite et le présage, quand Android a vérifié en retard : tout le reste attend autant */
+    var late: Double = 0.0,
+    /** « Bloquer 1 h » : la calamité s'est éloignée, plus rien jusqu'à minuit */
     var calm: Boolean = false,
+    /** la fin du blocage qui l'a éloignée : arrêté avant, elle revient */
+    var calmEnd: Long = 0L,
     var away: Boolean = false,
     var lastMinutes: Double = 0.0,
     var lastGrowMs: Long = 0L,
@@ -181,7 +210,9 @@ object GuardStore {
         presage = o.optBoolean("presage"),
         omen = o.optBoolean("omen"),
         level = o.optInt("level"),
+        late = o.optDouble("late", 0.0),
         calm = o.optBoolean("calm"),
+        calmEnd = o.optLong("calmEnd", 0L),
         away = o.optBoolean("away"),
         lastMinutes = o.optDouble("lastMinutes", 0.0),
         lastGrowMs = o.optLong("lastGrowMs", 0L),
@@ -193,8 +224,8 @@ object GuardStore {
 
   fun setStormDay(ctx: Context, d: StormDay) {
     val o = JSONObject()
-      .put("date", d.date).put("presage", d.presage).put("omen", d.omen).put("level", d.level).put("calm", d.calm)
-      .put("away", d.away).put("lastMinutes", d.lastMinutes).put("lastGrowMs", d.lastGrowMs)
+      .put("date", d.date).put("presage", d.presage).put("omen", d.omen).put("level", d.level).put("late", d.late)
+      .put("calm", d.calm).put("calmEnd", d.calmEnd).put("away", d.away).put("lastMinutes", d.lastMinutes).put("lastGrowMs", d.lastGrowMs)
     prefs(ctx).edit().putString(STORM_DAY, o.toString()).apply()
   }
 
@@ -241,5 +272,25 @@ object GuardStore {
     if (seconds <= 0L) return
     val total = carrySeconds(ctx, today) + seconds
     prefs(ctx).edit().putString(CARRY_DATE, today).putLong(CARRY_SECONDS, total).apply()
+  }
+
+  /**
+   * Le premier jour (`today`), la journée ne compte qu'à partir de la fin de la mise en place : installer Calamity le soir
+   * après trois heures d'applis n'attire pas cinq calamités d'un coup. Ce qui précède est retenu à la prochaine lecture
+   * (`beforeStart`), quand l'accès à l'usage est là.
+   */
+  fun startToday(ctx: Context, today: String) {
+    prefs(ctx).edit().putString(BASE_DATE, today).putLong(BASE_SECONDS, -1L).apply()
+  }
+
+  /** Les secondes du jour d'avant la mise en place, à retirer de `total` ; 0 tous les autres jours. */
+  @Synchronized
+  fun beforeStart(ctx: Context, today: String, total: Long): Long {
+    val p = prefs(ctx)
+    if (p.getString(BASE_DATE, null) != today) return 0L
+    val base = p.getLong(BASE_SECONDS, -1L)
+    if (base >= 0L) return base
+    p.edit().putLong(BASE_SECONDS, total).apply()
+    return total
   }
 }

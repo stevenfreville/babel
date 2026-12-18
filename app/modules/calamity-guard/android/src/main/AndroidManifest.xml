@@ -13,7 +13,7 @@
   <!-- Le service du focus, qui garde les applis bloquées jusqu'à la fin du chantier. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-  <!-- La vérification de l'orage reprend après un redémarrage du téléphone. -->
+  <!-- La vérification de l'orage et le blocage en cours reprennent après un redémarrage du téléphone. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <!-- Voir les applis qu'on peut lancer (la liste « Mes applis »), sans demander toutes les applis. -->
@@ -33,6 +33,15 @@
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         android:value="Blocks the apps the user chose during a focus session the user started" />
     </service>
+    <!-- Un blocage en cours reprend après un redémarrage du téléphone ou une mise à jour de l'appli. -->
+    <receiver
+      android:name="app.calamity.guard.FocusReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
     <!-- Le widget d'accueil : la cité et sa Menace (CityWidget). -->
     <receiver
       android:name="app.calamity.guard.CityWidget"

@@ -4,9 +4,9 @@
 // et à chaque ouverture on rejoue ce qu'il a noté : les calamités (racontées ensuite par l'accueil, struck.ts),
 // et le focus lancé par « Bloquer 1 h ».
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
-import { FLOOR_LOSS_LEVEL, Kingdom, MENACE, hitsFor, population } from '@/rules';
+import { FLOOR_LOSS_LEVEL, Kingdom, MENACE, population, strikesAhead } from '@/rules';
 import { adoptFocus } from '@/kingdom/focus';
 import { catchUp, getKingdom } from '@/kingdom/store';
 import type { Settings } from '@/kingdom/settings';
@@ -19,6 +19,13 @@ const LEVELS = [1, 2, 3, 4, 5];
 /** Ce que l'orage lit des réglages : la limite du jour, celle de demain, les notifications coupées. */
 type StormSettings = Pick<Settings, 'limit' | 'next' | 'quiet'>;
 
+/** Le fait que notera le natif pour la frappe de ce niveau, aujourd'hui (Storm.check). */
+function strikeId(level: number): string {
+  const d = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `cal-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${level}`;
+}
+
 function watchFor(k: Kingdom, { limit, next, quiet = [] }: StormSettings): Watch {
   return {
     limit,
@@ -27,7 +34,7 @@ function watchFor(k: Kingdom, { limit, next, quiet = [] }: StormSettings): Watch
     first: MENACE.firstCalamityAfter,
     every: MENACE.calamityEvery,
     block: MENACE.blockMinutes,
-    hits: LEVELS.map((l) => hitsFor(k, l)),
+    hits: strikesAhead(k, LEVELS, Date.now(), strikeId),
     floors: k.floors,
     floorLevel: FLOOR_LOSS_LEVEL,
     omen: MENACE.omen,
@@ -51,7 +58,8 @@ export async function pullStorm(onFocus: () => void): Promise<number> {
     struck = r.calamities.length;
   }
   if (news.focus) {
-    adoptFocus({ id: news.focus.id, start: news.focus.start, minutes: news.focus.minutes });
+    const { id, start, minutes, calm } = news.focus;
+    adoptFocus({ id, start, minutes, ...(calm && { calm: true as const }) });
     onFocus();
   }
   return struck;
@@ -60,7 +68,8 @@ export async function pullStorm(onFocus: () => void): Promise<number> {
 /** À poser une fois, sur l'écran principal, avec le royaume et les réglages du moment (limites, notifications coupées). */
 export function useStorm(kingdom: Kingdom, settings: StormSettings, onFocus: () => void): void {
   // Les réglages de l'orage changent avec la population (les bâtiments touchés par niveau) : on ne pousse que s'ils changent.
-  const watch = JSON.stringify(watchFor(kingdom, settings));
+  const { limit, next, quiet } = settings;
+  const watch = useMemo(() => JSON.stringify(watchFor(kingdom, { limit, next, quiet })), [kingdom, limit, next, quiet]);
   useEffect(() => {
     setWatch(JSON.parse(watch) as Watch).catch((e) => console.warn("Réglages de l'orage non transmis", e));
   }, [watch]);

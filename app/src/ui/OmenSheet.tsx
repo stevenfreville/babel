@@ -1,7 +1,7 @@
 // Le panneau du présage (docs/calamites.md, « Les écrans ») : un panneau du bas, la cité visible au-dessus avec
 // la masse sombre qui avance. Il s'ouvre quand on touche la petite pilule de la calamité, et tout seul à
 // l'ouverture de l'appli pendant le présage. « Bloquer 1 h » lance un focus d'une heure : les applis se
-// bloquent et la calamité s'éloigne. Jamais son nom : on ne sait laquelle c'est qu'une fois qu'elle a frappé.
+// bloquent et la calamité s'éloigne jusqu'à minuit (avant la limite, il l'arrête seulement en chemin). Jamais son nom : on ne sait laquelle c'est qu'une fois qu'elle a frappé.
 // Le tout premier présage : une bulle dit que le scroll la rapproche et que le focus l'éloigne (useFirstTime).
 
 import { useEffect } from 'react';
@@ -31,7 +31,7 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
   const firstOmen = useFirstTime('presage');
   // Un présage vu (statistiques, lot 4) : une fois par ouverture du panneau.
   useEffect(() => {
-    track('omen_seen', { phase, strike_in: Math.round(strikeIn) });
+    track('omen_seen', { phase });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -46,7 +46,7 @@ export function OmenSheet({ phase, strikeIn, onBlock, onClose, onHeight }: {
           sub={t('omen.sub', minutes(strikeIn), phase === 'frappe')}
         />
         {firstOmen && <Tip icon="menace" text={t('omen.tip')} />}
-        <PrimaryButton label={t('action.block')} sub={t('omen.turnsAway')} onPress={onBlock} />
+        <PrimaryButton label={t('action.block')} sub={phase === 'approche' ? t('omen.holds') : t('omen.turnsAway')} onPress={onBlock} />
       </Sheet>
     </View>
   );

@@ -34,7 +34,7 @@ It's also worth knowing that most people get partway. In a [Pew Research Center 
 | AppBlock | Strict blocking | Blocks, Strict Mode | Time, place, Wi-Fi | Yes | In-app purchases |
 | Forest | Focus timer with a game | Your tree withers | Time Guard | Yes, for Time Guard | Ads, in-app purchases |
 | Island | A game with friends | Storms past your limit | Not listed | Yes | In-app purchases |
-| Calamity (ours) | A city you build | Focus blocks, calamity past your limit | No | No | No ads, no account |
+| Calamity (ours) | A city you build | Building blocks, calamity past your limit | No | No | No ads, no account |
 
 ## The apps, one by one
 
@@ -88,7 +88,7 @@ Made by Sensor Tower, [StayFree](https://play.google.com/store/apps/details?id=c
 
 ### Calamity (ours)
 
-Calamity is a city builder for Android that you play by putting your phone down. You choose the apps that take too much of your time and a daily limit, from 30 minutes to 2 hours. Your workshops make wood, bricks and marble even with the app closed. A focus of 25 minutes, 1 hour or 2 hours blocks your chosen apps and moves a build forward: a house, an upgrade, the next floor of your tower. A Threat meter from 0 to 100 shows how much of your limit you've used. At 75 a calamity starts across the desert toward your city, and if you keep going past your limit, it strikes. Repairs cost focus, and your first four buildings never fall.
+Calamity is a city builder for Android that you play by putting your phone down. You choose the apps that take too much of your time and a daily limit, from 30 minutes to 2 hours. Your workshops make wood, bricks and marble even with the app closed. Start a build (a house, an upgrade, the next floor of your tower) and your chosen apps are blocked until it's done, from 25 minutes up. A Threat meter from 0 to 100 shows how much of your limit you've used. At 75 a calamity starts across the desert toward your city, and if you keep going past your limit, it strikes. Repairs cost blocking time, and your first four buildings never fall.
 
 There's no account and no ads, your screen time stays on your phone, and the anonymous stats can be switched off in Settings > Privacy. Calamity doesn't use Accessibility. A new limit only counts from the next day, so you can't raise it in the middle of a scroll.
 
@@ -110,7 +110,7 @@ Then give it two weeks before you judge. The app that helps is usually the one y
 Most blockers in this list use Android's Accessibility permission, which lets an app follow what's on screen. They use it to notice which app or website you just opened, and they say so on their listings. That's normal, but it's a lot of access for a screen time tool, so read each app's explanation and its Data safety section on Google Play before you grant it.
 
 > **About Calamity**
-> Calamity is the city builder you play by putting your phone down. Focus builds your city. Scrolling past your limit sends a calamity its way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Blocking your apps builds your city. Scrolling past your limit sends a calamity its way, and blocking your apps again repairs it. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
 
 Related reading: [Opal on Android: What Works and the Alternatives](/blog/opal-android) and [Forest Alternatives for Android That Feel Like Games](/blog/forest-alternatives-android).
 

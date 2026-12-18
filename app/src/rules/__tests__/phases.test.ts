@@ -41,6 +41,17 @@ describe('les phases de la calamité (limite 1 h)', () => {
   it('reste calme sans limite', () => {
     expect(menacePhase(500, 0)).toMatchObject({ phase: 'calme', approach: 0 });
   });
+
+  it('un présage vu en retard laisse quand même ses 10 minutes : toutes les frappes attendent autant', () => {
+    expect(menacePhase(95, L, 35)).toMatchObject({ phase: 'presage', strikeIn: 10, approach: 0.8 });
+    expect(menacePhase(104, L, 35).phase).toBe('presage');
+    expect(menacePhase(105, L, 35)).toMatchObject({ phase: 'frappe', level: 1, strikeIn: 30 });
+    expect(menacePhase(50, L, 35).phase).toBe('approche');
+  });
+
+  it('éloignée par « Bloquer 1 h », il n’y a plus rien en vue', () => {
+    for (const m of [50, 65, 75, 140]) expect(menacePhase(m, L, 0, true)).toEqual({ phase: 'calme', approach: 0, level: 0, strikeIn: null });
+  });
 });
 
 describe('la calamité du soir', () => {

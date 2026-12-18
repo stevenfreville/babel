@@ -90,13 +90,13 @@ export function closeSites(k: Kingdom): boolean {
     const b = building(k, q.id);
     if (!b) continue;
     if (!q.upgrade) {
-      refund(k, BUILDINGS[b.type].cost);
+      refund(k, q.old?.cost ?? BUILDINGS[b.type].cost);
       k.buildings = k.buildings.filter((x) => x !== b);
       continue;
     }
-    refund(k, upgradeSpec(b.type)?.cost ?? {});
+    refund(k, q.old?.cost ?? upgradeSpec(b.type)?.cost ?? {});
     b.state = 'built';
-    const level = levelOf(b) - 1;
+    const level = q.old ? (q.old.lvl ?? 1) : levelOf(b) - 1;
     if (level > 1) b.lvl = level;
     else delete b.lvl;
     if (q.damage) b.damage = q.damage;

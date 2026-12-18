@@ -6,6 +6,7 @@
 
 import { PermissionsAndroid, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
+import type { Fact } from '@/rules';
 
 export interface InstalledApp {
   pkg: string;
@@ -31,6 +32,10 @@ export interface UsageToday {
   /** le jour compté, AAAA-MM-JJ */
   date: string;
   perApp: Record<string, number>;
+  /** « Bloquer 1 h » a éloigné la calamité du jour ; absent avec une version installée avant lui, et sur iPhone */
+  calm?: boolean;
+  /** de combien de minutes d'applis le présage est venu en retard : les frappes attendent autant */
+  late?: number;
 }
 
 export interface Permissions {
@@ -78,6 +83,10 @@ interface Native {
   addListener(event: 'onBlocked', listener: (b: Blocked) => void): { remove(): void };
   setWatch(json: string): Promise<void>;
   takeStorm(): Promise<string>;
+  /** la mise en place est finie : la journée ne compte qu'à partir d'ici */
+  startCounting?(): Promise<void>;
+  /** la calamité du jour s'éloigne, le temps d'un blocage qui finit à `end` ; 0 : arrêté en route, elle revient */
+  setCalm?(end: number): Promise<void>;
   checkStormNow(): Promise<string>;
 }
 
@@ -123,6 +132,16 @@ export function setTrackedNext(pkgs: string[], from: number): Promise<void> {
 /** Le temps du jour sur les applis suivies ; null sans le module natif. */
 export function usageToday(): Promise<UsageToday | null> {
   return native ? native.usageToday() : Promise.resolve(null);
+}
+
+/** La mise en place est finie : ce qu'on avait fait de ses applis avant d'installer Calamity ne compte pas. */
+export function startCounting(): Promise<void> {
+  return native?.startCounting ? native.startCounting() : Promise.resolve();
+}
+
+/** « Bloquer 1 h » : la calamité du jour s'éloigne, le temps d'un blocage qui finit à `end`. 0 : arrêté en route. */
+export function setCalm(end: number): Promise<void> {
+  return native?.setCalm ? native.setCalm(end) : Promise.resolve();
 }
 
 /** Bloque les applis suivies jusqu'à `end` : Calamity revient devant si on en ouvre une. Appli ouverte seulement. */
@@ -205,18 +224,14 @@ export interface Watch {
   quiet: string[];
 }
 
-/** Une calamité notée par le natif, appli fermée : un fait que les règles rejouent. */
-export interface StormFact {
-  kind: 'calamity';
-  id: string;
-  at: number;
-  level: number;
-}
-
-/** Ce que l'orage a laissé appli fermée : les calamités, et le focus « Bloquer 1 h » lancé d'une notification. */
+/**
+ * Ce que l'orage a laissé appli fermée : les calamités (et les « Bloquer 1 h » déjà finis, s'il y en a eu un autre après),
+ * des faits que les règles rejouent ; puis le dernier « Bloquer 1 h » lancé d'une notification. `calm` : il éloigne la
+ * calamité.
+ */
 export interface StormNews {
-  facts: StormFact[];
-  focus: { id: string; start: number; minutes: number } | null;
+  facts: Fact[];
+  focus: { id: string; start: number; minutes: number; calm?: boolean } | null;
 }
 
 /** Pousse les réglages de l'orage et programme la vérification toutes les 15 min. */

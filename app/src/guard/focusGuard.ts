@@ -41,16 +41,16 @@ function syncGuard(force = false): void {
     setShieldWords({
       title: t('focus.wait', '{app}'),
       titleAny: t('focus.waitAny'),
-      sub: `${t('focus.reopens', hour(end))} ${t('focus.stopZero')}`,
+      sub: `${t('focus.reopens', hour(end), siteWhat(getKingdom()) !== null)} ${t('focus.stopZero')}`,
       back: t('action.back'),
-      stop: t('action.stopBuilding'),
+      stop: siteWhat(getKingdom()) !== null ? t('action.stopBuilding') : t('action.stopBlock'),
     })
       .then(() => startFocusGuard(f.start, end))
       .catch(warn);
     const after = previewFocus(getKingdom(), f.minutes);
-    const note = focusDoneNote(after.report, after.kingdom, tracked);
+    const note = focusDoneNote(after.report, after.kingdom, tracked, f.calm);
     setFocusDone(end, note.title, note.text).catch(warn);
-    setFocusLive(end, siteWhat(getKingdom()) ?? t('focus.live')).catch(warn);
+    setFocusLive(end, siteWhat(getKingdom()) ?? (f.calm ? t('focus.calm') : t('focus.live'))).catch(warn);
     guardEnd = end;
   } else {
     // Fini à son heure, le service s'arrête seul et prévient si Calamity n'est pas à l'écran ; arrêté avant,

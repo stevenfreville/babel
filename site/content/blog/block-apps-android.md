@@ -105,7 +105,7 @@ Neither study says lockouts are useless. They do suggest a practical rule: pick 
 
 ## Where Calamity fits
 
-We make Calamity, so here's the honest version. Calamity doesn't do schedules. It blocks the apps you choose during a focus you start yourself, for 25 minutes, 1 hour or 2 hours. Open one of those apps mid-focus and Calamity comes back to the front with a short note, like "Instagram can wait. It opens again at 2:45 PM." Meanwhile your next build in a small desert city goes up.
+We make Calamity, so here's the honest version. Calamity doesn't do schedules. It blocks the apps you choose during a session you start yourself, for as long as the build you picked takes, from 25 minutes up. Open one of those apps before the end and Calamity comes back to the front with a short note, like "Instagram can wait. It opens again at 2:45 PM." Meanwhile your next build in a small desert city goes up.
 
 The rest of the day your apps open normally and count toward a daily limit you set. Go past it and a calamity heads for your city. For blocking, Calamity uses usage access and display over other apps, and no Accessibility permission.
 
@@ -120,7 +120,7 @@ If what you want is "no Instagram on weekdays from 9 to 5, automatically," Focus
 **Is this for a child's phone?** This guide is about limiting your own phone. For a child's device, Google's tool is Family Link, which works differently.
 
 > **About Calamity**
-> Calamity is the city builder you play by putting your phone down. Pick the apps that take too much of your time and a daily limit. Start a focus and those apps are blocked while your city grows. Go past your limit and a calamity comes your way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Pick the apps that take too much of your time and a daily limit. Start a build and those apps are blocked while your city grows. Go past your limit and a calamity comes your way, and blocking your apps again repairs it. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
 
 Related reading: [Screen Time Apps for Android, Compared](/blog/screen-time-apps-android) and [How to Stop Scrolling in Bed: An Android Plan](/blog/stop-scrolling-in-bed).
 

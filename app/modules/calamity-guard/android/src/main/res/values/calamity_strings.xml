@@ -9,16 +9,16 @@
   <string name="calamity_channel_signs_desc">Silently, when something stirs on the horizon of your city</string>
 
   <!-- Storm : le signe, le présage, l'éloignement -->
-  <string name="calamity_sign_title">Something stirs on the horizon of your city</string>
+  <string name="calamity_sign_title">Something stirs on the horizon</string>
   <string name="calamity_sign_text">%1$d more min on your apps before your limit.</string>
-  <string name="calamity_omen_title">A calamity is coming for your city</string>
-  <string name="calamity_omen_text">Step away from your apps in the next %1$d min to turn it away.</string>
-  <string name="calamity_away_title">The calamity turns away from your city</string>
+  <string name="calamity_omen_title">A calamity is coming</string>
+  <string name="calamity_omen_text">You have %1$d min to close your apps.</string>
+  <string name="calamity_away_title">The calamity turns away</string>
   <string name="calamity_away_text">It will come back if you return to your apps.</string>
 
   <!-- Storm : les frappes. Jamais le nom de la calamité. -->
   <string name="calamity_strike_title_first">A calamity strikes your city</string>
-  <string name="calamity_strike_title_tower">The calamity strikes your tower</string>
+  <string name="calamity_strike_title_tower">Calamity strikes your tower</string>
   <string name="calamity_strike_title_again">The calamity strikes again</string>
   <plurals name="calamity_hits">
     <item quantity="one">%1$d building hit.</item>
@@ -40,11 +40,12 @@
   <string name="calamity_channel_focus_desc">The current build and when your apps open again</string>
   <string name="calamity_channel_done">Blocking done</string>
   <string name="calamity_channel_done_desc">What you built while your apps were blocked, when it ends with the app closed</string>
-  <string name="calamity_focus_title">Build in progress</string>
+  <string name="calamity_focus_title">Blocking in progress</string>
   <string name="calamity_focus_apps">Your apps open again at %1$s.</string>
   <string name="calamity_focus_ends">It ends at %1$s.</string>
   <string name="calamity_done_title">Blocking is over</string>
   <string name="calamity_done_text">Your apps are unblocked.</string>
+  <string name="calamity_done_away">The calamity turned away. Your apps are unblocked.</string>
   <!-- L'heure : vide = le format du téléphone (2:45 PM ou 14:45). Le français écrit « 14 h 45 ». -->
   <string name="calamity_hour_format"></string>
 

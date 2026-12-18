@@ -2,7 +2,7 @@
      ensemble, d'après ce que l'appli envoie vraiment (app/src/stats.ts). -->
 <main id="contenu" class="texte">
   <h1>Privacy</h1>
-  <p class="date">Updated December 9, 2026</p>
+  <p class="date">Updated December 17, 2026</p>
 
   <div class="court">
     <p>Your city, the apps you track and your screen time stay on your phone.</p>
@@ -17,17 +17,17 @@
   <ul>
     <li>Your city: its buildings, materials and past calamities.</li>
     <li>Your settings: the apps you track, your daily limit, your notifications.</li>
-    <li>Your time on the apps you track, read from Android's usage log. Calamity uses it to count your day and to block those apps during a focus.</li>
+    <li>Your time on the apps you track, read from Android's usage log. Calamity uses it to count your day and to block those apps when you ask it to.</li>
     <li>The picture of your city, for the widget and, if you turn it on, your lock screen.</li>
   </ul>
   <p>None of this is sent to us. Uninstalling Calamity deletes it. If backup is on in your Android settings, Android can include it in your own Google account backup, as it does for other apps, and bring it back on a new phone. We have no access to that backup.</p>
 
   <h2>The permissions it asks for</h2>
   <ul>
-    <li><b>Usage access</b>: to count the time spent on the apps you picked, and to know when one of them opens during a focus.</li>
-    <li><b>Display over other apps</b>: to bring Calamity back to the screen when you open a blocked app during a focus.</li>
-    <li><b>Notifications</b>: the focus in progress, a finished build, a calamity on its way. Each kind can be turned off in the settings.</li>
-    <li><b>Foreground service</b>: to keep blocking on until the focus you started ends.</li>
+    <li><b>Usage access</b>: to count the time spent on the apps you picked, and to know when one of them opens while they're blocked.</li>
+    <li><b>Display over other apps</b>: to bring Calamity back to the screen when you open a blocked app.</li>
+    <li><b>Notifications</b>: the blocking in progress, a finished build, a calamity on its way. Each kind can be turned off in the settings.</li>
+    <li><b>Foreground service</b>: to keep blocking on until the session you started ends.</li>
     <li><b>Wallpaper</b>: to put your city on your lock screen, only if you turn it on in the settings.</li>
     <li><b>Run at startup</b>: to keep watching your limit after your phone restarts.</li>
   </ul>
@@ -35,7 +35,7 @@
   <h2>What leaves, and only if you let it</h2>
   <p><b>Anonymous stats</b> are on at the start. You turn them off in Settings &gt; Privacy: then nothing leaves, not even crash reports.</p>
   <ul>
-    <li><b>What you do in the game</b>: a focus started, finished or stopped, and how long it lasted; the warning that a calamity is coming; a tap on Block 1 hr; a calamity; a new tier; the steps of the first launch; the moment the app asks for a rating on Google Play. With your daily limit and the number of apps you track, never their names.</li>
+    <li><b>What you do in the game</b>: a blocking session started, finished or stopped, and how long it lasted; the warning that a calamity is coming; a tap on Block 1 hr; a calamity; a new tier; the steps of the first launch; the moment the app asks for a rating on Google Play. With your daily limit and the number of apps you track, never their names.</li>
     <li><b>The phone</b>: its make and model, its Android version, its screen size, the language and time zone, and the version of Calamity.</li>
     <li><b>A random ID</b> that doesn't say who you are. No name, no email, no advertising ID.</li>
     <li><b>Crashes</b>: what the app was doing when it crashed, so we can fix the problem.</li>

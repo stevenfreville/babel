@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import app.calamity.guard.usage.DefaultOracleClock
 import app.calamity.guard.usage.OracleHolder
+import app.calamity.guard.usage.OracleSnapshot
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,8 +18,10 @@ import org.json.JSONObject
  * La calamité, appli fermée (docs/temps-ecran.md, « Rythme », et docs/calamites.md) : aux trois quarts de la
  * limite, un signe sans bruit ; à la limite du jour, le présage ; à la limite
  * + 10 min, une calamité de niveau 1 ; puis une d'un niveau de plus toutes les 30 min d'applis. Minuit
- * remet tout à zéro. Le présage et les calamités proposent « Bloquer 1 h », un focus d'une heure lancé
- * depuis la notification ; sur une calamité, il arrête l'escalade pour la soirée.
+ * remet tout à zéro. Le présage passe toujours avant la première frappe : vu en retard, il laisse quand même ses
+ * 10 min, et tout le reste se décale d'autant (`late`). Le présage et les calamités proposent « Bloquer 1 h », un focus
+ * d'une heure lancé depuis la notification : la calamité s'éloigne, plus aucune frappe jusqu'à minuit. Arrêté en route,
+ * il ne protège plus.
  *
  * Android fait passer `check` toutes les 15 min environ (StormJob, choix de Steven le 8 décembre : pas de
  * notification permanente, quitte à prévenir un peu en retard). Les seuils comptent en minutes d'applis,
@@ -34,7 +38,6 @@ object Storm {
   const val CHANNEL_SIGNS = "signes"
   const val NOTIFICATION_ID = 4211
   const val ACTION_BLOCK_HOUR = "app.calamity.guard.BLOCK_HOUR"
-  const val EXTRA_LEVEL = "level"
   /** sans usage pendant ce temps après un présage ou une calamité : l'orage s'éloigne */
   private const val CALM_AFTER_MS = 10 * 60_000L
 
@@ -84,6 +87,15 @@ object Storm {
   }
 
   /**
+   * Les secondes qui comptent aujourd'hui : les applis suivies, celles retirées dans la journée, moins ce qui précède la
+   * mise en place le premier jour. À lire seulement avec l'accès à l'usage.
+   */
+  fun secondsToday(ctx: Context, snap: OracleSnapshot): Long {
+    val total = snap.totalSeconds + GuardStore.carrySeconds(ctx, snap.dateYmd)
+    return (total - GuardStore.beforeStart(ctx, snap.dateYmd, total)).coerceAtLeast(0L)
+  }
+
+  /**
    * La Menace du jour, de 0 à 100 comme dans l'appli (menacePercent, app/src/rules/phases.ts) : la part de la
    * limite déjà passée sur les applis suivies. 0 sans réglages, sans applis suivies ou sans accès à l'usage.
    */
@@ -91,7 +103,7 @@ object Storm {
     val w = watch(ctx, now) ?: return 0
     if (w.limit <= 0 || GuardStore.tracked(ctx, now).isEmpty() || !hasUsageAccess(ctx)) return 0
     val snap = OracleHolder.get(ctx).tick(now)
-    val minutes = (snap.totalSeconds + GuardStore.carrySeconds(ctx, snap.dateYmd)) / 60.0
+    val minutes = secondsToday(ctx, snap) / 60.0
     return kotlin.math.floor(100 * minutes / w.limit).toInt().coerceIn(0, 100)
   }
 
@@ -100,15 +112,16 @@ object Storm {
 
   /**
    * Relit le temps du jour et fait avancer l'orage. Renvoie ce qui s'est passé, en une ligne (journal et
-   * panneau de test).
+   * panneau de test). `tell` faux : appli ouverte, elle montre tout elle-même, pas de notification.
    */
-  fun check(ctx: Context, now: Long = System.currentTimeMillis()): String {
+  @Synchronized
+  fun check(ctx: Context, now: Long = System.currentTimeMillis(), tell: Boolean = true): String {
     val w = watch(ctx, now) ?: return "pas de réglages"
     if (GuardStore.tracked(ctx, now).isEmpty()) return "aucune appli suivie"
     if (!hasUsageAccess(ctx)) return "pas d'accès à l'usage"
     val snap = OracleHolder.get(ctx).tick(now)
     val today = snap.dateYmd
-    val minutes = (snap.totalSeconds + GuardStore.carrySeconds(ctx, today)) / 60.0
+    val minutes = secondsToday(ctx, snap) / 60.0
     val day = GuardStore.stormDay(ctx, today)
     val grew = minutes > day.lastMinutes + 0.5
     val quietFor = if (grew || day.lastGrowMs == 0L) 0L else now - day.lastGrowMs
@@ -118,41 +131,46 @@ object Storm {
     val result: String
     if (GuardStore.focusEnd(ctx) > now) {
       result = "focus en cours"
+    } else if (day.calm) {
+      result = "éloignée jusqu'à minuit"
     } else {
-      // Le niveau atteint par le temps du jour ; un « Bloquer 1 h » sur une calamité fige l'orage ce soir.
-      val over = minutes - w.limit - w.first
-      val reached = if (over >= 0) 1 + (over / w.every).toInt() else 0
-      val level = if (day.calm) day.level else reached
+      // Le présage d'abord, même si Android passe après l'heure de la première frappe : elle attend qu'il ait prévenu.
+      val warn = minutes >= w.limit && !day.presage
+      if (warn) {
+        day.presage = true
+        day.away = false
+        day.late = minutes - w.limit
+      }
+      // Le niveau atteint par le temps du jour.
+      val over = minutes - w.limit - day.late - w.first
+      val level = if (over >= 0) 1 + (over / w.every).toInt() else 0
       result = when {
+        warn -> {
+          if (tell && "calamites" !in w.quiet) {
+            notify(ctx, 0, ctx.getString(R.string.calamity_omen_title), ctx.getString(R.string.calamity_omen_text, w.first.toInt()), block = true)
+          }
+          "présage"
+        }
         level > day.level -> {
           for (l in day.level + 1..level) {
             GuardStore.addFact(ctx, JSONObject().put("kind", "calamity").put("id", "cal-$today-$l").put("at", now.toDouble()).put("level", l))
           }
           day.level = level
-          day.presage = true
           day.away = false
-          if ("calamites" !in w.quiet) notify(ctx, level, calamityTitle(ctx, w, level), calamityText(ctx, w, level), block = true)
+          if (tell && "calamites" !in w.quiet) notify(ctx, level, calamityTitle(ctx, w, level), calamityText(ctx, w, level), block = true)
           "calamité de niveau $level"
-        }
-        minutes >= w.limit && !day.presage -> {
-          day.presage = true
-          day.away = false
-          if ("calamites" !in w.quiet) {
-            notify(ctx, 0, ctx.getString(R.string.calamity_omen_title), ctx.getString(R.string.calamity_omen_text, w.first.toInt()), block = true)
-          }
-          "présage"
         }
         minutes >= w.limit * w.omen && !day.omen && !day.presage -> {
           day.omen = true
           val left = kotlin.math.ceil(w.limit - minutes).toInt().coerceAtLeast(1)
-          if ("signes" !in w.quiet) {
+          if (tell && "signes" !in w.quiet) {
             notify(ctx, 0, ctx.getString(R.string.calamity_sign_title), ctx.getString(R.string.calamity_sign_text, left), block = false, silent = true)
           }
           "signe à l'horizon"
         }
-        day.presage && !day.away && !day.calm && quietFor >= CALM_AFTER_MS -> {
+        day.presage && !day.away && quietFor >= CALM_AFTER_MS -> {
           day.away = true
-          if ("calamites" !in w.quiet) {
+          if (tell && "calamites" !in w.quiet) {
             notify(ctx, 0, ctx.getString(R.string.calamity_away_title), ctx.getString(R.string.calamity_away_text), block = false)
           }
           "calamité éloignée"
@@ -165,23 +183,60 @@ object Storm {
     return result
   }
 
-  /** « Bloquer 1 h » touché sur une notification : un focus d'une heure, et plus d'escalade ce soir après une calamité. */
-  fun onBlockHour(ctx: Context, level: Int, now: Long = System.currentTimeMillis()) {
+  private fun today(now: Long): String = DefaultOracleClock().localDateYmd(now)
+
+  /**
+   * « Bloquer 1 h » touché sur une notification : un focus d'une heure, et la calamité du jour s'éloigne. Une notification
+   * de la veille, touchée après minuit, bloque sans rien éloigner : la journée neuve n'a encore rien vu venir.
+   */
+  @Synchronized
+  fun onBlockHour(ctx: Context, now: Long = System.currentTimeMillis()) {
+    val day = GuardStore.stormDay(ctx, today(now))
+    val calm = day.presage || day.level > 0
     if (GuardStore.focusEnd(ctx) <= now) {
       val minutes = blockMinutes(ctx)
-      GuardStore.setFocus(ctx, now, now + minutes * 60_000L)
-      GuardStore.setNativeFocus(ctx, "block-$now", now, minutes)
-    }
-    if (level > 0) {
-      val today = OracleHolder.get(ctx).getUsageTodaySync().dateYmd
-      if (today.isNotEmpty()) {
-        val day = GuardStore.stormDay(ctx, today)
-        day.calm = true
-        GuardStore.setStormDay(ctx, day)
+      val end = now + minutes * 60_000L
+      GuardStore.setFocus(ctx, now, end)
+      GuardStore.setNativeFocus(ctx, "block-$now", now, minutes, calm)
+      if (calm) {
+        GuardStore.setFocusLive(ctx, end, ctx.getString(R.string.calamity_away_title))
+        GuardStore.setFocusDone(ctx, end, ctx.getString(R.string.calamity_done_title), ctx.getString(R.string.calamity_done_away))
       }
     }
+    if (calm) setCalm(ctx, GuardStore.focusEnd(ctx), now)
     (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
-    Log.i(TAG, "bloquer 1 h (niveau $level)")
+    Log.i(TAG, if (calm) "bloquer 1 h, elle s'éloigne" else "bloquer 1 h")
+  }
+
+  /**
+   * « Bloquer 1 h » dans l'appli, jusqu'à `end` : la calamité s'éloigne et ne revient plus aujourd'hui. `end` passé ou nul :
+   * un blocage vient d'être arrêté en route, et si c'est lui qui l'éloignait, elle revient.
+   */
+  @Synchronized
+  fun setCalm(ctx: Context, end: Long, now: Long = System.currentTimeMillis()) {
+    val day = GuardStore.stormDay(ctx, today(now))
+    if (end > now) {
+      day.calm = true
+      day.calmEnd = end
+      (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+    } else {
+      if (!day.calm || day.calmEnd <= now) return
+      day.calm = false
+      day.calmEnd = 0L
+    }
+    GuardStore.setStormDay(ctx, day)
+  }
+
+  /**
+   * Où en est la calamité du jour, pour l'appli : éloignée, et de combien de minutes le présage a tardé. Limite passée
+   * sans présage, `check` le donnera à son prochain passage : son retard se compte déjà, sinon l'appli qui s'ouvre
+   * montrerait une frappe qui n'a pas eu lieu.
+   */
+  fun state(ctx: Context, seconds: Long, now: Long = System.currentTimeMillis()): Pair<Boolean, Double> {
+    val day = GuardStore.stormDay(ctx, today(now))
+    val limit = watch(ctx, now)?.limit ?: 0.0
+    val late = if (!day.presage && limit > 0) (seconds / 60.0 - limit).coerceAtLeast(0.0) else day.late
+    return day.calm to late
   }
 
   // --- Les textes (docs/temps-ecran.md, « Les notifications ») ---------------------------------------
@@ -244,7 +299,7 @@ object Storm {
       .setAutoCancel(true)
     if (open != null) b.setContentIntent(open)
     if (block) {
-      val i = Intent(ctx, FocusGuardService::class.java).setAction(ACTION_BLOCK_HOUR).putExtra(EXTRA_LEVEL, level)
+      val i = Intent(ctx, FocusGuardService::class.java).setAction(ACTION_BLOCK_HOUR)
       val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         PendingIntent.getForegroundService(ctx, 100 + level, i, flags)
       } else {

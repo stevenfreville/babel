@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import app.calamity.guard.usage.DefaultOracleClock
 import app.calamity.guard.usage.OracleHolder
 import expo.modules.kotlin.exception.CodedException
@@ -93,7 +94,8 @@ class CalamityGuardModule : Module() {
 
     /**
      * Le temps passé aujourd'hui sur les applis suivies, depuis minuit, compté sur le journal d'Android
-     * (le même compteur qu'Unfried). `granted` faux : pas d'accès à l'usage, rien n'est compté.
+     * (le même compteur qu'Unfried). `granted` faux : pas d'accès à l'usage, rien n'est compté. `calm` : un « Bloquer
+     * 1 h » a éloigné la calamité du jour. `late` : de combien de minutes d'applis le présage a tardé (Storm.check).
      */
     AsyncFunction("usageToday") {
       val ctx = context()
@@ -107,12 +109,28 @@ class CalamityGuardModule : Module() {
         OracleHolder.rebuild(ctx)
       }
       val snap = OracleHolder.get(ctx).tick()
+      val seconds = Storm.secondsToday(ctx, snap)
+      val (calm, late) = Storm.state(ctx, seconds)
       mapOf(
         "granted" to true,
-        "seconds" to snap.totalSeconds + GuardStore.carrySeconds(ctx, snap.dateYmd),
+        "seconds" to seconds,
         "date" to snap.dateYmd,
         "perApp" to snap.pkgUsageSeconds,
+        "calm" to calm,
+        "late" to late,
       )
+    }
+
+    /** La mise en place est finie : la journée ne compte qu'à partir d'ici (GuardStore.startToday). */
+    AsyncFunction("startCounting") {
+      val ctx = context()
+      GuardStore.startToday(ctx, DefaultOracleClock().let { it.localDateYmd(it.nowMs()) })
+      if (hasUsageAccess(ctx)) Storm.secondsToday(ctx, OracleHolder.get(ctx).tick())
+    }
+
+    /** « Bloquer 1 h » dans l'appli : la calamité s'éloigne jusqu'à minuit. `end` à 0 : un blocage arrêté en route. */
+    AsyncFunction("setCalm") { end: Double ->
+      Storm.setCalm(context(), end.toLong())
     }
 
     /**
@@ -220,9 +238,18 @@ class CalamityGuardModule : Module() {
       StormJob.schedule(ctx)
     }
 
-    /** Les calamités notées appli fermée et le focus « Bloquer 1 h » à adopter (JSON), puis le natif les oublie. */
+    /**
+     * Les calamités notées appli fermée et le focus « Bloquer 1 h » à adopter (JSON), puis le natif les oublie. La
+     * vérification passe d'abord : ce que dit l'appli à l'ouverture ne dépend pas de l'heure où Android est passé.
+     */
     AsyncFunction("takeStorm") {
-      GuardStore.takeStorm(context())
+      val ctx = context()
+      try {
+        Storm.check(ctx, tell = false)
+      } catch (e: Exception) {
+        Log.w("CalamityStorm", "vérification à l'ouverture: ${e.message}")
+      }
+      GuardStore.takeStorm(ctx)
     }
 
     /** Panneau de test : la vérification de l'orage tout de suite, sans attendre Android. */

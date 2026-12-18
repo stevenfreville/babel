@@ -9,11 +9,11 @@
   <string name="calamity_channel_signs_desc">Sans bruit, quand quelque chose se lève à l\'horizon de ta cité</string>
 
   <!-- Storm : le signe, le présage, l'éloignement -->
-  <string name="calamity_sign_title">Quelque chose se lève à l\'horizon de ta cité</string>
+  <string name="calamity_sign_title">Quelque chose se lève à l\'horizon</string>
   <string name="calamity_sign_text">Encore %1$d min d\'applis avant ta limite.</string>
-  <string name="calamity_omen_title">Une calamité approche de ta cité</string>
-  <string name="calamity_omen_text">Lâche tes applis dans les %1$d min pour l\'éloigner.</string>
-  <string name="calamity_away_title">La calamité s\'éloigne de ta cité</string>
+  <string name="calamity_omen_title">Une calamité approche</string>
+  <string name="calamity_omen_text">Tu as %1$d min pour lâcher tes applis.</string>
+  <string name="calamity_away_title">La calamité s\'éloigne</string>
   <string name="calamity_away_text">Elle reviendra si tu retournes sur tes applis.</string>
 
   <!-- Storm : les frappes. Jamais le nom de la calamité. -->
@@ -27,11 +27,11 @@
   </plurals>
   <string name="calamity_held">Ta cité tient bon, cette fois.</string>
   <string name="calamity_strike_text_first">%1$s Elle reviendra plus forte si tu continues.</string>
-  <string name="calamity_strike_text_tower">Elle perd son dernier étage. Elle ne faiblit pas, lâche tes applis.</string>
+  <string name="calamity_strike_text_tower">Ta tour perd son dernier étage. Lâche tes applis avant la prochaine frappe.</string>
   <plurals name="calamity_strike_text_tower_hits">
-    <item quantity="one">Elle perd son dernier étage, et %1$d bâtiment touché. Elle ne faiblit pas, lâche tes applis.</item>
-    <item quantity="many">Elle perd son dernier étage, et %1$d bâtiments touchés. Elle ne faiblit pas, lâche tes applis.</item>
-    <item quantity="other">Elle perd son dernier étage, et %1$d bâtiments touchés. Elle ne faiblit pas, lâche tes applis.</item>
+    <item quantity="one">Ta tour perd son dernier étage, et %1$d bâtiment est touché. Lâche tes applis avant la prochaine frappe.</item>
+    <item quantity="many">Ta tour perd son dernier étage, et %1$d bâtiments sont touchés. Lâche tes applis avant la prochaine frappe.</item>
+    <item quantity="other">Ta tour perd son dernier étage, et %1$d bâtiments sont touchés. Lâche tes applis avant la prochaine frappe.</item>
   </plurals>
   <string name="calamity_strike_text_warn">%1$s Dans %2$d min d\'applis, elle visera ta tour.</string>
   <string name="calamity_strike_text_again">%1$s Elle ne faiblit pas, lâche tes applis.</string>
@@ -42,11 +42,12 @@
   <string name="calamity_channel_focus_desc">Le chantier en cours et l\'heure où tes applis rouvrent</string>
   <string name="calamity_channel_done">Blocage fini</string>
   <string name="calamity_channel_done_desc">Ce que ton blocage a bâti, quand il finit appli fermée</string>
-  <string name="calamity_focus_title">Chantier en cours</string>
+  <string name="calamity_focus_title">Blocage en cours</string>
   <string name="calamity_focus_apps">Tes applis rouvrent à %1$s.</string>
   <string name="calamity_focus_ends">Il finit à %1$s.</string>
   <string name="calamity_done_title">Ton blocage est fini</string>
   <string name="calamity_done_text">Tes applis sont rouvertes.</string>
+  <string name="calamity_done_away">La calamité s\'est éloignée. Tes applis sont rouvertes.</string>
   <!-- « 14 h 45 » -->
   <string name="calamity_hour_format">%1$d h %2$02d</string>
 

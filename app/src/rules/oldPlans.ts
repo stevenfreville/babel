@@ -5,7 +5,7 @@
 // heures). Ici, seulement où était chaque bâtiment, et ce qu'il devient. Rien de neuf
 // ne s'y pose.
 
-import { BUILDINGS, type BuildingType } from './defs';
+import { BUILDINGS, type BuildingType, type Cost } from './defs';
 import { CELL_M, HOME_YAW } from './creek';
 import { hash, rng } from './rng';
 import { townStepCenter } from './streets';
@@ -24,6 +24,18 @@ const DIMS: Partial<Record<OldType, [number, number]>> = {
  * monde (12, 30 et 60 habitants avant ; 10, 35 et 60 maintenant). Personne ne perd ce qu'il a bâti.
  */
 const KEPT: Partial<Record<OldType, number>> = { brickHouse: 2, villa: 4, palace: 5 };
+
+/**
+ * Ce qu'avait coûté un chantier lancé sur un de ces plans, et le niveau que retrouve la maison s'il est annulé, quand ce
+ * n'est plus le prix d'aujourd'hui (closeSites). Une maison de brique et un palais ne s'obtenaient qu'en améliorant.
+ */
+export function oldPrice(type: OldType, upgrade: boolean, plan: OldPlan | undefined): { cost: Cost; lvl?: number } | undefined {
+  if (type === 'brickHouse' && upgrade) return { cost: { brick: 30 } };
+  if (type === 'palace' && upgrade) return { cost: { brick: 20, marble: 60 }, lvl: KEPT.villa };
+  if (type === 'villa') return { cost: { wood: 100, brick: 80 } };
+  if (type === 'garden' && !upgrade && (plan === undefined || plan === 'fan')) return { cost: { wood: 20 } };
+  return undefined;
+}
 
 const TAU = Math.PI * 2;
 const HOME_ANGLE = Math.PI / 2 - HOME_YAW;

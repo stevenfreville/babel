@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BuildingType, Fact, Kingdom, advance, applyCalamity, applyFocus, nearestFree, newKingdom, placeError, population, previewFocus,
-  placeContext, ratesPerHour, hitsFor, startBuild, startFloor, startRebuild, zoneRings,
+  placeContext, nightCap, ratesPerHour, startBuild, strikesAhead, startFloor, startRebuild, zoneRings,
   building, buildingAt, damageable, standingCount, startUpgrade, upgradeError, upgradeSpec, tierUnlocks, settle,
   closeSites, repairMinutes, rebuildMinutes, moveBuilding, moveError, EMBELLISH, embellishLevel, floorRecord, nextEmbellish,
   embellishProgress, embellishSteps, BUILDINGS, buildingOn, isTower, pickAt, townCenter, townFree, townStart,
@@ -493,10 +493,62 @@ describe('les calamités', () => {
   it('touchent 1 bâtiment par tranche de 75 habitants (au moins 1), fois le niveau', () => {
     const k = village();
     expect(population(k)).toBe(40);
-    expect(hitsFor(k, 1)).toBe(1);
-    expect(hitsFor(k, 2)).toBe(2);
     const r = applyCalamity(k, 2, 'c1', T0);
     expect(r.ruined.length + r.damaged.length).toBe(2);
+  });
+
+  describe('un soir ne touche jamais plus d’un tiers de la cité', () => {
+    /** Une ville de 20 maisons, la population qu'il faut pour que chaque frappe en touche beaucoup. */
+    function town(): Kingdom {
+      const k = rich(newKingdom(T0, 7));
+      k.floors = k.floorsBest = 60;
+      for (let n = 0; n < 20; n++) {
+        const at = nearestFree(k, 'house')!;
+        startBuild(k, 'house', at.i, at.j);
+        applyFocus(k, 25);
+      }
+      return k;
+    }
+    const hit = (k: Kingdom, level: number, id: string, at: number) => {
+      const r = applyCalamity(k, level, id, at);
+      return [...r.ruined, ...r.damaged].map((b) => b.id);
+    };
+
+    it('toutes frappes comprises : au-delà, elles reprennent ceux qu’elles ont déjà touchés', () => {
+      const k = town();
+      const cap = nightCap(k);
+      expect(cap).toBe(Math.floor(k.buildings.length / 3));
+      const touched = new Set<number>();
+      for (let level = 1; level <= 5; level++) for (const id of hit(k, level, `soir-${level}`, T0 + level * HOUR / 4)) touched.add(id);
+      expect(touched.size).toBe(cap);
+      expect(k.buildings.filter((b) => b.damage || b.state !== 'built')).toHaveLength(cap);
+    });
+
+    it('le compte repart à zéro le lendemain', () => {
+      const k = town();
+      const first = new Set([1, 2, 3].flatMap((l) => hit(k, l, `soir-${l}`, T0)));
+      const second = new Set([1, 2, 3].flatMap((l) => hit(k, l, `demain-${l}`, T0 + 24 * HOUR)));
+      expect(second.size).toBeGreaterThan(0);
+      expect([...second].some((id) => !first.has(id))).toBe(true);
+      expect(second.size).toBeLessThanOrEqual(nightCap(k));
+    });
+
+    it('une petite cité peut toujours perdre un bâtiment', () => {
+      const k = newKingdom(T0, 3);
+      k.buildings = k.buildings.slice(0, 2);
+      expect(nightCap(k)).toBe(1);
+    });
+
+    it('les notifications annoncent le compte exact des frappes à venir', () => {
+      const k = town();
+      const id = (l: number) => `cal-x-${l}`;
+      const said = strikesAhead(k, [1, 2, 3, 4], T0, id);
+      const before = JSON.stringify(k);
+      expect([1, 2, 3, 4].map((l) => hit(k, l, id(l), T0).length)).toEqual(said);
+      expect(before).not.toBe(JSON.stringify(k));
+      k.doneFacts.push(id(1));
+      expect(strikesAhead(k, [1], T0, id)).toEqual([0]);
+    });
   });
 
   it('au niveau 1, un coup retire un seul point : une maison (2 points) est abîmée, pas en ruines', () => {
@@ -906,6 +958,29 @@ describe('une sauvegarde d’avant les parcelles', () => {
       expect(k.buildings[5]).toMatchObject({ state: 'ruin' });
       expect(k.buildings.filter((b) => b.base)).toHaveLength(4);
     });
+
+  it('un chantier d’avant, annulé, rend ce qu’il avait coûté et laisse la maison comme elle était', () => {
+    const open = (n: number, upgrade: boolean) => {
+      const k = saved(grid);
+      k.res = { wood: 0, brick: 0, marble: 0 };
+      k.buildings[n]!.state = 'site';
+      k.queue = [{ kind: 'building', id: n + 1, minutesLeft: 10, minutesTotal: 20, rebuild: false, ...(upgrade && { upgrade: true as const }) }];
+      settle(k);
+      expect(closeSites(k)).toBe(true);
+      return { k, b: building(k, n + 1) };
+    };
+    const at = (type: string) => grid.findIndex(([t]) => t === type);
+    const brick = open(at('brickHouse'), true);
+    expect(brick.k.res).toEqual({ wood: 0, brick: 30, marble: 0 });
+    expect(brick.b).toMatchObject({ type: 'house', state: 'built' });
+    expect(brick.b!.lvl).toBeUndefined();
+    const palace = open(at('palace'), true);
+    expect(palace.k.res).toEqual({ wood: 0, brick: 20, marble: 60 });
+    expect(palace.b).toMatchObject({ type: 'house', state: 'built', lvl: 4 });
+    const villa = open(at('villa'), false);
+    expect(villa.k.res).toEqual({ wood: 100, brick: 80, marble: 0 });
+    expect(villa.b).toBeUndefined();
+  });
 
   it('chacun reste près de là où il était', () => {
     const k = saved(grid);

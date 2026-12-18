@@ -74,9 +74,9 @@ dans `src/img/` mais ne servent plus.
 
 ## Le badge Google Play : une ligne
 
-En haut de `build.py` : `PLAY = 'soon'`. Trois valeurs :
+En haut de `build.py` : `PLAY = 'live'` depuis le 17 décembre 2026. Trois valeurs :
 
-- `soon` (aujourd'hui) : « Coming soon to Google Play », une ligne de statut sans logo ni lien (elle ne se touche
+- `soon` : « Coming soon to Google Play », une ligne de statut sans logo ni lien (elle ne se touche
   pas, donc elle n'a pas l'air d'un bouton), et pas de mention de marque.
 - `preregister` : le badge officiel « Pre-register on Google Play », à poser dans `src/img/google-play-preregister.svg`.
 - `live` : le badge officiel « Get it on Google Play » (`src/img/google-play-badge.svg`, sinon le PNG officiel

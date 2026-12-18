@@ -161,6 +161,12 @@ export const REBUILD_FOCUS = 0.5;
 // Avant : 150 et 4, quand chaque coup mettait en ruines.
 export const DAMAGE_PER = 75;
 export const DAMAGE_CAP = 10;
+/**
+ * Un soir ne touche jamais plus que cette part des bâtiments de la cité, toutes frappes comprises (Steven, 17 décembre) : une
+ * fois atteinte, les frappes suivantes ne s'acharnent que sur ceux déjà touchés. Sans ça, un mauvais soir à la troisième
+ * frappe abîmait les deux tiers d'une cité d'un mois, et coûtait la journée du lendemain en réparations.
+ */
+export const NIGHT_SHARE = 1 / 3;
 /** Le plus de points qu'un seul coup peut retirer. */
 export const HIT_MAX = 3;
 /** Ce que loge et produit un bâtiment abîmé. */

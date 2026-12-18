@@ -157,9 +157,9 @@ export function doneHow(d: { upgrade: boolean; repair: boolean; rebuild: boolean
  * La notification d'un focus fini appli fermée (lot 2) : ce qui attend en titre (« Il manque une brique à ta maison »,
  * « 3 chantiers attendent leur dernière brique », sinon « Ton focus est fini »), et quoi faire en texte.
  */
-export function focusDoneNote(r: Report, k: Kingdom, tracked: boolean): { title: string; text: string } {
+export function focusDoneNote(r: Report, k: Kingdom, tracked: boolean, calm = false): { title: string; text: string } {
   const [d] = r.done;
-  if (!d) return { title: t('done.focus'), text: tracked ? t('done.appsOpen') : t('done.comeSee') };
+  if (!d) return { title: t('done.focus'), text: calm ? t('done.calm') : tracked ? t('done.appsOpen') : t('done.comeSee') };
   const text = tracked ? `${t('done.appsOpen')} ${t('done.layIt')}` : t('done.layIt');
   if (r.done.length > 1) return { title: t('done.bricks', r.done.length), text };
   const own = d.kind === 'floor' ? ownName('floor', d.floors) : ownName(building(k, d.id)?.type ?? 'house');

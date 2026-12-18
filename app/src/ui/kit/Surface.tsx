@@ -178,6 +178,7 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall, top }
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [h, setH] = useState(0);
+  const [fade, setFade] = useState(0);
   const leaving = useLeaving();
   const opened = useRef(0);
   const came = useRef(false);
@@ -278,6 +279,11 @@ export function Sheet({ children, style, onLayout, onHeight, inline, tall, top }
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             overScrollMode="never"
+            // Défilé, le haut se fond sous la barre de l'accueil au lieu d'y être coupé net (Android seulement). Le fondu
+            // grandit avec le défilement : posé en haut, React Native le dessinerait quand même et ternirait le titre.
+            fadingEdgeLength={fade ? { start: fade, end: 0 } : 0}
+            onScroll={(e) => setFade(Math.min(space.xxl, Math.round(Math.max(0, e.nativeEvent.contentOffset.y) / 6) * 6))}
+            scrollEventThrottle={16}
           >
             {content}
           </ScrollView>

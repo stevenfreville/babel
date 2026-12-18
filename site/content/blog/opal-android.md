@@ -86,7 +86,7 @@ Both rely on Accessibility on Android. Neither claims a game or a reward. They'r
 
 - **Digital Wellbeing, already on your phone.** Focus mode can pause apps on a schedule, and app timers give daily allowances, at no cost. Phones with Android 17 may also have Pause Point, Google's own [10-second pause](https://blog.google/products-and-platforms/platforms/android/pause-point/) before distracting apps, which takes a restart to turn off. Our guide to [blocking apps on Android at certain times](/blog/block-apps-android) has the steps.
 - **A strict blocker.** If you want a block you can't talk your way out of, [AppBlock](https://play.google.com/store/apps/details?id=cz.mobilesoft.appblock&hl=en&gl=US) runs schedules by time, place or Wi-Fi network and has a Strict Mode.
-- **A game.** We make Calamity, a city builder for Android. A focus you start blocks your chosen apps while your city grows, and going past your daily limit sends a calamity its way. It has no schedules and doesn't block websites, so it's a different tool from Opal, not a copy of it. It's for people who want a reason to put the phone down more than a lock.
+- **A game.** We make Calamity, a city builder for Android. Start a build and your chosen apps are blocked while your city grows, and going past your daily limit sends a calamity its way. It has no schedules and doesn't block websites, so it's a different tool from Opal, not a copy of it. It's for people who want a reason to put the phone down more than a lock.
 
 ## Which one should you pick?
 
@@ -98,7 +98,7 @@ Both rely on Accessibility on Android. Neither claims a game or a reward. They'r
 You don't have to choose forever. Install one, give it two weeks, and switch if you find yourself turning it off.
 
 > **About Calamity**
-> Calamity is the city builder you play by putting your phone down. Pick the apps that take too much of your time and a daily limit. A focus of 25 minutes, 1 hour or 2 hours blocks them and moves a build forward. Go past your limit and a calamity comes your way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Pick the apps that take too much of your time and a daily limit. Start a build and they stay blocked until it's done. Go past your limit and a calamity comes your way, and blocking your apps again repairs it. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
 
 Related reading: [Screen Time Apps for Android, Compared](/blog/screen-time-apps-android) and [How to Block Apps on Android at Certain Times](/blog/block-apps-android).
 

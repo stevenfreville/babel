@@ -85,7 +85,7 @@ Since there's no official line, the most useful limit is one you set for yoursel
 - **Change it ahead of time, not in the moment.** Adjust your limit for tomorrow, when you're calm, not tonight in the middle of a video.
 - **Protect the time before bed.** The AASM suggests powering down electronics 30 to 60 minutes before bed ([AASM, 2026](https://aasm.org/americans-are-doomscrolling-at-bedtime-prioritizing-screen-time-over-sleep/)). We wrote a full guide on [how to stop scrolling in bed](/blog/stop-scrolling-in-bed).
 
-This is the idea behind [Calamity](https://calamityapp.com). You choose the apps that eat your time and a daily limit of 30 minutes, 1 hour, 1 hour 30 minutes or 2 hours for them. A Threat meter from 0 to 100 shows how much of it you've used, and changes to your limit only count from the next day. Go past it and a calamity heads for the city you've been building, and you repair the damage by focusing.
+This is the idea behind [Calamity](https://calamityapp.com). You choose the apps that eat your time and a daily limit of 30 minutes, 1 hour, 1 hour 30 minutes or 2 hours for them. A Threat meter from 0 to 100 shows how much of it you've used, and changes to your limit only count from the next day. Go past it and a calamity heads for the city you've been building, and you repair the damage by blocking those apps.
 
 ## When to talk to someone
 
@@ -93,7 +93,7 @@ For many people, screen time is a habit to adjust rather than a medical issue, a
 
 > **About Calamity**
 >
-> Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Block your apps to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
 
 ## Sources
 

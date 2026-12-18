@@ -134,7 +134,7 @@ For why limits get ignored and what tends to hold up better, see [Why App Limits
 
 ## Where Calamity fits
 
-We make Calamity, a city builder for Android, and it has no timer that closes an app. Your apps open as usual and count toward a daily limit you set. Go past it and a calamity heads for your city, and you repair by blocking your apps again. You start a blocking session yourself: 25 minutes, 1 hour or 2 hours with the apps you picked blocked, while a build in your city moves forward.
+We make Calamity, a city builder for Android, and it has no timer that closes an app. Your apps open as usual and count toward a daily limit you set. Go past it and a calamity heads for your city, and you repair by blocking your apps again. You start a blocking session yourself by picking something to build: the apps you chose stay blocked until it's done, 25 minutes for a house, longer for a floor of your tower.
 
 So Calamity won't fix a broken timer, and it isn't a hard cap. If you want an app shut after 30 minutes no matter what, keep your app timers, or add a blocker app with a strict mode. We list a few in [our guide to blocking apps](/blog/block-apps-android).
 

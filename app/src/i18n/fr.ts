@@ -154,6 +154,7 @@ export const fr = {
   'done.focus': 'Ton blocage est fini',
   'done.appsOpen': 'Tes applis sont rouvertes.',
   'done.comeSee': 'Viens voir ta cité.',
+  'done.calm': 'La calamité s’est éloignée de ta cité.',
   'will.finish': (subject: string, type: BuildingType | 'floor', how: WillHow) => {
     const m = masc(type);
     const what = how === 'ready' ? (m ? 'prêt' : 'prête')
@@ -211,6 +212,8 @@ export const fr = {
   /** sous Améliorer, Réparer, Relever : ce que le bouton lance aussi, et pour combien de temps */
   'action.blocksFor': (d: string) => `Bloque tes applis ${d}`,
   'action.stopBuilding': 'Arrêter le chantier',
+  /** un blocage sans chantier : celui qui éloigne une calamité */
+  'action.stopBlock': 'Arrêter le blocage',
   'action.seeCity': 'Voir ma cité',
   'action.block': 'Bloquer 1 h',
   'action.backToSettings': 'Revenir aux réglages',
@@ -221,7 +224,11 @@ export const fr = {
   'kit.pillSaid': (text: string, d: string) => `${text}, elle frappe dans ${d} d'applis`,
 
   // --- L'accueil ----------------------------------------------------------------------------------
-  'home.cityError': 'La cité ne démarre pas (voir adb logcat)',
+  'home.cityError': 'Ta cité ne s’affiche pas. Ferme Calamity et rouvre-la.',
+  'home.retry': 'Réessayer',
+  /** l'accès à l'usage est coupé : rien n'est compté ni bloqué */
+  'home.blind': 'Calamity ne voit plus tes applis',
+  'home.calmDone': 'Blocage terminé. La calamité s’est éloignée.',
   'home.focusDone': 'Blocage terminé.',
   'home.buildCannot': 'Ce chantier ne peut pas être lancé.',
   'home.noFit': 'Il ne tient pas ici.',
@@ -231,8 +238,8 @@ export const fr = {
   /** une réparation arrêtée en route */
   'home.stopZero': (the: string) => ` ${the} repart de zéro.`,
   'home.stopped': 'Blocage arrêté.',
-  'hud.recapSaid': (threat: number, mats: string, open: boolean) =>
-    `Menace ${threat} sur 100, ${mats}. ${open ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`,
+  'hud.recapSaid': (threat: number | null, mats: string, open: boolean) =>
+    `${threat == null ? 'Menace inconnue' : `Menace ${threat} sur 100`}, ${mats}. ${open ? 'Fermer le récap de la cité' : 'Voir ce que rapporte ta cité'}`,
   'hud.tierSaid': (name: string, pop: number, next?: number) =>
     `${name}, ${pop}${next != null ? `/${next}` : ''} habitants. Voir les paliers`,
   'hud.away': 'Pendant ton absence',
@@ -267,7 +274,8 @@ export const fr = {
   /** sous les quatre belles choses d'une maison : celle qui lui manque, et le niveau qu'elle donnera */
   'building.homeNext': (type: BuildingType, level: number) => `Avec ${a(type)} à côté, elle passe au niveau ${level}.`,
   'building.homeTop': 'Elle a tout ce qu’il lui faut.',
-  'building.charmSaid': (name: string, on: boolean) => `${name}, ${on ? 'à côté' : 'il en manque un à côté'}`,
+  'building.charmSaid': (type: BuildingType, on: boolean) =>
+    `${BUILDINGS[type].name}, ${on ? 'à côté' : `il en manque ${masc(type) ? 'un' : 'une'} à côté`}`,
   'upgrade.lockedTop': (tier: number, pop: number) => `${atTier(tier)}, à ${pop} habitants`,
   'upgrade.top': (type: BuildingType) => `Améliorer ${own(type)}`,
   'upgrade.noMaterials': 'Il manque des matériaux : tes ateliers les produisent.',
@@ -282,6 +290,8 @@ export const fr = {
 
   // --- Le focus ------------------------------------------------------------------------------------
   'focus.live': 'Blocage en cours',
+  /** « Bloquer 1 h » du présage ou d'une calamité */
+  'focus.calm': 'La calamité s’éloigne',
   'focus.until': (hour: string) => ` · jusqu’à ${hour}`,
   'focus.noSite': 'Aucun chantier : ce blocage ne bâtit rien',
   'focus.lockedOne': (app: string) => `${app} bloquée`,
@@ -293,7 +303,7 @@ export const fr = {
   'focus.allowOverlay': 'Autorise la superposition',
   'focus.wait': (app: string) => `${app} attendra`,
   'focus.waitAny': 'Cette appli attendra',
-  'focus.reopens': (hour: string) => `Elle rouvre à ${hour}, à la fin du chantier.`,
+  'focus.reopens': (hour: string, site: boolean) => `Elle rouvre à ${hour}, à la fin du ${site ? 'chantier' : 'blocage'}.`,
   /** sous l'écran de blocage de l'iPhone, qui arrête sans redemander */
   'focus.stopZero': 'Arrêter, c’est repartir de zéro.',
   'focus.stopAsk': 'Arrêter le chantier ?',
@@ -301,9 +311,12 @@ export const fr = {
   'focus.stopRefund': (d: string) => `Tu perds ${d}, tes matériaux te reviennent.`,
   /** arrêter une réparation */
   'focus.stopCost': (the: string, d: string) => `Tu perds ${d}. ${the} repart de zéro.`,
+  /** arrêter le blocage qui éloigne la calamité */
+  'focus.stopBlockAsk': 'Arrêter le blocage ?',
+  'focus.stopCalm': 'La calamité reviendra.',
   'focus.stopYes': 'Arrêter',
   'focus.stopNo': 'Continuer',
-  'focus.backSub': (clock: string) => `encore ${clock} de chantier`,
+  'focus.backSub': (clock: string, site: boolean) => `encore ${clock} de ${site ? 'chantier' : 'blocage'}`,
   'focus.leftOf': (d: string) => `restantes sur ${d}`,
 
   // --- La calamité --------------------------------------------------------------------------------
@@ -312,6 +325,8 @@ export const fr = {
   'omen.sub': (d: string, again: boolean) => `Encore ${d} d'applis et elle frappe${again ? ' encore' : ''}.`,
   'omen.tip': 'Le scroll détruit : chaque minute d’applis la rapproche, bloquer tes applis l’éloigne.',
   'omen.turnsAway': "Elle s'éloigne",
+  /** avant la limite : bloquer l'arrête en chemin, sans l'écarter pour la soirée */
+  'omen.holds': 'Elle n’avance plus',
   'calamity.when': (days: number) => (days <= 0 ? 'Aujourd’hui' : days === 1 ? 'Hier' : `Il y a ${days} jours`),
   'card.hits': (when: string, n: number) => `${when}, ${n} frappes`,
   'card.ruinedSaid': (n: number) => `${n} bâtiment${plural(n, '', 's')} en ruines`,
@@ -321,7 +336,7 @@ export const fr = {
   'card.overSaid': (d: string) => `${d} d’applis au-delà de ta limite`,
   'card.held': 'Ta cité a tenu bon.',
   'card.turnsAway': 'Elle s’éloigne',
-  'card.turnsAwayRebuild': 'Elle s’éloigne, tes ruines se relèvent',
+  'card.turnsAwayRebuild': 'Elle s’éloigne, ta cité se répare',
   'card.rebuild': 'Reconstruire',
   'scene.lightning': 'La foudre frappe ta tour',
 
@@ -370,6 +385,9 @@ export const fr = {
   'recap.rateSaid': (n: number) => `${rate(n)} par heure`,
   'recap.stockSaid': (stock: number, cap: number, m: Material) => `${stock} ${matName(m, stock)} sur ${cap}`,
   'recap.matsNote': 'Ça monte tout seul. Plus d’ateliers, plus de réserve.',
+  /** les ateliers d'une matière sont pleins : à la place du gain par heure, et la ligne du dessous */
+  'recap.full': 'plein',
+  'recap.fullNote': 'Quand c’est plein, ça n’avance plus. Lance un chantier.',
   'recap.floorsSaid': (n: number) => `${n} étages`,
   'recap.homesNote': 'Chaque maison et chaque étage en loge.',
 
@@ -447,7 +465,7 @@ export const fr = {
   'perms.allSet': 'Tout est en place.',
   'perms.need': 'Calamity en a besoin pour compter et bloquer tes applis.',
   'perms.usage': 'Accès à l’usage',
-  'perms.usageWhy': 'Pour compter le temps passé sur tes applis.',
+  'perms.usageWhy': 'Pour compter le temps passé sur tes applis. Ça reste sur ton téléphone.',
   'perms.screenTime': 'Temps d’écran',
   'perms.screenTimeWhy': 'Pour compter et bloquer tes applis. Ton temps d’écran reste sur ton iPhone.',
   'perms.overlay': 'Par-dessus les applis',

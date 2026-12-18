@@ -88,12 +88,12 @@ If you want to try grayscale, a few things make it more likely to last:
 - **Give it two weeks.** The main trial saw effects grow over the first week, and you won't notice the minutes yourself, so check your Digital Wellbeing dashboard before and after.
 - **Pair it with something that stops the pick-up.** In the main trial, grayscale shortened sessions but didn't cut how often people checked. A pause before chosen apps, a scheduled block, or a focus timer goes after the other half.
 
-That last point is where our own app comes in. We make Calamity, a city builder for Android, and it takes the opposite approach to grayscale. Instead of making the phone duller, it gives you something to look after while it's down: a focus blocks your chosen apps and your city grows, and going past your daily limit sends a calamity its way. The two can work together. Fair warning, though: with grayscale on, your desert city goes gray too.
+That last point is where our own app comes in. We make Calamity, a city builder for Android, and it takes the opposite approach to grayscale. Instead of making the phone duller, it gives you something to look after while it's down: start a build and your chosen apps are blocked while your city grows, and going past your daily limit sends a calamity its way. The two can work together. Fair warning, though: with grayscale on, your desert city goes gray too.
 
 *This article sums up published research for general information. It isn't medical advice. If your phone use is affecting your sleep, mood or work in a way that worries you, talk to a health professional. Last reviewed December 9, 2026.*
 
 > **About Calamity**
-> Calamity is the city builder you play by putting your phone down. Focus builds your city. Scrolling past your daily limit sends a calamity its way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Blocking your apps builds your city. Scrolling past your daily limit sends a calamity its way, and blocking your apps again repairs it. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
 
 Related reading: [How to Stop Scrolling in Bed: An Android Plan](/blog/stop-scrolling-in-bed) and [Why App Limits Don't Work, and What Works Instead](/blog/why-app-limits-dont-work).
 

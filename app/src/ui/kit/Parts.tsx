@@ -218,8 +218,10 @@ export function GainLine({ gain }: { gain: Gain }) {
  * avec à gauche une icône du kit ou l'image d'une appli, le titre, une ligne dessous, et à droite ce qu'on veut
  * (par défaut la flèche, qui dit qu'on va plus loin). Toute la rangée se touche.
  */
-export function ListRow({ icon, image, title, sub, subTone = 'dim', right, onPress, selected, accessibilityLabel }: {
+export function ListRow({ icon, image, title, sub, subTone = 'dim', subLines = 2, right, onPress, selected, accessibilityLabel }: {
   icon?: IconName; image?: string | null; title: string; sub?: string; subTone?: Tone; right?: ReactNode;
+  /** les lignes que la phrase du dessous peut prendre : plus de 2 quand elle doit se lire en entier (Autorisations) */
+  subLines?: number;
   onPress?: () => void; selected?: boolean; accessibilityLabel?: string;
 }) {
   return (
@@ -229,7 +231,7 @@ export function ListRow({ icon, image, title, sub, subTone = 'dim', right, onPre
         : icon && <Icon name={icon} size={iconSize.card} />}
       <View style={s.listText}>
         <T v="heading" numberOfLines={1}>{title}</T>
-        {sub != null && <T v="caption" tone={subTone} numberOfLines={2}>{sub}</T>}
+        {sub != null && <T v="caption" tone={subTone} numberOfLines={subLines}>{sub}</T>}
       </View>
       {right !== undefined ? right : onPress && <Icon name="fleche" size={iconSize.badge} />}
     </Card>

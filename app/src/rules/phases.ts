@@ -29,17 +29,21 @@ const WAYPOINTS: readonly (readonly [number, number])[] = [
   [1, 0.8],
 ];
 
-/** La phase du moment, à partir des minutes d'applis du jour et de la limite. */
-export function menacePhase(minutes: number, limit: number): PhaseState {
-  if (limit <= 0 || minutes < limit * MENACE.skyDark) return { phase: 'calme', approach: 0, level: 0, strikeIn: null };
-  const first = limit + MENACE.firstCalamityAfter;
+/**
+ * La phase du moment, à partir des minutes d'applis du jour et de la limite. `late` : de combien de minutes d'applis le
+ * téléphone a prévenu en retard, tout ce qui suit la limite attend autant. `calm` : « Bloquer 1 h » l'a éloignée, il ne se
+ * passe plus rien jusqu'à minuit.
+ */
+export function menacePhase(minutes: number, limit: number, late = 0, calm = false): PhaseState {
+  if (calm || limit <= 0 || minutes < limit * MENACE.skyDark) return { phase: 'calme', approach: 0, level: 0, strikeIn: null };
+  const first = limit + late + MENACE.firstCalamityAfter;
   if (minutes >= first) {
     const level = 1 + Math.floor((minutes - first) / MENACE.calamityEvery);
     const next = first + level * MENACE.calamityEvery;
     return { phase: 'frappe', approach: 1, level, strikeIn: next - minutes };
   }
   if (minutes >= limit) {
-    const t = (minutes - limit) / MENACE.firstCalamityAfter;
+    const t = Math.max(0, minutes - limit - late) / MENACE.firstCalamityAfter;
     return { phase: 'presage', approach: 0.8 + 0.2 * t, level: 0, strikeIn: first - minutes };
   }
   const phase = minutes >= limit * MENACE.omen ? 'approche' : 'ombre';
@@ -68,7 +72,7 @@ const DAY_MS = 86_400_000;
 const EPOCH_DAY = Date.UTC(2026, 0, 1) / DAY_MS;
 
 /** Le jour local d'un instant, en nombre de jours : les calamités changent à minuit, comme la Menace. */
-function localDay(at: number): number {
+export function localDay(at: number): number {
   const d = new Date(at);
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
 }

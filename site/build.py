@@ -17,10 +17,10 @@ from fontTools import subset
 from PIL import Image
 
 # L'état du badge Google Play, partout sur le site : la seule ligne à changer le jour de la sortie.
-#   soon         « Coming soon to Google Play », sans logo ni lien (aujourd'hui)
+#   soon         « Coming soon to Google Play », sans logo ni lien
 #   preregister  le badge officiel « Pre-register on Google Play » (src/img/google-play-preregister.svg ou .png)
-#   live         le badge officiel « Get it on Google Play » (src/img/google-play-badge.svg ou .png)
-PLAY = 'soon'
+#   live         le badge officiel « Get it on Google Play » (src/img/google-play-badge.svg ou .png) (aujourd'hui)
+PLAY = 'live'
 
 ICI = pathlib.Path(__file__).resolve().parent
 SRC = ICI / 'src'

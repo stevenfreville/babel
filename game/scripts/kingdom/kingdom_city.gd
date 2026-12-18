@@ -206,7 +206,7 @@ func _ready() -> void:
 	view.island_changed.connect(_on_island_changed)
 	_on_tower_changed()
 
-	if OS.get_name() != "Android":
+	if not OS.has_feature("mobile"):
 		# Sur ordinateur, personne n'envoie d'état : le royaume d'exemple.
 		get_tree().create_timer(0.3).timeout.connect(_load_sample)
 

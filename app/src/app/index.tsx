@@ -11,7 +11,7 @@
 // avec lui, ce qui part reste le temps de se fondre (Stay).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Dimensions, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Dimensions, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTNGodotView } from '@preeternal/react-native-godot';
 import {
@@ -23,7 +23,7 @@ import { catchUp, getKingdom, update, useKingdom } from '@/kingdom/store';
 import { AwayGain, noteLeaving, takeAwayGain } from '@/kingdom/away';
 import { dropOldPalms, getFinished, reveal, useFinished } from '@/kingdom/finished';
 import { sceneOrder } from '@/kingdom/late';
-import { closeIdleSites, finishFocusIfDone, focusElapsed, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
+import { closeIdleSites, finishFocusIfDone, focusElapsed, getFocus, startFocus, stopFocus, useFocus } from '@/kingdom/focus';
 import { menaceLevel, useMenace, useMenaceWatch } from '@/kingdom/menace';
 import { Struck, stillHurt, takeStruck, useStruck } from '@/kingdom/struck';
 import { type PlusMoment, finishIntro, getSettings, markPlusSeen, musicOn, replayIntro, useSettings } from '@/kingdom/settings';
@@ -47,7 +47,7 @@ import { FeteView } from '@/ui/FeteView';
 import { FinishView } from '@/ui/FinishView';
 import { FocusView } from '@/ui/FocusView';
 import { LoadingView } from '@/ui/LoadingView';
-import { Bubble, Fade, MS, RingRoot, RingsOff, Stay, useStage } from '@/ui/kit';
+import { Bubble, Fade, MS, RingRoot, RingsOff, SecondaryButton, Stay, T, useStage } from '@/ui/kit';
 import { CalamityLine, HomeHud, bubbleTop } from '@/ui/HomeHud';
 import { OmenSheet, omenTitle } from '@/ui/OmenSheet';
 import { checkGlass } from '@/ui/frost';
@@ -137,8 +137,11 @@ function freshKingdom(k: Kingdom): boolean {
 
 /** Après le premier dessin du royaume, le temps que Godot compile ses shaders, cadre la vue et floute le verre. */
 const SETTLE_MS = 600;
-/** Si la cité ne dit jamais qu'elle est dessinée, l'écran de chargement s'en va quand même. */
-const LOAD_CAP_MS = 20_000;
+/**
+ * Si la cité ne dit jamais qu'elle est dessinée, l'écran de chargement s'en va quand même. Large : à 20 s, une
+ * machine lente découvrait un désert vide à la place de sa cité. Un moteur en panne, lui, est dit tout de suite (failed).
+ */
+const LOAD_CAP_MS = 45_000;
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
@@ -189,7 +192,8 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [loadGone, setLoadGone] = useState(false);
   const [fps, setFps] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // La cité n'a pas démarré : l'appli le dit, avec « Réessayer ». Le détail va dans le journal.
+  const [failed, setFailed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   // Ce que la cité a produit pendant l'absence, montré au retour (HomeHud).
   const [away, setAway] = useState<AwayGain | null>(null);
@@ -275,10 +279,16 @@ export default function Home() {
 
   // Démarrage de Godot, puis un coup d'œil régulier : la cité est prête quand elle répond, chargée quand
   // elle a dessiné le royaume (son « ready »). Toutes les 250 ms au chargement, puis chaque seconde.
-  useEffect(() => {
+  const launchCity = useCallback(() => {
     startCity()
-      .then((ok) => { if (!ok) setError(t('home.cityError')); })
-      .catch((e) => setError(String(e)));
+      .then((ok) => setFailed(!ok))
+      .catch((e) => {
+        console.warn('La cité ne démarre pas', e);
+        setFailed(true);
+      });
+  }, []);
+  useEffect(() => {
+    launchCity();
     let drawn = false;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
@@ -293,8 +303,8 @@ export default function Home() {
           setReady(true);
           if (!listening.current) {
             listening.current = true;
-            listenTaps(onTap).catch((e) => setError(String(e)));
-            listenCamera(setCamMoved).catch((e) => setError(String(e)));
+            listenTaps(onTap).catch((e) => console.warn('Touchers de la cité non écoutés', e));
+            listenCamera(setCamMoved).catch((e) => console.warn('Caméra de la cité non écoutée', e));
           }
           if (st.ready && !drawn) {
             drawn = true;
@@ -303,7 +313,7 @@ export default function Home() {
             timer = setInterval(tick, 1000);
           }
         })
-        .catch((e) => setError(String(e)));
+        .catch((e) => console.warn('État de la cité illisible', e));
     };
     let timer = setInterval(tick, 250);
     const cap = setTimeout(() => setLoaded(true), LOAD_CAP_MS);
@@ -312,12 +322,13 @@ export default function Home() {
       clearTimeout(settle);
       clearTimeout(cap);
     };
-  }, [onTap]);
+  }, [onTap, launchCity]);
 
   const finish = useCallback(() => {
     // Ce qu'il a fini attend sa dernière brique (finished.ts) ; sinon une simple bulle.
+    const calm = getFocus()?.calm;
     const r = finishFocusIfDone();
-    if (r && !r.done.length) setToast(t('home.focusDone'));
+    if (r && !r.done.length) setToast(t(calm ? 'home.calmDone' : 'home.focusDone'));
   }, []);
 
   // L'orage appli fermée (étape 4 du lot 1) : les calamités notées par le natif se rejouent à l'ouverture,
@@ -426,12 +437,15 @@ export default function Home() {
   // La calamité qui vient avec le scroll (docs/calamites.md) : la petite pilule dès qu'elle approche (aux trois
   // quarts de la limite), avec les minutes avant la frappe dès le présage. Jamais son nom. Le panneau du présage
   // ne reste ouvert que tant qu'elle est en vue (à minuit, elle part).
-  const { phase, approach, strikeIn } = menacePhase(menace.minutes, menace.limit);
+  const { phase, approach, strikeIn } = menacePhase(menace.minutes, menace.limit, menace.late, menace.calm);
   const inSight = phase === 'approche' || phase === 'presage' || phase === 'frappe';
   const calamity: CalamityLine | null = inSight
     ? { text: omenTitle(phase), strikeIn: phase === 'approche' ? null : strikeIn }
     : null;
   const omenOpen = mode.kind === 'omen' && inSight;
+  // L'accès à l'usage coupé (Android peut le reprendre) : plus rien n'est compté ni bloqué, l'accueil le dit au lieu
+  // d'afficher une Menace à 0.
+  const blind = guardAvailable && perms !== null && !perms.usage && apps.length > 0;
 
   // Le retour après une frappe (lot 2) : dès que l'accueil est libre (cité prête, pas de focus, rien d'ouvert),
   // la scène rejouée puis la carte. Une dernière brique ou une fête passent d'abord.
@@ -509,7 +523,7 @@ export default function Home() {
   }, [ready, bandTop, bandBottom, unmeasured, homeView, towerView, summitTop, focus, siteFloor, siteI, siteJ, siteType]);
 
   // La calamité qui vient avec le scroll : le ciel qui s'assombrit, et la masse qui marche vers la cité.
-  const storm = menaceLevel(menace.minutes, menace.limit);
+  const storm = menace.calm ? 0 : menaceLevel(menace.minutes, menace.limit);
   useEffect(() => {
     if (ready) void cityMenace(storm, approach, phase);
   }, [ready, storm, approach, phase]);
@@ -852,11 +866,13 @@ export default function Home() {
     else setMode({ kind: 'build' });
   };
 
-  // « Bloquer 1 h » du panneau du présage : un focus d'une heure, comme celui des notifications.
+  // « Bloquer 1 h » du panneau du présage : un focus d'une heure, comme celui des notifications. La calamité s'éloigne
+  // jusqu'à minuit ; avant la limite, il n'y a encore rien à écarter, elle s'arrête seulement en chemin.
   const block = () => {
+    update((k) => repairAll(k));
     track('block_hour', { from: 'omen' });
     setMode(HOME);
-    startFocus(MENACE.blockMinutes);
+    startFocus(MENACE.blockMinutes, phase === 'presage' || phase === 'frappe');
   };
 
   // La carte d'une calamité : tout ce qui est touché se répare, les ruines devant (repairAll).
@@ -865,7 +881,7 @@ export default function Home() {
     update((k) => repairAll(k));
     track('block_hour', { from: 'calamity' });
     setMode(HOME);
-    startFocus(MENACE.blockMinutes);
+    startFocus(MENACE.blockMinutes, true);
   };
   const rebuild = () => {
     update((k) => repairAll(k));
@@ -944,6 +960,7 @@ export default function Home() {
                 onRecenter={camMoved ? () => { cityRecenter(); } : undefined}
                 calamity={calamity}
                 onCalamity={() => setMode({ kind: 'omen' })}
+                onBlind={blind ? () => setMode({ kind: 'perms' }) : undefined}
               />
             </RingsOff>
           </View>
@@ -1077,21 +1094,26 @@ export default function Home() {
           <Fade
             ms={MS.bubble}
             out={MS.layerOut}
-            style={[styles.toastWrap, { top: bubbleTop(insets.top, !!calamity && mode.kind === 'home') }]}
+            style={[styles.toastWrap, { top: bubbleTop(insets.top, (!!calamity || blind) && mode.kind === 'home') }]}
             pointerEvents="none"
           >
             <Bubble text={toastShown} />
           </Fade>
         )}
       </Stay>
-      {error && <Text style={[styles.error, { top: insets.top + 180 }]}>{error}</Text>}
+      {failed && (
+        <View style={styles.failed} pointerEvents="box-none">
+          <T v="body" onCity center>{t('home.cityError')}</T>
+          <SecondaryButton label={t('home.retry')} onPress={launchCity} />
+        </View>
+      )}
 
       <RingsOff>
         <DevMenu fps={fps} open={mode.kind === 'dev'} onClose={goHome} onIntro={() => { replayIntro(); setMode(INTRO); }} />
       </RingsOff>
 
       {/* Une erreur au démarrage : l'écran de chargement s'en va pour la laisser lire. */}
-      {!loadGone && <LoadingView done={loaded || !!error} toBuild={mode.kind === 'home' && !focus} onGone={onLoadGone} />}
+      {!loadGone && <LoadingView done={loaded || failed} toBuild={mode.kind === 'home' && !focus} onGone={onLoadGone} />}
     </RingRoot>
   );
 }
@@ -1100,5 +1122,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
   veiled: { opacity: 0 },
   toastWrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
-  error: { position: 'absolute', left: 12, right: 12, color: colors.ember, fontSize: 13 },
+  failed: { position: 'absolute', left: space.xxl, right: space.xxl, top: '40%', gap: space.lg },
 });

@@ -3,11 +3,11 @@
 // l'interface en passe une copie (structuredClone) quand elle veut garder l'ancien.
 
 import {
-  BUILDINGS, BuildingType, CHARMS, CHARM_REACH, CalamityKind, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH,
-  EmbellishDef, FINE_HOME, FLOOR_POP, HOME_POP, MATERIALS, Material, Need, NeedKind, RAMPART_FLOORS, START, STORE, TIERS,
+  BUILDINGS, BuildingType, CHARMS, CHARM_REACH, CalamityKind, Cost, DAMAGE_CAP, DAMAGE_PER, DAMAGED_SHARE, EMBELLISH,
+  EmbellishDef, FINE_HOME, FLOOR_POP, HOME_POP, MATERIALS, Material, NIGHT_SHARE, Need, NeedKind, RAMPART_FLOORS, START, STORE, TIERS,
   WORKSHOP, hasLevels,
 } from './defs';
-import { OldBuilding, OldPlan, fromOldPlan } from './oldPlans';
+import { OldBuilding, OldPlan, fromOldPlan, oldPrice } from './oldPlans';
 import {
   TownContext, TownError, townCenter, townFrom, townNearestFree, townPick, townPlaceError, townPose, townRings, townStart,
 } from './streets';
@@ -41,6 +41,8 @@ export type QueueItem =
     repair?: true;
     /** les dégâts qu'avait le bâtiment en prenant ce niveau : il les retrouve si on arrête (closeSites) */
     damage?: number;
+    /** un chantier d'un ancien plan, qui n'existe plus : ce qu'il avait coûté, et le niveau d'avant pour une maison (settle) */
+    old?: { cost: Cost; lvl?: number };
   }
   | { kind: 'floor'; minutesLeft: number; minutesTotal: number };
 
@@ -62,6 +64,8 @@ export interface Kingdom {
   nextId: number;
   /** identifiants des faits déjà appliqués (les plus récents seulement) */
   doneFacts: string[];
+  /** la dernière nuit de calamité (le jour local, localDay) et les bâtiments qu'elle a touchés : pas plus de NIGHT_SHARE */
+  night?: { day: number; ids: number[] };
   /** le plan de la cité ; tout autre que les parcelles est une sauvegarde d'avant, à ranger une fois (settle) */
   plan?: 'lots' | OldPlan;
 }
@@ -375,9 +379,9 @@ export function hitsPerLevel(k: Kingdom): number {
   return Math.min(DAMAGE_CAP, Math.max(1, Math.floor(population(k) / DAMAGE_PER)));
 }
 
-/** Combien de bâtiments une calamité de ce niveau toucherait maintenant (pour le texte des notifications). */
-export function hitsFor(k: Kingdom, level: number): number {
-  return Math.min(hitsPerLevel(k) * level, damageable(k).length);
+/** Combien de bâtiments différents un soir peut toucher, toutes frappes comprises : un tiers de la cité, au moins un. */
+export function nightCap(k: Kingdom): number {
+  return Math.max(1, Math.floor(k.buildings.length * NIGHT_SHARE));
 }
 
 // --- La carte -------------------------------------------------------------------------------
@@ -487,6 +491,12 @@ export function settle(k: Kingdom): boolean {
     return [moved];
   });
   k.queue = k.queue.filter((q) => q.kind === 'floor' || to.has(q.id));
+  // Un chantier d'un logement d'avant : s'il est annulé, il rend ce qu'il avait coûté, pas le prix d'une maison d'aujourd'hui.
+  for (const q of k.queue) {
+    if (q.kind !== 'building' || q.rebuild || q.repair) continue;
+    const price = oldPrice(old.find((b) => b.id === q.id)!.type, q.upgrade === true, k.plan as OldPlan | undefined);
+    if (price) q.old = price;
+  }
   k.plan = 'lots';
   for (const b of k.buildings) {
     const level = Math.min(HOME_POP.length, had?.get(b.id) ?? 0);

@@ -19,7 +19,7 @@ import type { Band } from '@/city/godot';
 import { Kingdom, MATERIALS, TIERS, menacePercent, population, repairsWork, storeCap } from '@/rules';
 import type { AwayGain } from '@/kingdom/away';
 import { useMenace } from '@/kingdom/menace';
-import { Bubble, CalamityPill, Fade, Gauge, Icon, IconButton, Layer, MS, Press, Progress, RingButton, Scrim, Stat, Stay, T, useCountUp } from './kit';
+import { Bubble, CalamityPill, Fade, Gauge, Icon, IconButton, Layer, MS, Pill, Press, Progress, RingButton, Scrim, Stat, Stay, T, useCountUp } from './kit';
 import { HUD_BOTTOM, iconSize, size, space } from './theme';
 import { useBand } from './useBand';
 import { CityRecap } from './CityRecap';
@@ -42,17 +42,19 @@ export interface CalamityLine { text: string; strikeIn: number | null }
  * `away` : ce que la cité a produit pendant l'absence, montré un moment au retour.
  * `popHeld` : des habitants gagnés mais pas encore annoncés (la dernière brique) ; à 0, le compteur monte jusqu'au bout.
  * `calamity` : une calamité en vue, la petite pilule de braise ; `onCalamity` ouvre le panneau du présage.
+ * `onBlind` : l'accès à l'usage est coupé, plus rien n'est compté ; la même pilule le dit et mène aux autorisations.
  */
-export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, onBand, bare, inSettings, onRecenter, away, calamity, onCalamity }: {
+export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, onBand, bare, inSettings, onRecenter, away, calamity, onCalamity, onBlind }: {
   kingdom: Kingdom; popHeld?: number; onBuild: () => void; onSettings: () => void; onTiers: () => void;
   onBand?: (band: Band) => void; bare?: boolean; inSettings?: boolean; onRecenter?: () => void; away?: AwayGain | null;
-  calamity?: CalamityLine | null; onCalamity?: () => void;
+  calamity?: CalamityLine | null; onCalamity?: () => void; onBlind?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const band = useBand(onBand);
   const menace = useMenace();
   // La Menace, pas le temps : 100 à la limite, et elle n'en bouge plus jusqu'à minuit.
-  const threat = menacePercent(menace.minutes, menace.limit);
+  const threat = onBlind ? null : menacePercent(menace.minutes, menace.limit);
+  const pill = !!calamity || !!onBlind;
   const pop = useCountUp(Math.max(0, population(kingdom) - popHeld)) as number;
   const next = TIERS[kingdom.tier + 1];
   const marble = kingdom.tier >= 3 || kingdom.res.marble >= 1;
@@ -99,7 +101,8 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
             accessibilityLabel={t('hud.recapSaid', threat, mats.map(matSaid).join(', '), recap)}
             style={s.stats}
           >
-            <Gauge value={threat / 100} text={threat} tone={threat >= 100 ? 'loss' : undefined} />
+            {/* À 100, la braise : elle est là. Éloignée par « Bloquer 1 h », le nombre reste, la braise s'en va. */}
+            <Gauge value={(threat ?? 0) / 100} text={threat ?? '–'} tone={(threat ?? 0) >= 100 && !menace.calm ? 'loss' : undefined} />
             <View style={s.mats}>
               {mats.map((m) => (
                 <Stat key={m} icon={MAT_ICON[m]} value={res(kingdom.res[m])} short tone={isFull(m) ? 'accent' : undefined} iconSize={iconSize.badge} onCity />
@@ -136,8 +139,19 @@ export function HomeHud({ kingdom, popHeld = 0, onBuild, onSettings, onTiers, on
           </Fade>
         )}
 
+        {onBlind && !calamity && !recap && !bare && (
+          <Fade ms={MS.bubble} style={[s.away, { top: bubbleTop(insets.top, false) }]} pointerEvents="box-none">
+            <Press onPress={leave(onBlind)} edge={size.tap / 2} accessibilityRole="button">
+              <Pill tone="loss" style={s.blind}>
+                <Icon name="temps" size={iconSize.bar} />
+                <T v="heading" numberOfLines={1} style={s.blindText}>{t('home.blind')}</T>
+              </Pill>
+            </Press>
+          </Fade>
+        )}
+
         {away && !recap && !bare && (
-          <Fade ms={MS.bubble} out={MS.layerOut} style={[s.away, { top: bubbleTop(insets.top, !!calamity) }]} pointerEvents="none">
+          <Fade ms={MS.bubble} out={MS.layerOut} style={[s.away, { top: bubbleTop(insets.top, pill) }]} pointerEvents="none">
             <Bubble>
               <T v="caption" tone="dim">{t('hud.away')}</T>
               <View style={s.awayLine}>
@@ -208,6 +222,8 @@ const s = StyleSheet.create({
   recap: { position: 'absolute', left: space.lg, right: space.lg },
   // À la place des bulles de l'appli (même hauteur), en deux lignes.
   away: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
+  blind: { minHeight: size.tap, paddingHorizontal: space.lg, gap: space.sm + 1 },
+  blindText: { flexShrink: 1 },
   awayLine: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   bottom: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   // À gauche, à la hauteur du milieu de l'anneau Bâtir.

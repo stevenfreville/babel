@@ -91,7 +91,7 @@ That's an honest picture of what a game can do. It helps you show up more often.
 
 ## Where Calamity fits, and where it doesn't
 
-We make [Calamity](https://calamityapp.com), so take this section with that in mind. It's built around the third trait: a reason to keep the deal. You pick the apps that eat your time and a daily limit between 30 minutes and 2 hours. Your city earns materials even with the app closed. When you start a focus (25 minutes, 1 hour or 2 hours), those apps are blocked and a build moves forward. Go past your limit and a calamity comes your way: you can see it approaching from 75 on the Threat meter, it strikes 10 minutes after your limit, and you repair with more focus. Changes to your limit or your app list count from the next day.
+We make [Calamity](https://calamityapp.com), so take this section with that in mind. It's built around the third trait: a reason to keep the deal. You pick the apps that eat your time and a daily limit between 30 minutes and 2 hours. Your city earns materials even with the app closed. When you start a build, those apps are blocked until it's done, from 25 minutes up. Go past your limit and a calamity comes your way: you can see it approaching from 75 on the Threat meter, it strikes 10 minutes after your limit, and you repair by blocking your apps again. Changes to your limit or your app list count from the next day.
 
 It isn't the right tool for everyone. Outside a focus, your apps open normally, so if you want them locked all day no matter what, a strict blocker will suit you better. If your main issue is opening apps on reflex dozens of times a day, a pause tool aims right at that. And if games don't motivate you, a simpler tool is a better fit.
 
@@ -107,7 +107,7 @@ If you want to understand why the pull is so strong in the first place, we wrote
 
 > **About Calamity**
 >
-> Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Block your apps to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
 
 ## Sources
 

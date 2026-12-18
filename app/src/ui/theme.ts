@@ -32,7 +32,8 @@ export interface Palette {
   iconGlow: string;
   /**
    * Les anneaux posés sur la cité (réglages, recentrer, le cadran de la Menace) : un filet fin et un aplat
-   * léger, sans verre ni lueur. L'anneau principal (Bâtir, le choix au centre de Bâtir) : filet doré, aplat doré.
+   * léger, sans verre ni lueur. L'anneau principal (Bâtir, le choix au centre de Bâtir) : filet doré, et un aplat doré
+   * posé sur la teinte du voile, pour que l'icône se lise aussi devant une grande cité.
    */
   ring: string;
   ringFill: string;
@@ -76,7 +77,7 @@ export const NIGHT: Palette = {
   iconGlow: '#F2BE6E',
   ring: 'rgba(244, 237, 226, 0.42)',
   ringFill: 'rgba(8, 10, 26, 0.34)',
-  accentFill: 'rgba(234, 185, 122, 0.15)',
+  accentFill: 'rgba(67, 56, 51, 0.58)',
   primary: '#EAB97A',
   onPrimary: '#2A1D10',
   track: 'rgba(244, 237, 226, 0.3)',
@@ -108,7 +109,7 @@ export const DAY: Palette = {
   iconGlow: '#FFBE64',
   ring: 'rgba(46, 34, 22, 0.38)',
   ringFill: 'rgba(255, 243, 224, 0.34)',
-  accentFill: 'rgba(168, 105, 30, 0.13)',
+  accentFill: 'rgba(237, 214, 183, 0.6)',
   primary: '#A8691E',
   onPrimary: '#FFF7EA',
   track: 'rgba(46, 34, 22, 0.3)',

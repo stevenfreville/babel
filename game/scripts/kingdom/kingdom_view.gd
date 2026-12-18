@@ -412,11 +412,14 @@ func draw_state(d: Dictionary) -> void:
 		_plants()
 		_grow(same_land)
 	var list: Array = d.get("buildings", [])
-	# Sans les étiquettes : elles vont et viennent avec Bâtir, ce n'est pas une raison de tout redessiner.
+	# Sans les étiquettes : elles vont et viennent avec Bâtir, ce n'est pas une raison de tout redessiner. Un chantier
+	# avance à chaque minute bloquée, mais son dessin ne change qu'en passant d'un stade au suivant (site_stage).
 	var bare: Array = []
 	for b: Dictionary in list:
 		var c := b.duplicate()
 		c.erase("tag")
+		if c.has("progress"):
+			c["progress"] = site_stage(float(c["progress"]))
 		bare.append(c)
 	var key := JSON.stringify(bare)
 	if key != _shown_buildings:

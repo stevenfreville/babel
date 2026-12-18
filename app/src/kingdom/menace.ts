@@ -5,7 +5,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { setTracked, setTrackedNext, usageToday } from '@/guard';
+import { setCalm, setTracked, setTrackedNext, startCounting, usageToday } from '@/guard';
 import { MENACE } from '@/rules';
 import { getSettings, subscribeSettings } from './settings';
 
@@ -15,6 +15,10 @@ export interface Menace {
   limit: number;
   /** vrai quand le compteur du téléphone compte vraiment (module natif et accès à l'usage) */
   counted: boolean;
+  /** de combien de minutes d'applis le présage est venu en retard (menacePhase) */
+  late: number;
+  /** « Bloquer 1 h » a éloigné la calamité : plus rien jusqu'à minuit */
+  calm: boolean;
 }
 
 const REFRESH_MS = 30_000;
@@ -22,12 +26,16 @@ const REFRESH_MS = 30_000;
 let real = 0;
 let extra = 0;
 let counted = false;
-let menace: Menace = { minutes: 0, limit: getSettings().limit, counted };
+let late = 0;
+let calm = false;
+/** le jour du dernier relevé : à minuit, la calamité écartée la veille ne compte plus */
+let day = '';
+let menace: Menace = { minutes: 0, limit: getSettings().limit, counted, late, calm };
 const listeners = new Set<() => void>();
 
 function publish(): void {
-  const next: Menace = { minutes: Math.max(0, real + extra), limit: getSettings().limit, counted };
-  if (next.minutes === menace.minutes && next.limit === menace.limit && next.counted === menace.counted) return;
+  const next: Menace = { minutes: Math.max(0, real + extra), limit: getSettings().limit, counted, late, calm };
+  if ((Object.keys(next) as (keyof Menace)[]).every((k) => next[k] === menace[k])) return;
   menace = next;
   listeners.forEach((l) => l());
 }
@@ -39,6 +47,15 @@ export async function refreshMenace(): Promise<void> {
     if (r) {
       real = Math.floor(r.seconds / 60);
       counted = r.granted;
+      if (r.date !== day) {
+        day = r.date;
+        calm = false;
+      }
+      // Des minutes ajoutées par le panneau de test : le natif ne les connaît pas, il ne sait rien de cet orage-là.
+      if (!extra) {
+        late = Math.ceil(r.late ?? 0);
+        calm = r.calm ?? calm;
+      }
     }
   } catch (e) {
     console.warn('Compteur du jour illisible', e);
@@ -63,11 +80,33 @@ function pushApps(): void {
     .catch((e) => console.warn('Applis suivies non transmises', e));
 }
 
+/** La mise en place est faite : le premier lancement fini, et des applis choisies. Tout compte à partir de là. */
+const isSet = () => getSettings().introDone === true && getSettings().apps.length > 0;
+let wasSet = isSet();
+
 subscribeSettings(() => {
   pushApps();
+  if (isSet() && !wasSet) {
+    startCounting().then(refreshMenace).catch((e) => console.warn('Début du compte non transmis', e));
+  }
+  wasSet = isSet();
   publish();
 });
 pushApps();
+
+/** « Bloquer 1 h » : la calamité du jour s'éloigne, le temps d'un blocage qui finit à `end`, et ne revient plus. */
+export function turnAway(end: number): void {
+  calm = true;
+  publish();
+  setCalm(end).then(refreshMenace).catch((e) => console.warn('Accalmie non transmise', e));
+}
+
+/** Ce blocage-là arrêté en route : elle revient. */
+export function comeBack(): void {
+  calm = false;
+  publish();
+  setCalm(0).then(refreshMenace).catch((e) => console.warn('Retour de la calamité non transmis', e));
+}
 
 /**
  * L'orage dans le ciel, de 0 à 1 : rien avant la moitié de la limite, 0,6 à la limite (le présage),
@@ -86,21 +125,30 @@ export function getMenace(): Menace {
   return menace;
 }
 
+/** Panneau de test : un autre orage commence, l'accalmie et le retard du vrai ne comptent pas pour lui. */
+function fresh(): void {
+  calm = false;
+  late = 0;
+}
+
 /** Panneau de test : des minutes de scroll en plus, par-dessus le vrai compteur. */
 export function addScrollMinutes(n: number): void {
   extra += n;
+  fresh();
   publish();
 }
 
 /** Panneau de test : le compteur affiché repart de zéro (le vrai continue de compter dessous). */
 export function resetScroll(): void {
   extra = -real;
+  fresh();
   publish();
 }
 
 /** Panneau de test : le compteur affiché passe à `n` minutes, pour sauter d'une phase de la calamité à l'autre. */
 export function setScrollMinutes(n: number): void {
   extra = n - real;
+  fresh();
   publish();
 }
 

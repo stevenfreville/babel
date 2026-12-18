@@ -10,12 +10,15 @@ import { Fact, Report, closeSites, hasSite, population } from '@/rules';
 import { feelFocus } from '@/feel';
 import { track } from '@/stats';
 import { noteFinished } from './finished';
+import { comeBack, turnAway } from './menace';
 import { catchUp, getKingdom, update } from './store';
 
 export interface FocusSession {
   id: string;
   start: number;
   minutes: number;
+  /** « Bloquer 1 h » du présage ou d'une calamité : il l'éloigne jusqu'à minuit, sauf si on l'arrête en route */
+  calm?: true;
 }
 
 const FILE = new File(Paths.document, 'focus.json');
@@ -51,21 +54,27 @@ export function focusElapsed(f: FocusSession, now = Date.now()): number {
   return Math.max(0, Math.min(f.minutes, (now - f.start) / 60_000));
 }
 
-export function startFocus(minutes: number, now = Date.now()): void {
-  set({ id: `focus-${now}`, start: now, minutes });
+/** `calm` : ce blocage éloigne la calamité du jour. */
+export function startFocus(minutes: number, calm = false): void {
+  const now = Date.now();
+  set({ id: `focus-${now}`, start: now, minutes, ...(calm && { calm: true as const }) });
+  if (calm) turnAway(now + minutes * 60_000);
   track('focus_started', { minutes });
   feelFocus();
 }
 
 function commit(f: FocusSession, end: number, stopped: boolean): Report {
   const fact: Fact = { kind: 'focus', id: f.id, start: f.start, end, stopped };
-  set(null);
   const minutes = (end - f.start) / 60_000;
   track(stopped ? 'focus_stopped' : 'focus_finished', { minutes: f.minutes, done_min: Math.round(minutes) });
   const before = population(getKingdom());
   const r = catchUp([fact], Math.max(end, Date.now()));
   // Ce qu'il a terminé compte déjà, mais la cité attend que le joueur pose la dernière brique (finished.ts).
   noteFinished(r, population(getKingdom()) - before, minutes);
+  // Oublié seulement une fois compté : si le téléphone tue l'appli entre les deux, il est rejoué à l'ouverture, et le
+  // royaume ne le compte pas deux fois (doneFacts).
+  set(null);
+  if (stopped && f.calm) comeBack();
   return r;
 }
 

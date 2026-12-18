@@ -139,6 +139,7 @@ export const en: Strings = {
   'done.focus': 'Blocking is over',
   'done.appsOpen': 'Your apps are unblocked.',
   'done.comeSee': 'Come see your city.',
+  'done.calm': 'The calamity turned away from your city.',
   'will.finish': (subject, _type, how) => `${subject} will be ${WILL[how]} while your apps are blocked.`,
   'will.repairs': 'Everything will be repaired while your apps are blocked.',
 
@@ -182,6 +183,7 @@ export const en: Strings = {
   'action.startFocus': 'Block my apps',
   'action.blocksFor': (d) => `Blocks your apps for ${d}`,
   'action.stopBuilding': 'Stop building',
+  'action.stopBlock': 'Stop blocking',
   'action.seeCity': 'See my city',
   'action.block': 'Block 1 hr',
   'action.backToSettings': 'Back to settings',
@@ -192,7 +194,10 @@ export const en: Strings = {
   'kit.pillSaid': (text, d) => `${text}, it strikes in ${d} of app time`,
 
   // --- Home ----------------------------------------------------------------------------------------
-  'home.cityError': 'The city won’t start (see adb logcat)',
+  'home.cityError': 'Your city won’t load. Close Calamity and open it again.',
+  'home.retry': 'Try again',
+  'home.blind': 'Calamity can’t see your apps',
+  'home.calmDone': 'Blocking done. The calamity turned away.',
   'home.focusDone': 'Blocking done.',
   'home.buildCannot': 'This build can’t be started.',
   'home.noFit': 'It doesn’t fit here.',
@@ -201,7 +206,7 @@ export const en: Strings = {
   'home.stopZero': (subject) => ` ${subject} starts over from zero.`,
   'home.stopped': 'Blocking stopped.',
   'hud.recapSaid': (threat, mats, open) =>
-    `Threat ${threat} of 100, ${mats}. ${open ? 'Close the city summary' : 'See what your city earns'}`,
+    `${threat == null ? 'Threat unknown' : `Threat ${threat} of 100`}, ${mats}. ${open ? 'Close the city summary' : 'See what your city earns'}`,
   'hud.tierSaid': (name, pop, next) =>
     `${name}, ${next != null ? `${pop}/${next} residents` : `${pop} resident${s(pop)}`}. See tiers`,
   'hud.away': 'While you were away',
@@ -228,7 +233,7 @@ export const en: Strings = {
   'building.durability': (hp, max) => `Durability ${hp} of ${max}`,
   'building.homeNext': (type, level) => `With ${a(type)} next to it, it reaches level ${level}.`,
   'building.homeTop': 'It has everything it needs.',
-  'building.charmSaid': (name, on) => `${name}, ${on ? 'next to it' : 'missing next to it'}`,
+  'building.charmSaid': (type, on) => `${BUILDING[type]}, ${on ? 'next to it' : 'missing next to it'}`,
   'upgrade.lockedTop': (t, pop) => `${tier(t)} tier, at ${pop} residents`,
   'upgrade.top': (type) => `Upgrade ${own(type)}`,
   'upgrade.noMaterials': 'Not enough materials: your workshops make them.',
@@ -240,6 +245,7 @@ export const en: Strings = {
 
   // --- Focus ---------------------------------------------------------------------------------------
   'focus.live': 'Blocking',
+  'focus.calm': 'The calamity is turning away',
   'focus.until': (hour) => ` · until ${hour}`,
   'focus.noSite': 'No build: blocking builds nothing right now',
   'focus.lockedOne': (app) => `${app} blocked`,
@@ -251,14 +257,16 @@ export const en: Strings = {
   'focus.allowOverlay': 'Allow display over other apps',
   'focus.wait': (app) => `${app} can wait`,
   'focus.waitAny': 'This app can wait',
-  'focus.reopens': (hour) => `It opens again at ${hour}, when the build ends.`,
+  'focus.reopens': (hour, site) => `It opens again at ${hour}, when the ${site ? 'build' : 'block'} ends.`,
   'focus.stopZero': 'Stop now and the build starts over.',
   'focus.stopAsk': 'Stop building?',
   'focus.stopRefund': (d) => `You lose ${d} and get your materials back.`,
   'focus.stopCost': (subject, d) => `You lose ${d}. ${subject} starts over from zero.`,
+  'focus.stopBlockAsk': 'Stop blocking?',
+  'focus.stopCalm': 'The calamity will come back.',
   'focus.stopYes': 'Stop',
   'focus.stopNo': 'Keep going',
-  'focus.backSub': (clock) => `${clock} left on the build`,
+  'focus.backSub': (clock, site) => `${clock} left${site ? ' on the build' : ''}`,
   'focus.leftOf': (d) => `left of ${d}`,
 
   // --- The calamity --------------------------------------------------------------------------------
@@ -267,6 +275,7 @@ export const en: Strings = {
   'omen.sub': (d, again) => `Another ${d} on your apps and it strikes${again ? ' again' : ''}.`,
   'omen.tip': 'Scrolling destroys: every minute on your apps brings it closer. Blocking them drives it away.',
   'omen.turnsAway': 'It turns away',
+  'omen.holds': 'It stops coming closer',
   'calamity.when': (days) => (days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`),
   'card.hits': (when, n) => `${when}, ${n} strikes`,
   'card.ruinedSaid': (n) => `${n} building${s(n)} in ruins`,
@@ -276,7 +285,7 @@ export const en: Strings = {
   'card.overSaid': (d) => `${d} of app time past your limit`,
   'card.held': 'Your city held strong.',
   'card.turnsAway': 'It turns away',
-  'card.turnsAwayRebuild': 'It turns away, your ruins get rebuilt',
+  'card.turnsAwayRebuild': 'It turns away, your city gets repaired',
   'card.rebuild': 'Rebuild',
   'scene.lightning': 'Lightning strikes your tower',
 
@@ -320,6 +329,8 @@ export const en: Strings = {
   'recap.rateSaid': (n) => `${signed(n)} per hour`,
   'recap.stockSaid': (stock, cap, m) => `${stock} of ${cap} ${matName(m, cap)}`,
   'recap.matsNote': 'It adds up on its own. More workshops, more storage.',
+  'recap.full': 'full',
+  'recap.fullNote': 'Once it’s full, it stops growing. Start a build.',
   'recap.floorsSaid': (n) => `${n} floor${s(n)}`,
   'recap.homesNote': 'Houses and floors give them a home.',
 
@@ -393,7 +404,7 @@ export const en: Strings = {
   'perms.allSet': 'All set.',
   'perms.need': 'Calamity needs them to count and block your apps.',
   'perms.usage': 'Usage access',
-  'perms.usageWhy': 'To count the time you spend on your apps.',
+  'perms.usageWhy': 'To count the time you spend on your apps. It stays on your phone.',
   'perms.screenTime': 'Screen Time',
   'perms.screenTimeWhy': 'To count and block your apps. Your screen time stays on your iPhone.',
   'perms.overlay': 'Display over other apps',

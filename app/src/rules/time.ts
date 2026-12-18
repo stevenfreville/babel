@@ -2,9 +2,9 @@
 // Le natif note des faits pendant que l'appli est fermée ; advance() les rejoue dans l'ordre à l'ouverture.
 
 import { BUILDINGS, CalamityKind, FLOOR_LOSS_LEVEL, HIT_MAX, MATERIALS, REPAIRS_AHEAD } from './defs';
-import { calamityOfDay } from './phases';
+import { calamityOfDay, localDay } from './phases';
 import {
-  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, ratesPerHour, storeCap,
+  Building, Kingdom, building, damageable, floorRecord, hitsPerLevel, hpLeft, nightCap, ratesPerHour, storeCap,
 } from './kingdom';
 import { closeSites, raiseTier, rebuildMinutes, repairMinutes, ruins, toRepair } from './actions';
 import { hash, rng } from './rng';
@@ -165,20 +165,29 @@ function strike(k: Kingdom, b: Building, lost: number, kind: CalamityKind): bool
 /**
  * Une calamité : des bâtiments tirés au sort perdent des points de solidité (plus elle est forte, plus
  * un coup peut en retirer), ceux qui n'en ont plus tombent en ruines ; dès le niveau 3, la tour perd un étage.
+ * Toutes les frappes d'un même soir ne touchent pas plus d'un tiers de la cité (nightCap) : ensuite, elles ne reprennent
+ * que des bâtiments déjà touchés ce soir-là.
  */
 export function applyCalamity(k: Kingdom, level: number, factId: string, at: number, report = emptyReport()): CalamityResult {
   const hits = hitsPerLevel(k) * level;
   const most = Math.min(Math.max(1, level), HIT_MAX);
-  const pool = damageable(k);
+  const day = localDay(at);
+  const touched = new Set(k.night?.day === day ? k.night.ids : []);
+  const cap = nightCap(k);
+  let pool = damageable(k);
   const rand = rng(hash(`${k.seed}:${factId}`));
   const result: CalamityResult = { factId, at, level, ruined: [], damaged: [], floorLost: false };
   const kind = calamityOfDay(at);
-  for (let n = hits; n > 0 && pool.length > 0; n--) {
+  for (let n = hits; n > 0; n--) {
+    if (touched.size >= cap) pool = pool.filter((x) => touched.has(x.id));
+    if (!pool.length) break;
     const [b] = pool.splice(Math.floor(rand() * pool.length), 1);
+    touched.add(b!.id);
     const lost = 1 + Math.floor(rand() * most);
     if (strike(k, b!, lost, kind)) result.ruined.push({ id: b!.id, type: b!.type });
     else result.damaged.push({ id: b!.id, type: b!.type, hpLeft: hpLeft(b!) });
   }
+  if (touched.size) k.night = { day, ids: [...touched] };
   if (level >= FLOOR_LOSS_LEVEL && k.floors > 0) {
     // Le record d'abord (une sauvegarde d'avant les embellissements n'en a pas) : l'étage perdu le garde.
     k.floorsBest = floorRecord(k);
@@ -187,6 +196,21 @@ export function applyCalamity(k: Kingdom, level: number, factId: string, at: num
   }
   report.calamities.push(result);
   return result;
+}
+
+/**
+ * Combien de bâtiments toucheront les prochaines frappes de ces niveaux, l'une après l'autre, si rien ne change d'ici là :
+ * pour le texte des notifications, écrites avant que l'appli ne se rouvre. Le tirage est celui des règles (`id` : le fait que
+ * notera le natif), donc le compte est juste. 0 pour une frappe déjà passée.
+ */
+export function strikesAhead(k: Kingdom, levels: readonly number[], at: number, id: (level: number) => string): number[] {
+  const copy = structuredClone(k);
+  const done = new Set(k.doneFacts);
+  return levels.map((level) => {
+    if (done.has(id(level))) return 0;
+    const r = applyCalamity(copy, level, id(level), at);
+    return r.ruined.length + r.damaged.length;
+  });
 }
 
 /**

@@ -85,14 +85,14 @@ Sometimes the settings work for a week and then quietly stop. Two things can hel
 
 For a harder block, some apps make pausing physical. [Block](https://play.google.com/store/apps/details?id=com.wverlaek.block&hl=en&gl=US), for example, can ask you to scan a barcode that you keep in the kitchen before it lets you pause. At night, from under the covers, that's a long walk.
 
-For a reason, this is where we have to mention our own app. Calamity is a city builder for Android where focus builds your city. If you start a 2-hour focus when you get into bed, the apps you picked stay blocked, and your next build, maybe the next floor of your tower, moves forward while you fall asleep. If the day's scrolling has already taken you to your daily limit, ten more minutes on those apps and a calamity strikes your city, and you'll find the damage in the morning. You can't dodge it by raising your limit at 11 PM, because a new limit only counts from the next day. Like app timers, the daily limit starts over at midnight, so for the night itself it's the focus that does the work.
+For a reason, this is where we have to mention our own app. Calamity is a city builder for Android where blocking your apps builds your city. If you start a two-hour build when you get into bed, maybe the next floor of your tower, the apps you picked stay blocked and it goes up while you fall asleep. If the day's scrolling has already taken you to your daily limit, ten more minutes on those apps and a calamity strikes your city, and you'll find the damage in the morning. You can't dodge it by raising your limit at 11 PM, because a new limit only counts from the next day. Like app timers, the daily limit starts over at midnight, so for the night itself it's the blocking that does the work.
 
 ## When it's more than a habit
 
 This is a plan for a habit, not medical advice or a treatment. If you put the phone away and still can't fall asleep most nights, or tiredness is getting in the way of your days, talk to a doctor. Trouble sleeping has many possible causes, and a professional can help you sort them out.
 
 > **About Calamity**
-> Calamity is the city builder you play by putting your phone down. Pick the apps that keep you up and a daily limit. Start a focus and those apps are blocked while your city grows. Go past your limit and a calamity comes your way, and you repair with more focus. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Pick the apps that keep you up and a daily limit. Start a build and those apps are blocked while your city grows. Go past your limit and a calamity comes your way, and blocking your apps again repairs it. No account, no ads, and your screen time stays on your phone. [See how it works](https://calamityapp.com).
 
 Related reading: [How to Block Apps on Android at Certain Times](/blog/block-apps-android) and [Does Grayscale Reduce Screen Time? What Studies Show](/blog/grayscale-screen-time).
 

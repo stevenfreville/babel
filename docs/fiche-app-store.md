@@ -219,7 +219,7 @@ TIME PAYS
 Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect.
 
 BLOCKING BUILDS
-Pick what to build: a house, a villa, the next floor of your tower. Your apps are blocked for as long as the build takes, 25 min for a house, 1 hr 30 min for a villa. Until it ends, the apps you picked stay behind a shield. You can stop anytime; the minutes you put in still count.
+Pick what to build: a house, a garden, the next floor of your tower. Your apps are blocked for as long as the build takes, from 25 min for a house to hours for a high floor. Until it ends, the apps you picked stay behind a shield. You can stop anytime: you get your materials back, but the build starts over.
 
 SCROLLING DESTROYS
 The rest of the time, your apps open normally and count toward your daily limit. The Threat, from 0 to 100, shows how much of that limit you've used. At 75 you get a quiet heads-up, and a calamity starts walking toward your city. Go 10 minutes past your limit and it strikes: rain of fire, sandstorm, earthquake or flood. Every 30 minutes after, it strikes again, harder, and from the third strike lightning takes the top floor of your tower. Tap "Block 1 hr" and it turns away.
@@ -323,7 +323,7 @@ LE TEMPS DONNE
 Tes ateliers produisent du bois, de la brique et du marbre toute la journée, même appli fermée. Rien à récolter.
 
 LE BLOCAGE BÂTIT
-Choisis quoi bâtir : une maison, une villa, le prochain étage de ta tour. Tes applis sont bloquées le temps du chantier, 25 min pour une maison, 1 h 30 pour une villa. Jusqu'à la fin, elles restent derrière un écran de blocage. Tu peux arrêter quand tu veux, les minutes déjà faites comptent.
+Choisis quoi bâtir : une maison, un jardin, le prochain étage de ta tour. Tes applis sont bloquées le temps du chantier, de 25 min pour une maison à plusieurs heures pour un étage très haut. Jusqu'à la fin, elles restent derrière un écran de blocage. Tu peux arrêter quand tu veux : tes matériaux te sont rendus, mais le chantier repart de zéro.
 
 LE SCROLL DÉTRUIT
 Le reste du temps, tes applis s'ouvrent normalement et comptent dans ta limite du jour. La Menace, de 0 à 100, montre où tu en es. À 75, un signe discret : une calamité se met en marche vers ta cité. Dix minutes au-delà de ta limite, elle frappe : pluie de feu, tempête de sable, séisme ou crue. Elle recommence toutes les 30 minutes, plus fort, et dès la troisième frappe la foudre emporte le dernier étage de ta tour. Touche « Bloquer 1 h » et elle fait demi-tour.
@@ -423,8 +423,8 @@ devient **Non** et le tableau disparaît.
 `app/src/stats.ts`) : `track()` ajoute `tracked_apps`, le nombre d'applis choisies, à chaque événement, et l'envoi
 d'un avis aussi. Sur iPhone ce nombre vient du sélecteur de Temps d'écran : le garder ou non reste à trancher par
 Steven. Mon conseil : il ne part pas sur iPhone, et on garde `limit`, un réglage choisi dans l'appli. Le délai de
-« une calamité approche » (`strike_in`) est déjà décidé, il ne part pas, mais ce n'est pas encore fait dans le
-code.
+« une calamité approche » (`strike_in`) ne part plus depuis le 17 décembre, sur Android non plus : avec la limite, il
+donnait le temps d'écran exact.
 
 ## 9. Les notes pour la vérification d'Apple (brouillon, 1 375 caractères)
 

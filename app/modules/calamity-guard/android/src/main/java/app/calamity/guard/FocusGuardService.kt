@@ -1,6 +1,7 @@
 package app.calamity.guard
 
 import android.app.ActivityManager
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,6 +15,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -29,14 +31,15 @@ import java.util.Calendar
  * Le service tourne pendant chaque focus, avec sa notification en direct (lot 6) : le chantier en titre,
  * écrit par l'appli, le compte à rebours, et une barre qui avance (redessinée toutes les 30 s). Sur
  * Android 16 et plus, elle demande à monter en « Live Update » : une puce avec le compte à rebours dans la
- * barre d'état, et la notification en haut de l'écran verrouillé. S'il y a des applis suivies, il lit le journal d'Android chaque seconde, écran allumé, depuis le
- * début du focus : un focus
- * se lance toujours dans Calamity, donc toute appli bloquée ouverte ensuite y laisse une ouverture
- * (ACTIVITY_RESUMED). Chaque ouverture n'est traitée qu'une fois. Il s'arrête seul à la fin du focus, et
+ * barre d'état, et la notification en haut de l'écran verrouillé. S'il y a des applis suivies, il lit le journal d'Android chaque seconde, écran allumé, et
+ * ramène Calamity si la dernière appli passée au premier plan (ACTIVITY_RESUMED) est bloquée, même ouverte avant le
+ * début (« Bloquer 1 h » touché par-dessus elle). Chaque ouverture n'est traitée qu'une fois. Un redémarrage du
+ * téléphone ou une mise à jour de l'appli l'arrête : FocusReceiver le relance. Il s'arrête seul à la fin du focus, et
  * si Calamity n'est pas à l'écran, il prévient que le chantier est fini (lot 2, « Ta maison est debout »).
  *
  * Revenir devant depuis l'arrière-plan demande l'autorisation de superposition (Android l'accepte alors).
- * Le bouton « Bloquer 1 h » des notifications de l'orage démarre aussi ce service (Storm.onBlockHour).
+ * Le bouton « Bloquer 1 h » des notifications de l'orage démarre aussi ce service (Storm.onBlockHour). Téléphone en
+ * veille, deux alarmes le réveillent à l'heure de fin (armEnd).
  */
 class FocusGuardService : Service() {
   private val handler = Handler(Looper.getMainLooper())
@@ -58,7 +61,7 @@ class FocusGuardService : Service() {
       val end = GuardStore.focusEnd(ctx)
       if (end <= now) {
         // Arrêté depuis l'appli, la fin est effacée (0) : rien à dire.
-        if (end > 0L) finished(end)
+        if (end > 0L) tellDone(ctx, end)
         stopSelf()
         return
       }
@@ -77,13 +80,9 @@ class FocusGuardService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // « Bloquer 1 h » touché sur une notification de l'orage : le focus d'une heure commence ici.
-    if (intent?.action == Storm.ACTION_BLOCK_HOUR) Storm.onBlockHour(this, intent.getIntExtra(Storm.EXTRA_LEVEL, 0))
+    if (intent?.action == Storm.ACTION_BLOCK_HOUR) Storm.onBlockHour(this)
     val start = GuardStore.focusStart(this)
     val end = GuardStore.focusEnd(this)
-    if (end <= System.currentTimeMillis()) {
-      stopSelf()
-      return START_NOT_STICKY
-    }
     // Android peut refuser (un redémarrage par le système, appli fermée) : on s'arrête plutôt que planter.
     // L'appli relance le service à sa prochaine ouverture si le focus court encore.
     try {
@@ -98,15 +97,23 @@ class FocusGuardService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
+    // Déjà fini : rien à garder. Après startForeground seulement, Android tue une appli qui ne l'appelle pas.
+    if (end <= System.currentTimeMillis()) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
     if (start != focusStart) {
       focusStart = start
-      cursor = start
+      // Depuis une notification ou après un redémarrage, l'appli à bloquer peut déjà être à l'écran : elle s'est ouverte
+      // avant le début, donc la première lecture remonte plus loin.
+      cursor = start - LOOKBACK_MS
       lastPkg = null
       lastAt = 0L
       actedAt = 0L
     }
     alive = true
     liveAt = System.currentTimeMillis()
+    armEnd(end)
     if (!running) {
       running = true
       handler.post(tick)
@@ -118,7 +125,32 @@ class FocusGuardService : Service() {
     alive = false
     running = false
     handler.removeCallbacks(tick)
+    (getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(onEnd)
     super.onDestroy()
+  }
+
+  /** L'heure de fin, téléphone en veille : le compte à rebours du service dort avec lui, une alarme non. */
+  private val onEnd = AlarmManager.OnAlarmListener {
+    handler.removeCallbacks(tick)
+    tick.run()
+  }
+
+  /**
+   * Deux réveils à l'heure de fin : le premier, précis, vit avec le service ; le second passe même en veille profonde,
+   * parfois quelques minutes après (FocusReceiver). Le premier arrivé annonce la fin, l'autre ne dit rien.
+   */
+  private fun armEnd(end: Long) {
+    val alarms = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    try {
+      alarms.setExact(AlarmManager.RTC_WAKEUP, end, TAG, onEnd, handler)
+    } catch (e: SecurityException) {
+      Log.i(TAG, "alarme précise refusée: ${e.message}") // Android 12 et 13 la réservent aux réveils
+    }
+    try {
+      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, FocusReceiver.endIntent(this))
+    } catch (e: Exception) {
+      Log.w(TAG, "alarme de fin refusée: ${e.message}")
+    }
   }
 
   private fun poll(now: Long) {
@@ -160,42 +192,44 @@ class FocusGuardService : Service() {
     CalamityGuardModule.emitBlocked(pkg, name, now)
   }
 
-  /**
-   * Le focus est arrivé au bout. Calamity à l'écran fait sa bulle ou sa fête elle-même ; sinon, une
-   * notification dit ce que le focus a fini, avec le texte écrit par l'appli à son lancement.
-   */
-  private fun finished(end: Long) {
-    val me = ActivityManager.RunningAppProcessInfo()
-    ActivityManager.getMyMemoryState(me)
-    if (me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
-    if ("chantiers" in GuardStore.quiet(this)) return // coupée dans Réglages
-    val (title, text) = GuardStore.focusDone(this, end) ?: (getString(R.string.calamity_done_title) to getString(R.string.calamity_done_text))
-    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(DONE_CHANNEL, getString(R.string.calamity_channel_done), NotificationManager.IMPORTANCE_DEFAULT).apply {
-        description = getString(R.string.calamity_channel_done_desc)
-      }
-      nm.createNotificationChannel(channel)
-    }
-    val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
-      PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
-    val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, DONE_CHANNEL) else Notification.Builder(this)
-    b.setSmallIcon(R.drawable.calamity_focus)
-      .setContentTitle(title)
-      .setContentText(text)
-      .setAutoCancel(true)
-      .setWhen(end)
-      .setShowWhen(true)
-    if (open != null) b.setContentIntent(open)
-    try {
-      nm.notify(DONE_NOTIFICATION_ID, b.build())
-    } catch (e: SecurityException) {
-      Log.w(TAG, "notification de fin refusée: ${e.message}")
-    }
-  }
-
   companion object {
+    /**
+     * Le focus est arrivé au bout. Calamity à l'écran fait sa bulle ou sa fête elle-même ; sinon, une notification dit ce
+     * que le focus a fini, avec le texte écrit par l'appli à son lancement. Une seule fois par focus.
+     */
+    fun tellDone(ctx: Context, end: Long) {
+      if (GuardStore.doneTold(ctx) == end) return
+      GuardStore.setDoneTold(ctx, end)
+      val me = ActivityManager.RunningAppProcessInfo()
+      ActivityManager.getMyMemoryState(me)
+      if (me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+      if ("chantiers" in GuardStore.quiet(ctx)) return // coupée dans Réglages
+      val (title, text) = GuardStore.focusDone(ctx, end) ?: (ctx.getString(R.string.calamity_done_title) to ctx.getString(R.string.calamity_done_text))
+      val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(DONE_CHANNEL, ctx.getString(R.string.calamity_channel_done), NotificationManager.IMPORTANCE_DEFAULT).apply {
+          description = ctx.getString(R.string.calamity_channel_done_desc)
+        }
+        nm.createNotificationChannel(channel)
+      }
+      val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+        PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+      }
+      val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(ctx, DONE_CHANNEL) else Notification.Builder(ctx)
+      b.setSmallIcon(R.drawable.calamity_focus)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setAutoCancel(true)
+        .setWhen(end)
+        .setShowWhen(true)
+      if (open != null) b.setContentIntent(open)
+      try {
+        nm.notify(DONE_NOTIFICATION_ID, b.build())
+      } catch (e: SecurityException) {
+        Log.w(TAG, "notification de fin refusée: ${e.message}")
+      }
+    }
+
     /** le service tourne (sa notification est affichée) */
     @Volatile private var alive = false
     /** la dernière fois que la notification a été redessinée */
@@ -256,7 +290,9 @@ class FocusGuardService : Service() {
             .setProgress(done)
             .setProgressTrackerIcon(Icon.createWithResource(ctx, R.drawable.calamity_focus))
         )
-        b.setRequestPromotedOngoing(true)
+        // La demande passe par son extra : la méthode setRequestPromotedOngoing n'existe que depuis Android 16 QPR2
+        // (36.1), et l'appeler sur Android 16 tout court plante l'appli à chaque blocage (1.1.0).
+        b.addExtras(Bundle().apply { putBoolean(EXTRA_PROMOTED, true) })
       } else {
         b.setProgress(STEPS, done, false)
       }
@@ -281,6 +317,10 @@ class FocusGuardService : Service() {
     private const val POLL_MS = 1_000L
     private const val ASLEEP_POLL_MS = 5_000L
     private const val OVERLAP_MS = 10_000L
+    /** la première lecture du journal remonte jusque-là : l'appli ouverte avant le blocage se bloque aussi */
+    private const val LOOKBACK_MS = 6 * 3_600_000L
+    /** Notification.EXTRA_REQUEST_PROMOTED_ONGOING, écrit en dur : la constante n'est que dans le SDK 36.1 */
+    private const val EXTRA_PROMOTED = "android.requestPromotedOngoing"
 
     fun start(ctx: Context) {
       val i = Intent(ctx, FocusGuardService::class.java)

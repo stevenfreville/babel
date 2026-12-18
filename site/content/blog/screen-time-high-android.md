@@ -92,7 +92,7 @@ Calamity is one option, and it's built on the same numbers. It reads time per ap
 
 > **About Calamity**
 >
-> Calamity is the city builder you play by putting your phone down. Focus to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
+> Calamity is the city builder you play by putting your phone down. Block your apps to build your city and raise its tower. Scroll past your daily limit and a calamity comes for it. No account, no ads, and your screen time stays on your phone. Android only for now. [See how it works](https://calamityapp.com).
 
 ## Sources
 

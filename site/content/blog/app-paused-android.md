@@ -157,7 +157,7 @@ We looked at why that happens, and what studies suggest instead, in [Why App Lim
 
 We make Calamity, an Android city builder that also blocks apps, so here's how its version differs.
 
-Calamity only blocks the apps you chose during a blocking session you start yourself, for 25 minutes, 1 hour or 2 hours. Open one of those apps during a session and Calamity comes back to the front with a short note: the app can wait, and here's the time it opens again. There's no gray icon, and when the session ends your apps open.
+Calamity only blocks the apps you chose during a blocking session you start yourself, for as long as the build you picked takes (25 minutes for a house). Open one of those apps during a session and Calamity comes back to the front with a short note: the app can wait, and here's the time it opens again. There's no gray icon, and when the session ends your apps open.
 
 Calamity has no schedules. The rest of the day your apps open normally and count toward a daily limit you set. Go past it and a calamity heads for your city, and you repair by blocking your apps again.
 

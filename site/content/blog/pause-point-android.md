@@ -146,7 +146,7 @@ Pause Point has all three: the wait, a way out and a prompt. That's a reason to 
 
 We make Calamity, so here's the plain version. Calamity has no pause before opening. If the reflex tap is your problem and your Pixel has Pause Point, use Pause Point.
 
-Calamity is a city builder for Android, and it isn't on iPhone. You pick the apps that take too much of your time and a daily limit for them. Tap "Block my apps" and a blocking session starts, for 25 minutes, 1 hour or 2 hours. Open one of those apps and Calamity comes back to the front with a short note. Meanwhile a build in your city moves forward. Go past your daily limit and a calamity heads for your city, and you repair by blocking your apps again.
+Calamity is a city builder for Android, and it isn't on iPhone. You pick the apps that take too much of your time and a daily limit for them. Pick something to build, tap "Block my apps", and a blocking session starts. It lasts as long as the build, 25 minutes for a house. Open one of those apps and Calamity comes back to the front with a short note. Meanwhile a build in your city moves forward. Go past your daily limit and a calamity heads for your city, and you repair by blocking your apps again.
 
 A pause asks you to wait. Calamity gives you something to build while your apps are blocked. It asks for usage access, display over other apps and notifications, and no Accessibility permission. Both can live on the same phone.
 

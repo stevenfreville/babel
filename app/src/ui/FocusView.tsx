@@ -6,6 +6,8 @@
 // chantier continue) et « Arrêter le chantier ».
 // Arrêter annule le chantier en cours et rend ses matériaux (Steven, 17 décembre) ; une réparation repart de zéro. Dès
 // qu'il y a une minute à perdre, un panneau dit combien, et le bouton doré est « Continuer ».
+// « Bloquer 1 h » du présage ou d'une calamité n'a pas toujours de chantier : l'écran dit que la calamité s'éloigne, et
+// l'arrêter la fait revenir.
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -87,9 +89,16 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
   // Ce que l'arrêt ferait perdre : les minutes du chantier en cours, pas celles de ce que la session a déjà fini.
   const head = headSite(kingdom);
   const lost = head ? Math.floor(head.total - head.left) : 0;
-  const askStop = () => (lost >= 1 ? setAsking(true) : onStop());
+  const calm = session.calm === true;
+  const askStop = () => (calm || lost >= 1 ? setAsking(true) : onStop());
 
-  const what = siteWhat(kingdom) ?? t('focus.noSite');
+  const site = siteWhat(kingdom);
+  const what = calm ? [t('focus.calm'), site].filter(Boolean).join('\n') : site ?? t('focus.noSite');
+  const stopLabel = calm || !site ? t('action.stopBlock') : t('action.stopBuilding');
+  const backSub = t('focus.backSub', clock(left), !calm && site !== null);
+  const cost = head && lost >= 1
+    ? (head.fix ? t('focus.stopCost', theName(head.type, head.floor), minutes(lost)) : t('focus.stopRefund', minutes(lost)))
+    : null;
   return (
     <Layer onLayout={band.onRoot}>
       {/* Un voile dense derrière le chrono : il se lit sur le sable comme sur la nuit. */}
@@ -103,7 +112,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
               {t('focus.live')}<T v="body" tone="dim">{t('focus.until', hour(end))}</T>
             </T>
           </Pill>
-          <T v="body" onCity center numberOfLines={2} style={s.what}>{what}</T>
+          <T v="body" onCity center numberOfLines={3} style={s.what}>{what}</T>
         </View>
         {guard && !blocked && !asking && (
           <View pointerEvents="box-none"><LockLine guard={guard} /></View>
@@ -111,23 +120,24 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
       </View>
       {/* L'appli bloquée : le tour du chrono se referme en tête du panneau, et se rouvre au retour. */}
       <Stay>
-        {asking && head && (
+        {asking && (
           <Sheet key="stop" onLayout={band.onBottom}>
-            <SheetHead icon={head.icon} title={t('focus.stopAsk')}
-              sub={head.fix ? t('focus.stopCost', theName(head.type, head.floor), minutes(lost)) : t('focus.stopRefund', minutes(lost))} />
+            <SheetHead icon={calm ? 'calamite' : head?.icon ?? 'cadenas'} ring={calm ? 'loss' : 'plain'}
+              title={calm ? t('focus.stopBlockAsk') : t('focus.stopAsk')}
+              sub={[calm ? t('focus.stopCalm') : null, cost].filter(Boolean).join(' ')} />
             <ActionRow
               secondary={{ label: t('focus.stopYes'), onPress: onStop }}
-              primary={{ label: t('focus.stopNo'), sub: t('focus.backSub', clock(left)), onPress: () => setAsking(false) }}
+              primary={{ label: t('focus.stopNo'), sub: backSub, onPress: () => setAsking(false) }}
             />
           </Sheet>
         )}
         {blocked && !asking && (
           <Sheet onLayout={band.onBottom}>
             <SheetHead icon="cadenas" title={t('focus.wait', blocked.name)}
-              sub={t('focus.reopens', hour(end))} />
+              sub={t('focus.reopens', hour(end), !calm && site !== null)} />
             <ActionRow
-              secondary={{ label: t('action.stopBuilding'), onPress: askStop }}
-              primary={{ label: t('action.back'), sub: t('focus.backSub', clock(left)), onPress: guard!.onBack }}
+              secondary={{ label: stopLabel, onPress: askStop }}
+              primary={{ label: t('action.back'), sub: backSub, onPress: guard!.onBack }}
             />
           </Sheet>
         )}
@@ -140,7 +150,7 @@ export function FocusView({ session, kingdom, now, onStop, onBand, guard }: {
               </Dial>
             </View>
             <Fade after={400} style={s.stop}>
-              <SecondaryButton label={t('action.stopBuilding')} onPress={askStop} />
+              <SecondaryButton label={stopLabel} onPress={askStop} />
             </Fade>
           </View>
         )}

@@ -1,6 +1,7 @@
 // Le récap de la cité (maquette B, choisie le 8 décembre) : il s'ouvre sous la pilule du haut quand on la touche.
 // Pour chaque matière, le stock sur ce que les ateliers peuvent garder (« 86 / 200 », en or quand c'est plein), ce
 // qui la produit et le gain par heure ; puis les habitants et ce qui les loge.
+// Une matière pleine ne gagne plus rien : « plein » prend la place du gain, et la ligne du dessous dit quoi faire.
 // Une ligne courte sous chaque groupe dit comment ça marche. Un bâtiment abîmé met son icône en braise :
 // il produit ou loge moitié moins, c'est ce qui fait baisser le chiffre.
 
@@ -34,6 +35,7 @@ export function CityRecap({ kingdom, marble, onClose }: {
   const mats = MATERIALS.filter((m) => m !== 'marble' || marble);
   const pop = population(kingdom);
   const homes = HOMES.filter((t) => count[t] > 0);
+  const isFull = (m: Material) => cap[m] > 0 && kingdom.res[m] >= cap[m];
   const name = (type: BuildingType) => `${count[type]} × ${buildingName(type).toLowerCase()}`;
 
   return (
@@ -46,19 +48,21 @@ export function CityRecap({ kingdom, marble, onClose }: {
         const stock = Math.floor(kingdom.res[m]);
         const makers = MAKERS[m].filter((t) => count[t] > 0);
         const stockSaid = cap[m] > 0 ? t('recap.stockSaid', stock, cap[m], m) : `${stock} ${matName(m, stock)}`;
-        const said = [stockSaid, ...makers.map(name), t('recap.rateSaid', Math.round(rates[m] * 10) / 10)];
+        const said = [stockSaid, ...makers.map(name), isFull(m) ? t('recap.full') : t('recap.rateSaid', Math.round(rates[m] * 10) / 10)];
         return (
           <View key={m} style={s.row} accessible accessibilityLabel={said.join(', ')}>
             <View style={[s.grow, s.stock]}>
-              <Stat icon={MAT_ICON[m]} value={stock} short tone={cap[m] > 0 && stock >= cap[m] ? 'accent' : undefined} />
+              <Stat icon={MAT_ICON[m]} value={stock} short tone={isFull(m) ? 'accent' : undefined} />
               {cap[m] > 0 && <T v="caption" tone="dim" numberOfLines={1}>{`/ ${amount(cap[m])}`}</T>}
             </View>
             {makers.map((t) => <Amount key={t} icon={buildingIcon(t)} text={count[t]} tone={hurt.has(t) ? 'loss' : 'dim'} />)}
-            <T v="value" tone={rates[m] > 0 ? 'gain' : 'dim'} numberOfLines={1} style={s.rate}>{perHour(rates[m])}</T>
+            <T v="value" tone={isFull(m) ? 'accent' : rates[m] > 0 ? 'gain' : 'dim'} numberOfLines={1} style={s.rate}>
+              {isFull(m) ? t('recap.full') : perHour(rates[m])}
+            </T>
           </View>
         );
       })}
-      <T v="caption" tone="dim">{t('recap.matsNote')}</T>
+      <T v="caption" tone="dim">{t(mats.some(isFull) ? 'recap.fullNote' : 'recap.matsNote')}</T>
       <View
         style={[s.row, s.group]}
         accessible
