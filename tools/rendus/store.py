@@ -24,18 +24,18 @@ POSES = [
 
 def tourner():
     nuit = json.load(open(show('nuit'), encoding='utf-8'))
-    ids = [b['id'] for b in nuit['buildings'] if b['type'] in ('brickHouse', 'villa')][::3]
+    ids = [b['id'] for b in nuit['buildings'] if b['type'] == 'house'][::3]
     run('store', [2160, 3840], [
         # 1. La cité au matin : la tour monte hors cadre, la ville remplit le bas, sous la légende.
         dict(name='hero', show=show('jour'), t=T, **at(0, 5, 12), dist=58, pitch=28, fov=50, yaw=-14),
         # 4. Le sommet de la tour en chantier, loin au-dessus du désert.
-        dict(name='ciel', show=show('haut'), t=T, site=[.15, .3], x=0, z=0, y=85.2, dist=15, pitch=40, fov=50, wait=140),
+        dict(name='ciel', show=show('haut'), t=T, site=[.15, .3], x=0, z=0, y=83, dist=15, pitch=40, fov=50, wait=140),
         # 2. La pluie de feu, la nuit, sur la même cité.
         dict(name='feu', show=show('nuit'), t=NUIT, menace=.7, **at(0, 5, 13), dist=64, pitch=22, fov=50, yaw=-14,
              strike='fire', at=[4.4], ids=ids, lost=True)])
     # La bannière : la cité à droite, la place du texte à gauche.
     run('store-b', [3072, 1500], [
-        dict(name='large', show=show('jour'), t=T, **at(-17, 3, 9), dist=62, pitch=21, fov=36)])
+        dict(name='large', show=show('jour'), t=T, **at(-21, 3, 9), dist=68, pitch=21, fov=36)])
 
 
 def poser():

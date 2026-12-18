@@ -461,3 +461,19 @@ La 1.0.0 est toujours en cours d'examen avec les anciennes captures.
 Les textes de la fiche (description courte et longue) n'ont pas été touchés : ils parlent encore de « focus »,
 de « 25 min, 1 h ou 2 h » et de « pas de plafond ». La série à huit légendes
 indépendantes du § 12 est abandonnée.
+
+## 14. Refaits avec les cinq maisons et la terre battue (18 décembre)
+
+Steven : « il faut faire tous les screenshots et tous les visuels […] puis on fait une mise à jour. » Tout refait
+le jour même avec les cinq maisons faites à la main (6924dde) et la terre battue (84b832c) : les huit captures et la
+bannière (`fr/`, `en/`), les images du site (`site/src/img`, site reconstruit en local), le kit presse. Mêmes
+légendes. Page avant / après : https://claude.ai/artifact/BCojcZZD5YKyo5t1vev46Q. Rien en ligne, rien sur la
+Play Console.
+
+- La 2 (« Elle se bâtit / brique après brique. ») montre maintenant une maison en chantier : un étage de la tour
+  demande 2 h 55 de blocage à 28 étages, une maison 25 min. Les applis suivies de l'émulateur (quatre) donnent
+  « 4 applis bloquées », sans nom d'appli.
+- Recadrés parce que la cité est plus grande : le sommet de la tour (store, `y=83`), la bannière (`at(-21…)`,
+  `dist=68`), la tour dans le ciel du site (`y=83.6`, `dist=11`, `pitch=12`), la fin du site (`dist=145`, `--ty`
+  passé à 62,8 %).
+- Les cibles de la pluie de feu sont les maisons (`type == 'house'`), les anciens types n'existent plus.
