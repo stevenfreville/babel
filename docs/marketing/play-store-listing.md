@@ -29,6 +29,45 @@ Ce qui attend la mise à jour de l'appli : le mot *focus* dans le reste de la lo
 notes de version). La version 1.0.0 en ligne dit encore « Focus », et la fiche garde les mots de l'appli. Le jour
 où la version avec « blocking » sort, toute la longue se réécrit avec le glossaire des fondations (section 5).
 
+### La longue pour la 1.1.0 : proposée le 14 décembre, à valider par Steven, pas dans la Play Console
+
+La version avec *blocking* est partie en examen le 14 décembre : la longue se réécrit avec les mots de l'appli
+(`app/src/i18n/en.ts` : *Block my apps*, *Blocking builds*, *Block 1 hr*). Trois changements de fond : plus de
+*focus*, plus de durée à choisir (*The build sets the time*), et la liste des embellissements jusqu'à l'étage 100
+devient une découverte. Le reste est le texte en ligne, mot pour mot. 2770 caractères, ASCII seulement.
+
+```
+The city builder you play by putting your phone down.
+
+Calamity is a cozy city builder for Android that runs on your screen time. If you're trying to reduce screen time, pick the apps that eat your day, set a daily limit, and three rules do the rest.
+
+Time pays
+Your workshops make wood, bricks and marble all day, even with the app closed. Nothing to collect: they keep their stock, and pause when it's full.
+
+Blocking builds
+Pick what to build and tap "Block my apps". The build sets the time: 25 minutes for a house, an hour and a half for a villa. Until it's done, Calamity blocks the apps you picked, and your build moves forward: a house, a villa, the next floor of your tower. Open a blocked app and Calamity comes back to the front. You can stop anytime; the minutes you put in still count.
+
+Scrolling destroys
+The rest of the time, your apps open normally and count toward your daily limit. The Threat, from 0 to 100, shows how much of your screen time limit you've used. At 75 you get a quiet heads-up, and a calamity starts walking toward your city. Go 10 minutes past your limit on those apps and it strikes: rain of fire, sandstorm, earthquake or flood. Every 30 minutes after, it strikes again, harder, and from the third strike lightning takes the top floor of your tower. Tap "Block 1 hr" and it turns away.
+
+Nobody lectures you about doomscrolling, and a bad night isn't the end: repairs cost blocking time, not materials, your first four buildings never fall, and the Threat goes back to zero at midnight. A new limit or app list counts from the next day, so the goalposts stay put mid-scroll.
+
+Most days you open Calamity for a minute: pick what to build and where, block your apps, put the phone down. Your village grows into a town, a city, then an empire, and the tower has no top. The higher it climbs, the further the wall moves out and the better your city looks. What comes next, you find out floor by floor. A home screen widget shows your city and its Threat, and you can put your city on your lock screen too.
+
+Your data
+No account. No ads. Your city, the apps you track and your screen time stay on your phone. Anonymous stats (game events, phone model, a random ID, crash reports) help us improve the game; turn them off in Settings > Privacy and nothing leaves your phone. No Accessibility service.
+
+Permissions, and why
+Usage access: to count time on the apps you picked and notice when one opens while they are blocked.
+Display over other apps: to bring you back to your city when a blocked app opens.
+Notifications: the blocking countdown, plus finished builds and calamity warnings, which you can turn off.
+Wallpaper: only if you choose to put your city on your lock screen.
+
+Android only for now. Write to us: support@calamityapp.com
+```
+
+À envoyer une fois l'examen de la 1.1.0 passé : avant, tout envoi relance l'examen.
+
 ## 1. Le nom sur Google Play
 
 Recherche faite le 9 décembre (Play américain, `hl=en&gl=US`, déconnecté) sur « calamity », « calamity game », « calamity city » et « calamity screen time », plus une recherche web.
@@ -251,6 +290,25 @@ Calamity 1.0, the first version.
 Pick the apps that take up too much of your day and set a daily limit. Focus to block them and build your city, floor by floor. Go past your limit and a calamity comes your way.
 Something feels off, or you have an idea? Tell us in Settings > Feedback, or at support@calamityapp.com.
 ```
+
+**Envoyé avec la 1.1.0 (14 décembre 2026).** La 1.0.0 n'est jamais sortie (encore en examen quand la 1.1.0 l'a
+remplacée) : la 1.1.0 est donc la première version publique, et ses notes reprennent celles du dessus, sans le
+numéro et sans « focus ».
+
+```
+Calamity, the first version.
+Pick the apps that take up too much of your day and set a daily limit. Block them to build your city, floor by floor. Go past your limit and a calamity comes your way.
+Something feels off, or you have an idea? Tell us in Settings > Feedback, or at support@calamityapp.com.
+```
+
+```
+Calamity, la toute première version.
+Choisis les applis qui te prennent trop de temps et ta limite du jour. Bloque-les pour bâtir ta cité, étage par étage. Dépasse ta limite, et une calamité arrive.
+Un souci, une idée ? Dis-le-nous dans Réglages > Ton avis, ou à support@calamityapp.com.
+```
+
+La description de la fiche (courte et longue), elle, n'a pas été changée dans la Play Console : elle parle encore de
+« focus », de « 25 min, 1 hr or 2 hr » et de « no cap ». À réécrire et à faire valider.
 
 ## 6. Catégorie, tags, et le reste de « App content »
 

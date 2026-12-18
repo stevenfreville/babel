@@ -1040,7 +1040,8 @@ def a_gronde(dur, seed, pan):
     return lp(reverb(b, IR_VASTE, 0.5), 2600)
 
 
-# Le tirage du fond, les mêmes nombres que dans game/scripts/sound.gd (CRAFTS, _blow et _life).
+# Le tirage du fond, les mêmes nombres que dans game/scripts/sound.gd (_blow et _growl). Les artisans ne sont plus dans
+# le jeu depuis le 17 décembre 2026 : la musique les remplace (musique.py). On les garde ici pour les pages d'écoute.
 FOND = {
     # métier : (ses coups, combien au moins, au plus, secondes entre deux coups, jeu sur cet écart)
     "metiers": [(("vie_pierre_1", "vie_pierre_2"), 3, 6, 0.46, 0.03), (("vie_bois_1", "vie_bois_2"), 2, 5, 0.55, 0.04),
@@ -1087,6 +1088,7 @@ BRICKS = {
     "gronde_1": (lambda: a_gronde(3.8, 110, -0.4), "shot", -19), "gronde_2": (lambda: a_gronde(3.2, 111, 0.5), "shot", -19),
 }
 FOND_GRAINE = (7, 7)   # les tirages des deux extraits de la page d'écoute (calme, menace)
+HORS_JEU = tuple(n for n in BRICKS if n.startswith("vie_"))   # pour les pages d'écoute seulement
 LE_FOND = [n for n in BRICKS if n.startswith(("vent_", "vie_", "souffle_", "gronde_"))] + ["rafale"]
 
 # Les scènes du jeu, rejouées pour la page d'écoute : (brique, instant, volume en dB, vitesse). Les instants sont
@@ -1219,7 +1221,8 @@ def jeu(only):
         print(f"{name:16s} {len(x) / SR:6.2f} s  {reached:6.1f} LUFS  crête {np.abs(x).max():.2f}  "
               f"téléphone {band[(fr > 250) & (fr < 8000)].sum() / band.sum() * 100:3.0f} %")
         if not only or name in only:
-            encode(x, os.path.join(game, name + ".ogg"), "ogg")
+            if name not in HORS_JEU:
+                encode(x, os.path.join(game, name + ".ogg"), "ogg")
             if name in ALONE:
                 p = n_(PRE)
                 encode(np.concatenate([x[-p:], x, x[:p]]) if kind == "loop" else x, os.path.join(page, name + ".mp3"), "mp3")

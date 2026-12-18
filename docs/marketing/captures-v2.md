@@ -436,6 +436,28 @@ l'histoire. Les fichiers suivent cet ordre :
 | 7 | `phone-07-relever` | Quand elle a frappé, / bloque et rebâtis. | After it strikes, / block and rebuild. |
 | 8 | `phone-08-verrou` | Et garde ta cité / en fond d'écran. | And keep your city / as your wallpaper. |
 
-La bannière garde ses deux phrases. Le kit presse (`art/press`) et la page presse du site reprennent cette série,
-reconstruits en local. Rien n'est sur la fiche Play, la page presse n'est pas en ligne. La série à huit légendes
+La bannière garde ses deux phrases. Le kit presse (`art/press`) et la page presse du site reprennent cette série.
+
+**En ligne (14 décembre, à sa demande).** La page presse est déployée sur calamityapp.com (page, vignettes, les huit
+captures du kit et le zip vérifiés identiques à `site/public`). Sur la Play Console, les 16 captures et les 2
+bannières remplacent les anciennes dans le **brouillon** de la fiche par défaut (en-US et fr-FR), sous les noms
+`v2-en-…` et `v2-fr-…` dans la bibliothèque de composants. À sa demande (« fais toi la publication »), la « Déclaration relative aux éléments d'IA » est cochée « Ne pas
+signaler les éléments » (son choix du 10 décembre) et la fiche est enregistrée : la vue d'ensemble de la publication
+liste 4 modifications « pas encore envoyées pour examen » (captures et image de présentation, en-US et fr-FR).
+**L'envoi n'est pas fait** : au clic, Google prévient « Vous avez un examen en cours depuis le 10 décembre. Si vous
+envoyez cette demande maintenant, cet examen sera annulé et relancé, ce qui allongera votre temps d'attente. »
+J'ai annulé, c'est à lui de choisir : maintenant, après l'acceptation de la 1.0.0, ou avec la 1.1.0 (qui relance
+l'examen de toute façon, et c'est elle qui contient les modèles montrés sur les captures).
+
+**Envoyé (14 décembre, vers 17 h 40).** À son « on envoie tout », les 4 modifications sont parties pour examen,
+avec la relance de l'examen annoncée par Google. La fiche Play montrera les nouvelles captures une fois l'examen
+passé.
+
+**La 1.1.0 est partie avec (14 décembre, vers 18 h).** Steven a importé `release/1.1.0/calamity-1.1.0.aab` (code 2),
+la release de production « 2 (1.1.0) » est envoyée pour examen en déploiement complet : elle remplace la 1.0.0, qui
+ne sera jamais sortie. Les captures et la version qui les montre partent donc ensemble. Notes de version : voir
+`docs/marketing/play-store-listing.md`.
+La 1.0.0 est toujours en cours d'examen avec les anciennes captures.
+Les textes de la fiche (description courte et longue) n'ont pas été touchés : ils parlent encore de « focus »,
+de « 25 min, 1 h ou 2 h » et de « pas de plafond ». La série à huit légendes
 indépendantes du § 12 est abandonnée.

@@ -22,6 +22,46 @@ Le mot « focus » dans le reste de la longue attend la mise à jour de l'appli 
 « focus ». Même chose côté anglais, voir `docs/marketing/play-store-listing.md`. Les images (bannière, légendes)
 se refont avec les captures v2 (`docs/marketing/captures-v2.md`).
 
+### La longue pour la 1.1.0 : proposée le 14 décembre, à valider par Steven, pas dans la Play Console
+
+La 1.1.0 (envoyée pour examen le 14 décembre) dit « blocage » partout et n'a plus de durée à choisir. La longue
+en ligne est donc fausse sur trois points : le mot « focus », « un focus de 25 min, 1 h ou 2 h », et la phrase qui
+dévoile les embellissements jusqu'à l'étage 100 (contre la règle « teaser, pas spoiler » et contre le guide
+d'écriture, qui ne veut pas de liste d'objets). Chaque fait relu dans `app/src/rules/defs.ts` et `app/src/i18n`.
+Tout le reste est le texte en ligne, mot pour mot. 2957 caractères.
+
+```
+Calamity est un jeu de cité qui se joue en posant ton téléphone.
+
+Choisis les applis qui te prennent trop de temps et ta limite du jour. Trois règles font le reste.
+
+Le temps donne
+Tes ateliers produisent du bois, de la brique et du marbre toute la journée, même appli fermée. Rien à récolter : ils gardent leur stock, et s'arrêtent quand il est plein.
+
+Le blocage bâtit
+Choisis quoi bâtir, puis touche « Bloquer mes applis ». C'est le chantier qui fixe la durée : 25 minutes pour une maison, une heure et demie pour une villa. Jusqu'à la fin, Calamity bloque les applis que tu as choisies et ton chantier avance : une maison, une villa, le prochain étage de ta tour. Si tu ouvres une appli bloquée, Calamity revient devant. Tu peux arrêter quand tu veux, les minutes déjà faites comptent.
+
+Le scroll détruit
+Le reste du temps, tes applis s'ouvrent normalement et comptent dans ta limite du jour. La Menace, de 0 à 100, montre où tu en es. À 75, un signe discret : une calamité se met en marche vers ta cité. Dix minutes au-delà de ta limite, elle frappe : pluie de feu, tempête de sable, séisme ou crue. Elle recommence toutes les 30 minutes, plus fort, et dès la troisième frappe la foudre emporte le dernier étage de ta tour. Touche « Bloquer 1 h » et elle fait demi-tour.
+
+Pas de leçon de morale, et une mauvaise soirée n'est pas la fin : réparer ne coûte aucun matériau, seulement du temps de blocage, tes quatre premiers bâtiments ne tombent jamais, et la Menace repart de zéro à minuit. Si tu changes ta limite ou tes applis, ça compte à partir du lendemain.
+
+La plupart des jours, tu ouvres Calamity une minute : tu choisis quoi bâtir et où, tu bloques tes applis, tu poses ton téléphone. Ton village devient un bourg, une ville, puis un empire, et la tour n'a pas de sommet. Plus elle monte, plus le rempart recule et plus la cité s'embellit. La suite, tu la découvres étage après étage. Un widget montre ta cité et sa Menace, et tu peux aussi mettre ta cité sur ton écran verrouillé.
+
+Tes données
+Pas de compte. Pas de publicité. Ta cité, les applis suivies et ton temps d'écran restent sur ton téléphone. Des statistiques anonymes (ce que tu fais dans le jeu, le modèle du téléphone, un identifiant tiré au hasard, les plantages) nous aident à améliorer le jeu. Coupe-les dans Réglages > Confidentialité et plus rien ne part de ton téléphone. Calamity n'utilise pas le service d'accessibilité.
+
+Les autorisations, et pourquoi
+Accès aux données d'utilisation : pour compter le temps passé sur tes applis et voir quand l'une s'ouvre pendant un blocage.
+Affichage par-dessus les autres applis : pour te ramener à ta cité quand une appli bloquée s'ouvre.
+Notifications : le compte à rebours du blocage, les chantiers finis et les calamités qui approchent. Tu peux couper ces deux dernières.
+Fond d'écran : seulement si tu choisis de mettre ta cité sur l'écran verrouillé.
+
+Pour Android uniquement, pour l'instant. Écris-nous : support@calamityapp.com
+```
+
+À envoyer une fois l'examen de la 1.1.0 passé : avant, tout envoi relance l'examen.
+
 ## La fiche française en ligne (10 décembre 2026)
 
 Titre et description courte de la version A ci-dessous ; description longue traduite de la fiche anglaise retenue
