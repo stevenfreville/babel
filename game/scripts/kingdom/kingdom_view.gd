@@ -65,6 +65,7 @@ var hurt: Array = []
 var bank_points := PackedVector3Array()
 var centers := {}               ## id du bâtiment -> centre, pour la poussière des calamités
 var sand_mat: ShaderMaterial     ## désert : la matière du sable (la pluie de feu en creuse les rides)
+var yards := Yards.new()         ## désert : la terre battue et l'ombre de contact au pied des bâtiments (yards.gd)
 var look: PackedFloat32Array = Greening.row(0)   ## ce que montre le sol en ce moment (Greening.ROWS), qui glisse d'une marche à l'autre
 var grounds: Greening.Grounds    ## le canal et les champs de la marche, que les palmiers et le décor évitent
 var _grow_tw: Tween
@@ -1944,6 +1945,7 @@ func _ground_texture(list: Array) -> void:
 		var sh := map.wall_r() + 1.5
 		sand_mat.set_shader_parameter("street_map", _street_map(sh))
 		sand_mat.set_shader_parameter("street_rect", Vector4(-sh, -sh, 0.5 / sh, 0.5 / sh))
+	yards.update(self, list)
 
 
 ## L'usure du sol (255 : tassé) : un chemin court de chaque bâtiment à la place, un anneau piétiné

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asseoir les bâtiments sur le sol</title>
+<meta name="claude:search" content="Trois façons de mieux poser les bâtiments sur le sol dans un jeu de construction de cité : la terre battue autour des murs, une terrasse dallée sous chaque maison, ou des herbes au pied des murs. Rendus du jeu côte à côte, de près, sur la cité et sur l'écran du téléphone, à comparer d'un toucher, avec le pour et le contre de chacune.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Une page de choix : les mêmes vues pour chaque option, qu'on change d'un toucher ; le détail en dessous. */
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,56px) max(5vw,16px)}section>*{max-width:1240px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin-block:0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-weight:500;margin-block:0 6px;text-wrap:balance}
+p{margin-block:0 12px;max-width:68ch}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+img{display:block;width:100%;height:auto;border-radius:10px;background:#7b8a3a}
+.vues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.vues img{aspect-ratio:1}
+.choix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+button{font:inherit;color:inherit;cursor:pointer}
+.choix button{min-height:64px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:none;text-align:left;line-height:1.2}
+.choix b{display:block;font-size:20px;font-weight:600}.choix span{font-size:14px}
+.choix button[aria-pressed=true]{background:var(--lap);border-color:var(--lap);color:var(--sur)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#dit{font-size:19px;margin:14px auto 0;min-height:3em}
+.tel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.tel img{aspect-ratio:720/780}
+.tel figcaption{font-size:16px;color:var(--ink);font-weight:500}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+.trois article{display:grid;gap:8px;align-content:start}
+.trois h3{font-size:24px;font-weight:500;margin:6px 0 0}
+.trois p{font-size:16px;margin:0}
+.trois img{aspect-ratio:1}
+.reco{border:2px solid var(--lap);border-radius:14px;padding:4px 10px;font-size:14px;justify-self:start;color:var(--lap);font-weight:600}
+.sans{visibility:hidden}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;max-width:1000px}
+.deux img{aspect-ratio:840/700}
+.cote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;margin-top:8px}
+.cote img{aspect-ratio:1}
+ul{margin:8px auto 0;padding-left:20px;max-width:1240px}li{max-width:68ch;margin-bottom:6px}
+@media(max-width:760px){.vues,.trois,.cote{grid-template-columns:minmax(0,1fr)}.choix,.tel{grid-template-columns:repeat(2,minmax(0,1fr))}.sans{display:none}}
+</style></head><body>
+<section>
+<h1>Asseoir les bâtiments sur le sol</h1>
+<p>Aujourd'hui, les maisons ont l'air posées sur une pelouse. Le mur tombe net dans l'herbe, il n'y a pas d'ombre à son pied, et rien ne relie la porte à la rue. Voici trois façons d'y remédier, rendues par le jeu sur la même cité. Touche une option pour comparer.</p>
+<div class="choix" id="choix"></div>
+<p id="dit"></p>
+<div class="vues" id="vues"></div>
+</section>
+<section class="pan">
+<h2>Sur le téléphone</h2>
+<p>Le bas de l'écran d'accueil, cité d'un an. À cette distance, A et B changent l'image. C ne se voit plus.</p>
+<div class="tel" id="tel"></div>
+</section>
+<section>
+<h2>Les trois façons</h2>
+<div class="trois" id="trois"></div>
+</section>
+<section class="pan">
+<h2>Dans les trois : une vraie ombre au pied</h2>
+<p>L'ombre douce d'aujourd'hui a été taillée pour les anciennes maisons, plus petites. Sous les nouvelles, elle reste cachée. Je l'ai refaite : serrée, elle suit le pied exact de chaque modèle, escalier compris. C'est elle qui colle la maison au sol, et elle est dans A, B et C.</p>
+<div class="deux">
+<figure><img src="img/contact-0.jpg" alt="Une maison de brique aujourd'hui : le mur tombe net dans l'herbe" width="840" height="700" loading="lazy"><figcaption>Aujourd'hui</figcaption></figure>
+<figure><img src="img/contact-s.jpg" alt="La même maison avec une ombre serrée au pied des murs" width="840" height="700" loading="lazy"><figcaption>Avec l'ombre au pied, seule</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Ce que je prendrais</h2>
+<div class="cote">
+<div>
+<p><b>A, la terre battue.</b> C'est la seule qui règle le problème de près et de loin, sur le sable du début comme sur l'herbe, sans ajouter un triangle. Elle donne aussi ce qui manquait : un chemin de chaque porte à sa rue.</p>
+<p>On peut y semer quelques touffes de C pour le plaisir du zoom, comme sur l'image. Trois ou quatre par maison, pas plus.</p>
+</div>
+<figure><img src="img/pres-d.jpg" alt="La terre battue avec quelques touffes d'herbe au pied des murs" width="880" height="880" loading="lazy"><figcaption>A, avec quelques touffes de C</figcaption></figure>
+</div>
+</section>
+<section class="pan">
+<h2>À savoir</h2>
+<ul>
+<li>Ce sont des rendus du PC, faits dans une copie du jeu. Rien n'est encore dans le jeu.</li>
+<li>Rien n'est mesuré sur le Pixel. A fait lire une image de plus au sol : c'est le point à vérifier.</li>
+<li>La scierie et la carrière ne sont pas traitées dans B et C. Les chantiers et les ruines non plus.</li>
+<li>La teinte de la terre et la largeur de la cour se règlent, si tu la trouves trop marquée.</li>
+</ul>
+</section>
+<script>
+{
+const V = [
+  { k: '0', n: 'Aujourd’hui', s: 'sans rien', d: 'Le mur tombe net dans l’herbe, sans ombre à son pied. Rien ne relie la porte à la rue.' },
+  { k: 'a', n: 'A. La terre battue', s: 'ma recommandation', d: 'Le sol s’use là où l’on vit. L’herbe s’arrête à un pas des murs, la terre paraît, et une allée mène de la porte à la rue. Sur le sable du début, la terre est seulement tassée, sans craquelures.', pro: 'Se voit de près comme de loin. Aucun triangle en plus. Marche sur le sable comme sur l’herbe.', con: 'Le sol lit une image de plus, à mesurer sur le Pixel. Trop marquée, la terre ferait des taches.', reco: 1 },
+  { k: 'b', n: 'B. La terrasse dallée', s: 'comme la place de la tour', d: 'Chaque bâtiment a sa terrasse de dalles, posée dans son axe, et une allée dallée jusqu’à la rue. Les dalles sont celles de la place de la tour, elles changent avec les âges.', pro: 'Net et rangé, de la même pierre que la place et les rues. Se voit de loin.', con: 'La cité devient plus minérale et plus quadrillée. Des dalles dès le début, sur le sable, font riche trop tôt. Le bâtiment monte de 10 cm.' },
+  { k: 'c', n: 'C. Le pied planté', s: 'herbes, fleurs, pierres', d: 'Des touffes, des mottes, quelques fleurs et quelques pierres poussent au ras des murs et cachent le trait. Sur le sable, de l’herbe sèche et des cailloux.', pro: 'Joli de près, vivant.', con: 'Ne se voit plus à la distance de l’accueil. Environ 500 triangles de plus par maison.' },
+];
+const C = [['pres', 'De près, cité verte'], ['cite', 'La cité, de plus haut'], ['debut', 'De près, au début, sur le sable']];
+const $ = (i) => document.getElementById(i);
+$('choix').innerHTML = V.map((v) => `<button type="button" data-k="${v.k}" aria-pressed="false"><b>${v.n}</b><span>${v.s}</span></button>`).join('');
+$('vues').innerHTML = C.map(([c, t]) => `<figure><img id="v-${c}" alt="${t}" width="880" height="880"><figcaption>${t}</figcaption></figure>`).join('');
+$('tel').innerHTML = V.map((v) => `<figure><img src="img/tel-${v.k}.jpg" alt="${v.n}, écran d’accueil du téléphone" loading="lazy" width="720" height="780"><figcaption>${v.n}</figcaption></figure>`).join('');
+$('trois').innerHTML = V.slice(1).map((v) => `<article><span class="reco${v.reco ? '' : ' sans'}">Ma recommandation</span><h3>${v.n}</h3><img src="img/pres-${v.k}.jpg" alt="${v.n}, de près" loading="lazy" width="880" height="880"><p>${v.d}</p><p><b>Pour :</b> ${v.pro}</p><p><b>Contre :</b> ${v.con}</p></article>`).join('');
+const show = (k) => {
+  const v = V.find((x) => x.k === k);
+  for (const b of $('choix').children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+  for (const [c, t] of C) { const im = $('v-' + c); im.src = `img/${c}-${k}.jpg`; im.alt = `${t}, ${v.n}`; }
+  $('dit').textContent = v.d;
+};
+$('choix').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = V.findIndex((v) => $('choix').querySelector('[aria-pressed=true]')?.dataset.k === v.k);
+  show(V[(i + (e.key === 'ArrowRight' ? 1 : V.length - 1)) % V.length].k);
+});
+show('a');
+}
+</script>
+</body></html>

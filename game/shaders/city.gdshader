@@ -40,6 +40,12 @@ uniform vec4 trail_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float pave_k = 0.0;
 uniform sampler2D street_map : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 street_rect = vec4(0.0, 0.0, 1.0, 1.0);
+// Le pied des bâtiments (scripts/kingdom/yards.gd ; Steven, 18 décembre : la terre battue). yard_map : rouge, la
+// distance à l'emprise de chaque bâtiment (1 au mur, 0 à 1,6 m) ; vert, pareil pour l'allée de sa porte à sa rue ;
+// bleu, la distance au pied exact de ses murs (0,8 au mur, 0 à 55 cm), pour l'ombre de contact. Posée par yard_rect.
+uniform float yard_k = 0.0;
+uniform sampler2D yard_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 yard_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 // Le désert qui reverdit avec la tour (scripts/kingdom/greening.gd, Greening.ROWS) : la part d'herbe dans les murs,
 // autour d'eux et partout ailleurs ; jusqu'où elle va autour des murs et depuis l'eau, en mètres ; la terre
@@ -256,6 +262,22 @@ void fragment() {
 			ALBEDO *= mix(vec3(1.0), sand_grain(v_ground, v_grain), grain_k);
 		}
 		float foot = 0.0;   // l'usure brute des chemins : l'herbe et les craquelures s'y arrêtent
+		float yard = 0.0;   // la terre battue au pied des bâtiments : pareil
+		float contact = 0.0;
+		if (yard_k > 0.0) {
+			vec3 feet = texture(yard_map, (v_ground - yard_rect.xy) * yard_rect.zw).rgb;
+			contact = clamp(feet.b * 1.25, 0.0, 1.0);
+			if (feet.r + feet.g > 0.0) {
+				// Le sol s'use là où l'on vit : pleine au pied des murs, la terre se fond vers 55 cm, d'un bord qui
+				// ondule un peu ; l'allée de la porte, plus étroite, va jusqu'à la rue.
+				vec2 d = (1.0 - feet.rg) * 1.6;
+				float rag = sand_noise(v_ground * 1.1 + 4.0) * 0.65 + sand_noise(v_ground * 2.9) * 0.35 - 0.5;
+				yard = 1.0 - smoothstep(0.1, 1.0, d.x + rag * 0.45);
+				yard = max(yard, 1.0 - smoothstep(0.0, 0.6, d.y + rag * 0.3)) * yard_k;
+				// Tassée, un peu plus sombre et plus rose que le sable, comme les chemins.
+				ALBEDO *= mix(vec3(1.0), vec3(0.9, 0.83, 0.77), smoothstep(0.25, 0.75, yard));
+			}
+		}
 		if (trail_k > 0.0) {
 			// La terre tassée des chemins : plus sombre et plus rose, aux bords effilochés.
 			foot = texture(trail_map, (v_ground - trail_rect.xy) * trail_rect.zw).r;
@@ -273,12 +295,14 @@ void fragment() {
 				vec3 dead = dot(ALBEDO, vec3(0.3, 0.55, 0.15)) * vec3(1.02, 0.93, 0.83);
 				ALBEDO = mix(ALBEDO, dead, green_arid * 0.62 * (1.0 - night));
 				float crack = (1.0 - smoothstep(0.05, 0.24, tile.g)) * smoothstep(0.3, 0.6, v_green.z);
-				ALBEDO *= 1.0 - crack * (1.0 - foot * 0.8) * 0.4 * green_arid;
+				ALBEDO *= 1.0 - crack * (1.0 - foot * 0.8) * (1.0 - smoothstep(0.2, 0.6, yard)) * 0.4 * green_arid;
 			}
 			float dist = length(v_ground);
 			float walls = 1.0 - smoothstep(green_wall - 0.7, green_wall - 0.1, dist);
 			float cov = mix(v_green.x, max(green_cov.x, v_green.y), walls);
 			float grass = grass_at(cov, tile.r * 0.84 + fine.r * 0.16, mix(0.2, 0.75, smoothstep(green_wall + 18.0, 110.0, dist))) * (1.0 - smoothstep(0.3, 0.62, foot));
+			// L'herbe s'éclaircit vers les murs : des brins d'abord (la tuile fine), puis plus rien.
+			grass *= 1.0 - smoothstep(0.3, 0.7, yard + (fine.b - 0.5) * 0.5);
 			if (grass > 0.0) {
 				// Sèche et blonde d'abord, puis un vert sauge, jamais vif.
 				vec3 lush = mix(vec3(0.554, 0.538, 0.274), vec3(0.434, 0.551, 0.259), green_fresh);
@@ -313,6 +337,12 @@ void fragment() {
 			vec2 slope = v_slope * 0.22 * relief_k * (1.0 - flat_k) * (1.0 - smoothstep(0.15, 0.6, fwidth(v_ground.x) + fwidth(v_ground.y)));
 			vec3 nw = normalize(vec3(-slope.x, 1.0, -slope.y));
 			NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		}
+		if (contact > 0.0) {
+			// L'ombre de contact : serrée au ras des murs, fondue en 50 cm. Sur les pavés comme sur le sable.
+			vec3 dim = mix(vec3(1.0), vec3(0.46, 0.42, 0.52), contact * contact * 0.85 * yard_k);
+			ALBEDO *= dim;
+			day_col *= dim;
 		}
 	}
 	EMISSION = lamp_color * lamp_energy * v_lamp;
