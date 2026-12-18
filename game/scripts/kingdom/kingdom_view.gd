@@ -135,6 +135,8 @@ var _cursor: MeshInstance3D         ## l'emprise choisie, en losanges dorés (pl
 var _cursor_mat: ShaderMaterial
 var _ghost: MeshInstance3D          ## le bâtiment en transparence sur la case choisie
 var _ghost_mat: StandardMaterial3D
+var _raised: Array[MeshInstance3D] = []  ## pendant la pose d'une belle chose : le liseré des maisons qu'elle embellirait
+var _raised_mat: StandardMaterial3D
 var _marks: Array[Dictionary] = []  ## pastilles « à réparer » : sprite, id, case d'origine, éclat, montrée ou non
 var _hits: Array[Dictionary] = []   ## bâtiments touchables : case d'origine, boîte du sol au toit
 var _tags: Array[Node] = []         ## le sablier et ses minutes au-dessus du chantier en tête de file (dans Bâtir)
@@ -2164,6 +2166,7 @@ func _set_mark_k(k: float) -> void:
 	_cursor_free_mat.set_shader_parameter("k", k)
 	_ghost_mat.albedo_color.a = 0.6 * k
 	_ghost_mat.emission_energy_multiplier = k
+	_raised_mat.albedo_color.a = k
 
 
 ## Le sablier, posé au-dessus des toits : il se fond quand la caméra est presque arrivée.
@@ -2196,6 +2199,14 @@ func _make_cursor() -> void:
 	_ghost_mat.emission_enabled = true
 	_ghost_mat.emission = Color(0.34, 0.24, 0.1)
 	_ghost = _plain(null, _ghost_mat)
+	# Le liseré : la maison, gonflée et vue de dos, déborde d'un fil d'or tout autour d'elle (show_raised).
+	_raised_mat = StandardMaterial3D.new()
+	_raised_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_raised_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_raised_mat.albedo_color = Color(1.0, 0.9, 0.55)
+	_raised_mat.cull_mode = BaseMaterial3D.CULL_FRONT
+	_raised_mat.grow = true
+	_raised_mat.grow_amount = RAISED_LINE
 
 
 func _plain(mesh: Mesh, m: Material) -> MeshInstance3D:
@@ -2216,6 +2227,7 @@ func show_cursor(i: int, j: int, size: int, ok: bool, type := "", depth := 0) ->
 	if on != _mark_on:
 		_mark_fade(1.0 if on else 0.0)
 	if not on:
+		show_raised([])
 		if placing_size > 0:
 			_overlay_set("reach", 1000.0)
 		return
@@ -2330,6 +2342,30 @@ func show_cursor_free(rect: Array, ok: bool, type := "", pol: Array = [], fit :=
 		b.merge(home, true)   # la maison telle qu'elle sera là : sa forme, son niveau, ce qui l'entoure
 		_ghost.mesh = Homes.mesh(b) if Homes.is_home(b) else meshes[mesh_key(type, 0)]
 		_ghost.transform = _xform(b)
+
+
+## L'épaisseur du liseré doré, en mètres.
+const RAISED_LINE := 0.12
+
+## Pendant la pose d'un jardin, d'un marché, d'une fontaine ou d'une statue sur une parcelle libre : les maisons qu'il
+## embellirait là, bordées d'un fil d'or (le liseré, choisi par Steven le 18 décembre). `ids` : les leurs (homesRaised,
+## dans l'appli). [] : rien. Une maison en chantier ou en ruine n'en a pas.
+func show_raised(ids: Array) -> void:
+	for m in _raised:
+		m.queue_free()
+	_raised.clear()
+	if ids.is_empty():
+		return
+	var wanted := {}
+	for id in ids:
+		wanted[int(id)] = true
+	for b: Dictionary in _all:
+		if not wanted.has(int(b["id"])) or not Homes.is_home(b) or String(b.get("state", "built")) != "built":
+			continue
+		var mi := _plain(Homes.mesh(b), _raised_mat)
+		mi.transform = _xform(b)
+		mi.visible = true
+		_raised.append(mi)
 
 
 # --- Étiquette du chantier en cours --------------------------------------------------------

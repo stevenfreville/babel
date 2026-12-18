@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les maisons qui vont s'embellir</title>
+<meta name="claude:search" content="Trois façons de montrer, dans un jeu de construction de cité, les maisons qu'un marché ou une fontaine embellirait pendant qu'on choisit sa place : leur prochain visage en verre doré, le cercle de portée avec leurs parcelles cerclées, ou un liseré doré. Rendus du jeu côte à côte, de jour et de nuit, à comparer d'un toucher.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,56px) max(5vw,16px)}section>*{max-width:1240px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin-block:0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-weight:500;margin-block:0 6px}
+p{margin-block:0 12px;max-width:68ch}
+.vues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:10px;background:#7b8a3a}
+.choix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+button{font:inherit;color:inherit;cursor:pointer}
+.choix button{min-height:64px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:none;text-align:left;line-height:1.2}
+.choix b{display:block;font-size:20px;font-weight:600}.choix span{font-size:14px}
+.choix button[aria-pressed=true]{background:var(--lap);border-color:var(--lap);color:var(--sur)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#dit{font-size:19px;margin:14px auto 0;min-height:3em}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.trois article{display:grid;gap:8px;align-content:start}
+.trois h3{font-size:24px;font-weight:500;margin:6px 0 0}
+.trois p{font-size:16px;margin:0}
+.reco{border:2px solid var(--lap);border-radius:14px;padding:4px 10px;font-size:14px;justify-self:start;color:var(--lap);font-weight:600}
+@media(max-width:760px){.vues,.trois{grid-template-columns:minmax(0,1fr)}.choix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<section>
+<h1>Les maisons qui vont s'embellir</h1>
+<p>Pendant que tu choisis la place d'un marché, d'une fontaine, d'un jardin ou d'une statue, les maisons qu'il embellirait là se signalent dans la cité. Le texte « Embellit 3 maisons à côté » reste en bas, comme aujourd'hui.</p>
+<div class="choix" id="choix"></div>
+<p id="dit"></p>
+<div class="vues" id="vues"></div>
+</section>
+<section class="pan">
+<h2>Les trois façons</h2>
+<p>Ta cité : un marché qui embellit 3 maisons. Une cité d'un an : un marché qui en embellit 3 autres. La nuit : une fontaine dans ta cité.</p>
+<div class="trois" id="trois"></div>
+</section>
+<script>
+{
+const V = [
+  { k: '0', n: 'Sans signal', s: 'aujourd’hui', d: 'Aujourd’hui : seul le texte du bas dit combien de maisons s’embellissent.' },
+  { k: 'a', n: 'A. Leur prochain visage', s: 'ma recommandation', d: 'Chaque maison qui s’embellit montre, en verre doré, la maison qu’elle va devenir : un étage, une cour, l’étal du marché. On voit la récompense avant de poser.', pro: 'Montre ce qu’on gagne, sans un mot. C’est la sensation de progrès voulue.', con: 'Pendant la pose, ces maisons perdent leurs couleurs sous le verre.', reco: 1 },
+  { k: 'b', n: 'B. La portée', s: 'cercle et parcelles', d: 'Un cercle en pointillés montre jusqu’où le marché porte (11 m), et la parcelle de chaque maison qui s’embellit est cerclée d’or.', pro: 'On comprend la règle : ce qui est dans le cercle compte.', con: 'Des traits en plus sur la cité, et les parcelles cerclées ressemblent à celle qu’on choisit.' },
+  { k: 'c', n: 'C. Le liseré', s: 'un fil d’or', d: 'Les maisons qui s’embellissent sont bordées d’un fil d’or. Rien d’autre.', pro: 'Le plus discret, net de jour comme de nuit.', con: 'Dit lesquelles, pas ce qu’elles gagnent.' },
+];
+const C = [['jour', 'Ta cité, un marché'], ['an', 'Une cité d’un an, un marché'], ['nuit', 'Ta cité la nuit, une fontaine']];
+const $ = (i) => document.getElementById(i);
+$('choix').innerHTML = V.map((v) => `<button type="button" data-k="${v.k}" aria-pressed="false"><b>${v.n}</b><span>${v.s}</span></button>`).join('');
+$('vues').innerHTML = C.map(([c, t]) => `<figure><img id="v-${c}" alt="${t}" width="540" height="540"><figcaption>${t}</figcaption></figure>`).join('');
+$('trois').innerHTML = V.slice(1).map((v) => `<article>${v.reco ? '<span class="reco">Ma recommandation</span>' : ''}<h3>${v.n}</h3><img src="img/jour-${v.k}.jpg" alt="${v.n}, ta cité" loading="lazy" width="540" height="540"><p>${v.d}</p><p><b>Pour :</b> ${v.pro}</p><p><b>Contre :</b> ${v.con}</p></article>`).join('');
+const show = (k) => {
+  const v = V.find((x) => x.k === k);
+  for (const b of $('choix').children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+  for (const [c, t] of C) { const im = $('v-' + c); im.src = `img/${c}-${k}.jpg`; im.alt = `${t}, ${v.n}`; }
+  $('dit').textContent = v.d;
+};
+$('choix').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = V.findIndex((v) => $('choix').querySelector('[aria-pressed=true]')?.dataset.k === v.k);
+  show(V[(i + (e.key === 'ArrowRight' ? 1 : V.length - 1)) % V.length].k);
+});
+show('a');
+}
+</script>
+</body></html>

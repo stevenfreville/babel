@@ -381,7 +381,13 @@ export interface TownPose {
 }
 
 /**
- * La pose d'un bâtiment posé en (i, j), la façade vers sa rue. Le modèle d'un atelier prend le carré de `core` pas, à un
+ * Les ateliers ouverts d'un côté (la scierie : un mur crénelé, l'auvent et la lame devant ; la briqueterie, ses fours) :
+ * ce côté se tourne vers la caméra d'accueil plutôt que vers la rue, sinon on ne voit que le mur (Steven, 18 décembre).
+ */
+const OPEN_TO_VIEW: readonly BuildingType[] = ['sawmill', 'brickworks'];
+
+/**
+ * La pose d'un bâtiment posé en (i, j), la façade vers sa rue ; un atelier ouvert, vers la caméra (OPEN_TO_VIEW). Le modèle d'un atelier prend le carré de `core` pas, à un
  * bout de l'emprise que choisit l'emplacement, et le reste est sa cour ; sans `core`, le modèle est au milieu. Ne dépend
  * que de l'emplacement : le fantôme tombe juste. À n'appeler que si l'emplacement existe (townCenter).
  */
@@ -389,18 +395,21 @@ export function townPose(seed: number, type: BuildingType, i: number, j: number)
   const { x, z, c, s, hw, hd, yaw: turned } = spotOf(townOf(seed), type, i, j)!;
   const { w, core } = BUILDINGS[type];
   const yaw = round4(turned);
+  // Le modèle regarde vers +z une fois tourné de `face` : (sin, cos). La caméra d'accueil est du côté (sin, cos) de HOME_YAW.
+  const face = OPEN_TO_VIEW.includes(type) && Math.sin(yaw) * Math.sin(HOME_YAW) + Math.cos(yaw) * Math.cos(HOME_YAW) < 0
+    ? round4(yaw > 0 ? yaw - Math.PI : yaw + Math.PI) : yaw;
   const W = w * STEP_M, D = hd * 2;
   const ex = Math.abs(c) * hw + Math.abs(s) * hd, ez = Math.abs(s) * hw + Math.abs(c) * hd;
   const pose: TownPose = {
     rect: [round3(x), round3(z), yaw, W, D],
-    pol: [round3(x), round3(z), yaw, round3(Math.hypot(x, z)), 0, 1],
+    pol: [round3(x), round3(z), face, round3(Math.hypot(x, z)), 0, 1],
     box: [round3(x - ex), round3(z - ez), round3(x + ex), round3(z + ez)],
   };
   if (core && core < w) {
     const side = hash(`${i},${j}`) % 2 === 0 ? 1 : -1;
     const C = core * STEP_M;
     const mx = x + (c * side * (W - C)) / 2, mz = z - (s * side * (W - C)) / 2;
-    pose.pol = [round3(mx), round3(mz), yaw, round3(Math.hypot(mx, mz)), 0, 1];
+    pose.pol = [round3(mx), round3(mz), face, round3(Math.hypot(mx, mz)), 0, 1];
     pose.yard = [round3(x - (c * side * C) / 2), round3(z + (s * side * C) / 2), yaw, W - C, D];
   }
   return pose;

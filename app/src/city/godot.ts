@@ -9,8 +9,8 @@ import { RTNGodot, runOnGodotThread } from '@preeternal/react-native-godot';
 import { scheduleOnRN } from 'react-native-worklets';
 import { File, Paths } from 'expo-file-system';
 import {
-  Building, BuildingType, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, charmsNear, homeLevelAt, placeContext,
-  townCenter, townLot, townOutline, townPose,
+  Building, BuildingType, CHARMS, CalamityResult, Done, Kingdom, MenacePhase, building, calamityOfDay, charmsNear, homeLevelAt,
+  homesRaised, placeContext, townCenter, townLot, townOutline, townPose,
 } from '@/rules';
 import { MS } from '@/ui/kit/ms';
 import { charmBits, cityModel, citySnapshot } from './snapshot';
@@ -130,14 +130,19 @@ export function showPlacement(
  * La parcelle (i, j) : en doré et avec le fantôme du bâtiment s'il peut y aller, braise sinon. Rien quand le doigt ne
  * désigne aucun emplacement (la place de la tour, une rue, le dehors). Le fantôme montre le bâtiment tel qu'il sera :
  * une maison, au niveau que lui donnent les belles choses d'à côté. `moving` : celle qu'on déplace.
+ * Une belle chose qui peut y aller : les maisons qu'elle embellirait là sont bordées d'un fil d'or (le liseré, choisi par
+ * Steven le 18 décembre).
  */
 export function showCursor(k: Kingdom, type: BuildingType, i: number, j: number, ok: boolean, moving?: number): Promise<boolean> {
   const at = i < 0 ? undefined : townCenter(k.seed, type, i, j);
   if (!at) return call('rn_cursor_free', ['', false]);
   const { pol } = townPose(k.seed, type, i, j);
   // La forme d'une maison vient de son id : le fantôme a déjà celui qu'elle aura.
-  const home = type === 'house' ? [moving ?? k.nextId, homeLevelAt(k, i, j, moving), charmBits(charmsNear(k, at[0], at[1]))] : [];
-  return call('rn_cursor_free', [JSON.stringify(townLot(k.seed, type, i, j)), ok, type, pol[0], pol[1], pol[2], cityModel(type).fit, ...home]);
+  const home = type === 'house' ? [moving ?? k.nextId, homeLevelAt(k, i, j, moving), charmBits(charmsNear(k, at[0], at[1]))] : [-1, 0, 0];
+  const raised = ok && CHARMS.includes(type) ? homesRaised(k, type, i, j, moving).map((b) => b.id) : [];
+  return call('rn_cursor_free', [
+    JSON.stringify(townLot(k.seed, type, i, j)), ok, type, pol[0], pol[1], pol[2], cityModel(type).fit, ...home, JSON.stringify(raised),
+  ]);
 }
 
 /**

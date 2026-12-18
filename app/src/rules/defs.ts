@@ -51,8 +51,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
  * comptent que pour un. Si la belle chose tombe ou part, la maison redescend. Simulé sur un an (tools/logis/rythme.py).
  */
 export const CHARMS: readonly BuildingType[] = ['garden', 'market', 'fountain', 'statue'];
-/** Deux parcelles à la ronde, le long d'une rue, derrière ou en face (streets.ts). */
-export const CHARM_REACH = 11;
+/**
+ * Une vingtaine de parcelles autour d'elle (streets.ts) : à 11 m, il fallait une belle chose pour deux maisons, trop de
+ * décoration pour trop peu (Steven, 18 décembre). Les paliers ont été relevés pour garder le rythme (TIERS).
+ */
+export const CHARM_REACH = 17;
 /** Habitants d'une maison, du niveau 1 (rien autour) au niveau 5 (les quatre belles choses). */
 export const HOME_POP: readonly number[] = [5, 10, 20, 35, 60];
 
@@ -93,8 +96,8 @@ export const BUILD_MENU: readonly BuildingType[] = ['house', 'garden', 'market',
 export const TIERS = [
   { name: 'Village', pop: 0 },
   { name: 'Bourg', pop: 100 },
-  { name: 'Ville', pop: 250 },
-  { name: 'Empire', pop: 500 },
+  { name: 'Ville', pop: 300 },
+  { name: 'Empire', pop: 700 },
 ] as const;
 
 /**

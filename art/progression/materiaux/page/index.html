@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bois, brique, marbre</title>
+<meta name="claude:search" content="Rendus d'un jeu de construction de cité : les mêmes maisons en bois, en brique et en marbre, à comparer d'un toucher, une petite cité où tout commence en bois, et une grande cité où les trois matériaux se mélangent. Maquette de progression, city-builder.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,56px) max(5vw,16px)}section>*{max-width:1240px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin-block:0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-weight:500;margin-block:0 6px}
+p{margin-block:0 12px;max-width:68ch}
+img{display:block;width:100%;height:auto;aspect-ratio:7/5;border-radius:10px;background:#7b8a3a}
+.choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px auto 12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.choix button{min-height:64px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:none;text-align:left;line-height:1.2}
+.choix b{display:block;font-size:20px;font-weight:600}.choix span{font-size:14px}
+.choix button[aria-pressed=true]{background:var(--lap);border-color:var(--lap);color:var(--sur)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+figure{margin:0}figcaption{font-size:15px;color:var(--mut);margin-top:6px}
+ol{padding-left:1.2em;margin:0;max-width:68ch}li{margin-bottom:8px}
+@media(max-width:760px){.deux{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section>
+<h1>Bois, brique, marbre</h1>
+<p>On bâtit une maison en bois. Ensuite, on l'améliore à la main : en brique, puis en marbre. Les belles choses autour d'elle font toujours grandir sa forme. Ici, les mêmes maisons d'une cité d'un an, dans chaque matériau.</p>
+<div class="choix" id="choix"></div>
+<img id="vue" alt="" width="1400" height="1000">
+</section>
+<section class="pan">
+<div class="deux">
+<figure><img src="img/steven-bois.jpg" alt="Ta cité, toutes les maisons en bois" loading="lazy" width="1400" height="1000"><figcaption>Ta cité au départ : toutes les maisons en bois, de petites cabanes en planches.</figcaption></figure>
+<figure><img src="img/melange-large.jpg" alt="Une cité d'un an où bois, brique et marbre se mélangent" loading="lazy" width="1400" height="1000"><figcaption>Une cité d'un an, mélangée : le marbre ressort, c'est la récompense qu'on voit de loin.</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Comment ça marche</h2>
+<ol>
+<li>Une maison neuve est en bois, comme aujourd'hui elle coûte du bois.</li>
+<li>Dans sa fiche, « Améliorer » la passe en brique (des briques et environ 50 min de blocage), puis en marbre (du marbre et environ 1 h 40, une fois la carrière bâtie).</li>
+<li>Chaque matériau loge plus de monde. Les chiffres seront réglés par la simulation sur un an, pour garder le rythme des paliers.</li>
+<li>Un jardin, un marché, une fontaine ou une statue à 17 m font toujours grandir la maison, quel que soit son matériau.</li>
+</ol>
+</section>
+<script>
+{
+const V = [
+  { k: 'bois', n: 'Bois', s: 'au départ' },
+  { k: 'brique', n: 'Brique', s: 'première amélioration' },
+  { k: 'marbre', n: 'Marbre', s: 'la plus belle' },
+];
+const $ = (i) => document.getElementById(i);
+$('choix').innerHTML = V.map((v) => `<button type="button" data-k="${v.k}" aria-pressed="false"><b>${v.n}</b><span>${v.s}</span></button>`).join('');
+const show = (k) => {
+  const v = V.find((x) => x.k === k);
+  for (const b of $('choix').children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+  $('vue').src = `img/${k}-pres.jpg`;
+  $('vue').alt = `Les mêmes maisons en ${v.n.toLowerCase()}`;
+};
+$('choix').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = V.findIndex((v) => $('choix').querySelector('[aria-pressed=true]')?.dataset.k === v.k);
+  show(V[(i + (e.key === 'ArrowRight' ? 1 : V.length - 1)) % V.length].k);
+});
+show('bois');
+}
+</script>
+</body></html>

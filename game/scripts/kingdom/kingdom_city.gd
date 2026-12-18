@@ -1020,10 +1020,13 @@ func rn_place_free(lines: String, top := 0.08, bottom := 0.4, aim := false, ax :
 
 ## L'emprise posée, le JSON de [x, z, lacet, largeur, fond] en mètres ; son fantôme en (x, z), tourné de `yaw`, à
 ## l'échelle `fit`. Une maison : son id, son niveau et ce qui l'entoure (`near`), qui font sa forme (Homes). "" : cache tout.
-func rn_cursor_free(rect: String, ok: bool, type := "", x := 0.0, z := 0.0, yaw := 0.0, fit := 1.0, id := -1, home := 0, near := 0) -> void:
+## Une belle chose : `raised`, le JSON des ids des maisons qu'elle embellirait là, que le liseré borde d'or.
+func rn_cursor_free(rect: String, ok: bool, type := "", x := 0.0, z := 0.0, yaw := 0.0, fit := 1.0, id := -1, home := 0, near := 0, raised := "") -> void:
 	var r = JSON.parse_string(rect) if rect != "" else null
 	if r is Array and r.size() >= 5:
 		view.show_cursor_free(r, ok, type, [x, z, yaw], fit, {"id": id, "home": home, "near": near} if home > 0 else {})
+		var up = JSON.parse_string(raised) if raised != "" else []
+		view.show_raised(up if up is Array and ok else [])
 	else:
 		view.show_cursor(0, 0, 0, false)
 

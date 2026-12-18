@@ -21,6 +21,8 @@ const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
  * Rues rondes bordées de parcelles (17 décembre) : une petite chose y prend autant de place qu'une maison, mais elle
  * compte à 11 m au lieu de 10 (deux parcelles). Les paliers viennent 0 à 4 jours plus tôt que dans les
  * quartiers libres de la veille, la tour ne bouge pas.
+ * Portée des belles choses à 17 m (18 décembre) : la Ville venait 3 jours plus tôt et l'Empire 10 ; Ville à 300 habitants
+ * et Empire à 700 les remettent à leur jour (sage 6, 16, 30 ; typique 5, 15, 32 ; accro 5, 15, 37), la tour ne bouge pas.
  */
 const EXPECTED = {
   sage: { tiers: [6, 16, 33], floors42: 25 },

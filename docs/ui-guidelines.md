@@ -59,7 +59,8 @@ Dessous : son nom, son prix et son gain, puis le bouton principal, toujours pour
 Toucher un bâtiment ouvre sa fiche (`BuildingSheet`). Celle d'une maison montre les quatre belles choses (jardin,
 marché, fontaine, statue), dorées quand il y en a une à côté, et une phrase dit ce qui la fera monter. « Détruire » est en
 bas, en secondaire ; il demande une confirmation (« Garder » à gauche, « Détruire » en doré). Dans la pose, une ligne dit
-ce que l'endroit apporte (« Embellit 3 maisons à côté. »). Toucher la tour ouvre la sienne (`TowerSheet`, 14 décembre) :
+ce que l'endroit apporte (« Embellit 3 maisons à côté. »), et ces maisons sont bordées d'un fil d'or dans la cité (le
+liseré, choisi le 18 décembre : il dit lesquelles, pas ce qu'elles gagnent). Toucher la tour ouvre la sienne (`TowerSheet`, 14 décembre) :
 ses étages et celui du prochain embellissement (« 12/15 »), puis les onze marches de la première à la dernière :
 acquis (coché, une simple ligne), le prochain (carte au bord doré, avec ce que son étage demande à la cité et une
 jauge, « 2 sur 3 jardins »), celui d'après (son nom seulement), les suivants
