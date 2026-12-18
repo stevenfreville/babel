@@ -1,0 +1,43 @@
+{
+  "outDir": ".",
+  "model": "gemini-3-pro-image",
+  "aspect": "1:1",
+  "size": "2K",
+  "jobs": [
+    {
+      "id": "niveau1",
+      "refs": [
+        "crop1.jpg"
+      ],
+      "prompt": "Redraw exactly the house in the center of this image, alone. Keep its layout, proportions, shapes, colors and every detail exactly as they are: same walls, door, windows, roof, awning, plants and objects. Remove only the pieces of the neighbouring houses cut at the left and right edges. Show the whole house with its thin square base, nothing cropped, centered with a margin around it, same three-quarter view from slightly above. Plain flat light grey background (#e6e6e6), soft even studio light, only a soft contact shadow under the base. Clean 3D render, no text, no labels."
+    },
+    {
+      "id": "niveau2",
+      "refs": [
+        "crop2.jpg"
+      ],
+      "prompt": "Redraw exactly the house in the center of this image, alone. Keep its layout, proportions, shapes, colors and every detail exactly as they are: same walls, door, windows, roof, awning, plants and objects. Remove only the pieces of the neighbouring houses cut at the left and right edges. Show the whole house with its thin square base, nothing cropped, centered with a margin around it, same three-quarter view from slightly above. Plain flat light grey background (#e6e6e6), soft even studio light, only a soft contact shadow under the base. Clean 3D render, no text, no labels."
+    },
+    {
+      "id": "niveau3",
+      "refs": [
+        "crop3.jpg"
+      ],
+      "prompt": "Redraw exactly the house in the center of this image, alone. Keep its layout, proportions, shapes, colors and every detail exactly as they are: same walls, door, windows, roof, awning, plants and objects. Remove only the pieces of the neighbouring houses cut at the left and right edges. Show the whole house with its thin square base, nothing cropped, centered with a margin around it, same three-quarter view from slightly above. Plain flat light grey background (#e6e6e6), soft even studio light, only a soft contact shadow under the base. Clean 3D render, no text, no labels."
+    },
+    {
+      "id": "niveau4",
+      "refs": [
+        "crop4.jpg"
+      ],
+      "prompt": "Redraw exactly the house in the center of this image, alone. Keep its layout, proportions, shapes, colors and every detail exactly as they are: same walls, door, windows, roof, awning, plants and objects. Remove only the pieces of the neighbouring houses cut at the left and right edges. Show the whole house with its thin square base, nothing cropped, centered with a margin around it, same three-quarter view from slightly above. Plain flat light grey background (#e6e6e6), soft even studio light, only a soft contact shadow under the base. Clean 3D render, no text, no labels."
+    },
+    {
+      "id": "niveau5",
+      "refs": [
+        "crop5.jpg"
+      ],
+      "prompt": "Redraw exactly the house in the center of this image, alone. Keep its layout, proportions, shapes, colors and every detail exactly as they are: same walls, door, windows, roof, awning, plants and objects. Remove only the pieces of the neighbouring houses cut at the left and right edges. Show the whole house with its thin square base, nothing cropped, centered with a margin around it, same three-quarter view from slightly above. Plain flat light grey background (#e6e6e6), soft even studio light, only a soft contact shadow under the base. Clean 3D render, no text, no labels."
+    }
+  ]
+}

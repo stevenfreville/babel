@@ -9,8 +9,32 @@ extends RefCounted
 ## ses toiles et un étal, une fontaine un bassin et un filet d'émail, une statue des créneaux, puis une coupole.
 ##
 ## Repère : le milieu de la parcelle à l'origine, la rue vers +z, en mètres. Tout se calcule sans nœud ni scène.
+##
+## Depuis le 18 décembre, les cinq maisons faites à la main (tools/blender/maison_b1.py à maison_b5.py) prennent la place
+## du kit, une par niveau : la cabane, la maison de bois, la maison de brique, la grande maison de brique, la maison de
+## marbre. Le kit ne sert plus qu'au niveau dont le modèle manque. Une maison sur deux est retournée en miroir : deux
+## voisines du même niveau ne sont pas tout à fait les mêmes.
 
 const KIT := "kit-maisons"
+const HAND := ["maison-b1", "maison-b2", "maison-b3", "maison-b4", "maison-b5"]
+## Ce que le jeu doit savoir de chacune, relevé sur son script (repère du jeu, avant le miroir) : ses volumes de murs sans
+## le jardin [x0, x1, z0, z1, haut] (ombres, fondations du chantier), le seuil devant sa porte (x, z), le haut de son toit
+## (l'échafaudage s'y arrête), où se pose la dernière brique et la place qu'il y a, la hauteur de ses murs à mi-chantier,
+## et le morceau de toit qu'arrache une calamité (x, haut, z, rayon).
+const HAND_FACTS := [
+	{"vols": [[-0.95, 0.95, -0.95, 0.75, 1.65]], "step": Vector2(0.0, 1.05), "top": 2.0,
+		"lay": Vector3(0.0, 1.98, -0.1), "room": 0.3, "cut": 0.95, "bite": Vector4(0.4, 1.7, -0.5, 0.45)},
+	{"vols": [[-0.76, 1.0, -1.24, 0.52, 1.75], [-0.76, 1.0, 0.52, 1.07, 1.45]], "step": Vector2(0.54, 1.4), "top": 1.72,
+		"lay": Vector3(-0.28, 1.68, 0.04), "room": 0.7, "cut": 1.0, "bite": Vector4(0.55, 1.6, -0.6, 0.5)},
+	{"vols": [[-1.03, 1.27, -1.35, 0.95, 1.85], [-1.35, -0.97, -0.45, 0.9, 1.0]], "step": Vector2(0.12, 1.25), "top": 1.85,
+		"lay": Vector3(0.3, 1.55, -0.4), "room": 0.9, "cut": 1.0, "bite": Vector4(0.85, 1.75, -0.9, 0.55)},
+	{"vols": [[-0.93, 1.03, -1.1, 0.86, 2.44], [-0.93, 1.13, 0.86, 1.41, 1.5], [0.33, 1.04, 0.16, 0.87, 3.6]],
+		"step": Vector2(0.1, 1.16), "top": 3.4, "lay": Vector3(-0.3, 2.2, -0.4), "room": 0.6, "cut": 1.06,
+		"bite": Vector4(-0.5, 2.35, -0.6, 0.5)},
+	{"vols": [[-0.38, 1.15, -1.31, 1.22, 2.09], [-1.17, -0.38, -1.31, -0.15, 2.09], [-0.29, 0.61, -1.23, -0.15, 3.19]],
+		"step": Vector2(0.36, 1.52), "top": 3.2, "lay": Vector3(-1.0, 2.05, -0.35), "room": 0.5, "cut": 1.38,
+		"bite": Vector4(0.8, 2.0, 0.75, 0.5)},
+]
 const HALF := Vector2(1.95, 1.62)   ## la demi-parcelle que les murs ne dépassent pas (emprise : 4,2 × 3,6 m)
 const PAN_W := 0.9                  ## un pan de mur du kit : sa largeur, et 1 m de haut
 const FIRST := 1.12                 ## la hauteur d'une maison d'un étage, bord de toit compris
@@ -38,12 +62,32 @@ static var _parts := {}       ## pièce -> {"v", "n", "uv", "i", "code"} (tablea
 static var _tints := {}       ## pièce et teintes -> PackedColorArray
 static var _made := {}        ## clé d'une maison -> ce que rend build()
 static var _meshes := {}      ## clé d'une maison -> son maillage seul (chantier, dégâts, fantôme, dernière brique)
+static var _hand := {}        ## niveau et miroir -> ce que rend build() pour une maison faite à la main
 static var _mat: ShaderMaterial
 static var _lock := Mutex.new()   ## les maisons se montent sur plusieurs fils à la fois (merge_tiles)
 
 
 static func ready() -> bool:
-	return Models.mesh(KIT, "pan") != null
+	return _hand_mesh(1) != null or Models.mesh(KIT, "pan") != null
+
+
+## Le modèle fait à la main d'un niveau, ou null s'il manque.
+static func _hand_mesh(level: int) -> ArrayMesh:
+	var file: String = HAND[clampi(level, 1, HAND.size()) - 1]
+	return Models.mesh(file, file.replace("-", "_"))
+
+
+## Le kit ne se lit que s'il manque un des modèles faits à la main : sinon il prendrait de la mémoire pour rien.
+static func _kit_needed() -> bool:
+	for k in HAND.size():
+		if _hand_mesh(k + 1) == null:
+			return true
+	return false
+
+
+## Une maison sur deux, retournée : la graine en décide, elle ne change pas d'un niveau à l'autre.
+static func _mirror(id: int) -> bool:
+	return _rng(id, 9).randf() < 0.5
 
 
 ## Une maison de l'appli : son niveau, et ce qui l'entoure. Sans « near », on le déduit du niveau et de la graine.
@@ -107,7 +151,7 @@ static func mesh(b: Dictionary) -> ArrayMesh:
 	var key := key_of(b)
 	if not _meshes.has(key):
 		var h := of(b)
-		var m := _commit(h["v"], h["n"], h["uv"], h["c"], h["i"])
+		var m := _commit(h["v"], h["n"], h["uv"], h["c"], h["i"], PackedVector2Array(), h.get("mat"))
 		m.set_meta("model", true)
 		m.set_meta("family", {"bite": h["bite"], "cut": h["cut"], "roof": h["top"]})
 		_meshes[key] = m
@@ -117,8 +161,11 @@ static func mesh(b: Dictionary) -> ArrayMesh:
 ## Des coins de ville d'un coup : pour chacun {"list": [[bâtiment, transformée], ...], "at": l'origine du nœud}, rend son
 ## maillage. Les maisons se montent sur tous les cœurs du téléphone : une grande ville en a une centaine à l'ouverture.
 static func merge_tiles(tiles: Array) -> Array[ArrayMesh]:
-	for name in (_names() if _parts.is_empty() or _parts.size() < 20 else []):
+	for name in (_names() if _kit_needed() and (_parts.is_empty() or _parts.size() < 20) else []):
 		_part(name)   # lues ici : un modèle ne se lit pas depuis un autre fil
+	for t: Dictionary in tiles:
+		for e: Array in t["list"]:
+			_hand_house(clampi(int(e[0].get("home", 1)), 1, 5), _mirror(int(e[0]["id"])))   # de même
 	var one := func(k: int) -> void:
 		_fuse(tiles[k])
 	if tiles.size() == 1:
@@ -127,38 +174,55 @@ static func merge_tiles(tiles: Array) -> Array[ArrayMesh]:
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one, tiles.size(), -1, true, "maisons"))
 	var out: Array[ArrayMesh] = []
 	for t: Dictionary in tiles:
-		var a: Dictionary = t["fused"]
-		out.append(_commit(a["v"], a["n"], a["uv"], a["c"], a["i"], a["feet"]))
+		var m := ArrayMesh.new()
+		for a: Dictionary in t["fused"]:
+			_surface(m, a["v"], a["n"], a["uv"], a["c"], a["i"], a["feet"], a["mat"])
+		m.set_meta("model", true)
+		out.append(m)
 		t.erase("fused")
 	return out
 
 
-## Les maisons d'un coin en un seul jeu de tableaux, chacune à sa place. UV2 garde le pied de chacune : c'est de là qu'elle
-## tremble sous une calamité (tremor.gdshaderinc).
+## Les maisons d'un coin en un jeu de tableaux par matière (le kit, ou la texture cuite de chaque modèle fait à la main),
+## chacune à sa place. UV2 garde le pied de chacune : c'est de là qu'elle tremble sous une calamité (tremor.gdshaderinc).
 static func _fuse(tile: Dictionary) -> void:
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var feet := PackedVector2Array()
-	var c := PackedColorArray()
-	var idx := PackedInt32Array()
+	var by := {}   ## matière -> ses maisons
 	for e: Array in tile["list"]:
 		var h := of(e[0])
-		var xf := (e[1] as Transform3D).translated(-(tile["at"] as Vector3))
-		var base := v.size()
-		v.append_array(xf * (h["v"] as PackedVector3Array))
-		n.append_array(Transform3D(xf.basis, Vector3.ZERO) * (h["n"] as PackedVector3Array))
-		uv.append_array(h["uv"])
-		c.append_array(h["c"])
-		var foot := PackedVector2Array()
-		foot.resize(v.size() - base)
-		foot.fill(Vector2(xf.origin.x, xf.origin.z))
-		feet.append_array(foot)
-		_indices(idx, h["i"], base)
-	tile["fused"] = {"v": v, "n": n, "uv": uv, "feet": feet, "c": c, "i": idx}
+		by.get_or_add(h.get("mat"), []).append([h, (e[1] as Transform3D).translated(-(tile["at"] as Vector3))])
+	var out := []
+	for mat in by:
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var feet := PackedVector2Array()
+		var c := PackedColorArray()
+		var idx := PackedInt32Array()
+		for q: Array in by[mat]:
+			var h: Dictionary = q[0]
+			var xf: Transform3D = q[1]
+			var base := v.size()
+			v.append_array(xf * (h["v"] as PackedVector3Array))
+			n.append_array(Transform3D(xf.basis, Vector3.ZERO) * (h["n"] as PackedVector3Array))
+			uv.append_array(h["uv"])
+			c.append_array(h["c"])
+			var foot := PackedVector2Array()
+			foot.resize(v.size() - base)
+			foot.fill(Vector2(xf.origin.x, xf.origin.z))
+			feet.append_array(foot)
+			_indices(idx, h["i"], base)
+		out.append({"v": v, "n": n, "uv": uv, "feet": feet, "c": c, "i": idx, "mat": mat})
+	tile["fused"] = out
 
 
-static func _commit(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, feet := PackedVector2Array()) -> ArrayMesh:
+static func _commit(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, feet := PackedVector2Array(), mat: Material = null) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	_surface(m, v, n, uv, c, idx, feet, mat)
+	m.set_meta("model", true)
+	return m
+
+
+static func _surface(m: ArrayMesh, v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, feet: PackedVector2Array, mat: Material) -> void:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -168,11 +232,8 @@ static func _commit(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVect
 	a[Mesh.ARRAY_INDEX] = idx
 	if not feet.is_empty():
 		a[Mesh.ARRAY_TEX_UV2] = feet
-	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, material())
-	m.set_meta("model", true)
-	return m
+	m.surface_set_material(m.get_surface_count() - 1, mat if mat else material())
 
 
 static func _indices(to: PackedInt32Array, from: PackedInt32Array, base: int) -> void:
@@ -465,6 +526,9 @@ static func _inside(vols: Array, skip: Dictionary, p: Vector3) -> bool:
 
 
 static func build(id: int, level: int, near: int) -> Dictionary:
+	var hand := _hand_house(level, _mirror(id))
+	if not hand.is_empty():
+		return hand   # ce qui l'entoure se voit dans la ville (le fil d'or), plus sur ses murs
 	var lot := _lot(id)
 	var taste := _rng(id, 4)          # ce qui ne change jamais d'un niveau à l'autre : les teintes, les goûts
 	var count: int = (2 if taste.randf() < 0.55 else 3) + GROWTH[level - 1]
@@ -644,6 +708,72 @@ static func build(id: int, level: int, near: int) -> Dictionary:
 		"cut": maxf((low_h - RIM) * 0.94, 0.62),
 		"bite": Vector4(top["x1"] - 0.12, top["h"] - 0.1, top["z1"] - 0.18, clampf(minf(_len(top, 0), _len(top, 1)) * 0.5, 0.42, 0.75)),
 		"vols": vols}
+
+
+## La maison faite à la main d'un niveau, retournée ou non : les mêmes tableaux et les mêmes repères que build() pour une
+## maison du kit, plus "mat" (sa matière), "shape" (son modèle, le même objet pour toutes les maisons du niveau) et
+## "shape_xf" (où il est posé dans la parcelle : le miroir). {} si le modèle manque. Lu une fois par niveau et par sens.
+static func _hand_house(level: int, mirror: bool) -> Dictionary:
+	var key := level * 2 + (1 if mirror else 0)
+	_lock.lock()
+	var known = _hand.get(key)
+	_lock.unlock()
+	if known != null:
+		return known
+	var m := _hand_mesh(level)
+	if m == null:
+		return {}
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var i := PackedInt32Array()
+	if a[Mesh.ARRAY_INDEX] != null:
+		i = a[Mesh.ARRAY_INDEX]
+	else:
+		i.resize(v.size())
+		for k in v.size():
+			i[k] = k
+	var c := PackedColorArray()
+	if a[Mesh.ARRAY_COLOR] != null:
+		c = a[Mesh.ARRAY_COLOR]
+	else:
+		c.resize(v.size())
+		c.fill(Color.WHITE)
+	var s := -1.0 if mirror else 1.0
+	if mirror:
+		for k in v.size():
+			v[k].x = -v[k].x
+			n[k].x = -n[k].x
+		for k in range(0, i.size() - 2, 3):
+			var w := i[k + 1]
+			i[k + 1] = i[k + 2]
+			i[k + 2] = w
+	var f: Dictionary = HAND_FACTS[level - 1]
+	var vols := []
+	var body := AABB()
+	for q: Array in f["vols"]:
+		var x0 := float(q[0]) * s
+		var x1 := float(q[1]) * s
+		var vol := {"x0": minf(x0, x1), "x1": maxf(x0, x1), "z0": float(q[2]), "z1": float(q[3]), "h": float(q[4]), "lv": 1, "cell": vols.size()}
+		var piece := AABB(Vector3(vol["x0"], 0, vol["z0"]), Vector3(vol["x1"] - vol["x0"], vol["h"], vol["z1"] - vol["z0"]))
+		body = piece if vols.is_empty() else body.merge(piece)
+		vols.append(vol)
+	var box := m.get_aabb()
+	if mirror:
+		box = AABB(Vector3(-box.end.x, box.position.y, box.position.z), box.size)
+	var step: Vector2 = f["step"]
+	var lay: Vector3 = f["lay"]
+	var bite: Vector4 = f["bite"]
+	var out := {"mid": Vector3(body.get_center().x, 0, body.get_center().z), "body": Vector2(body.size.x, body.size.z),
+		"v": v, "n": n, "uv": a[Mesh.ARRAY_TEX_UV], "c": c, "i": i, "box": box, "top": float(f["top"]),
+		"door": Vector3(step.x * s, 0, HALF.y), "step": Vector3(step.x * s, 0, step.y), "lay": Vector3(lay.x * s, lay.y, lay.z),
+		"room": float(f["room"]), "cut": float(f["cut"]), "bite": Vector4(bite.x * s, bite.y, bite.z, bite.w), "vols": vols,
+		"mat": m.surface_get_material(0), "shape": m,
+		"shape_xf": Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) if mirror else Transform3D.IDENTITY}
+	_lock.lock()
+	_hand[key] = out
+	_lock.unlock()
+	return out
 
 
 static func _corners(kit: Kit, v: Dictionary, name: String, wall_h: float) -> void:
