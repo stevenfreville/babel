@@ -25,7 +25,7 @@ export function noteStruck(cals: CalamityResult[], popLost: number): void {
   if (!cals.length) return;
   const t = struckTally(cals);
   track('calamity_struck', {
-    strikes: cals.length, max_level: Math.max(...cals.map((c) => c.level)), ruined: t.ruined.length,
+    strikes: cals.length, ruined: t.ruined.length,
     damaged: t.damaged.length, floors: t.floors, pop_lost: Math.max(0, popLost),
   });
   set({ cals: [...(pending?.cals ?? []), ...cals], popLost: (pending?.popLost ?? 0) + Math.max(0, popLost) });

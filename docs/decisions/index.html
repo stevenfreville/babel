@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes décisions</title>
+<meta name="claude:search" content="Liste des décisions à prendre pour une appli mobile de temps d'écran avec une cité à bâtir : une version à envoyer, des corrections à recopier, des règles de jeu, le site et la fiche du store, des tests sur téléphone. Chaque décision a deux ou trois choix, une recommandation, et un bouton copie les réponses. Tableau de bord de décisions, check-list de sortie.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#14183a);--pan:light-dark(#efd3a6,#1d2350);--ink:light-dark(#1b1f45,#f4e4c8);--mut:light-dark(#5b4a3a,#cdbd9f);--lap:light-dark(#2b3aa0,#e6bf75);--sur:light-dark(#fff6e4,#14183a);--line:light-dark(#b98f5c,#4b5390);--hot:light-dark(#b0442c,#f08a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(22px,4vw,48px) max(5vw,16px)}section>*{max-width:980px;margin-inline:auto}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin-block:0 10px}
+h2{font-size:clamp(24px,3.2vw,32px);line-height:1.1;font-weight:500;margin-block:0 14px}
+p{margin-block:0 10px;max-width:70ch}
+.tete p{font-size:19px}
+.compte{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:14px}
+.compte b{font-size:34px;font-weight:500;display:block;line-height:1}.compte span{font-size:15px;color:var(--mut)}
+.d{border-top:2px solid var(--line);padding:18px 0 8px}
+.d h3{font-size:22px;font-weight:500;margin:0 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.d h3 em{font-style:normal;font-size:14px;font-weight:600;color:var(--hot);border:2px solid var(--hot);border-radius:10px;padding:0 8px}
+.d .ctx{color:var(--mut);font-size:16px}
+.ops{display:grid;gap:8px;margin-top:10px}
+label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:10px 14px;border:2px solid var(--line);border-radius:14px;cursor:pointer;min-height:44px}
+label:has(input:checked){border-color:var(--lap);background:color-mix(in srgb,var(--lap) 12%,transparent)}
+input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--lap)}
+input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+label b{font-weight:600}.reco{font-size:13px;font-weight:600;color:var(--lap);margin-left:6px;white-space:nowrap}
+.marches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.marches div{border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.25;background:color-mix(in srgb,var(--lap) calc(var(--k)*18%),var(--sur));color:var(--ink)}
+.marches b{display:block;font-size:15px}
+ul{margin:0;padding-left:1.2em;max-width:72ch}li{margin-bottom:6px}
+.fin{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:12px max(5vw,16px)}
+.fin>div{max-width:980px;margin:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-weight:600;min-height:48px;padding:8px 22px;border-radius:14px;border:0;background:var(--lap);color:var(--sur);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#dit{font-size:15px;color:var(--mut)}
+textarea{width:100%;min-height:120px;font:15px/1.4 Jost,system-ui,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--sur);color:var(--ink);padding:10px;margin-top:10px;display:none}
+@media(max-width:700px){.marches{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="tete">
+<h1>Tes décisions</h1>
+<p>Tout ce qui attend ton choix, l'urgent en premier. Coche, puis « Copier mes réponses » en bas, et colle-les-moi.</p>
+<div class="compte"><div><b id="nb">0</b><span>décisions</span></div><div><b id="fait">0</b><span>cochées</span></div><div><b>1</b><span>urgente</span></div></div>
+</section>
+<section class="pan"><h2>Urgent : la version en ligne</h2><div id="g1"></div></section>
+<section><h2>Le jeu</h2><div id="g2"></div></section>
+<section class="pan"><h2>Le site, le store, la vie privée</h2><div id="g3"></div></section>
+<section><h2>Tests, commits, et la suite</h2><div id="g4"></div></section>
+<section class="pan">
+<h2>Déjà décidé, pour mémoire</h2>
+<ul>
+<li>Arrêter un chantier : l'avancée repart de zéro, les matériaux sont rendus. Un seul chantier à la fois.</li>
+<li>Les longs étages : on ne change rien, certains blocages sont longs. Pas de plafond.</li>
+<li>Une soirée ratée : un tiers de la cité touché au plus (dans les corrections de l'audit).</li>
+<li>Le bonus pour rester sous sa limite : plus tard.</li>
+<li>Les belles choses portent à 17 m, et les paliers sont relevés pour garder le rythme (Ville 300, Empire 700), à rééquilibrer avec les nouvelles maisons.</li>
+<li>Le liseré doré sur les maisons qu'une belle chose embellirait, et la scierie qui montre sa lame à la caméra.</li>
+<li>L'iPhone sort avec le grand lancement (Product Hunt).</li>
+</ul>
+</section>
+<section>
+<h2>Ce qui reste à faire de mon côté</h2>
+<ul>
+<li><b>Prêts, en attente des corrections de l'audit</b> : le liseré, la scierie, la portée à 17 m et les paliers. Je les ajoute juste après, puis tests et essai sur l'émulateur.</li>
+<li><b>Les maisons qu'on améliore en bloquant</b> : une page avec une maison qui passe les 5 niveaux, puis les règles, la fiche « Améliorer », le jeu, la simulation sur un an.</li>
+<li><b>Les textes faux depuis « arrêt = zéro »</b> sur le site et les fiches : corrigés dans les corrections de l'audit, à vérifier une fois recopiés.</li>
+<li><b>Les outils de rendu</b> encore sur l'ancien plan de la ville (tools/cite-sim, tools/rendus/cites.py, tools/logis).</li>
+<li><b>Une erreur sans message</b> vue deux fois sur ton Pixel pendant un rechargement (« Error: undefined ») : à retrouver.</li>
+</ul>
+</section>
+<div class="fin"><div><button type="button" id="copie">Copier mes réponses</button><span id="dit"></span></div><div><textarea id="texte" readonly aria-label="Tes réponses"></textarea></div></div>
+<script>
+{
+const D = [
+  { g: 1, id: 'v111', urgent: 1, t: 'Envoyer la 1.1.1 sur le Play Store',
+    ctx: 'La 1.1.0 en ligne plante dès qu\u2019on lance un blocage sur Android 16.0. La 1.1.1 corrige ça, plus le blocage d\u2019une appli déjà ouverte et la reprise après un redémarrage. Elle est prête sur la branche correctif-1.1.1, vue sur un émulateur, jamais envoyée. Un envoi relance l\u2019examen de Google.',
+    o: [['Oui, maintenant', 1], ['Attendre la 1.2.0 et tout envoyer d\u2019un coup']] },
+  { g: 1, id: 'audit', t: 'Les corrections de l\u2019audit (la future 1.2.0)',
+    ctx: '13 bugs, 3 gains de fluidité, les textes du site, du blog et de la fiche du store. Une centaine de fichiers dans C:\\dev\\calamity-fixes, pas dans l\u2019appli. La session qui les a faits est fermée.',
+    o: [['Je les recopie dans l\u2019appli, je lance tous les tests, puis j\u2019ajoute mes changements par-dessus', 1], ['Rouvrir la session de l\u2019audit pour qu\u2019elle finisse'], ['Attendre']] },
+  { g: 2, id: 'belles', t: 'Le rôle des belles choses (jardin, marché, fontaine, statue)',
+    ctx: 'Les maisons vont s\u2019améliorer en bloquant. Si les belles choses les font aussi monter toutes seules, ça fait deux façons de grandir, une de trop.',
+    o: [['A. Une condition pour les derniers niveaux : une belle chose à 17 m pour la grande maison en brique, deux différentes pour le marbre', 1], ['B. Un bonus : environ +20 % d\u2019habitants par belle chose autour'], ['C. Juste du décor : elles ajoutent leur touche aux maisons d\u2019à côté, sans rien compter']] },
+  { g: 2, id: 'niveaux', t: 'Les 5 niveaux d\u2019une maison', steps: 1,
+    ctx: 'Chaque amélioration est un blocage. La maison garde sa forme à elle : elle grandit et change de matériau. Les habitants restent ceux d\u2019aujourd\u2019hui, de 5 à 60. Ta cité garde ses maisons au niveau qu\u2019elles ont.',
+    o: [['OK sur le principe, montre-moi une maison qui passe les 5 niveaux avant de coder', 1], ['À revoir : moins de niveaux (bois, brique, marbre)'], ['À revoir : d\u2019autres durées']] },
+  { g: 2, id: 'heure', t: '« Bloquer 1 h » : garder ou retirer le bouton',
+    ctx: 'Ta règle du 7 décembre est codée dans les corrections : la calamité s\u2019en va tout de suite, l\u2019heure tenue elle ne revient pas avant minuit, arrêtée avant elle revient. Revers : après une heure tenue, plus rien ne menace la cité ce jour-là.',
+    o: [['Le garder comme ça', 1], ['Le retirer']] },
+  { g: 3, id: 'site', t: 'Le site : « Coming soon » alors que l\u2019appli est en ligne',
+    ctx: 'Le badge Google Play et les textes à jour sont dans les corrections de l\u2019audit. Je ne mets le site en ligne que si tu me le demandes.',
+    o: [['Le mettre à jour dès que les corrections sont recopiées', 1], ['Avec la 1.2.0']] },
+  { g: 3, id: 'fiche', t: 'La fiche du Play Store',
+    ctx: 'Elle décrit encore l\u2019ancien jeu (25 min, 1 h ou 2 h, villa, les minutes gardées). Le nouveau texte est prêt pour la 1.2.0 (docs/marketing/play-store-listing-1.2.0.md).',
+    o: [['La changer avec la 1.2.0, quand le jeu correspond au texte', 1], ['La changer maintenant']] },
+  { g: 3, id: 'stats', t: 'Ce que les statistiques envoient',
+    ctx: 'L\u2019appli dit que le temps d\u2019écran reste sur le téléphone, mais les statistiques envoient la limite, le nombre d\u2019applis suivies et la force des frappes : on peut en déduire un ordre de grandeur.',
+    o: [['Retirer ces trois infos', 1], ['Les garder, et le dire dans la politique de confidentialité']] },
+  { g: 4, id: 'pixel', t: 'Une séance de mesures sur ton Pixel',
+    ctx: 'Jamais mesurés sur le téléphone : les 5 pistes de fluidité de l\u2019audit, la musique, le liseré, la fiche de la tour, les récompenses du dernier lot, et la mise à jour d\u2019une vraie cité de la 1.1.0. Je sauvegarde ta cité avant.',
+    o: [['Oui, dis-moi quand le téléphone est branché', 1], ['Plus tard']] },
+  { g: 4, id: 'commit', t: 'Commiter et pousser',
+    ctx: 'En attente : les corrections de l\u2019audit, mes changements, et le travail d\u2019autres sessions (musique, captures du store, images des récompenses, ce rapport d\u2019audit).',
+    o: [['Tout ce qui est prêt, une fois les tests passés', 1], ['Seulement l\u2019appli et le jeu'], ['Je te dirai']] },
+  { g: 4, id: 'suite', t: 'La suite, d\u2019après les avis des applis du même genre', multi: 1,
+    ctx: 'Ce qui manque, du plus risqué au moins risqué. Plusieurs choix possibles.',
+    o: [['Une aide pour les téléphones qui tuent les applis en fond (Xiaomi, Samsung, OnePlus)', 1], ['Une pause courte pendant un blocage'], ['Des limites au-dessus de 2 h'], ['Un rappel du soir, ou des horaires'], ['Rien pour l\u2019instant']] },
+];
+const STEPS = [['Cabane en bois', '25 min, on la bâtit'], ['Maison en bois', '30 min, une pièce de plus'], ['Maison en brique', '50 min, plus solide'], ['Grande maison en brique', '1 h 30, un étage de plus'], ['Maison de marbre', '3 h, la plus solide']];
+const $ = (i) => document.getElementById(i);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+for (const g of [1, 2, 3, 4]) {
+  $('g' + g).innerHTML = D.filter((d) => d.g === g).map((d) => `<div class="d"><h3>${esc(d.t)}${d.urgent ? '<em>urgent</em>' : ''}</h3><p class="ctx">${esc(d.ctx)}</p>${
+    d.steps ? `<div class="marches">${STEPS.map(([a, b], k) => `<div style="--k:${k}"><b>${k + 1}. ${a}</b>${b}</div>`).join('')}</div>` : ''
+  }<div class="ops">${d.o.map(([txt, r], k) => `<label><input type="${d.multi ? 'checkbox' : 'radio'}" name="${d.id}" id="${d.id}-${k}" value="${k}"><span>${esc(txt)}${r ? '<span class="reco">recommandé</span>' : ''}</span></label>`).join('')}</div></div>`).join('');
+}
+$('nb').textContent = D.length;
+const count = () => { $('fait').textContent = D.filter((d) => document.querySelector(`input[name="${d.id}"]:checked`)).length; };
+document.addEventListener('change', count);
+$('copie').addEventListener('click', async () => {
+  const lines = D.map((d) => {
+    const on = [...document.querySelectorAll(`input[name="${d.id}"]:checked`)].map((i) => d.o[+i.value][0]);
+    return `${d.t} : ${on.length ? on.join(' ; ') : 'pas encore décidé'}`;
+  });
+  const txt = lines.join('\n');
+  $('texte').value = txt;
+  try { await navigator.clipboard.writeText(txt); $('dit').textContent = 'Copié. Colle-le dans la conversation.'; }
+  catch { $('texte').style.display = 'block'; $('texte').select(); $('dit').textContent = 'Copie bloquée : sélectionne le texte ci-dessous.'; }
+});
+count();
+addEventListener('DOMContentLoaded', count);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

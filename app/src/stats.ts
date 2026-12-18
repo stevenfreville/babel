@@ -1,6 +1,7 @@
 // Les statistiques anonymes et les plantages (lot 4, comme Unfried) : PostHog, projet « Calamity », et Crashlytics
 // (projet Firebase calamity-cite, réglé par app/firebase.json).
-// Anonymes : un identifiant tiré au hasard par PostHog, ni nom ni liste d'applis (seulement leur nombre).
+// Anonymes : un identifiant tiré au hasard par PostHog, ni nom ni applis. Ni la limite, ni le nombre d'applis suivies,
+// ni la force des frappes : on en déduirait un ordre de grandeur du temps d'écran (Steven, 18 décembre).
 // Les plantages vont aux deux : erreurs JS, et ceux du Kotlin et de Godot (NDK). Crashlytics ne compte jamais dans
 // la version de test (crashlytics_debug_enabled), quoi qu'on fasse ici.
 //
@@ -91,12 +92,11 @@ export function startStats(): void {
   setCrashes(!getSettings().noStats);
 }
 
-/** Note un moment du jeu. Chaque événement porte la limite du jour et le nombre d'applis suivies. */
+/** Note un moment du jeu. */
 export function track(event: string, props: Props = {}): void {
   const c = get();
   if (!c) return;
-  const s = getSettings();
-  c.capture(event, { ...props, limit: s.limit, tracked_apps: s.apps.length });
+  c.capture(event, props);
 }
 
 /** Confidentialité : coupe ou rallume l'envoi (le réglage lui-même est gardé par settings.ts). */
@@ -132,7 +132,6 @@ export const statsReady = KEY !== '';
 export async function sendFeedback(rating: number, text: string): Promise<void> {
   if (!statsReady) throw new Error('Aucun projet PostHog branché');
   const distinctId = client?.getDistinctId() || `avis-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const s = getSettings();
   const res = await fetch(`${HOST}/i/v0/e/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -141,7 +140,7 @@ export async function sendFeedback(rating: number, text: string): Promise<void> 
       event: 'feedback_sent',
       distinct_id: distinctId,
       properties: {
-        rating, text, limit: s.limit, tracked_apps: s.apps.length, test: __DEV__, $app_version: appVersion, $lib: 'calamity-avis', $geoip_disable: true,
+        rating, text, test: __DEV__, $app_version: appVersion, $lib: 'calamity-avis', $geoip_disable: true,
       },
     }),
   });
